@@ -14,6 +14,56 @@ const STEPS = ['Klasse', 'Herkunft', 'Attribute', 'Fertigkeiten und Talente', 'Z
 let DB = null, UID = null; const timers = {};
 /* Gesamtstand im Browser. Je Aufruf werden nur die genannten Datensätze geschrieben, damit ein zweiter Tab nichts überschreibt. */
 let LS_LAST = null;
+let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0;
+const ATOMIC_OUT='hb_atomic_pending:';
+function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
+function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
+function atomicAdopt(d){
+  if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
+  const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+  // Preserve edits made since the last staged intent, including text being typed.
+  const mine=atomicCurrent(),patch=atomicIntent(atomicBase,mine,null,'refresh');
+  const r=atomicApply(d,patch);atomicBase=atomicClone(d);LS_LAST=JSON.stringify(d);
+  const selected=S.cur, old=S.chars;S.broken.clear();const next=charsSafe(r.state.chars,'Gerät');
+  for(const [id,c] of Object.entries(next))if(atomicEqual(old[id],c))next[id]=old[id];
+  S.chars=next;S.hb=r.state.hb;S.cur=S.chars[selected]?selected:Object.keys(S.chars)[0]||null;
+  if(!typing)render();
+}
+function atomicEnqueue(intent){
+  atomicBusy++;paintSave();
+  atomicQueue=atomicQueue.then(async()=>{
+    try{if(atomicFailed)throw Error('Frühere Speicherung noch offen; Neustart zur Wiederherstellung erforderlich');const result=await atomicCommit(atomicDB,intent);
+      try{localStorage.removeItem(ATOMIC_OUT+intent.id);}catch(e){};
+      if(result.conflicts.length)bannerToast('Gleichzeitige Änderungen','Ein Feld wurde auf zwei Geräten geändert. Beide Fassungen bleiben in der lokalen Konfliktsicherung erhalten.');
+      atomicWanted=result.state;atomicChannel?.postMessage('changed');
+    }catch(e){atomicError(e);}
+    finally{atomicBusy--;if(!atomicBusy&&!atomicFailed&&atomicWanted){try{atomicAdopt(atomicWanted);atomicWanted=null;S.saveErr=false;}catch(e){atomicError(e);}}paintSave();}
+  });return atomicQueue;
+}
+function atomicStage(keys){
+  if(!atomicDB){atomicError(Error('IndexedDB nicht verfügbar'));return;}
+  const mine=atomicCurrent(),id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  const intent={...atomicIntent(atomicBase,mine,keys,id),at:Date.now(),seq:++atomicSeq};
+  if(!intent.patches.length&&!intent.curChanged)return;
+  // Only advance the base for records included in this intent.
+  atomicBase=atomicApply(atomicBase,intent).state;
+  try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));}catch(e){atomicError(e);return;}
+  return atomicEnqueue(intent);
+}
+async function atomicStart(){
+  const legacy=()=>{const raw=localStorage.getItem('heldenbuch');if(!raw)return null;try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
+  const opened=await atomicOpen(indexedDB,legacy);atomicDB=opened.db;let state=opened.state;
+  // Pending intents have unique keys; duplicate recovery in another tab is harmless.
+  const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=JSON.parse(text);if(k!==ATOMIC_OUT+intent.id||!Array.isArray(intent.patches))throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
+  pending.sort((a,b)=>(a.intent.at||0)-(b.intent.at||0)||(a.intent.seq||0)-(b.intent.seq||0)||a.k.localeCompare(b.k));
+  for(const {k,intent} of pending){const r=await atomicCommit(atomicDB,intent);state=r.state;localStorage.removeItem(k);}
+  state=await atomicRead(atomicDB);atomicBase=atomicClone(state);LS_LAST=JSON.stringify(state);
+  if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=()=>{if(!atomicBusy&&!atomicFailed)atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);};}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!atomicBusy&&!atomicFailed)atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);});
+  return state;
+}
+// about:blank is the explicit legacy test fixture; actual file and web origins must use IndexedDB.
+const atomicRequired=typeof location!=='undefined'&&location.href!=='about:blank';
 function lsGet() { let raw = null; try { raw = localStorage.getItem('heldenbuch'); LS_LAST = raw; if (raw && typeof backupOnce === 'function' && /"v":\s*2/.test(raw) === false) backupOnce(raw); const d = JSON.parse(raw || 'null'); if (raw && (!d || typeof d !== 'object' || (d.chars != null && !nvPlain(d.chars)))) throw new Error('form'); return d; }
   catch (e) { /* Unlesbarer Gesamtstand: Rohtext aufbewahren, bevor ihn ein Speichern überschreibt (GK-03) */ if (raw) { try { if (localStorage.getItem('heldenbuch_defekt') !== raw) localStorage.setItem('heldenbuch_defekt', raw); S.lsDefekt = true; } catch (x) { S.lsDefekt = 'voll'; } } return null; } }
 /* FC68-01: Änderungen eines anderen Tabs am gerade bearbeiteten Helden werden nicht verworfen, sondern beim nächsten
@@ -37,6 +87,7 @@ function extMerge(i) {
   return keys;
 }
 function lsSet(keys) {
+  if(atomicRequired)return atomicStage(keys);
   // Storage-Events treffen asynchron ein. Vor dem Schreiben auch den bereits
   // persistierten Stand vergleichen, selbst wenn das Event noch aussteht.
   if(keys&&!S.saveErr){try{
@@ -72,7 +123,7 @@ function lsSet(keys) {
 }
 /* Ein anderer Tab hat gespeichert: dessen Stand übernehmen, ausser dem Helden, an dem hier gerade getippt wird. */
 function lsExternal(e) {
-  if (!e || e.key !== 'heldenbuch' || !e.newValue) return;
+  if (atomicRequired || !e || e.key !== 'heldenbuch' || !e.newValue) return;
   try { if(localStorage.getItem('heldenbuch')!==e.newValue)return; } catch(x){return;} // verspäteten, bereits überholten Event ignorieren
   let d; try { d = JSON.parse(e.newValue); } catch (x) { return; }
   if (!d || d.v !== 2 || !d.chars || typeof d.chars !== 'object') return;
@@ -126,7 +177,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 function paintSave() {
   const el = $('#saveState'); if (!el) return;
   const ok = S.store === 'db' && S.saving === 'Gespeichert';
-  if (S.saveErr && !ok) { el.textContent = '⚠ Nicht gespeichert – bitte exportieren'; return; }
+  if(atomicRequired&&atomicBusy&&!S.saveErr){el.textContent='Speichert lokal …';return;}
+  if (S.saveErr && (!ok||atomicRequired)) { el.textContent = '⚠ Nicht gespeichert – bitte exportieren'; return; }
   el.textContent = S.store === 'db' ? (S.saving ? S.saving + (S.saveErr ? ' · ' + (isApp() ? 'Gerätespeicher' : 'Browserspeicher') + ' voll' : '') : (isApp() ? 'Auf diesem Gerät gespeichert' : 'In deinem Konto gespeichert')) : 'Nur in diesem Browser gespeichert';
   if (typeof vaultSaveTxt === 'function') el.textContent += vaultSaveTxt();
 }
@@ -1016,6 +1068,7 @@ function importJson(text) {
   const advOnly = !list.length && d.extra && Array.isArray(d.extra.adv) && d.extra.adv.some((a) => typeof advGet === 'function' && a && advGet(a.id));
   if (last) S.cur = last; S.view = advOnly ? 'adv' : 'heroes'; if (advOnly) S.adv = d.extra.adv.find((a) => a && advGet(a.id)).id; S.modal = null; render();
   /* Speicherfehler nie als Erfolg melden */
+  if (atomicRequired&&atomicBusy&&!S.saveErr) { pushLog({label:'Geladen – Speicherung läuft',total:'…',detail:'Die lokale Speicherung ist noch nicht bestätigt. Bitte warte auf die Speicheranzeige.'}); return; }
   if (S.saveErr) { pushLog({ label: 'Geladen, aber nicht gespeichert', total: '⚠', detail: 'Der Browserspeicher ist voll oder gesperrt. Die Helden sind nur bis zum Schliessen geöffnet – jetzt über „Exportieren“ sichern.' }); return; }
   if (ex.failed?.length) { pushLog({ label: 'Teilweise geladen', total: '⚠', detail: 'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; bereits gespeicherte Daten bleiben erhalten.' }); return; }
   pushLog({ label: 'Geladen', total: list.length || '✓', detail: !list.length ? 'Geladen: ' + (ex.join(', ') || 'nichts Neues') : (list.length === 1 ? '„' + list[0].name + '“ ist jetzt in deinen Helden' : list.length + ' Helden importiert') + (ex.length ? ' · dazu ' + ex.join(', ') : '') });
@@ -2517,8 +2570,9 @@ Object.assign(XA, {
   brokenDel: (t, a) => { if (!S.broken.has(a)) return; S.broken.delete(a); persist('c', a); render(); }
 });
 /* ---------- Start ---------- */
-(function boot() {
-  const l = lsGet();
+(async function boot() {
+  let l;
+  if(atomicRequired){try{l=await atomicStart();}catch(e){l=lsGet();atomicError(e);}}else l=lsGet();
   if (l && l.chars) { S.chars = charsSafe(l.chars, 'Gerät'); S.hb = nvPlain(l.hb) ? l.hb : {}; S.cur = l.cur; }
   if (S.broken.size || S.lsDefekt) setTimeout(() => bannerToast('Beschädigte Daten gefunden', S.lsDefekt === 'voll' ? 'Der gespeicherte Stand ist unlesbar und der Speicher voll. Bitte nichts ändern und Hilfe holen.' : S.broken.size ? S.broken.size + ' Held(en) sind beschädigt und werden nicht geöffnet. Sie bleiben gespeichert – unter «Helden» exportieren oder entfernen.' : 'Der gespeicherte Stand war unlesbar. Eine Kopie liegt unter «heldenbuch_defekt» im Browser.'), 600);
   if (!S.chars[S.cur]) S.cur = Object.keys(S.chars)[0] || null;
