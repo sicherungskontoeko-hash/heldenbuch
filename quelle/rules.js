@@ -431,7 +431,7 @@ function nvCheck(schema, exists, data, name) {
   if (!exists) return { ok: true, doc: null, gone: true };
   try { return { ok: true, doc: schema(data, name) }; } catch (e) { if (e instanceof NvErr || e instanceof RangeError) return { ok: false, err: String(e.message || e).slice(0, 200) }; throw e; }
 }
-const validateCombatDoc = (exists, data) => nvCheck(nvCombat, exists, data, 'Kampf');
+const validateCombatDoc = (exists, data) => { const r=nvCheck(nvCombat, exists, data, 'Kampf'); if(r.ok && r.doc?.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax)) return {ok:false,err:'Kampf: aktuelle TP über Maximum'}; return r; }; 
 const validateMetaDoc = (exists, data) => nvCheck(nvMeta, exists, data, 'Runde');
 /* Meldung ohne Inhalt des Dokuments, höchstens alle 30 Sekunden je Art */
 const nvWarned = {};
