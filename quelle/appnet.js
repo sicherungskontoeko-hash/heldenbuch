@@ -31,15 +31,15 @@ function hbRoomKey(code) {
   HB_ROOM.set(code, p); return p;
 }
 async function hbTopic(path) { const r = hbRoomOf(path); const k = await hbRoomKey(r.code); return { topic: HB_PREFIX + r.kind + '/' + k.tb + r.rest, key: k.key }; }
-async function hbSeal(key, obj) { const s = JSON.stringify(obj); if (!key) throw new Error('nocrypto'); const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(s)); const env = JSON.stringify({ e: 1, iv: hbB64(iv), ct: hbB64(new Uint8Array(ct)) });
+async function hbSeal(key, obj, context = '') { const s = JSON.stringify(obj); if (!key) throw new Error('nocrypto'); const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, ...(context?{additionalData:new TextEncoder().encode(context)}:{}) }, key, new TextEncoder().encode(s)); const env = JSON.stringify({ e: context?2:1, iv: hbB64(iv), ct: hbB64(new Uint8Array(ct)) });
   /* Was die Empfänger ohnehin verwerfen (HB_MAX_MSG), gar nicht erst senden – nie unverschlüsselt ausweichen */
   if (env.length > HB_MAX_MSG) { if (typeof bannerToast === 'function' && Date.now() - (hbSeal.warned || 0) > 60000) hbSeal.warned = Date.now(), bannerToast('Nicht gesendet', 'Die Daten sind zu gross für den Online-Tisch (höchstens ' + (HB_MAX_MSG / 1e6) + ' MB verschlüsselt). Ein kleineres Porträt hilft.'); throw Object.assign(new Error('Nachricht zu gross'), { code: 'too_large' }); }
   return env; }
 /* Obergrenzen für Empfangenes: ein Dokument (mit Porträt) bleibt weit darunter */
 const HB_MAX_MSG = 3e6, HB_MAX_PKT = 4e6, HB_DOC_ID = /^[A-Za-z0-9_.:@-]{1,80}$/;
-async function hbOpen(key, msg) {
+async function hbOpen(key, msg, context = '') {
   if (!msg || typeof msg !== 'string' || msg.length > HB_MAX_MSG) return null; let o; try { o = JSON.parse(msg); } catch (e) { return null; }
-  if (o && o.e === 1 && typeof o.iv === 'string' && typeof o.ct === 'string') { if (!key) return null; try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hbUb64(o.iv) }, key, hbUb64(o.ct)); const v = JSON.parse(new TextDecoder().decode(pt)); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } }
+  if (o && o.e === (context?2:1) && typeof o.iv === 'string' && typeof o.ct === 'string') { if (!key) return null; try { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hbUb64(o.iv), ...(context?{additionalData:new TextEncoder().encode(context)}:{}) }, key, hbUb64(o.ct)); const v = JSON.parse(new TextDecoder().decode(pt)); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } }
   return null; /* unverschlüsselte Nachrichten werden nie angenommen */
 }
 const hbLs = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -100,6 +100,7 @@ const HBNET = new HbMqtt();
 const HB_CACHE = new Map();
 function hbLocalKeys(prefix) { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('hbdb:' + prefix + '/') && k.slice(('hbdb:' + prefix + '/').length).indexOf('/') < 0) out.push(k.slice(5)); } } catch (e) {} return out; }
 function hbSnapDoc(path, val) { return { id: path.split('/').pop(), exists: val !== undefined && val !== null, data: () => (val == null ? undefined : JSON.parse(JSON.stringify(val))) }; }
+const hbHpContext=(path,topic)=>/^camp\/[^/]+\/hp\/[^/]+\/ops\/[^/]+$/.test(path)?'fablecrown-hp-v2:'+topic:'';
 function hbDoc(path) {
   const remote = path.startsWith('camp/') || path.startsWith('transfer/');
   if (!remote) return {
@@ -111,15 +112,15 @@ function hbDoc(path) {
   };
   return {
     id: path.split('/').pop(), path,
-    set: async (d) => { HB_CACHE.set(path, d); const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d), true); },
+    set: async (d) => { HB_CACHE.set(path, d); const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d,hbHpContext(path,t.topic)), true); },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */
-    ping: async (d) => { const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d), false); },
+    ping: async (d) => { const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d,hbHpContext(path,t.topic)), false); },
     delete: async () => { HB_CACHE.delete(path); const t = await hbTopic(path); HBNET.publish(t.topic, '', true); },
     get: async () => hbSnapDoc(path, HB_CACHE.get(path)),
     onSnapshot: (fn) => {
       let first = true, off = null, dead = false, q = Promise.resolve();
       const t0 = setTimeout(() => { if (first) { first = false; fn(hbSnapDoc(path, HB_CACHE.get(path))); } }, 1500);
-      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic, (tp, msg) => { q = q.then(async () => { const v = await hbOpen(t.key, msg); if (msg && v == null) return; if (v == null) HB_CACHE.delete(path); else HB_CACHE.set(path, v); first = false; clearTimeout(t0); fn(hbSnapDoc(path, v)); }).catch(() => {}); }); });
+      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic, (tp, msg) => { q = q.then(async () => { const v = await hbOpen(t.key, msg,hbHpContext(path,tp)); if (msg && v == null) return; if (v == null) HB_CACHE.delete(path); else HB_CACHE.set(path, v); first = false; clearTimeout(t0); fn(hbSnapDoc(path, v)); }).catch(() => {}); }); });
       return () => { dead = true; clearTimeout(t0); if (off) off(); };
     }
   };
@@ -136,7 +137,7 @@ function hbCollection(path, maxDocs=64, onOverflow=null, validateEntry=null) {
       const map = new Map(); let tm = null; const emit = () => { clearTimeout(tm); tm = setTimeout(() => fn({ docs: [...map.entries()].map(([k, v]) => hbSnapDoc(k, v)), empty: !map.size }), 60); };
       const t0 = setTimeout(emit, 1200);
       let off = null, dead = false, q = Promise.resolve();
-      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; let v = await hbOpen(t.key, msg); if (msg && v == null) return; if (v == null) { map.delete(k); HB_CACHE.delete(k); } else { if(validateEntry){try{v=validateEntry(id,v);}catch(e){if(typeof nvWarn==='function')nvWarn('TP-Journal');return;}} if(validateEntry&&map.has(k)&&JSON.stringify(map.get(k))!==JSON.stringify(v)){if(typeof nvWarn==='function')nvWarn('Widersprüchliche TP-Transaktions-ID');return;} if (!map.has(k) && map.size >= maxDocs) { if(onOverflow)onOverflow(); return; } map.set(k, v); HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
+      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; let v = await hbOpen(t.key, msg,hbHpContext(k,tp)); if (msg && v == null) {if(validateEntry&&typeof nvWarn==='function')nvWarn('TP-Journal: alte oder nicht authentifizierte Nachricht');return;} if (v == null) { map.delete(k); HB_CACHE.delete(k); } else { if(validateEntry){try{v=validateEntry(id,v);}catch(e){if(typeof nvWarn==='function')nvWarn('TP-Journal');return;}} if(validateEntry&&map.has(k)&&JSON.stringify(map.get(k))!==JSON.stringify(v)){if(typeof nvWarn==='function')nvWarn('Widersprüchliche TP-Transaktions-ID');return;} if (!map.has(k) && map.size >= maxDocs) { if(onOverflow)onOverflow(); return; } map.set(k, v); HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
       return () => { dead = true; clearTimeout(t0); clearTimeout(tm); if (off) off(); };
     }
   };

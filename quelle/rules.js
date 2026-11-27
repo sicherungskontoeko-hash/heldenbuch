@@ -396,7 +396,7 @@ function hpTxProject(c,...lists){
     else if(q.hp!==null){const n=x.kind==='full'?(q.max===null?0:Math.floor((q.max-q.hp)*x.value/2)):x.value;q.hp=Math.max(0,Math.min(q.max??1e6,q.hp+n));}
   }
   const npcs=(c.npcs||[]).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
-  const out={...c,hpProtocol:1,hpOps:ops,npcs};
+  const out={...c,hpProtocol:2,hpOps:ops,npcs};
   // Auch ein erst durch das Zusammenführen besiegtes Ziel verliert seine Befall-Effekte.
   if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
@@ -412,7 +412,7 @@ const nvCombat = NV.obj({
   rev: NV.num(0, 1e9, true), w: NV.nul(NV_U), t: NV_T,
   npcs: NV.arr(nvNpc, 300, 'id'), effects: NV.arr(nvEffect, 300, 'id'), rem: NV.arr(nvRem, 300, 'id'),
   hits: NV.arr(nvHit, 60), reqs: NV.arr(nvReq, 60, 'id'), saveRes: NV.arr(nvSaveRes, 100), log: NV.arr(nvLog, 100),
-  hpProtocol: NV.en([1]), hpOps: hpTxList, hpClosed: NV_I,
+  hpProtocol: NV.en([1,2]), hpOps: hpTxList, hpClosed: NV_I,
   surp: NV.arr(NV_U, 100), inv: NV.nul(NV.arr(NV_U, 100))
 }, [], true);
 const nvMeta = NV.obj({
