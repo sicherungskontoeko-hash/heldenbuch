@@ -2178,11 +2178,15 @@ function hpAcceptCombat(incoming){
       const rank=c=>[c.active?0:1,String(c.id||'')];const a=rank(incoming),b=rank(newest);
       if(!closes&&(a[0]<b[0]||a[0]===b[0]&&a[1]<b[1]))return;
     }
-    if(!authority.changed&&incoming&&newest&&(+incoming.rev||0)<(+newest.rev||0)){
+    // Revision is a transport counter, not a proof of gameplay freshness.
+    // A disconnected writer can accumulate higher revisions in an older round.
+    // Round is monotone within the same fight; only a new lifecycle resets it.
+    const olderRound=!authority.changed&&incoming.active&&[prev,remote,hpAwaitSnapshot].some(x=>x?.active&&x.id===incoming.id&&x.round>incoming.round);
+    if(!authority.changed&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound)){
       if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
       // A still-pending local write may be reconciled with a concurrent remote
       // change, but never with a snapshot older than its confirmed merge base.
-      const p=S.combatPend,canMerge=!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
+      const p=S.combatPend,canMerge=!olderRound&&!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
       if(!canMerge){
         // A late snapshot may contain valid independent TP operations. Merge
         // those only; never roll back round, turn, or other snapshot fields.
