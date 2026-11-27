@@ -21,10 +21,10 @@ const SPECIES_FLAVOR = {
   dragonborn: 'Drachenblütige tragen das Erbe der Drachen in ihren Schuppen und ihrer Atemwaffe. Die Abstammung prägt die Schadensart ihres Atems und ihre Widerstandskraft.',
   dwarf: 'Zwerge sind eng mit vielen Traditionen des Steinhandwerks verbunden. Ihre Dunkelsicht und Widerstandskraft gegen Gift helfen ihnen, auch in den Tiefen zu bestehen.',
   elf: 'Elfen sind langlebige Humanoide, deren Abstammung unterschiedliche magische Gaben prägt. Statt gewöhnlichen Schlafs können sie in einer tiefen Trance ruhen.',
-  gnome: 'Gnome sind klein und besitzen einen ausgeprägten Widerstand gegen geistige Einflüsse. Je nach Abstammung nutzen sie Illusionsmagie oder handwerkliche Zauberkunst.',
+  gnome: 'Gnome sind klein und besitzen eine besondere Widerstandskraft gegen manche geistigen Einflüsse. In vielen ihrer Gemeinschaften werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt; ihre magischen Gaben unterscheiden sich nach Abstammung.',
   goliath: 'Goliaths tragen übernatürliche Gaben ihrer Riesenahnen in sich. Mit wachsender Erfahrung können sie vorübergehend eine grössere Gestalt annehmen.',
   halfling: 'Halblinge sind klein und beweglich. Ihre besonderen Gaben helfen ihnen, sich zwischen grösseren Kreaturen zu bewegen, Furcht zu widerstehen und unglückliche Würfe zu wiederholen.',
-  human: 'Menschen haben unterschiedliche Lebensweisen und nutzen ihre Vielseitigkeit, um neue Fertigkeiten zu erlernen. Nach einer langen Rast erhalten sie Heldeninspiration.',
+  human: 'Von den entlegensten Dörfern bis in die grossen Städte gehen Menschen ganz unterschiedliche Wege. Ihre Vielseitigkeit zeigt sich in den Fertigkeiten, Talenten und Geschichten, die sie auf ihren Reisen erwerben.',
   orc: 'Orks besitzen ausgeprägte Ausdauer, Dunkelsicht und einen übernatürlichen Adrenalinschub. Selbst eine schwere Verletzung kann ihre Entschlossenheit nicht sofort brechen.',
   tiefling: 'Tieflinge tragen das Erbe unholdhafter Mächte. Hörner, ein Schweif oder andere ungewöhnliche Merkmale können ihre Herkunft sichtbar machen; ihre angeborene Magie folgt ihrer Abstammung.',
   halfelf: 'Halbelfen vereinen verschiedene Abstammungen in sich. Ihre vielseitigen Fertigkeiten, Dunkelsicht und Feenahnen eröffnen unterschiedliche Lebenswege. (Ältere Spezies, SRD 5.1.)',
@@ -34,10 +34,10 @@ const SPECIES_FLAVOR = {
   steinblut: '✦ In den Adern der Steinblütigen fliesst Mineral. Ihre schwere Gestalt erinnert an uralten Fels, und für kurze Zeit können sie ihre Haut verhärten. Ihre Herkunft bestimmt weder ein bestimmtes Temperament noch einen vorgegebenen Lebensweg.'
 };
 const BG_FLAVOR = {
-  acolyte: 'Du hast im Dienst eines Tempels gelebt, Rituale gelernt und Gläubigen beigestanden.',
-  criminal: 'Du kennst die dunklen Gassen, die richtigen Leute und die falschen Schlösser.',
-  sage: 'Jahre in Bibliotheken haben dich gelehrt, wo Wissen steht – und wie man es findet.',
-  soldier: 'Du hast Drill, Marsch und Schlacht erlebt. Disziplin ist dir in Fleisch und Blut übergegangen.',
+  acolyte: 'Im Dienst einer Glaubensgemeinschaft hast du ihre Rituale und Gebete kennengelernt. Zwischen Alltag, Andacht und den Sorgen der Menschen hast du deinen eigenen Weg gefunden.',
+  criminal: 'Du hast gelernt, zwischen offiziellen Regeln und den ungeschriebenen Gesetzen der Strasse zu leben. Ein diskretes Wort oder ein geschickter Griff kann dir Türen öffnen.',
+  sage: 'Zwischen staubigen Regalen, alten Handschriften und geduldigen Lehrmeistern hast du gelernt, den richtigen Fragen nachzugehen.',
+  soldier: 'Marsch, Wache und gemeinsamer Drill haben dich geprägt. Du kennst das Gewicht von Verantwortung, die Stille vor dem Aufbruch und den Wert verlässlicher Gefährten.',
   custom: 'Stelle deinen eigenen Hintergrund mit Fertigkeiten, Werkzeugübung und Herkunftstalent zusammen.'
 };
 const SUB_FLAVOR = {
