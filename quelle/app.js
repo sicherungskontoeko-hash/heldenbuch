@@ -1907,12 +1907,12 @@ const combatRef = () => DB.doc('camp/' + S.camp + '/state/combat');
    Kampf-Snapshot ist eine zusätzliche Kopie, nicht mehr die einzige Übertragung.
    Lokale Buchung vor Anzeige dauerhaft ablegen; Wiederholung benutzt dieselbe ID. */
 let hpUnsub=null,hpScope='',hpSent=new Set(),hpInbox=new Map(),hpAwaitSnapshot=null,hpAwaitTimer=null;
-const hpClosing=new Map(),hpClosedSeen=new Set();
+const hpClosing=new Map(),hpClosedSeen=new Set(),hpClosedPending=new Map();
 const hpScopeOf=(camp,fight)=>camp&&fight?'camp/'+camp+'/hp/'+fight+'/ops':'';
 const hpDiskPrefix=scope=>'hb_hp_tx_v1:'+scope+':';
 // Bestätigte Kampfabschlüsse sind getrennt vom bereinigten TP-Journal dauerhaft markiert.
 const hpClosedDiskKey=scope=>'hb_hp_closed_v1:'+scope;
-function hpIsClosed(scope){if(!scope)return false;if(hpClosedSeen.has(scope))return true;try{return localStorage.getItem(hpClosedDiskKey(scope))==='1';}catch(e){hpWarn();return false;}}
+function hpIsClosed(scope){if(!scope)return false;if(hpClosedSeen.has(scope)||hpClosedPending.has(scope))return true;try{return localStorage.getItem(hpClosedDiskKey(scope))==='1';}catch(e){hpWarn();return false;}}
 function hpLocalOps(scope){
   if(!scope||!DB?.hpTransactions)return [];const out=[],prefix=hpDiskPrefix(scope);
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;const entry=JSON.parse(localStorage.getItem(k));const op=hpTxValidate(entry.op);if(typeof entry.ack!=='boolean'||k!==prefix+op.id)throw new NvErr('TP-Journal-ID');out.push(op);}
@@ -1931,14 +1931,20 @@ function hpRemember(scope,ops,confirmed=true){
 function hpConfirmClosed(c){
   if(!DB?.hpTransactions||!c?.hpClosed||c.active&&c.id===c.hpClosed)return;
   const scope=hpScopeOf(S.camp,c.hpClosed);if(!scope||hpClosedSeen.has(scope))return;
+  // Keep the observed closure in memory while persistent storage is failing.
+  // No journal or retained message may be deleted before the marker is durable.
+  hpClosedPending.set(scope,c);
   try{const k=hpClosedDiskKey(scope);localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')throw new NvErr('Kampfabschluss-Speicher');}catch(e){hpWarn();return;} // ohne dauerhaft bestätigten Abschluss keine Journalbereinigung
   try{const prefix=hpDiskPrefix(scope),keys=[];let pending=false;
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix))keys.push(k);}
     for(const k of keys){try{const e=JSON.parse(localStorage.getItem(k));if(e.ack===true&&k===prefix+hpTxValidate(e.op).id)localStorage.removeItem(k);else pending=true;}catch(e){pending=true;}}
     if(pending)bannerToast('Offene TP-Buchung im beendeten Kampf','Nicht bestätigte Buchungen bleiben auf diesem Gerät erhalten. Bitte die Spielleitung informieren.');
-    hpClosedSeen.add(scope);if(hpClosedSeen.size>100)hpClosedSeen.delete(hpClosedSeen.values().next().value);
+    hpClosedPending.delete(scope);hpClosedSeen.add(scope);if(hpClosedSeen.size>100)hpClosedSeen.delete(hpClosedSeen.values().next().value);
   }catch(e){hpWarn();}
   const closing=hpClosing.get(scope);if(closing&&c.w===UID){hpClosing.delete(scope);for(const id of closing)DB.hpTransactions(scope).doc(id).delete().catch(()=>hpWarn());}
+}
+function hpRetryClosed(){
+  for(const [scope,c] of hpClosedPending)if(scope===hpScopeOf(S.camp,c.hpClosed))hpConfirmClosed(c);
 }
 let hpLegacyWarning=0;
 function hpWarnLegacy(){if(Date.now()-hpLegacyWarning<30000)return;hpLegacyWarning=Date.now();bannerToast('Unterschiedliche App-Versionen','Für gemeinsame TP-Buchungen müssen alle Geräte aktualisiert sein. Alte TP-Nachrichten werden nicht übernommen; bitte alte Kämpfe vor dem Update abschliessen.');}
@@ -1951,7 +1957,7 @@ function hpPublish(scope,ops,force=false){
     try{DB.hpTransactions(scope).doc(op.id).set(op).catch(()=>{hpSent.delete(key);hpWarn();});}catch(e){hpSent.delete(key);hpWarn();}
   }
 }
-function hpRepublish(){const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
+function hpRepublish(){hpRetryClosed();const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
 function hpStop(clearPending=true){if(hpUnsub)try{hpUnsub();}catch(e){}if(hpScope&&DB?.forgetHp)DB.forgetHp(hpScope);hpUnsub=null;hpScope='';hpSent.clear();hpInbox.clear();if(clearPending){hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}}
 function hpWaitRetry(){
   clearTimeout(hpAwaitTimer);hpAwaitTimer=null;
@@ -2011,6 +2017,7 @@ function hpReusesTarget(previous,next){
   return (next.npcs||[]).some(n=>!present.has(n.id)&&past.has(n.id));
 }
 function hpAcceptCombat(incoming){
+    hpRetryClosed();
     // Missing/cleared retained data is not a fight-end command. Only an
     // explicit validated inactive snapshot can end a known fight.
     if(!incoming)return;
