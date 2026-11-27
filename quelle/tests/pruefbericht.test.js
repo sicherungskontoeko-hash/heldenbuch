@@ -34,10 +34,29 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.goto('file://' + target); await p.waitForTimeout(500);
   const sh = await p.evaluate(() => { const mk = (shield) => { const ch = normChar(newChar({ name: 'S', cls: 'fig', level: 5, weapons: [{ w: 'longsword' }] })); ch.shield = shield; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'kampf'; render(); return [...document.querySelectorAll('button[data-act=dmg]')].some((x) => /2H/.test(x.textContent)); }; return { mit: mk(true), ohne: mk(false) }; });
   T('Vielseitige Waffe: Schnellschaden «2H» nur ohne Schild', !sh.mit && sh.ohne, sh);
-  const fw = await p.evaluate(() => { const ch = normChar(newChar({ name: 'F', cls: 'hxform', level: 20 })); S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.localFight = true; turnReset(ch); const c = derive(ch, S.hb);
-    const o = turnOpts(c).filter((x) => /^f:hx_form_\d+e$/.test(x.id)); const sizes = [...new Set(o.map((x) => x.n.split('+').length))].sort(); turnRun(ch, o.find((x) => x.n.split('+').length === 2).id); const t = turnSt(ch);
-    return { n: o.length, sizes, forms: ch.play.hxForms.length, b: t.b, again: turnOpts(derive(ch, S.hb)).filter((x) => /^f:hx_form_\d+e?$/.test(x.id)).length }; });
-  T('Freier Wandel (Stufe 20): Zweier- und Dreierkombinationen aus fünf Anpassungen (Flügel ab 17, Balance C01f), ohne Aktion, einmal pro Zug', fw.n === 20 && fw.sizes.join() === '2,3' && fw.forms === 2 && fw.b === 0 && fw.again === 0, fw);
+  // Freigegebene Regel (cea5665): «bis zu drei» verschiedene Anpassungen, nicht mindestens zwei.
+  // Prüfe alle 5 Einzel-, 10 Zweier- und 10 Dreierkombinationen, auch nach Normalisierung und Zugwechsel.
+  const fw = await p.evaluate(() => {
+    const names = ['Klinge','Panzer','Greifer','Sehne','Flügel'];
+    const ch = normChar(newChar({ name: 'F', cls: 'hxform', level: 20 })); S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
+    const options = () => turnOpts(derive(ch, S.hb)).filter(x => /^f:hx_form_\d+e?$/.test(x.id));
+    const initial = options(), actual = initial.map(x => x.id).sort();
+    const expected = Array.from({length:31},(_,i)=>i+1).filter(mask=>names.filter((_,i)=>mask&(1<<i)).length<=3);
+    const ids = expected.map(mask=>'f:hx_form_'+mask+'e').sort();
+    const cases = expected.map(mask => {
+      const want = names.filter((_,i)=>mask&(1<<i)), id='f:hx_form_'+mask+'e';
+      const before = turnSt(ch), costs = [before.a,before.b,before.r];
+      turnRun(ch,id); const after=turnSt(ch), active=(ch.play.hxForms||[]).slice();
+      const once=options().length===0; turnRun(ch,'f:hx_form_'+(mask===1?2:1)+'e'); // anderer Wandel im selben Zug
+      const unchanged=(ch.play.hxForms||[]).join()===want.join();
+      const normal=(normChar(ch).play.hxForms||[]).join()===want.join();
+      const free=JSON.stringify(costs)===JSON.stringify([after.a,after.b,after.r]);
+      turnReset(ch); const persists=(ch.play.hxForms||[]).join()===want.join();
+      return {mask, count:want.length, ok:active.join()===want.join()&&free&&once&&unchanged&&normal&&persists&&options().length===25};
+    });
+    return {idsOK:JSON.stringify(actual)===JSON.stringify(ids), counts:[1,2,3].map(n=>cases.filter(x=>x.count===n).length), failed:cases.filter(x=>!x.ok)};
+  });
+  T('Freier Wandel (Stufe 20): alle 25 Kombinationen mit 1–3 Formen, ohne Aktion, einmal pro Zug, bleiben aktiv', fw.idsOK && fw.counts.join()==='5,10,10' && !fw.failed.length, fw);
   const hel = await p.evaluate(async () => { let n = 0; const ow = writeMe; writeMe = () => { n++; }; let cb = null; const fakeRef = { ping: () => Promise.resolve(), onSnapshot: (f) => { cb = f; return () => {}; } };
     const oDB = DB, oCamp = S.camp; DB = { doc: () => fakeRef }; S.camp = 'testraum'; subHello();
     for (let i = 0; i < 20; i++) cb({ exists: true, data: () => ({ from: 'u' + i, id: 'id' + i + Math.random(), t: Date.now() }) });
