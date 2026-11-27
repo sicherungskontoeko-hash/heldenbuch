@@ -49,25 +49,25 @@ function atomicIntent(base,mine,keys,id){
   }
   return {id,patches,curChanged:base?.cur!==mine.cur,cur:mine.cur};
 }
-function atomicOpen(factory,legacy){
+function atomicOpen(factory,legacy,normalize){
   return new Promise((resolve,reject)=>{
     const req=factory.open('fablecrown-local',1);
     req.onupgradeneeded=()=>{const db=req.result;db.createObjectStore('data');db.createObjectStore('applied');db.createObjectStore('conflicts');};
     req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Datenbank durch anderes Fenster blockiert'));
     req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();
       const tx=db.transaction('data','readwrite'),s=tx.objectStore('data'),r=s.get('main');let value;
-      r.onsuccess=()=>{try{value=r.result;if(value===undefined){value=(typeof legacy==='function'?legacy():legacy)||{v:2,chars:{},hb:{},cur:null};s.put(value,'main');}}catch(e){tx.abort();}};
+      r.onsuccess=()=>{try{const prior=r.result;value=prior===undefined?((typeof legacy==='function'?legacy():legacy)||{v:2,chars:{},hb:{},cur:null}):prior;if(normalize)value=normalize(value);if(prior===undefined||!atomicEqual(prior,value))s.put(value,'main');}catch(e){tx.abort();}};
       tx.oncomplete=()=>resolve({db,state:value});tx.onabort=()=>{db.close();reject(tx.error||Error('Migration abgebrochen'));};
     };
   });
 }
 function atomicRead(db){return new Promise((resolve,reject)=>{const tx=db.transaction('data','readonly'),r=tx.objectStore('data').get('main');tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error||Error('Lesen abgebrochen'));});}
-function atomicCommit(db,intent){
+function atomicCommit(db,intent,normalize){
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(['data','applied','conflicts'],'readwrite'),data=tx.objectStore('data'),applied=tx.objectStore('applied'),r=data.get('main'),seen=applied.get(intent.id);let result,handled=false;
     const work=()=>{if(handled||r.readyState!=='done'||seen.readyState!=='done')return;handled=true;try{
       if(seen.result){result={state:r.result,conflicts:[],duplicate:true};return;}
-      result=atomicApply(r.result,intent);result.state.atomicRevision=(r.result?.atomicRevision||0)+1;data.put(result.state,'main');
+      result=atomicApply(r.result,intent);if(normalize)result.state=normalize(result.state);result.state.atomicRevision=(r.result?.atomicRevision||0)+1;data.put(result.state,'main');
       if(result.conflicts.length)tx.objectStore('conflicts').put(result.conflicts,intent.id);
       applied.put(true,intent.id);
     }catch(e){tx.abort();}};

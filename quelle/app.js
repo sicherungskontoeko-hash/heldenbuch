@@ -18,6 +18,18 @@ let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChan
 const ATOMIC_OUT='hb_atomic_pending:';
 function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
 function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
+// Normalize old character records once, inside the migration transaction, so the
+// persisted merge base and the rendered model agree. Invalid records are kept
+// unchanged for the existing damaged-character recovery path.
+function atomicNormalizeState(d){
+  if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
+  const out=atomicClone(d);
+  for(const [id,c] of Object.entries(out.chars)){
+    if(nvProto(id)||!nvPlain(c)||charShapeErrors(c).length)continue;
+    try{const copy=atomicClone(c);if(copy.id===undefined)copy.id=id;if(copy.updated===undefined)copy.updated=0;out.chars[id]=normChar(copy);}catch(e){/* original retained for recovery */}
+  }
+  return out;
+}
 function atomicEditing(){const a=document.activeElement;return !!a&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable||a.tagName==='INPUT'&&!/^(button|checkbox|radio|range|file|submit|reset)$/i.test(a.type||''));}
 function atomicAdopt(d){
   if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
@@ -40,13 +52,13 @@ function atomicPending(){
   const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=atomicIntentValid(JSON.parse(text));if(k!==ATOMIC_OUT+intent.id)throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
   return pending.sort((a,b)=>(a.intent.at||0)-(b.intent.at||0)||(a.intent.seq||0)-(b.intent.seq||0)||a.k.localeCompare(b.k));
 }
-async function atomicDrain(){for(const {k,intent} of atomicPending()){await atomicCommit(atomicDB,intent);localStorage.removeItem(k);}}
+async function atomicDrain(){for(const {k,intent} of atomicPending()){await atomicCommit(atomicDB,intent,atomicNormalizeState);localStorage.removeItem(k);}}
 function atomicRefresh(){if(!atomicDB||atomicBusy||atomicFailed)return;atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);}
 function atomicEnqueue(intent){
   atomicBusy++;paintSave();
   atomicQueue=atomicQueue.then(async()=>{
     try{if(atomicFailed){await atomicDrain();atomicFailed=false;S.saveErr=false;}
-      const result=await atomicCommit(atomicDB,intent);
+      const result=await atomicCommit(atomicDB,intent,atomicNormalizeState);
       try{localStorage.removeItem(ATOMIC_OUT+intent.id);}catch(e){};
       if(result.conflicts.length)bannerToast('Gleichzeitige Änderungen','Ein Feld wurde auf zwei Geräten geändert. Der andere Stand wurde als zusätzliche Kopie erhalten.');
       atomicWanted=result.state;atomicChannel?.postMessage('changed');
@@ -68,7 +80,7 @@ async function atomicStart(){
     // when no canonical legacy snapshot exists; never resurrect deleted records.
     const recovered={v:2,chars:{},hb:{},cur:null};if(typeof hbUid==='function'){const prefix='hbdb:data/users/'+hbUid()+'/';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;try{const v=JSON.parse(localStorage.getItem(k)),o=JSON.parse(v.json);if(v.kind==='c'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.chars[o.id]=o;else if(v.kind==='h'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.hb[o.id]=o;}catch(e){/* original mirror remains intact */}}}return recovered;
   }try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
-  const opened=await atomicOpen(indexedDB,legacy);atomicDB=opened.db;
+  const opened=await atomicOpen(indexedDB,legacy,atomicNormalizeState);atomicDB=opened.db;
   await atomicDrain();const state=await atomicRead(atomicDB);atomicBase=atomicClone(state);atomicSeenRevision=state.atomicRevision||0;LS_LAST=JSON.stringify(state);
   if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=atomicRefresh;}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atomicRefresh();});
