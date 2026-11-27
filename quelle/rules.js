@@ -380,7 +380,7 @@ function hpTxValidate(v,p='TP-Transaktion') {
 }
 const hpTxOrder=(a,b)=>a.clock-b.clock||(a.id<b.id?-1:a.id>b.id?1:0);
 function hpTxUnion(...lists){
-  const m=new Map();for(const list of lists)for(const x of list||[]){const old=m.get(x.id);if(!old||JSON.stringify(x)<JSON.stringify(old))m.set(x.id,x);}
+  const m=new Map();for(const list of lists)for(const x of list||[]){const old=m.get(x.id);if(old&&JSON.stringify(old)!==JSON.stringify(x))throw new NvErr('Widersprüchliche TP-Transaktions-ID');if(!old)m.set(x.id,x);}
   const out=[...m.values()].sort(hpTxOrder);
   if(out.length>HP_TX_LIMIT||JSON.stringify(out).length>HP_TX_BYTES)throw new NvErr('TP-Transaktionsjournal zu gross');
   return out;

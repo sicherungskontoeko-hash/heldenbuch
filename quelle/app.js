@@ -1934,7 +1934,7 @@ function hpSync(c){
   try{hpUnsub=DB.hpTransactions(scope).onSnapshot(snap=>{
     if(hpScope!==scope||!S.combat?.active||scope!==hpScopeOf(S.camp,S.combat.id))return;
     try{const ops=[];for(const d of snap.docs){try{const x=hpTxValidate(d.data());if(d.id!==x.id)throw new NvErr('TP-Journal-ID');ops.push(x);}catch(e){nvWarn('TP-Journal');}}
-      hpAck(scope,ops);const prev=S.combat,next=hpTxProject(prev,ops);if(combatSig(prev)!==combatSig(next)){S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
+      const prev=S.combat,next=hpTxProject(prev,ops);hpAck(scope,ops);if(combatSig(prev)!==combatSig(next)){S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
     }catch(e){hpWarn();}
   },hpWarn);hpRepublish();}catch(e){hpWarn();}
 }
