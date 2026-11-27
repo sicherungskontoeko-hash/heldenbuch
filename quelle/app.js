@@ -1954,7 +1954,12 @@ function subCombat() {
   try { combatUnsub = combatRef().onSnapshot((snap) => { if (S.camp !== camp) return; /* verspäteter Aufruf aus einem früheren Raum */
     /* Fremder Stand wird vor jeder Übernahme geprüft; Ungültiges ändert nichts (kein Merge, kein Speichern), gelöscht bleibt gelöscht */
     const chk = validateCombatDoc(!!(snap && snap.exists), snap && snap.exists ? snap.data() : null); if (!chk.ok) { nvWarn('Kampfstand'); return; }
-    hpConfirmClosed(chk.doc);const prev = S.combat; let d; try { d=hpMergeSnapshot(chk.doc,prev); } catch(e) { hpWarn(); return; } S.combatRemote = d;
+    const prev = S.combat, remote=S.combatRemote, incoming=chk.doc;
+    // Keine verspätete Nachricht darf einen bereits neueren Kampf/Abschluss ersetzen.
+    // Gleichzeitige Buchungen im selben Kampf werden weiterhin vereinigt.
+    const newest=[prev,remote].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
+    if(incoming&&newest&&((incoming.id!==newest.id||incoming.active!==newest.active)&&(+incoming.rev||0)<(+newest.rev||0) || incoming.active&&newest.hpClosed===incoming.id))return;
+    hpConfirmClosed(incoming);let d; try { d=hpMergeSnapshot(chk.doc,prev); } catch(e) { hpWarn(); return; } S.combatRemote = d;
     const pend = S.combatPend; if (pend && d && d.w && d.w !== UID && (+d.rev || 0) <= (+pend.ours.rev || 0) && Date.now() - pend.at < 15000) { S.combatPend = null; let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;} if (combatSig(merged) !== combatSig(d)) { S.combat = d; saveCombat(merged); return; } }
     if (pend && Date.now() - pend.at >= 15000) S.combatPend = null;
     S.combat = d; hpSync(d); hpRemoteDeath(prev,d); if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
@@ -1964,7 +1969,7 @@ function subCombat() {
 async function saveCombat(c) {
   const base = S.combatRemote || S.combat;
   if(S.combat?.active&&S.combat.id&&(!c.active||c.id!==S.combat.id)){const old=S.combat,scope=hpScopeOf(S.camp,old.id);c={...c,hpClosed:old.id};if(scope&&DB?.hpTransactions){hpClosing.set(scope,new Set((old.hpOps||[]).map(x=>x.id)));if(hpClosing.size>20)hpClosing.delete(hpClosing.keys().next().value);}}
-  try { if(c?.active)c=hpTxProject({...c,hpProtocol:1},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: ((base && base.rev) || 0) + 1, w: UID });
+  try { if(c?.active)c=hpTxProject({...c,hpProtocol:1},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
   S.combatPend = { base, ours: c, at: Date.now() };
   S.combat = c; hpSync(c); paintCamp(); try { await combatRef().set(c); } catch (e) { S.campErr = 'noaccess'; paintCamp(); }
 }
