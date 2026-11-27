@@ -12,14 +12,16 @@ function turnReset(ch, keepReaction) {
   /* Wandelgestalt: bis Stufe 6 endet sie zu Beginn des eigenen Zugs, ab Stufe 7 bleibt sie (Gefestigte Form, Balance C01b) */
   if(!keepReaction){let keepForm=false;try{keepForm=derive(ch,S.hb).lv('hxform')>=7;}catch(e){}if(!keepForm)delete ch.play.hxForms;}
   if (!keepReaction) delete ch.play.ready; /* Vorbereitete Handlung verfällt zu Beginn des nächsten eigenen Zugs */
-  ch.play.turn = { a: 0, aMax: 1, b: 0, r: keepReaction ? r : 0, atk: 0, mv: 0, mvMax: 0, bonusAtk: 0, bSpell: false, slotSpell: false, lightIdx: null, aMagic: 0, aSurge: 0 };
-  const fx = ch.play.fx || {}; delete fx.reckless; delete fx.aim; if (!keepReaction) delete fx.dodge; ch.play.fx = fx;
+  ch.play.turn = { a: 0, aMax: 1, b: 0, r: keepReaction ? r : 0, atk: 0, mv: 0, mvMax: 0, bonusAtk: 0, bSpell: false, slotSpell: false, lightIdx: null, aMagic: 0, aSurge: 0, ...(keepReaction&&t.auraPulse?{auraPulse:true}:{}) };
+  const fx = ch.play.fx || {}; if (!keepReaction) { delete fx.reckless; delete fx.dodge; } delete fx.aim; ch.play.fx = fx;
   if (!keepReaction && typeof startOfTurn === 'function') { try { startOfTurn(ch); } catch (e) {} }
   if (!keepReaction && typeof turnMark === 'function') setTimeout(() => turnMark(ch), 40); /* nach der Undo-Erfassung von „Neuer Zug“ */
 }
 /* Magieaktion: nicht mit der Zusatzaktion aus Tatendrang (D&D 2024) */
 const tMagicOk = (ch) => { const t = turnSt(ch); if (t.a >= t.aMax) return false; if (!t.aSurge) return true; return (t.aPre || 0) + (t.aMagicPost || 0) < t.aMax - t.aSurge; }; /* vor Tatendrang verbrauchte Aktionen belegen normale Aktionen */
 const tMagicUse = (ch) => { const t = turnSt(ch); t.aMagic = (t.aMagic || 0) + 1; if (t.aSurge) t.aMagicPost = (t.aMagicPost || 0) + 1; };
+const aimLocked = ch => !!(turnSt(ch).aimLocked || ch.play.fx?.aim);
+const tMovementMax = (ch,c) => aimLocked(ch) ? 0 : Math.max(0,c.speed+(turnSt(ch).mvMax||0));
 const tLeft = (ch, k) => { if (typeof turnTrack === 'function' && !turnTrack()) return 1; const t = turnSt(ch); return k === 'a' ? t.aMax - t.a : k === 'b' ? 1 - t.b : k === 'r' ? 1 - t.r : 1; };
 /* Ausserhalb des eigenen Zugs am Tisch gibt es nur Reaktionen und freie Handlungen: neue Aktionen, Bonusaktionen und
    weitere Teilangriffe sind im strengen Modus gesperrt, im lockeren Modus mit Hinweis erlaubt (GK-04/05). Rückgabe true = erlaubt. */
@@ -41,18 +43,18 @@ function tSpend(ch, k, label, force) {
   }
   const t = turnSt(ch);
   if (k === 'a') t.a++; else if (k === 'b') t.b = 1; else if (k === 'r') t.r = 1;
-  tRefresh(); return true;
+  tRefresh(ch); return true;
 }
-function tRefresh() { setTimeout(() => { const ch = cur(); if (!ch) return; try { commit(false); } catch (e) {} const el = document.querySelector('.turnblk'); if (el) el.outerHTML = turnBlock(derive(ch, S.hb)); if (typeof addHelp === 'function') addHelp(); }, 0); }
+function tRefresh(ch) { setTimeout(() => { if (!ch || S.chars[ch.id]!==ch) return; try { commitChar(ch,false); } catch (e) {} if(cur()!==ch)return; const el = document.querySelector('.turnblk'); if (el) el.outerHTML = turnBlock(derive(ch, S.hb)); if (typeof addHelp === 'function') addHelp(); }, 0); }
 /* Wird von weaponAttack aufgerufen – zählt Angriffe der Angriffsaktion */
 function tCountAttack(ch, c, how, src) {
   const t = turnSt(ch);
   /* bereits bezahlte Teilangriffe: kein neuer Verbrauch, aber nur im eigenen Zug (GK-05); Gelegenheitsangriffe bleiben Reaktionen */
-  if (how === 'bonus') { if (t.bonusAtk > 0) { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Bonusangriff')) return false; t.bonusAtk--; tRefresh(); return true; } return tSpend(ch, 'b', src || 'Bonusangriff'); }
-  if (how === 'nick') { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Zusatzangriff (Kerbe)')) return false; tRefresh(); return true; }
+  if (how === 'bonus') { if (t.bonusAtk > 0) { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Bonusangriff')) return false; t.bonusAtk--; tRefresh(ch); return true; } return tSpend(ch, 'b', src || 'Bonusangriff'); }
+  if (how === 'nick') { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Zusatzangriff (Kerbe)')) return false; tRefresh(ch); return true; }
   if (how === 'reaction') return tSpend(ch, 'r', src || 'Gelegenheitsangriff');
-  if (t.atk > 0 && t.atk < c.attacksPer) { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Angriff')) return false; t.atk++; tRefresh(); return true; }
-  if (!tSpend(ch, 'a', 'Angriff')) return false; t.atk = 1; return true;
+  if (t.atk > 0 && t.atk < c.attacksPer) { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return false; if (!offTurnGate(src || 'Angriff')) return false; t.atk++; tRefresh(ch); return true; }
+  if (!tSpend(ch, 'a', 'Angriff')) return false; t.atk = 1; t.bloodSub = false; t.breathSub=false; t.hxEdgeUsed=false; return true;
 }
 /* Wird von castSpell aufgerufen – Zauber nach Zeitaufwand verbuchen (Prüfung vorher in spellCheck) */
 function spellCost(s) { const tm = String(s.time || ''); if (/^Reaktion/.test(tm)) return 'r'; if (/^Bonusaktion/.test(tm)) return 'b'; if (/^Aktion/.test(tm)) return 'a'; return null; }
@@ -65,18 +67,19 @@ function tCountSpell(ch, s, lvl, usedSlot) {
 }
 
 /* ---------- Was kann der Held? ---------- */
+function attackBusy(ch){if(S.sa)saStale();if(S.dp){const owner=S.chars[S.dp.cid];if(!owner)S.dp=null;else damagePendingOK(S.dp,owner);}return !!(S.sa||S.dp);}
 const tRoll = (expr, label) => rollDmg(expr, label);
 /* Schaden mit Rettungswurf des Ziels: erst Ausgang wählen, dann würfeln (savedmg.js) */
 const tSave = (expr, label, ab, dc, half, type) => (typeof saveDmg === 'function' ? saveDmg({ label, expr, ab, dc, half, type: type || '' }) : tRoll(expr, label + ' (' + ab + '-RW SG ' + dc + (half ? ' halbiert' : '') + ')'));
-function tHealSelf(ch, c, expr, label, temp) {
-  const r = rollExpr(expr); const P = ch.play;
-  if (temp) { P.temp = Math.max(P.temp || 0, r.total); pushLog({ label, total: r.total, detail: r.detail + ' · temporäre TP', groups: r.groups, sides: (r.groups[0] || {}).sides || 0, nat: r.total }); return; }
-  if (P.hp == null) P.hp = c.hpMax;
-  if (P.hp <= 0) { P.ds = [0, 0]; wakeUp(P); }
-  P.hp = Math.min(c.hpMax, P.hp + r.total);
-  pushLog({ label, total: r.total, detail: r.detail + ' · TP jetzt ' + P.hp + '/' + c.hpMax, groups: r.groups, sides: (r.groups[0] || {}).sides || 0, nat: r.total });
+function tHealSelf(ch, c, expr, label, temp, minimum=0) {
+  if(!ch||S.chars[ch.id]!==ch||ch.play.dead)return false;
+  const r=rollExpr(expr); if(r.invalid)return false; const P=ch.play; const n=Math.max(minimum,r.total); const before=temp?(P.temp||0):(P.hp??c.hpMax);
+  if(n>0&&!hpChange(ch,temp?'temp':'heal',n))return false;
+  pushLog({label,total:n,detail:r.detail+(temp?' · temporäre TP jetzt '+(P.temp||0):' · TP jetzt '+(P.hp??c.hpMax)+'/'+c.hpMax)+' · tatsächlich +'+Math.max(0,(temp?(P.temp||0):(P.hp??c.hpMax))-before),groups:r.groups,sides:(r.groups[0]||{}).sides||0,nat:n,cid:ch.id});return true;
 }
 const tLog = (label, detail) => pushLog({ label, total: '✦', detail, share: true });
+const dragonBreathType = ch => ({black:'Säure',blue:'Blitz',brass:'Feuer',bronze:'Blitz',copper:'Säure',gold:'Feuer',green:'Gift',red:'Feuer',silver:'Kälte',white:'Kälte'})[ch.speciesChoice]||'';
+const bwHealExpr = c => '2'+RW_DIE(c.lv('bw'))+sgn(c.mod.con*(c.lv('bw')>=3&&c.subOf('bw')==='life'?2:1)).replace('−','-');
 const maDie = (c) => 'W' + step(6, [[5, 8], [11, 10], [17, 12]])(c.lv('mon'));
 
 const FEAT_ACTIONS = [
@@ -85,34 +88,38 @@ const FEAT_ACTIONS = [
   { id: 'rageext', n: 'Kampfrausch verlängern', cost: 'b', when: (c) => c.lv('bar') && c.char.play.raging && !c.char.play.rageKeep && c.lv('bar') < 15, sub: 'falls du in diesem Zug weder angreifst noch einen Rettungswurf erzwingst', run: (ch) => { ch.play.rageKeep = true; tLog('Kampfrausch', 'verlängert bis zum Ende deines nächsten Zuges'); } },
   { id: 'rageoff', n: 'Kampfrausch beenden', cost: 'f', when: (c) => c.lv('bar') && c.char.play.raging, run: (ch) => rageEnd(ch.play, 'freiwillig beendet') },
   { id: 'ragesave', n: 'Rettungswurf erzwungen', cost: 'f', when: (c) => c.lv('bar') && c.char.play.raging && !c.char.play.rageKeep, sub: 'hält den Kampfrausch aufrecht', run: (ch) => { ch.play.rageKeep = true; tLog('Kampfrausch', 'bleibt bestehen (Rettungswurf erzwungen)'); } },
-  { id: 'reckless', n: 'Tollkühner Angriff', cost: 'f', sub: 'Vorteil auf Stärke-Angriffe in diesem Zug', when: (c) => c.lv('bar') >= 2 && !(c.char.play.fx || {}).reckless, run: (ch) => { ch.play.fx = ch.play.fx || {}; ch.play.fx.reckless = true; tLog('Tollkühner Angriff', 'Vorteil auf Stärke-Angriffe bis Zugende – Angriffe gegen dich haben Vorteil bis zu deinem nächsten Zug.'); } },
+  { id: 'reckless', n: 'Tollkühner Angriff', cost: 'f', active: true, sub: 'Vor dem ersten Angriffswurf im eigenen Zug wählen', when: (c) => c.lv('bar') >= 2 && !offTurn() && !canAct(c.char) && !turnSt(c.char).attackRolled && !(c.char.play.fx || {}).reckless && !turnSt(c.char).recklessArmed, check: (ch, c) => c.lv('bar') < 2 ? 'Erfordert Barbar Stufe 2.' : offTurn() ? 'Nur im eigenen Zug möglich.' : (turnSt(ch).attackRolled || (ch.play.fx || {}).reckless) ? 'Nur beim ersten Angriffswurf im eigenen Zug möglich.' : turnSt(ch).recklessArmed ? 'Bereits für den ersten Angriff gewählt.' : null, run: (ch) => { turnSt(ch).recklessArmed = true; tLog('Tollkühner Angriff', 'Für deinen ersten Angriffswurf gewählt. Stärke-Angriffe und Angriffe gegen dich haben dann bis zum Beginn deines nächsten Zuges Vorteil.'); } },
   { id: 'ipres', n: 'Einschüchternde Präsenz', cost: 'b', res: 'ip', when: (c) => c.lv('bar') >= 14 && c.subOf('bar') === 'berserker', sub: (c) => 'WEI-RW SG ' + (8 + c.mod.str + c.pb), run: (ch, c) => tLog('Einschüchternde Präsenz', 'Kreaturen in 9 m: WEI-Rettungswurf SG ' + (8 + c.mod.str + c.pb) + ' oder 1 Minute verängstigt.') },
   /* Barde */
   { id: 'binsp', n: 'Bardische Inspiration', cost: 'b', res: 'insp', when: (c) => c.lv('brd'), sub: (c) => c.res.find((r) => r.k === 'insp').n.replace(/^.*\(/, '').replace(')', ''), run: (ch, c) => tLog('Bardische Inspiration', 'Eine Kreatur in 18 m erhält einen Inspirationswürfel (' + c.res.find((r) => r.k === 'insp').n.replace(/^.*\(/, '').replace(')', '') + ').') },
   { id: 'cutting', n: 'Schneidende Worte', cost: 'r', res: 'insp', when: (c) => c.lv('brd') >= 3 && c.subOf('brd') === 'lore', run: (ch, c) => tRoll('1W' + step(6, [[5, 8], [10, 10], [15, 12]])(c.lv('brd')), 'Schneidende Worte (abziehen)') },
   /* Kleriker */
-  { id: 'spark', n: 'Göttlicher Funke', cost: 'a', res: 'cd', when: (c) => c.lv('cle') >= 2, sub: (c) => step(1, [[7, 2], [13, 3], [18, 4]])(c.lv('cle')) + 'W8 ' + sgn(c.mod.wis), run: (ch, c) => { S.spark = { expr: step(1, [[7, 2], [13, 3], [18, 4]])(c.lv('cle')) + 'W8' + sgn(c.mod.wis).replace('−', '-'), dc: c.spell.dc }; orbPrompt('<div class="pr"><b>Göttlicher Funke</b><p>Heilst du eine Kreatur oder fügst du Schaden zu (gleissend oder nekrotisch, KON-Rettungswurf halbiert)?</p><div class="chips end"><button class="btn ghost" data-act="sparkGo" data-arg="heal">Heilen</button><button class="btn" data-act="sparkGo" data-arg="dmg">Schaden</button></div></div>'); } },
+  { id: 'spark', n: 'Göttlicher Funke', cost: 'a', res: 'cd', when: (c) => c.lv('cle') >= 2, sub: (c) => step(1, [[7, 2], [13, 3], [18, 4]])(c.lv('cle')) + 'W8 ' + sgn(c.mod.wis), run: (ch, c) => { S.spark = { cid:ch.id, fightId:S.combat?.id||'', turnRef:turnSt(ch), turnKey:turnKeyNow(ch), expr: step(1, [[7, 2], [13, 3], [18, 4]])(c.lv('cle')) + 'W8' + sgn(c.mod.wis).replace('−', '-'), dc:8+c.pb+c.mod.wis }; orbPrompt('<div class="pr"><b>Göttlicher Funke</b><p>Heilst du eine Kreatur oder fügst du Schaden zu (gleissend oder nekrotisch, KON-Rettungswurf halbiert)?</p><div class="chips end"><button class="btn ghost" data-act="sparkGo" data-arg="heal">Heilen</button><button class="btn" data-act="sparkGo" data-arg="dmg">Schaden</button></div></div>'); } },
   { id: 'turnu', n: 'Untote vertreiben', cost: 'a', res: 'cd', when: (c) => c.lv('cle') >= 2, sub: (c) => 'WEI-RW SG ' + (8 + c.pb + c.mod.wis), run: (ch, c) => { tLog('Untote vertreiben', 'Untote in 9 m: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.wis) + ' oder 1 Minute verängstigt und kampfunfähig.'); if (c.lv('cle') >= 5) tRoll(Math.max(1, c.mod.wis) + 'W8', 'Untote versengen'); } },
   { id: 'preserve', n: 'Bewahrung des Lebens', cost: 'a', res: 'cd', when: (c) => c.lv('cle') >= 3 && c.subOf('cle') === 'life', sub: (c) => (5 * c.lv('cle')) + ' TP verteilen', run: (ch, c) => tLog('Bewahrung des Lebens', 'Verteile ' + 5 * c.lv('cle') + ' TP auf Kreaturen in 9 m (höchstens bis zur Hälfte ihres Maximums).') },
-  { id: 'divint', n: 'Göttliches Eingreifen', cost: 'a', res: 'di', when: (c) => c.lv('cle') >= 10, run: () => tLog('Göttliches Eingreifen', 'Wirke einen Klerikerzauber bis Grad 5 ohne Zauberplatz.') },
+  { id: 'divint', n: 'Göttliches Eingreifen', cost: 'a', magic:true, res: 'di', when: (c) => c.lv('cle') >= 10, run: () => tLog('Göttliches Eingreifen', 'SL: Als Teil dieser Magieaktion einen Klerikerzauber bis Grad 5 ohne Reaktionswirkzeit, ohne Zauberplatz und ohne Materialkomponenten wirken. Wirkung manuell auswerten.') },
   /* Druide */
-  { id: 'wshape', n: 'Tiergestalt', cost: 'f', when: (c) => c.lv('dru') >= 2 && !c.char.play.ws, sub: (c) => 'Bonusaktion · ' + c.lv('dru') + ' temp. TP', run: (ch, c) => wsPrompt(ch, c) },
+  { id: 'wshape', n: 'Tiergestalt', cost: 'f', when: (c) => c.lv('dru') >= 2, sub: (c) => 'Bonusaktion · ' + c.lv('dru') + ' temp. TP', run: (ch, c) => wsPrompt(ch, c) },
+  { id:'wsreclaim',n:'Wildes Wiederaufleben – Tiergestalt zurück',cost:'f',active:true,when:c=>wsRecoverOptions(c).length>0,run:(ch,c)=>wsRecoverAsk(ch,c) },
+  { id:'wsconvert',n:'Wildes Wiederaufleben – Zauberplatz zurück',cost:'f',active:true,when:c=>wsConvertOK(c),run:(ch,c)=>wsConvert(ch,c) },
   { id: 'wsoff', n: 'Tiergestalt beenden', cost: 'b', when: (c) => !!c.char.play.ws, run: (ch) => wsEnd(ch, 'Du nimmst deine normale Gestalt an.') },
   { id: 'hmmove', n: 'Mal des Jägers versetzen', cost: 'b', check: (ch) => markMoveCheck(ch, 'hm'), when: (c) => !!(c.char.play.fx || {}).hm, sub: 'auf das gewählte Ziel', run: (ch) => { ch.play.fx.hmTgt = S.tgt || null; tLog('Mal des Jägers', 'liegt jetzt auf ' + (S.tgt ? partName(S.tgt) : 'einem neuen Ziel')); } },
   { id: 'hexmove', n: 'Verhexen versetzen', cost: 'b', check: (ch) => markMoveCheck(ch, 'hex'), when: (c) => !!(c.char.play.fx || {}).hex, sub: 'auf das gewählte Ziel', run: (ch) => { ch.play.fx.hexTgt = S.tgt || null; tLog('Verhexen', 'liegt jetzt auf ' + (S.tgt ? partName(S.tgt) : 'einem neuen Ziel')); } },
-  { id: 'flameatk', n: 'Flamme werfen', cost: 'a', when: (c) => !!(c.char.play.fx || {}).flame, sub: 'Zauberangriff, 18 m', run: (ch, c) => { const s = getSpell('produce-flame'); const ctx = spellCtx(c, 'produce-flame'); tSpellAtk(ch, s, spellDice(s, 0, c, ctx.mod), ctx.atk); } },
+  { id: 'flameatk', n: 'Flamme werfen', cost: 'a', magic:true, check:(ch)=>attackBusy(ch)?'Schliesse den laufenden Angriff zuerst ab.':null, when: (c) => !!(c.char.play.fx || {}).flame, sub: 'Zauberangriff, 18 m', run: (ch, c) => { const s = getSpell('produce-flame'); const ctx = spellCtx(c, 'produce-flame'); tSpellAtk(ch, s, spellDice(s, 0, c, ctx.mod), ctx.atk); } },
   { id: 'landaid', n: 'Hilfe des Landes', cost: 'a', res: 'ws', when: (c) => c.lv('dru') >= 3 && c.subOf('dru') === 'land', sub: (c) => step(2, [[10, 3], [14, 4]])(c.lv('dru')) + 'W6', run: (ch, c) => { const n = step(2, [[10, 3], [14, 4]])(c.lv('dru')); tRoll(n + 'W6', 'Hilfe des Landes: Heilung'); tSave(n + 'W6', 'Hilfe des Landes', 'KON', 8 + c.pb + c.mod.wis, true, 'nekrotisch'); } },
   /* Kämpfer */
   { id: 'swind', n: 'Zweiter Atem', cost: 'b', res: 'sw', when: (c) => c.lv('fig'), sub: (c) => '1W10+' + c.lv('fig') + ' TP', run: (ch, c) => tHealSelf(ch, c, '1W10+' + c.lv('fig'), 'Zweiter Atem') },
-  { id: 'surge', n: 'Tatendrang', cost: 'f', res: 'as', sub: 'eine zusätzliche Aktion', when: (c) => c.lv('fig') >= 2, run: (ch) => { const t = turnSt(ch); if (!t.aSurge) t.aPre = t.a; t.aMax++; t.aSurge = (t.aSurge || 0) + 1; tLog('Tatendrang', 'Du erhältst eine zusätzliche Aktion, aber nicht für eine Magieaktion.'); } },
+  { id: 'surge', n: 'Tatendrang', cost: 'f', active:true, res: 'as', sub: 'eine zusätzliche Aktion (1× pro Zug)', when: (c) => c.lv('fig') >= 2 && !turnSt(c.char).aSurge, check:()=>offTurn()&&!offTurnGate('Tatendrang')?'Nur im eigenen Zug.':null, run: (ch) => { const t = turnSt(ch); if (!t.aSurge) t.aPre = t.a; t.aMax++; t.aSurge = (t.aSurge || 0) + 1; tLog('Tatendrang', 'Du erhältst eine zusätzliche Aktion, aber nicht für eine Magieaktion.'); } },
   /* Mönch */
   { id: 'maBonus', n: 'Waffenloser Schlag (Kampfkunst)', cost: 'b', when: (c) => c.lv('mon'), run: (ch) => weaponAttack(ch, 0, { bonusPaid: true }) },
-  { id: 'flurry', n: 'Schlaghagel', cost: 'b', res: 'focus', sub: (c) => (c.lv('mon') >= 10 ? 3 : 2) + ' waffenlose Schläge', when: (c) => c.lv('mon') >= 2, run: (ch, c) => { turnSt(ch).bonusAtk = (c.lv('mon') >= 10 ? 3 : 2) - 1; weaponAttack(ch, 0, { bonusPaid: true }); } },
-  { id: 'patient', n: 'Geduldige Verteidigung', cost: 'b', when: (c) => c.lv('mon') >= 2, sub: 'Rückzug (mit 1 Fokus auch Ausweichen)', run: () => tLog('Geduldige Verteidigung', 'Rückzug als Bonusaktion; für 1 Fokuspunkt zusätzlich Ausweichen.') },
-  { id: 'windstep', n: 'Schritt des Windes', cost: 'b', when: (c) => c.lv('mon') >= 2, sub: 'Spurt', run: (ch, c) => { turnSt(ch).mvMax += c.speed; tLog('Schritt des Windes', 'Spurt als Bonusaktion (für 1 Fokus auch Rückzug, doppelte Sprungweite).'); } },
+  { id: 'flurry', n: 'Schlaghagel', cost: 'b', res: 'focus', sub: (c) => (c.lv('mon') >= 10 ? 3 : 2) + ' waffenlose Schläge', when: (c) => c.lv('mon') >= 2, run: (ch, c) => { turnSt(ch).bonusAtk = c.lv('mon') >= 10 ? 3 : 2; weaponAttack(ch, 0, { bonusPaid: true,flurry:true }); } },
+  { id: 'patient', n: 'Geduldige Verteidigung', cost: 'b', when: (c) => c.lv('mon') >= 2, sub: 'Rückzug · ohne Fokusverbrauch', run: () => tLog('Geduldige Verteidigung', 'Rückzug als Bonusaktion (ohne Fokusverbrauch).') },
+  { id:'patient_focus', n:'Geduldige Verteidigung (mit Fokus)', cost:'b',res:'focus',when:c=>c.lv('mon')>=2,sub:c=>'Rückzug und Ausweichen'+(c.lv('mon')>=10?' · 2'+maDie(c)+' temporäre TP':''),run:(ch,c)=>{stdRun(ch,c,'dodge');tLog('Geduldige Verteidigung','Rückzug bis Zugende; Gelegenheitsangriffe durch Bewegung verhindert (SL).');if(c.lv('mon')>=10)tHealSelf(ch,c,'2'+maDie(c),'Gesteigerter Fokus',true);}},
+  { id:'windstep_focus',n:'Schritt des Windes (mit Fokus)',cost:'b',res:'focus',when:c=>c.lv('mon')>=2,sub:'Spurt und Rückzug · doppelte Sprungweite',run:(ch,c)=>{stdRun(ch,c,'dash');tLog('Schritt des Windes','Rückzug und doppelte Sprungweite bis Zugende.'+(c.lv('mon')>=10?' Eine bereitwillige Kreatur (höchstens gross) in 1,5 m kann mitbewegt werden, ohne Gelegenheitsangriffe auszulösen (SL).':''));}},
+  { id: 'windstep', n: 'Schritt des Windes', cost: 'b', when: (c) => c.lv('mon') >= 2, sub: 'Spurt · ohne Fokusverbrauch', run: (ch, c) => { turnSt(ch).mvMax += c.speed; tLog('Schritt des Windes', 'Spurt als Bonusaktion (ohne Fokusverbrauch).'); } },
   { id: 'deflect', n: 'Angriffe abwehren', cost: 'r', when: (c) => c.lv('mon') >= 3, sub: (c) => '1W10' + sgn(c.mod.dex + c.lv('mon')), run: (ch, c) => tRoll('1W10' + sgn(c.mod.dex + c.lv('mon')).replace('−', '-'), 'Angriffe abwehren (Schaden verringern)') },
   { id: 'slowfall', n: 'Langsamer Fall', cost: 'r', when: (c) => c.lv('mon') >= 4, sub: (c) => '−' + 5 * c.lv('mon') + ' Fallschaden', run: (ch, c) => tLog('Langsamer Fall', 'Fallschaden um ' + 5 * c.lv('mon') + ' verringert.') },
-  { id: 'stun', n: 'Betäubender Schlag', cost: 'f', res: 'focus', when: (c) => c.lv('mon') >= 5, sub: (c) => 'KON-RW SG ' + (8 + c.pb + c.mod.wis), run: (ch, c) => (typeof saveCond === 'function' ? saveCond({ label: 'Betäubender Schlag', ab: 'KON', dc: 8 + c.pb + c.mod.wis, conds: ['stunned'], dur: 'next', fx: 'bis zum Beginn deines nächsten Zuges', okFx: 'halbe Bewegungsrate, der nächste Angriff gegen es hat Vorteil' }) : tLog('Betäubender Schlag', 'Ziel: KON-Rettungswurf SG ' + (8 + c.pb + c.mod.wis) + ' oder betäubt bis zum Beginn deines nächsten Zuges.')) },
+  { id: 'stun', n: 'Betäubender Schlag', cost: 'f', active:true, res: 'focus', when: (c) => c.lv('mon') >= 5 && !onceUsed(c.char,'stun'), sub: (c) => 'Nach bestätigtem Treffer (1× pro Zug) · KON-RW SG ' + (8 + c.pb + c.mod.wis), check:()=>window.confirm('Treffer mit einer Mönchswaffe oder einem waffenlosen Schlag durch die SL bestätigt?')?null:'Treffer nicht bestätigt.', run: (ch, c) => (onceMark(ch,'stun'),typeof saveCond === 'function' ? saveCond({ label: 'Betäubender Schlag', ab: 'KON', dc: 8 + c.pb + c.mod.wis, conds: ['stunned'], dur: 'next', fx: 'bis zum Beginn deines nächsten Zuges', okFx: 'halbe Bewegungsrate, der nächste Angriff gegen es hat Vorteil' }) : tLog('Betäubender Schlag', 'Ziel: KON-Rettungswurf SG ' + (8 + c.pb + c.mod.wis) + ' oder betäubt bis zum Beginn deines nächsten Zuges.')) },
   { id: 'wholeness', n: 'Ganzheit des Körpers', cost: 'b', res: 'wob', when: (c) => c.lv('mon') >= 6 && c.subOf('mon') === 'openhand', sub: (c) => '1' + maDie(c) + sgn(c.mod.wis), run: (ch, c) => tHealSelf(ch, c, '1' + maDie(c) + sgn(Math.max(1, c.mod.wis)).replace('−', '-'), 'Ganzheit des Körpers') },
   /* Paladin */
   { id: 'loh', n: 'Handauflegen', cost: 'b', when: (c) => c.lv('pal'), sub: (c) => { const r = c.res.find((x) => x.k === 'loh'); return (r.max - (+c.char.play.res.loh || 0)) + ' TP im Pool'; }, run: (ch, c) => tLohPrompt(ch, c) },
@@ -121,32 +128,34 @@ const FEAT_ACTIONS = [
   { id: 'abjure', n: 'Feinde vertreiben', cost: 'a', res: 'pcd', when: (c) => c.lv('pal') >= 9, sub: (c) => 'WEI-RW SG ' + (8 + c.pb + c.mod.cha), run: (ch, c) => tLog('Feinde vertreiben', 'Bis zu ' + Math.max(1, c.mod.cha) + (Math.max(1, c.mod.cha) === 1 ? ' Kreatur' : ' Kreaturen') + ' in 18 m: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.cha) + ' oder 1 Minute verängstigt.') },
   { id: 'nimbus', n: 'Heiliger Nimbus', cost: 'b', res: 'nimbus', when: (c) => c.lv('pal') >= 20 && c.subOf('pal') === 'devotion', run: (ch, c) => tLog('Heiliger Nimbus', '10 Minuten helles Licht; Feinde in der Aura erleiden ' + (c.mod.cha + c.pb) + ' gleissenden Schaden zu Beginn ihres Zuges.') },
   /* Waldläufer */
-  { id: 'tireless', n: 'Unermüdlich', cost: 'a', res: 'tire', when: (c) => c.lv('ran') >= 10, sub: (c) => '1W8' + sgn(c.mod.wis) + ' temp. TP', run: (ch, c) => tHealSelf(ch, c, '1W8' + sgn(Math.max(1, c.mod.wis)).replace('−', '-'), 'Unermüdlich', true) },
+  { id: 'tireless', n: 'Unermüdlich', cost: 'a', magic:true, res: 'tire', when: (c) => c.lv('ran') >= 10, sub: (c) => '1W8' + sgn(c.mod.wis) + ' temp. TP', run: (ch, c) => tHealSelf(ch, c, '1W8' + sgn(c.mod.wis).replace('−', '-'), 'Unermüdlich', true,1) },
   { id: 'veil', n: 'Naturschleier', cost: 'b', res: 'veil', when: (c) => c.lv('ran') >= 14, run: () => tLog('Naturschleier', 'Unsichtbar bis zum Ende deines nächsten Zuges.') },
   /* Schurke */
   { id: 'caDash', n: 'Raffinierte Aktion: Spurt', cost: 'b', when: (c) => c.lv('rog') >= 2, run: (ch, c) => { turnSt(ch).mvMax += c.speed; tLog('Spurt', 'Zusätzliche Bewegung: ' + fmtM(c.speed)); } },
   { id: 'caDis', n: 'Raffinierte Aktion: Rückzug', cost: 'b', when: (c) => c.lv('rog') >= 2, run: () => tLog('Rückzug', 'Deine Bewegung löst in diesem Zug keine Gelegenheitsangriffe aus.') },
   { id: 'caHide', n: 'Raffinierte Aktion: Verstecken', cost: 'b', when: (c) => c.lv('rog') >= 2, run: (ch, c) => d20(c.skills.ste.val, 'Verstecken (Heimlichkeit)', { kind: 'check:dex:ste:' + c.skills.ste.prof }) },
-  { id: 'aim', n: 'Ruhiges Zielen', cost: 'b', when: (c) => c.lv('rog') >= 3 && !(c.char.play.fx || {}).aim, sub: 'Vorteil auf den nächsten Angriff', run: (ch) => { ch.play.fx = ch.play.fx || {}; ch.play.fx.aim = true; tLog('Ruhiges Zielen', 'Vorteil auf deinen nächsten Angriff in diesem Zug; Bewegung 0.'); } },
+  { id: 'aim', n: 'Ruhiges Zielen', cost: 'b', when: (c) => c.lv('rog') >= 3 && !aimLocked(c.char), check: ch=>turnSt(ch).mv>0?'Du hast dich in diesem Zug bereits bewegt.':null, sub: 'Nur vor Bewegung · Vorteil auf den nächsten Angriff', run: (ch) => { ch.play.fx = ch.play.fx || {}; ch.play.fx.aim = true; turnSt(ch).aimLocked=true; tLog('Ruhiges Zielen', 'Vorteil auf deinen nächsten Angriff in diesem Zug; Bewegung 0.'); } },
   { id: 'uncanny', n: 'Unglaubliches Ausweichen', cost: 'r', when: (c) => c.lv('rog') >= 5, sub: 'Schaden halbieren', run: () => tLog('Unglaubliches Ausweichen', 'Der Schaden des Angriffs wird halbiert.') },
   { id: 'fasthands', n: 'Schnelle Finger', cost: 'b', when: (c) => c.lv('rog') >= 3 && c.subOf('rog') === 'thief', run: () => tLog('Schnelle Finger', 'Fingerfertigkeit, Diebeswerkzeug oder Gegenstand benutzen.') },
   /* Zauberer */
   { id: 'innate', n: 'Angeborene Zauberei', cost: 'b', res: 'is', when: (c) => c.lv('sor') && !(c.char.play.fx || {}).innate, sub: 'Vorteil auf Zauberangriffe, SG +1', run: (ch) => { fxSet(ch.play, 'innate', true); tLog('Angeborene Zauberei', '1 Minute: Zauber-SG +1 und Vorteil auf Zauberangriffe (Vorteil wird automatisch gewürfelt).'); } },
-  { id: 'wings', n: 'Drachenflügel', cost: 'b', res: 'wings', when: (c) => c.lv('sor') >= 14 && c.subOf('sor') === 'draconic', run: () => tLog('Drachenflügel', '1 Stunde Flugbewegung 18 m.') },
+  { id: 'wings', n: 'Drachenflügel', cost: 'b', res: 'wings', when: c=>c.lv('sor')>=14&&c.subOf('sor')==='draconic', run: ch=>{fxSet(ch.play,'wings',true);tLog('Drachenflügel','1 Stunde Flugbewegung 18 m (Position SL).');} },
+  {id:'wingsRestore',n:'Drachenflügel wiederherstellen',cost:'f',active:true,res:'sp',resN:3,when:c=>c.lv('sor')>=14&&c.subOf('sor')==='draconic'&&c.char.play.res.wings===1,sub:'3 Zaubereipunkte · keine Aktion',run:ch=>{ch.play.res.wings=0;tLog('Drachenflügel','Nutzung wiederhergestellt.');}},
   /* Hexenmeister (Schattenklinge) */
   { id: 'smal', n: 'Schattenmal', cost: 'b', res: 'smal', when: (c) => c.lv('wlk') >= 3 && c.subOf('wlk') === 'shadowblade', run: (ch, c) => tLog('Schattenmal', '1 Minute: einmal pro Zug +1W' + (c.lv('wlk') >= 10 ? 8 : 6) + ' nekrotisch beim Treffer (im Trefferdialog wählbar), danach Teleport 3 m.') },
   { id: 'smantel', n: 'Schattenmantel', cost: 'r', res: 'smal', when: (c) => c.lv('wlk') >= 6 && c.subOf('wlk') === 'shadowblade', run: (ch, c) => tLog('Schattenmantel', 'Schaden halbiert, Teleport bis 6 m in Schatten.') },
   { id: 'snacht', n: 'Klinge der Nacht', cost: 'f', res: 'snacht', when: (c) => c.lv('wlk') >= 14 && c.subOf('wlk') === 'shadowblade', run: (ch, c) => tLog('Klinge der Nacht', '1 Minute: Schattenmantel kostet keine Nutzung.') },
   /* Eigene Klassen */
-  { id: 'bwheal', n: 'Blutstillung', cost: 'b', res: 'blood', when: (c) => c.lv('bw'), sub: (c) => '2' + RW_DIE(c.lv('bw')) + sgn(c.mod.con), run: (ch, c) => tRoll('2' + RW_DIE(c.lv('bw')) + sgn(c.mod.con).replace('−', '-'), 'Blutstillung (Heilung)') },
+  { id: 'bwheal', n: 'Blutstillung (Verbündeter)', cost: 'b', res: 'blood', when: c=>c.lv('bw'), sub:c=>bwHealExpr(c)+' TP · '+(c.lv('bw')>=3&&c.subOf('bw')==='life'?'9 m':'Berührung'), run:(ch,c)=>{const r=rollExpr(bwHealExpr(c));if(r.invalid)return;const n=Math.max(0,r.total);pushLog({label:'Blutstillung (Verbündeter)',total:n,detail:r.detail+' · Reichweite und Ziel durch SL bestätigen.',cid:ch.id});healPrompt(ch,n,'Blutstillung',false,{allowSelf:false});} },
+  {id:'bwself',n:'Blutstillung (selbst)',cost:'b',res:'blood',extraRes:'bwself',extraN:1,when:c=>c.lv('bw'),sub:c=>bwHealExpr(c)+' TP · 1× pro kurzer Rast',run:(ch,c)=>tHealSelf(ch,c,bwHealExpr(c),'Blutstillung (selbst)')},
   { id: 'bwfaden', n: 'Roter Faden', cost: 'b', res: 'blood', when: (c) => c.lv('bw') >= 2, run: (ch, c) => tLog('Roter Faden', 'Kreatur in 18 m markiert: +1' + RW_DIE(c.lv('bw')) + ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).') },
   { id: 'bwsense', n: 'Blutsinn', cost: 'b', res: 'blood', when: (c) => c.lv('bw') >= 7, run: () => tLog('Blutsinn', '1 Minute: Kreaturen mit Blut in 9 m wahrnehmen.') },
   { id: 'bwbann', n: 'Aderbann', cost: 'a', res: 'blood', when: (c) => c.lv('bw') >= 9, sub: (c) => 'KON-RW SG ' + (8 + c.pb + c.mod.con), run: (ch, c) => tLog('Aderbann', 'Kreatur in 18 m: KON-Rettungswurf SG ' + (8 + c.pb + c.mod.con) + ' oder festgesetzt (Konzentration).') },
-  { id: 'bwspell', n: 'Blutbann', cost: 'r', res: 'bloodbann', when: (c) => c.lv('bw') >= 15, sub: '2 Blutladungen', run: (ch, c) => tLog('Blutbann', 'Zaubernde Kreatur: KON-Rettungswurf SG ' + (8 + c.pb + c.mod.con) + ', bei Misserfolg scheitert der Zauber. (2 Blutladungen abziehen)') },
+  { id: 'bwspell', n: 'Blutbann', cost: 'r', res: 'bloodbann', extraRes:'blood',extraN:2, when: (c) => c.lv('bw') >= 15, sub: '2 Blutladungen · SL bestätigt Auslöser', check:()=>confirm('Blutbann: Wirkt eine Kreatur in 18 m gerade einen Zauber?')?null:'Auslöser nicht bestätigt.', run: (ch, c) => tLog('Blutbann', 'Zaubernde Kreatur: KON-Rettungswurf SG ' + (8 + c.pb + c.mod.con) + ', bei Misserfolg scheitert der Zauber. Zwei Blutladungen verbraucht.') },
   { id: 'fkmark', n: 'Fluchmarke setzen', cost: 'b', res: 'mark', when: (c) => c.lv('fk'), sub: (c) => '+1' + RW_DIE(c.lv('fk')) + ' pro Zug', run: (ch, c) => tLog('Fluchmarke', 'Kreatur in 18 m markiert (+1' + RW_DIE(c.lv('fk')) + ' im Trefferdialog, kritisch ab 19 ab Stufe 3).') },
   { id: 'fkmark20', n: 'Fluchmarke setzen', cost: 'b', when: (c) => c.lv('fk') >= 20, run: () => tLog('Fluchmarke', 'Kreatur markiert.') },
   /* Spezies */
-  { id: 'breath', n: 'Odemwaffe', cost: 'a', res: 'breath', when: (c) => c.char.species === 'dragonborn', sub: (c) => step(1, [[5, 2], [11, 3], [17, 4]])(c.level) + 'W10 · GES-RW SG ' + (8 + c.mod.con + c.pb), run: (ch, c) => tSave(step(1, [[5, 2], [11, 3], [17, 4]])(c.level) + 'W10', 'Odemwaffe', 'GES', 8 + c.mod.con + c.pb, true) },
+  { id: 'breath', n: 'Odemwaffe', cost: 'a', attackReplace:true, res: 'breath', when: (c) => c.char.species === 'dragonborn', check:(ch,c)=>!dragonBreathType(ch)?'Wähle zuerst gültige Drachenahnen.':turnSt(ch).atk>0&&turnSt(ch).atk<c.attacksPer&&turnSt(ch).breathSub?'Nur eine Odemwaffe pro Angriffsaktion.':null,sub: (c) => step(1, [[5, 2], [11, 3], [17, 4]])(c.level) + 'W10 · '+(dragonBreathType(c.char)||'Schadensart fehlt')+' · ersetzt einen Angriff · GES-RW SG ' + (8 + c.mod.con + c.pb), run: (ch, c) => tSave(step(1, [[5, 2], [11, 3], [17, 4]])(c.level) + 'W10', 'Odemwaffe', 'GES', 8 + c.mod.con + c.pb, true,dragonBreathType(ch)) },
   { id: 'dflight', n: 'Drachenflug', cost: 'b', res: 'dflight', when: (c) => c.char.species === 'dragonborn' && c.level >= 5, run: () => tLog('Drachenflug', '10 Minuten Flugbewegung.') },
   { id: 'adren', n: 'Adrenalinschub', cost: 'b', res: 'adr', when: (c) => c.char.species === 'orc', sub: (c) => 'Spurt + ' + c.pb + ' temp. TP', run: (ch, c) => { turnSt(ch).mvMax += c.speed; ch.play.temp = Math.max(ch.play.temp || 0, c.pb); tLog('Adrenalinschub', 'Spurt und ' + c.pb + ' temporäre TP.'); } },
   { id: 'stonec', n: 'Steingespür', cost: 'b', res: 'stone', when: (c) => c.char.species === 'dwarf', run: () => tLog('Steingespür', '10 Minuten Erschütterungssinn 18 m auf Stein.') },
@@ -195,6 +204,8 @@ const FEAT_ACTIONS = [
   { id: 'xfaden', n: 'Schicksalsfaden', cost: 'r', res: 'faden', when: (c) => c.lv('wiz') >= 3 && c.subOf('wiz') === 'schicksal', run: (ch, c) => tRoll(c.lv('wiz') >= 10 ? '1W8' : '1W4', 'Schicksalsfaden (± auf einen W20)') },
   { id: 'xsternschrift', n: 'Sternenschrift', cost: 'b', res: 'sternschrift', when: (c) => c.lv('rk') >= 3 && c.subOf('rk') === 'stern', run: (ch, c) => tLog('Sternenschrift', 'Verbündeter addiert 1 Runenwürfel zum nächsten W20.') },
   { id: 'xdornsiegel', n: 'Dornensiegel', cost: 'b', res: 'blood', when: (c) => c.lv('bw') >= 3 && c.subOf('bw') === 'dorn', run: (ch, c) => tLog('Dornensiegel', '3-m-Dornenkreis für 1 Minute.') },
+  {id:'maswap',n:'Schnellwechsel',cost:'b',res:'maswap',when:c=>c.lv('ma')>=13,check:(ch,c)=>{const o=c.optSets.find(x=>x.key==='modules');return !o||o.plan.length!==o.active.length||o.active.filter(k=>!o.plan.includes(k)).length!==1?'Wähle in Klassenoptionen genau einen Modultausch vor.':null;},run:(ch,c)=>{const o=c.optSets.find(x=>x.key==='modules');ch.play.moduleActive=o.plan.slice();delete ch.play.modulePlan;tLog('Schnellwechsel','Aktives Modul getauscht.');}},
+  {id:'masuit',n:'Schlachtanzug',cost:'b',res:'masuit',when:c=>c.lv('ma')>=14&&c.subOf('ma')==='combat',run:ch=>{fxSet(ch.play,'maSuit',true);tLog('Schlachtanzug','1 Minute: +2 RK; Resistenz gegen Wucht, Stich und Hieb (SL).');}},
   { id: 'xgegenfluch', n: 'Gegenfluch', cost: 'r', res: 'gegenfluch', when: (c) => c.lv('fk') >= 6 && c.subOf('fk') === 'dornen', run: (ch, c) => tLog('Gegenfluch', 'Verbündeter hat Vorteil auf den Rettungswurf.') },
   { id: 'xdrohne', n: 'Drohnenangriff', cost: 'b', when: (c) => c.lv('ma') >= 3 && c.subOf('ma') === 'schwarm', run: (ch, c) => tRoll('1W6+' + Math.max(0, c.mod.int), 'Drohne (Stich)') },
   { id: 'xschutzschwarm', n: 'Schutzschwarm', cost: 'r', res: 'drohnen', when: (c) => c.lv('ma') >= 6 && c.subOf('ma') === 'schwarm', run: (ch, c) => tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)') }
@@ -204,6 +215,12 @@ const STD_ACTIONS = [
   ['help', 'Helfen', 'a', 'Verbündeter erhält Vorteil'], ['hide', 'Verstecken', 'a', 'Heimlichkeit SG 15'], ['influence', 'Beeinflussen', 'a', 'Charisma- oder Weisheitswurf'],
   ['search', 'Suchen', 'a', 'Weisheitswurf (Wahrnehmung …)'], ['study', 'Studieren', 'a', 'Intelligenzwurf (Nachforschungen …)'], ['utilize', 'Gegenstand benutzen', 'a', ''], ['ready', 'Vorbereiten', 'a', 'Auslöser festlegen, Reaktion nutzen']
 ];
+/* Optional resource attached to an actual triggering action. No separate action or resource spending on rejection. */
+function hxOptional(ch,c,key,message){
+ const r=c.res.find(x=>x.k===key),u=r?validResUsed(ch.play,key,r.max):null;
+ if(!r||u===null||u>=r.max||canAct(ch)||!window.confirm(message))return false;
+ ch.play.res[key]=u+1;return true;
+}
 function stdRun(ch, c, id) {
   if (id === 'dash') { turnSt(ch).mvMax += c.speed; tLog('Spurt', 'Zusätzliche Bewegung: ' + fmtM(c.speed)); }
   else if (id === 'dodge') { ch.play.fx = ch.play.fx || {}; ch.play.fx.dodge = Date.now(); tLog('Ausweichen', 'Bis zu deinem nächsten Zug: Angriffe gegen dich mit Nachteil (wenn du den Angreifer siehst), Vorteil auf GES-Rettungswürfe.'); if (typeof queueMe === 'function') queueMe(); }
@@ -211,6 +228,7 @@ function stdRun(ch, c, id) {
   else if (id === 'search') d20(c.skills.prc.val, 'Suchen (Wahrnehmung)', { kind: 'check:wis:prc:' + c.skills.prc.prof });
   else if (id === 'study') d20(c.skills.inv.val, 'Studieren (Nachforschungen)', { kind: 'check:int:inv:' + c.skills.inv.prof });
   else if (id === 'ready') readyAsk(ch);
+  else if(id==='help'){tLog('Helfen','SL: Verbündeten bei einer Probe oder einem Angriff unterstützen.');if(hxOptional(ch,c,'hxs_guest','Gastrecht: Gültigen Empfänger zusätzlich mit 1W6 + ÜB temporären TP unterstützen?')){tRoll('1W6+'+c.pb,'Gastrecht – temporäre TP für den unterstützten Verbündeten (SL, nicht stapeln)');}}
   else { const s = STD_ACTIONS.find((x) => x[0] === id); tLog(s[1], s[3] || ''); }
 }
 /* Vorbereiten: Auslöser in eigenen Worten; tritt er ein, kostet die vorbereitete Handlung deine Reaktion. Gilt bis zum Beginn deines nächsten Zugs. */
@@ -222,21 +240,26 @@ function readyBlock(ch) {
   return null;
 }
 function readyAsk(ch) {
-  S.readyCtx = ch ? { id: ch.id, turn: turnKeyNow(ch), fight: (S.combat && S.combat.id) || '' } : null; /* das Fenster gehört zu diesem Held, Kampf und Zug */
-  orbPrompt('<div class="pr"><b>Vorbereiten</b><p>Wann handelst du, und was tust du dann? Tritt der Auslöser ein, tippst du «Auslösen»: Das kostet deine Reaktion.</p>' +
+  if(!ch||cur()!==ch||S.chars[ch.id]!==ch)return false;const o=S.readyCtx=resolutionRef(ch);
+  orbPrompt('<div class="pr resolution-card"><b>Vorbereiten</b><p>Wann handelst du, und was tust du dann? Tritt der Auslöser ein, tippst du «Auslösen»: Das kostet deine Reaktion.</p>' +
     '<label class="fld"><span>Auslöser</span><input type="text" id="readyTrig" maxlength="80" placeholder="z. B. Sobald die Tür aufgeht"></label>' +
     '<label class="fld"><span>Handlung</span><input type="text" id="readyWhat" maxlength="80" placeholder="z. B. Angriff mit dem Bogen"></label>' +
     '<p class="hint">Ein Zauber wird jetzt gewirkt (der Platz ist verbraucht) und braucht bis zum Auslösen deine Konzentration.</p>' +
-    '<div class="chips end"><button class="btn ghost" data-act="readyNo">Abbrechen</button><button class="btn" data-act="readyGo">Vorbereiten</button></div></div>');
+    '<div class="chips end"><button class="btn ghost" data-act="readyNo">Abbrechen</button><button class="btn" data-act="readyGo">Vorbereiten</button></div></div>',{noRoll:true});resolutionStamp(o,'readyGo');resolutionStamp(o,'readyNo');
   setTimeout(() => { const el = document.getElementById('readyTrig'); if (el) el.focus(); }, 50);
 }
+function featResKey(x){return 'ft_'+(x.slot==='asi'?'asi'+x.lv:x.slot)+'_'+x.id;}
+function validResUsed(P,k,max){const n=Number(P.res[k]??0);return Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;}
+function arcaneSlots(ch,c){const slots=[];for(let g=1;g<=2;g++){const max=c.spell.slots[g-1]||0,u=Number(ch.play.slots[g]??0);if(Number.isInteger(u)&&u>0&&u<=max)slots.push({id:String(g),label:'Zauberplatz Grad '+g});}const p=c.spell.pact,u=Number(ch.play.pact??0);if(p&&p.lvl>=1&&p.lvl<=2&&Number.isInteger(u)&&u>0&&u<=p.n)slots.push({id:'pact',label:'Paktplatz Grad '+p.lvl});return slots;}
+function arcaneAsk(ch,c,k){const slots=arcaneSlots(ch,c);if(!slots.length){bannerToast('Arkaner Speicher','Kein verbrauchter Zauberplatz bis Grad 2.');return false;}const o=S.arcanePend={...resolutionRef(ch),k};orbPrompt('<div class="pr resolution-card arcane-card"><b>Arkaner Speicher</b><p>Bonusaktion · Ein verbrauchter Platz bis Grad 2. Erst die Auswahl verbraucht die Nutzung.</p><div class="chips">'+slots.map(s=>'<button class="btn" data-act="arcaneGo" data-arg="'+s.id+'">'+esc(s.label)+'</button>').join('')+'<button class="btn ghost" data-act="arcaneGo" data-arg="x">Abbrechen</button></div></div>',{noRoll:true});resolutionStamp(o,'arcaneGo');return true;}
 function featureCost(text) { if (/Reaktion/.test(text)) return 'r'; if (/Bonusaktion/.test(text)) return 'b'; if (/\b(Magieaktion|Aktion)\b/.test(text)) return 'a'; return 'f'; }
 
 /* Alle Optionen des Helden, nach Kosten */
 function turnOpts(c) {
   const ch = c.char, P = ch.play; const out = [];
   const resLeft = (k) => { const r = c.res.find((x) => x.k === k); return r ? r.max - (+P.res[k] || 0) : null; };
-  c.attacks.forEach((a, i) => { out.push({ id: 'atk:' + i, cost: 'a', grp: 'Angriff', n: a.name, sub: sgn(a.atk) + ' · ' + a.dmg + ' ' + (a.dtype || '') }); });
+  c.attacks.forEach((a, i) => { out.push({ id: 'atk:' + i, cost: 'a', grp: a.magicAttack ? 'Fähigkeit' : 'Angriff', n: a.name, sub: (a.magicAttack ? 'Magieaktion · je Strahl ' : '') + sgn(a.atk) + ' · ' + a.dmg + ' ' + (a.dtype || '') }); });
+  if(c.lv('bw')>=6 && c.subOf('bw')==='battle') out.push({id:'blood:single',cost:'a',grp:'Angriff',n:'Blutlanze – einzelner Strahl',sub:'Ersetzt einen Angriff der Angriffsaktion (1× pro Angriffsaktion)'});
   c.attacks.forEach((a, i) => { if (a.melee) out.push({ id: 'oa:' + i, cost: 'r', grp: 'Gelegenheitsangriff', n: 'Gelegenheitsangriff: ' + a.name, sub: sgn(a.atk) }); });
   const tL = turnSt(ch).lightIdx; c.attacks.forEach((a, i) => { if (a.light && a.idx !== undefined && !a.thrown && tL != null && tL !== a.idx) { const nick = a.mastery === 'nick' && !onceUsed(ch, 'nick'); out.push({ id: 'off:' + i, cost: nick ? 'f' : 'b', grp: 'Angriff', n: 'Zweitwaffe: ' + a.name, sub: nick ? 'Kerbe: Teil der Angriffsaktion (1× pro Zug)' : 'nach einem Angriff mit einer leichten Waffe' }); } });
   /* Zauber */
@@ -245,11 +268,11 @@ function turnOpts(c) {
   (c.extraSpells || []).forEach((e) => { if (!seen.has(e.id)) { seen.add(e.id); sp.push(e.id); } });
   sp.forEach((id) => { const s = getSpell(id, S.hb); if (!s) return; const k = spellCost(s); if (!k || id === 'divine-smite') return; out.push({ id: 'sp:' + id, cost: k, grp: 'Zauber', n: s.name, sub: (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') + (s.conc ? ' · K' : '') }); });
   /* Merkmale */
-  for (const f of FEAT_ACTIONS) { let ok = false; try { ok = !!f.when(c); } catch (e) {} if (!ok) continue; if (f.id === 'fkmark' && c.lv('fk') >= 20) continue; const left = f.res ? resLeft(f.res) : null; if (f.res && left === null) continue; out.push({ id: 'f:' + f.id, cost: f.cost, grp: 'Fähigkeit', n: f.n, sub: (typeof f.sub === 'function' ? f.sub(c) : f.sub || '') , left, empty: left !== null && left <= 0 }); }
+  for (const f of FEAT_ACTIONS) { let ok = false; try { ok = !!f.when(c); } catch (e) {} if (!ok) continue; if (f.id === 'fkmark' && c.lv('fk') >= 20) continue; let left = null;if(f.res){const rr=c.res.find(x=>x.k===f.res);if(!rr)continue;const ru=validResUsed(P,rr.k,rr.max);left=ru===null?0:Math.floor((rr.max-ru)/(f.resN||1));} if(f.extraRes){const er=c.res.find(r=>r.k===f.extraRes),eu=er?validResUsed(P,er.k,er.max):null;const exLeft=eu===null?0:Math.floor((er.max-eu)/(f.extraN||1));left=left===null?exLeft:Math.min(left,exLeft);} out.push({ id: 'f:' + f.id, cost: f.cost, grp: 'Fähigkeit', n: f.n, sub: (typeof f.sub === 'function' ? f.sub(c) : f.sub || '') , left, empty: left !== null && left <= 0 }); }
   /* Runen, Riten, Flüche, Module */
-  (c.optSets || []).forEach((o) => { if (typeof OPT_RES === 'undefined' || !OPT_RES.hasOwnProperty(o.key)) return; const rk = OPT_RES[o.key]; (o.use || o.chosen).forEach((k) => { const it = o.items.find((x) => x.k === k); if (!it) return; const cost = optCost(o.key, it.text); const dice = optDice(o.key, it.text, c, o.lvl); if (!cost && !dice.length) return; const left = rk ? resLeft(rk) : null; out.push({ id: 'opt:' + o.key + ':' + k, cost: optAct(o.key, it.text), grp: o.label, n: it.name, sub: cost ? cost + ' × ' + (rk === 'rune' ? 'Aktivierung' : rk === 'blood' ? 'Blutladung' : 'Zelle') : 'würfeln', left, empty: rk && cost > left }); }); });
+  (c.optSets||[]).forEach(o=>{if(typeof OPT_RES==='undefined'||!Object.prototype.hasOwnProperty.call(OPT_RES,o.key))return;optActive(o).forEach(k=>{const it=o.items.find(x=>x.k===k);if(!it)return;const i=optInfo(ch,c,o,it);if(!i.available)return;out.push({id:'opt:'+o.key+':'+k,cost:i.act,grp:o.label,n:it.name,sub:i.cost?i.cost+' × '+(i.r?.n||'Nutzung'):'SL: '+it.text.slice(0,85),left:i.left,empty:i.empty});});});
   /* Talente mit Nutzungen */
-  c.feats.forEach((x) => { const u = x.f.uses; if (!u) return; const k = 'ft_' + (x.slot === 'asi' ? 'asi' + x.lv : x.slot) + '_' + x.id; const left = resLeft(k); out.push({ id: 'ft:' + k, cost: featureCost(x.f.text), grp: 'Talent', n: u.name || x.f.name, sub: x.f.text.slice(0, 70) + '…', left, empty: left !== null && left <= 0 }); });
+  c.feats.forEach((x) => { const u = x.f.uses; if (!u) return; const k = featResKey(x); const left = resLeft(k); out.push({ id: 'ft:' + k, cost: featureCost(x.f.text), grp: 'Talent', n: u.name || x.f.name, sub: x.f.text.slice(0, 70) + '…', left, empty: left !== null && left <= 0 }); });
   /* Tränke */
   if (typeof itemList === 'function') itemList(ch).forEach((x) => { const d = itemDef(x); if (d.drink && (+x.qty || 1) > 0) out.push({ id: 'it:' + x.uid, cost: 'b', grp: 'Gegenstand', n: d.name + ' trinken', sub: d.drink + ' TP · ' + (+x.qty || 1) + '×' }); });
   const ushDc = 8 + c.mod.str + c.pb;
@@ -260,8 +283,9 @@ function turnOpts(c) {
 }
 
 function turnRun(ch, id) {
-  const c = derive(ch, S.hb); const [kind, a1, a2] = id.split(':'); const P = ch.play;
+  if(!ch||S.chars[ch.id]!==ch||cur()!==ch||typeof id!=='string')return; const c = derive(ch, S.hb); const [kind, a1, a2] = id.split(':'); const P = ch.play; if(['opt','ft','ush','it','std'].includes(kind)&&(outgoingResolutionOpen()||specialSpellLive())){bannerToast('Offene Auswertung','Schliesse die vorherige Auswertung zuerst ab.');return;}
   if (kind === 'atk') return weaponAttack(ch, +a1);
+  if (kind === 'blood' && a1 === 'single') return bloodLance(ch,true);
   if (kind === 'oa') return weaponAttack(ch, +a1, { how: 'reaction' });
   if (kind === 'off') return weaponAttack(ch, +a1, { how: 'bonus', off: true });
   if (kind === 'sp') {
@@ -278,41 +302,53 @@ function turnRun(ch, id) {
   }
   if (kind === 'f') {
     const f = FEAT_ACTIONS.find((x) => x.id === a1); if (!f) return;
+    if (outgoingResolutionOpen()||specialSpellLive()){bannerToast('Offene Auswertung','Schliesse die vorherige Auswertung zuerst ab.');return;}
+    if (!f.when(c)) { pushLog({label:f.n,total:'✗',detail:'Diese Fähigkeit ist für den aktuellen Helden oder Spielzustand nicht verfügbar.'}); return; }
+    if(['hx_cell','hx_psi_wave','hx_psi_dom','hx_use_hxb_wave','hx_reap','hx_counter'].includes(f.id)&&attackBusy(ch)){bannerToast('Offener Angriff','Schliesse den laufenden Angriff zuerst ab.');return;}
+    if(f.id==='hx_use_hxb_wave'&&onlineFight())return hxWaveAsk(ch,c);
+    if(f.id==='hx_blight_spread'&&onlineFight()){
+      if(canAct(ch)||offTurn()||(inFight(ch)&&rule('strict')&&tLeft(ch,'b')<=0)||(!S.tgt||!hxBlightOwn(S.tgt).length)){bannerToast('Übertragung','Wähle ein eigenes lebendes Befallsziel; Bonusaktion muss verfügbar sein.');return;}
+      const plan=hxBlightSpreadPlan(ch,c);if(!plan||!tSpend(ch,'b','Übertragung'))return;hxBlightSpreadRun(ch,c,plan);commit();return;
+    }
+    if(f.id==='hx_cell')return hxCellAsk(ch,c);
+    if(['hx_intercept','hx_use_hxg_save'].includes(f.id))return hxGuardAsk(ch,c,f.id==='hx_use_hxg_save');
     let r = null, used = 0; const need = f.resN || 1;
-    if (f.res) { r = c.res.find((x) => x.k === f.res); used = +P.res[f.res] || 0; if (!r || used + need > r.max) { pushLog({ label: f.n, total: '✗', detail: 'Keine Nutzung mehr übrig' }); return; } }
+    if (f.res) { r = c.res.find((x) => x.k === f.res); used = r ? validResUsed(P,f.res,r.max) : null; if (!r || used===null || used + need > r.max) { pushLog({ label: f.n, total: '✗', detail: 'Keine Nutzung mehr übrig' }); return; } }
+    const er=f.extraRes?c.res.find(x=>x.k===f.extraRes):null, en=f.extraN||1, eu=er?validResUsed(P,er.k,er.max):null; if(f.extraRes&&(!er||eu===null||eu+en>er.max)){pushLog({label:f.n,total:'✗',detail:'Zusätzliche Ressource nicht verfügbar.'});return;}
     const chk = f.check ? f.check(ch, c) : null; if (chk) { pushLog({ label: f.n, total: '✗', detail: chk }); return; }
     const cost = ['maBonus', 'flurry'].includes(f.id) ? 'b' : f.id === 'loh' ? 'f' : f.cost;
     if (cost === 'f' && f.active) { const why = canAct(ch); if (why && !ruleGate(ch, f.n + ': ' + why, f.n + ' nicht möglich', true)) return; } /* aktive freie Fähigkeiten nicht handlungsunfähig */
-    if (f.magic && cost === 'a' && !tMagicOk(ch) && inFight(ch)) { if (rule('strict')) { bannerToast('Keine Magieaktion', f.n + ': Die Zusatzaktion aus Tatendrang darf keine Magieaktion sein.'); return; } bannerToast('Keine Magieaktion', f.n + ' trotzdem ausgeführt (Regeln locker).'); }
-    if (!tSpend(ch, cost, f.n)) return;
-    if (f.magic && cost === 'a') tMagicUse(ch);
-    if (r) P.res[f.res] = used + need;
+    if (f.magic && cost === 'a' && turnTrack() && !tMagicOk(ch) && inFight(ch)) { if (rule('strict')) { bannerToast('Keine Magieaktion', f.n + ': Die Zusatzaktion aus Tatendrang darf keine Magieaktion sein.'); return; } bannerToast('Keine Magieaktion', f.n + ' trotzdem ausgeführt (Regeln locker).'); }
+    if(f.attackReplace){if(!tCountAttack(ch,c,'',f.n))return;if(f.id==='breath')turnSt(ch).breathSub=true;}else if (!tSpend(ch, cost, f.n)) return;
+    if (f.magic && cost === 'a') {turnSt(ch).atk=0;tMagicUse(ch);}
+    if (r) P.res[f.res] = used + need; if(er)P.res[er.k]=eu+en;
     f.run(ch, c); commit(); return;
   }
   if (kind === 'opt') { optUse(ch, a1, a2); return; } /* optUse prüft und verbucht selbst (MA68-05/07) */
-  if (kind === 'ft') { const k = id.slice(3); const r = c.res.find((x) => x.k === k); const used = +P.res[k] || 0; if (!r || used >= r.max) { pushLog({ label: r ? r.n : 'Talent', total: '✗', detail: 'Keine Nutzung mehr übrig' }); return; } const fx = c.feats.find((x) => k.endsWith('_' + x.id)); const cost = fx ? featureCost(fx.f.text) : 'f'; if (!tSpend(ch, cost, r.n)) return; P.res[k] = used + 1; tLog(r.n, fx ? fx.f.text : ''); commit(); return; }
-  if (kind === 'it') { if (!tSpend(ch, 'b', 'Trank')) return; XA.itDrink({ paid: true }, a1, '', ch); return; }
-  if (kind === 'ush') { const nm = a1 === 'grapple' ? 'Packen' : 'Stossen'; if (!tCountAttack(ch, c, '', nm)) return; const dc = 8 + c.mod.str + c.pb;
+  if (kind === 'ft') { const k = id.slice(3),fx=c.feats.find(x=>x.f.uses&&featResKey(x)===k),r=c.res.find(x=>x.k===k);const used=r?validResUsed(P,k,r.max):null;if(!fx||!r||used===null||used>=r.max){pushLog({label:r?r.n:'Talent',total:'✗',detail:'Talent nicht verfügbar oder keine gültige Nutzung übrig'});return;}if(fx.id==='g-arcane')return arcaneAsk(ch,c,k);const cost=featureCost(fx.f.text);if(!tSpend(ch,cost,r.n))return;P.res[k]=used+1;if(fx.id==='g-storm')stdRun(ch,c,'dash');else tLog(r.n,fx.f.text+' · SL bestätigt Auslöser und Wirkung.');commitChar(ch);return;}
+  if (kind === 'it') { XA.itDrink(null, a1, '', ch); return; } /* Prüfung und Kosten ausschliesslich im gemeinsamen Trank-Handler */
+  if (kind === 'ush' && ['grapple','shove'].includes(a1)) { const nm = a1 === 'grapple' ? 'Packen' : 'Stossen'; if (!tCountAttack(ch, c, '', nm)) return; const dc = 8 + c.mod.str + c.pb;
     if (typeof saveCond === 'function') { commit(); return saveCond({ label: nm + ' (waffenloser Schlag)', ab: 'STÄ oder GES', dc, conds: a1 === 'grapple' ? ['grappled'] : [], fx: a1 === 'grapple' ? 'Bewegungsrate 0 – du brauchst eine freie Hand' : '1,5 m weggestossen oder liegend (du wählst)', okFx: 'nichts passiert' }); }
     tLog(nm + ' (waffenloser Schlag)', 'Das Ziel (höchstens eine Grösse grösser) macht einen STÄ- oder GES-Rettungswurf (es wählt) gegen SG ' + dc + '. Misslingt er: ' + (a1 === 'grapple' ? 'gepackt (Bewegungsrate 0). Du brauchst eine freie Hand.' : '1,5 m weggestossen oder liegend (du wählst).') + ' ' + (typeof slTag === 'function' ? 'SL entscheidet.' : '')); commit(); return; }
   /* Vorbereiten: Öffnen ist nur eine Vorschau, die Aktion kostet erst «Vorbereiten» im Fenster (GK-06) */
   if (kind === 'std' && a1 === 'ready') { const why = readyBlock(ch); if (why) { bannerToast(why[0], why[1]); return; } return readyAsk(ch); }
-  if (kind === 'std') { const s = STD_ACTIONS.find((x) => x[0] === a1); if (!tSpend(ch, s[2], s[1])) return; stdRun(ch, c, a1); commit(); }
+  if (kind === 'std') { const s = STD_ACTIONS.find((x) => x[0] === a1); if (!s) return; if (!tSpend(ch, s[2], s[1])) return; stdRun(ch, c, a1); commit(); }
 }
-function tLohPrompt(ch, c) {
-  const r = c.res.find((x) => x.k === 'loh'); const left = r.max - (+ch.play.res.loh || 0);
-  orbPrompt('<div class="pr"><b>Handauflegen</b><p>' + left + ' von ' + r.max + ' Punkten im Pool. Für 5 Punkte kannst du stattdessen „vergiftet“ beenden.</p><div class="chips"><input type="number" id="lohN" min="1" max="' + left + '" value="' + Math.min(left, 5) + '" aria-label="Punkte" style="width:90px"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Auf Verbündeten</button><button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div></div>');
+function tLohPrompt(ch,c) {
+  if(!ch||S.chars[ch.id]!==ch||cur()!==ch||ch.play.dead||outgoingResolutionOpen())return false;
+  const r=c.res.find(x=>x.k==='loh');if(!r)return false;const left=r.max-(+ch.play.res.loh||0);if(left<=0){bannerToast('Handauflegen','Keine Punkte mehr im Pool.');return false;}
+  S.lohPend={...resolutionRef(ch)};
+  orbPrompt('<div class="pr resolution-card loh-card"><b>Handauflegen</b><p>'+left+' von '+r.max+' Punkten. Bonusaktion. Berührung und gültiges Ziel durch SL bestätigen.</p><label>Heilung in TP <input type="number" id="lohN" min="1" max="'+left+'" step="1" inputmode="numeric" value="'+Math.min(left,5)+'"></label><div class="chips"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Anderes Heilziel wählen</button><button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div><p>Für 5 Punkte kann Vergiftung beendet werden'+(c.lv('pal')>=14?' (ab Stufe 14 auch die Zustände der Wiederherstellenden Berührung)':'')+'. Zustandsheilung und Kombination mit TP-Heilung manuell mit SL verwalten.</p></div>');resolutionStamp(S.lohPend,'tLoh');return true;
 }
-
 /* ---------- Darstellung ---------- */
 function turnBlock(c) {
   if (typeof hlOn === 'function' && !hlOn('zug')) return turnSlim(c);
   const ch = c.char; const t = turnSt(ch); const favs = (ch.favs || []);
   const opts = turnOpts(c); const byId = Object.fromEntries(opts.map((o) => [o.id, o]));
-  const mvMax = c.speed + (t.mvMax || 0); const mvLeft = Math.max(0, mvMax - (t.mv || 0));
-  const pill = (k, label, left, max) => '<button class="tpill' + (left <= 0 ? ' used' : '') + '" data-act="tPick" data-arg="' + esc(k) + '" aria-label="' + label + ' wählen"><i>' + COST_K[k] + '</i><span>' + label + '</span><b>' + (max > 1 ? left + '/' + max : left > 0 ? 'frei' : 'weg') + '</b></button>';
+  const mvMax = tMovementMax(ch,c); const mvLeft = Math.max(0, mvMax - (t.mv || 0));
+  const pill = (k, label, left, max) => '<button class="tpill' + (left <= 0 ? ' used' : '') + '" data-act="tPick" data-arg="' + esc(k) + '" aria-label="' + label + ' wählen"><i>' + COST_K[k] + '</i><span>' + label + '</span><b>' + (max > 1 ? left + '/' + max : left > 0 ? 'frei' : 'verbraucht') + '</b></button>';
   let h = '<section class="blk turnblk" data-grp="kampf"><div class="tbar">' + pill('a', 'Aktion', t.aMax - t.a, t.aMax) + pill('b', 'Bonusaktion', 1 - t.b, 1) + pill('r', 'Reaktion', 1 - t.r, 1) +
-    '<div class="tmove"><span>Bewegung</span><button class="tm" data-act="tMove" data-arg="1.5" aria-label="1,5 m bewegen">−</button><b>' + fmtM(mvLeft) + '</b><button class="tm" data-act="tMove" data-arg="-1.5" aria-label="1,5 m zurück">+</button></div>' +
+    '<div class="tmove"><span>Bewegung</span><button class="tm" data-act="tMove" data-arg="1.5" aria-label="1,5 m bewegen"' + (aimLocked(ch)?' disabled title="Ruhiges Zielen: Bewegung 0"':'') + '>−</button><b>' + fmtM(mvLeft) + '</b><button class="tm" data-act="tMove" data-arg="-1.5" aria-label="1,5 m zurück">+</button></div>' +
     (typeof onlineFight === 'function' && onlineFight() ? '' : '<button class="btn sm ghost tnew" data-act="tNew" title="Zugbeginn: Aktion, Bonusaktion, Reaktion und Bewegung zurücksetzen, Dauer herunterzählen">Neuer Zug</button>') + (typeof turnSince === 'function' && turnSince(ch).length ? '<button class="btn sm ghost tback" data-act="turnBack" title="Alles seit Beginn deines Zuges zurücknehmen">⟲ Zug</button>' : '') + '</div>' +
     '<div class="tctx">' + (onlineFight() ? '<span class="tinfo">⚔ Kampf am Tisch' + (offTurn() ? ' · nicht dein Zug' : ' · dein Zug') + '</span>' : '<button class="chip' + (ch.play.localFight ? ' on' : '') + '" data-act="tFight" title="Im Kampfmodus gelten die Zugregeln (Aktionen, Bonusaktion, 1 Zauberplatz pro Zug) streng.">⚔ Kampfmodus ' + (ch.play.localFight ? 'an' : 'aus') + '</button>') + tgtSelect(c) + '</div>';
   if (typeof hlOn === 'function' && hlOn('tipps')) h += turnGuide(c, t, opts, mvLeft);
@@ -330,19 +366,25 @@ function turnExtras(c, slim) {
   const ch = c.char; const t = turnSt(ch);
   /* laufende Angriffsaktion */
   const extra = [];
-  if (!slim && t.atk > 0 && t.atk < c.attacksPer) extra.push('<span class="tinfo">Angriffsaktion: noch ' + (c.attacksPer - t.atk) + ' Angriff' + (c.attacksPer - t.atk > 1 ? 'e' : '') + '</span>' + c.attacks.filter((a) => !a.name.startsWith('Blutlanze')).map((a, i) => '<button class="chip tq" data-act="tUse" data-arg="atk:' + c.attacks.indexOf(a) + '">' + esc(a.name) + ' ' + sgn(a.atk) + '</button>').join(''));
+  if (!slim && t.atk > 0 && t.atk < c.attacksPer) extra.push('<span class="tinfo">Angriffsaktion: noch ' + (c.attacksPer - t.atk) + ' Angriff' + (c.attacksPer - t.atk > 1 ? 'e' : '') + '</span>' + c.attacks.map((a,i)=>({a,i})).filter(x=>!x.a.magicAttack).map(({a,i}) => '<button class="chip tq" data-act="tUse" data-arg="atk:' + c.attacks.indexOf(a) + '">' + esc(a.name) + ' ' + sgn(a.atk) + '</button>').join(''));
+  if(!slim&&t.atk>0&&t.atk<c.attacksPer&&!t.breathSub&&ch.species==='dragonborn'&&c.res.some(r=>r.k==='breath'&&(validResUsed(ch.play,'breath',r.max)??r.max)<r.max))extra.push('<button class="chip tq" data-act="tUse" data-arg="f:breath">Odemwaffe (statt Angriff)</button>');
+  if (!slim && t.atk > 0 && t.atk < c.attacksPer && !t.bloodSub && c.lv('bw')>=6 && c.subOf('bw')==='battle') extra.push('<button class="chip tq" data-act="tUse" data-arg="blood:single">Blutlanze – 1 Strahl</button>');
   if (!slim && t.bonusAtk > 0) extra.push('<span class="tinfo">Schlaghagel: noch ' + t.bonusAtk + ' Schlag</span><button class="chip tq" data-act="tUse" data-arg="bfl:0">Waffenloser Schlag</button>');
   const rd = ch.play.ready; if (rd && rd.trig) extra.push('<span class="tinfo">Vorbereitet: ' + esc(rd.trig) + (rd.what ? ' → ' + esc(rd.what) : '') + '</span><button class="chip tq" data-act="readyFire" title="Der Auslöser ist eingetreten: Handlung mit deiner Reaktion ausführen">Auslösen (R)</button><button class="chip" data-act="readyDrop" title="Vorbereitung aufgeben">×</button>');
   const incap = (ch.play.cond || []).find((k) => COND[k] && COND[k].fx && COND[k].fx.incap); if (incap) extra.push('<span class="tinfo warnc">' + COND[incap].name + ': keine Aktionen, Bonusaktionen oder Reaktionen.</span>');
-  const fx = ch.play.fx || {}; const act = [];
-  const FXN = { reckless: 'Tollkühn', aim: 'Ruhiges Zielen', innate: 'Angeborene Zauberei', sacred: 'Heilige Waffe', bless: 'Segnen', hm: 'Mal des Jägers', hex: 'Verhexen', df: 'Göttliche Gunst', shill: 'Shillelagh', flame: 'Flamme in der Hand', vex: 'Bedrängen' };
+  const initChoices=hxInitChoices(c);if(initChoices.length)extra.push('<div class="hx-init"><span class="tinfo">Rasche Anpassung · einmal beim Initiativewurf, ohne Aktion</span><div class="chips">'+initChoices.map(x=>'<button class="chip hx-end" data-act="hxInit" data-hx-tx="'+S.lastRoll.hxInit.tx+'" data-arg="'+esc(x.id)+'">'+esc(x.n)+'</button>').join('')+'</div></div>');
+  if(hxThreadLive(ch,c))extra.push('<span class="tinfo">Fadenträger aktiv · Position SL</span><button class="chip hx-end" data-act="tUse" data-arg="f:hx_thread_end">Auflösen</button>');
+  if(c.lv('hxform')&&Array.isArray(ch.play.hxForms)&&ch.play.hxForms.length)extra.push('<span class="tinfo">Wandelgestalt: '+esc(ch.play.hxForms.join(' · '))+'</span><button class="chip hx-end" data-act="tUse" data-arg="f:hx_form_end">Beenden</button>');
+  const fx = ch.play.fx || {}; const act = []; if(aimLocked(ch))extra.push('<span class="tinfo warnc">Ruhiges Zielen: Bewegung 0 bis zum nächsten Zug.</span>');
+  const FXN = {hxSwarmView:'Schwarmblick (SL)',hxSwarmCloud:'Schwarmwolke (SL)',maCore:'Überladungskern',maShield:'Schildgenerator +2 RK',maSuit:'Schlachtanzug +2 RK · Wucht/Stich/Hieb Resistenz',maRocket:'Raketenstiefel · Flug (SL)', reckless: 'Tollkühn', aim: 'Ruhiges Zielen', innate: 'Angeborene Zauberei', wings: 'Drachenflügel · Flug 18 m (SL)', sacred: 'Heilige Waffe', bless: 'Segnen', hm: 'Mal des Jägers', hex: 'Verhexen', df: 'Göttliche Gunst', shill: 'Shillelagh', flame: 'Flamme in der Hand', vex: 'Bedrängen' };
   const dur = ch.play.fxDur || {};
-  for (const k of Object.keys(fx)) { if (!fx[k] || k.endsWith('_L') || k.endsWith('Tgt')) continue; const nm = FXN[k] || (k.startsWith('fo_') ? (getSpell(k.slice(3)) || {}).name : null); if (nm) act.push([k, nm + (dur[k] ? ' (' + (dur[k] >= 10 ? Math.round(dur[k] / 10) + ' Min.' : dur[k] + ' Rd.') + ')' : '')]); }
+  for (const k of Object.keys(fx)) { if (!fx[k] || k.endsWith('_L') || k.endsWith('Tgt')) continue; const nm = FXN[k] || (k.startsWith('fo_') ? (getSpell(k.slice(3)) || {}).name : k.startsWith('ongoing_')?(getSpell(k.slice(8))||{}).name:null); if (nm) act.push([k, nm + (dur[k] ? ' (' + (dur[k] >= 10 ? Math.round(dur[k] / 10) + ' Min.' : dur[k] + ' Rd.') + ')' : '')]); }
   if (ch.play.raging) act.push(['rage', 'Kampfrausch' + (ch.play.rageKeep ? '' : ' – endet nach diesem Zug, wenn du nicht angreifst')]);
-  if (ch.play.ws) act.push(['ws', 'Tiergestalt' + (BESTIARY[ch.play.ws] ? ': ' + BESTIARY[ch.play.ws][0] : '')]);
+  if (ch.play.ws) act.push(['ws', 'Tiergestalt' + (BESTIARY[ch.play.ws] ? ': ' + BESTIARY[ch.play.ws][0] : '') + (Number.isSafeInteger(ch.play.wsLeft)?' ('+Math.ceil(ch.play.wsLeft/10)+' Min.)':' (Dauer SL)')]);
   if (ch.play.ws && typeof WS_STATS !== 'undefined' && WS_STATS[ch.play.ws]) extra.push('<span class="tinfo">' + esc(BESTIARY[ch.play.ws][0]) + ': ' + esc(BESTIARY[ch.play.ws][5]) + ' · ' + esc(WS_STATS[ch.play.ws].senses) + ' ' + slTag('Sinne und Merkmale wie Rudeltaktik wendet ihr am Tisch an – die App rechnet sie nicht automatisch') + '</span>');
-  if (act.length) extra.push('<span class="tinfo">Aktiv:</span>' + act.map(([k, n]) => '<button class="chip" data-act="tFxOff" data-arg="' + esc(k) + '" title="Beenden">' + esc(n) + ' ×</button>').join(''));
-  if (act.length && !inFight(ch) && Object.keys(dur).length) extra.push('<span class="tinfo">Zeit vergeht:</span>' + [[10, '+1 Min.'], [100, '+10 Min.'], [600, '+1 Std.']].map(([r, l]) => '<button class="chip" data-act="tTime" data-arg="' + esc(r) + '">' + l + '</button>').join(''));
+  if (t.recklessArmed) extra.push('<button class="chip" data-act="tFxOff" data-arg="recklessArmed" title="Wahl vor dem Angriff zurücknehmen">Tollkühn gewählt ×</button>');
+  if (act.length) extra.push('<span class="tinfo">Aktiv:</span>' + act.map(([k, n]) => k === 'reckless' ? '<span class="tinfo warnc">Tollkühn: Angriffe gegen dich mit Vorteil (SL berücksichtigt)</span>' : '<button class="chip" data-act="tFxOff" data-arg="' + esc(k) + '" title="Beenden">' + esc(n) + ' ×</button>').join(''));
+  if (act.length && !inFight(ch) && (Object.keys(dur).length||Number.isSafeInteger(ch.play.wsLeft))) extra.push('<span class="tinfo">Zeit vergeht:</span>' + [[10, '+1 Min.'], [100, '+10 Min.'], [600, '+1 Std.']].map(([r, l]) => '<button class="chip" data-act="tTime" data-arg="' + esc(r) + '">' + l + '</button>').join(''));
   return extra;
 }
 /* Zugleiste aus (Hilfe-Stufe „Erfahren“): keine Zählung, nur was gerade läuft – Wirkungen, Ziel am Tisch, Kampfmodus zum Ausschalten */
@@ -390,93 +432,173 @@ function openTurnPicker(k) {
 Object.assign(XA, {
   tPick: (t, a) => openTurnPicker(a),
   tUse: (t, a, p, ch) => { if (S.modal === 'turn') { S.modal = null; $('#modal').hidden = true; } if (a.startsWith('bfl:')) { const st = turnSt(ch); /* bezahlter Schlaghagel: nur im eigenen Zug und nur, solange ein Schlag übrig ist (GK-05) */
-      if (!(st.bonusAtk > 0) && inFight(ch) && rule('strict')) { bannerToast('Kein Schlag übrig', 'Schlaghagel: Alle bezahlten Schläge sind schon ausgeführt.'); return; }
+      if (!(st.bonusAtk > 0)||!derive(ch,S.hb).lv('mon')) { bannerToast('Kein Schlag übrig', 'Schlaghagel: Alle bezahlten Schläge sind schon ausgeführt.'); return; }
       { const why = canAct(ch); if (why && !ruleGate(ch, why, null, true)) return; } if (!offTurnGate('Schlaghagel')) return;
-      st.bonusAtk = Math.max(0, st.bonusAtk - 1); weaponAttack(ch, 0, { bonusPaid: true }); commit(); return; } turnRun(ch, a); },
+      weaponAttack(ch, 0, { bonusPaid: true,flurry:true }); commitChar(ch); return; } turnRun(ch, a); },
   tFav: (t, a, p, ch) => { ch.favs = ch.favs || []; const i = ch.favs.indexOf(a); if (i >= 0) ch.favs.splice(i, 1); else ch.favs.push(a); commit(); const k = turnOpts(derive(ch, S.hb)).find((o) => o.id === a); if (S.modal === 'turn' && k) openTurnPicker(k.cost === 'f' ? 'b' : k.cost); },
-  tToggle: (t, a, p, ch) => { const st = turnSt(ch); if (a === 'a') st.a = st.a >= st.aMax ? 0 : st.aMax; else st[a] = st[a] ? 0 : 1; commit(); openTurnPicker(a); },
-  tNew: (t, a, p, ch) => { turnReset(ch); commit(); },
+  tToggle: (t, a, p, ch) => { if(!['a','b','r'].includes(a))return;const st = turnSt(ch); if (a === 'a') st.a = st.a >= st.aMax ? 0 : st.aMax; else st[a] = st[a] ? 0 : 1; commit(); openTurnPicker(a); },
+  tNew: (t, a, p, ch) => {if(onlineFight()){bannerToast('Kampf am Tisch','Der Zugwechsel wird von der Spielleitung gesteuert.');return;}turnReset(ch);commitChar(ch); },
   readyGo: (t, a, p, ch) => { const ctx = S.readyCtx; if (!ctx) return; /* schon bestätigt (Doppelklick) oder Fenster veraltet */
-    if (!ch || ctx.id !== ch.id || ctx.turn !== turnKeyNow(ch) || ctx.fight !== ((S.combat && S.combat.id) || '')) { S.readyCtx = null; orbPrompt(''); bannerToast('Vorbereiten abgebrochen', 'Held, Kampf oder Zug haben inzwischen gewechselt. Nichts wurde verbraucht.'); return; }
+    if(!resolutionButtonOK(t,ctx,'readyGo')||!resolutionLive('readyCtx','readyGo'))return; if(!ch||ch!==cur()||S.chars[ch.id]!==ch||ctx.cid!==ch.id){resolutionDiscard('readyCtx','readyGo');bannerToast('Vorbereiten abgebrochen','Held gewechselt. Nichts wurde verbraucht.');return;}
     const tr = (($('#readyTrig') || {}).value || '').trim(); const wh = (($('#readyWhat') || {}).value || '').trim(); if (!tr) { const el = $('#readyTrig'); if (el) { el.focus(); el.setAttribute('aria-invalid', 'true'); } return; }
     if (!tSpend(ch, 'a', 'Vorbereiten')) return; /* normale Zugprüfung erst jetzt; blockiert bleibt das Fenster offen, nichts verbraucht */
     S.readyCtx = null; ch.play.ready = { trig: tr.slice(0, 80), what: wh.slice(0, 80), t: Date.now() }; orbPrompt(''); tLog('Vorbereitet', 'Auslöser: ' + tr + (wh ? ' · Handlung: ' + wh : '') + ' · kostet beim Auslösen die Reaktion'); commit(); },
-  readyNo: () => { S.readyCtx = null; orbPrompt(''); },
+  readyNo: (t) => {const o=S.readyCtx;if(!o||!resolutionButtonOK(t,o,'readyNo'))return;resolutionDiscard('readyCtx','readyGo');},
+  arcaneGo: (t,a,p,ch)=>{const o=S.arcanePend;if(!o||!resolutionButtonOK(t,o,'arcaneGo')||!resolutionLive('arcanePend','arcaneGo')||!pendingOwnerOK(o,'Arkaner Speicher'))return false;if(a==='x'){resolutionDiscard('arcanePend','arcaneGo');return false;}ch=S.chars[o.cid];const c=derive(ch,S.hb),r=c.res.find(x=>x.k===o.k),f=c.feats.find(x=>x.id==='g-arcane'&&featResKey(x)===o.k),u=r?validResUsed(ch.play,o.k,r.max):null;if(!f||!r||u===null||u>=r.max||!arcaneSlots(ch,c).some(s=>s.id===a))return false;if(!tSpend(ch,'b',f.f.name))return false;if(a==='pact')ch.play.pact--;else ch.play.slots[a]--;ch.play.res[o.k]=u+1;resolutionDiscard('arcanePend','arcaneGo');tLog(f.f.name,'Ein verbrauchter '+(a==='pact'?'Paktplatz':'Zauberplatz Grad '+a)+' wiederhergestellt.');commitChar(ch);return true;},
   readyFire: (t, a, p, ch) => { const rd = ch.play.ready; if (!rd) return; if (!tSpend(ch, 'r', 'Vorbereitete Handlung')) return; delete ch.play.ready; tLog('Vorbereitete Handlung ausgelöst', rd.trig + (rd.what ? ' → ' + rd.what : '') + ' · Reaktion verbraucht'); commit(); },
   readyDrop: (t, a, p, ch) => { if (!ch.play.ready) return; delete ch.play.ready; tLog('Vorbereitung aufgegeben', ''); commit(); },
-  tTime: (t, a, p, ch) => { timePass(ch, +a); commit(); },
-  tFight: (t, a, p, ch) => { ch.play.localFight = !ch.play.localFight; if (ch.play.localFight) turnReset(ch); else delete ch.play.hxForms; /* Wandelgestalt endet mit dem Kampf */ commit(); },
-  tMove: (t, a, p, ch) => { const st = turnSt(ch); const c = derive(ch, S.hb); st.mv = Math.max(0, Math.min(c.speed + st.mvMax, (st.mv || 0) + +a)); commit(); },
-  tFxOff: (t, a, p, ch) => { const P = ch.play; if (a === 'rage') rageEnd(P, 'freiwillig beendet'); else if (a === 'ws') wsEnd(ch, 'beendet'); else { if (P.conc && P.fxSrc && P.fxSrc[a] === P.conc.id) endConc(P); fxSet(P, a, false); } commit(); },
-  tLoh: (t, a, p, ch) => { if (a === 'x') { orbPrompt(''); return; } const c = derive(ch, S.hb); const r = c.res.find((x) => x.k === 'loh'); const left = r.max - (+ch.play.res.loh || 0); const n = Math.max(0, Math.min(left, +($('#lohN') || {}).value || 0)); if (!n) return; if (!tSpend(ch, 'b', 'Handauflegen')) { orbPrompt(''); return; } ch.play.res.loh = (+ch.play.res.loh || 0) + n; if (a === 'me') { const P = ch.play; if (P.hp <= 0) { P.ds = [0, 0]; wakeUp(P); } P.hp = Math.min(c.hpMax, P.hp + n); } pushLog({ label: 'Handauflegen', total: n, detail: (a === 'me' ? 'auf dich · TP jetzt ' + ch.play.hp + '/' + c.hpMax : 'auf einen Verbündeten') + ' · Pool ' + (left - n) + '/' + r.max, share: true }); orbPrompt(''); commit(); }
+  tTime: (t, a, p, ch) => {const n=Number(a);if(![10,100,600].includes(n)||inFight(ch))return;timePass(ch,n);commitChar(ch); },
+  tFight: (t, a, p, ch) => { ch.play.localFight = !ch.play.localFight; delete ch.play.hxFast; if (ch.play.localFight) turnReset(ch); else if(derive(ch,S.hb).lv('hxform')<7)delete ch.play.hxForms; /* Gefestigte Form bleibt auch ausserhalb des Kampfs aktiv */ commit(); },
+  tMove: (t, a, p, ch) => {const n=Number(a);if(![1.5,-1.5].includes(n))return;if(n>0&&(!offTurnGate('Bewegung')||canAct(ch)&&!ruleGate(ch,'Bewegung: '+canAct(ch),null,true)))return;const st=turnSt(ch),c=derive(ch,S.hb);if(n>0&&aimLocked(ch)){bannerToast('Ruhiges Zielen','Deine Bewegung ist bis zum nächsten eigenen Zug 0.');return;}st.mv=Math.max(0,Math.min(tMovementMax(ch,c),(st.mv||0)+n));commitChar(ch); },
+  tFxOff: (t, a, p, ch) => { const P = ch.play; if (a === 'reckless') return; if (a === 'recklessArmed') { delete turnSt(ch).recklessArmed; return commit(); } if (a === 'rage') rageEnd(P, 'freiwillig beendet'); else if (a === 'ws') {if(!P.ws||!tSpend(ch,'b','Tiergestalt beenden'))return;wsEnd(ch,'freiwillig beendet');} else if(a==='flame'){if(!P.fx?.flame||!tSpend(ch,'b','Flamme löschen'))return;fxSet(P,'flame',false);} else { if (P.conc && P.fxSrc && P.fxSrc[a] === P.conc.id) endConc(P); fxSet(P, a, false); } commit(); },
+  tLoh: (t,a,p,ch) => {const o=S.lohPend;if(!o||!['me','ally','x'].includes(a)||!resolutionButtonOK(t,o,'tLoh')||!resolutionLive('lohPend','tLoh')||!pendingOwnerOK(o,'Handauflegen'))return;ch=S.chars[o.cid];if(a==='x'){resolutionDiscard('lohPend','tLoh');return;}const c=derive(ch,S.hb),r=c.res.find(x=>x.k==='loh');if(!r||ch.play.dead)return;const left=r.max-(+ch.play.res.loh||0),raw=$('#lohN')?.value,n=Number(raw);if(!raw||!Number.isSafeInteger(n)||n<1||n>left){bannerToast('Ungültige Heilung','Wähle eine ganze Punktzahl innerhalb des Pools.');return;}if(a==='ally'&&!window.confirm('Bonusaktion und '+n+' Punkte verbrauchen? Berührung und gültiges Ziel bestätigt.'))return;if(!tSpend(ch,'b','Handauflegen'))return;ch.play.res.loh=(+ch.play.res.loh||0)+n;resolutionDiscard('lohPend','tLoh');if(a==='me'){const old=ch.play.hp??c.hpMax;hpChange(ch,'heal',n);pushLog({label:'Handauflegen',total:ch.play.hp-old,detail:'TP jetzt '+ch.play.hp+'/'+c.hpMax+' · Pool '+(left-n)+'/'+r.max,cid:ch.id,share:true});}else{commitChar(ch);pushLog({label:'Handauflegen',total:n,detail:'Heilung für anderes Ziel · Pool '+(left-n)+'/'+r.max+' · '+(S.camp?'Ziel im Dialog bestätigen.':'SL trägt Heilung beim berührten Ziel ein.'),cid:ch.id,share:true});if(S.camp)healPrompt(ch,n,'Handauflegen',false);} }
 });
 
+/* Zellgedächtnis: Wahl des Trefferwürfels vor Verbuchung der Bonusaktion. */
+/* Bollwerk: erst bestätigte Schadensdaten, dann Reaktion und eigene TP. Fremd-TP bleiben beim SL. */
+function hxGuardReady(ch,c,save){
+ const l=c.lv('hxguard'),r=c.res.find(x=>x.k==='hxg_save'),u=r?validResUsed(ch.play,r.k,r.max):null;
+ return l>=2&&!canAct(ch)&&(!inFight(ch)||!rule('strict')||tLeft(ch,'r')>0)&&(!save||(l>=14&&c.subOf('hxguard')==='protector'&&r&&u!==null&&u<r.max));
+}
+function hxGuardAsk(ch,c,save){
+ if(!hxGuardReady(ch,c,save)||attackBusy(ch)||promptOpen())return false;
+ const l=c.lv('hxguard'),name=save?'Rettender Zug':'Abfangen',range=save?'3':l>=18&&c.subOf('hxguard')==='protector'?'4,5':l>=13?'3':'1,5';
+ if(!window.confirm(save?'SL: Verbündeter in 3 m würde durch einen Angriff auf 0 TP fallen, ohne sofort zu sterben?':'SL: Angriff trifft eine andere Kreatur in '+range+' m; Angreifer sichtbar?'))return false;
+ const o=S.hxGuardPend={...resolutionRef(ch),save};
+ const desc=save?'Der Verbündete bleibt auf 1 TP. Du erleidest 2W10 unveränderlichen Schaden.':'Gib die Schadenspunkte an, die ohne Abfangen tatsächlich beim Verbündeten anfallen würden. Die App berechnet die Reduktion und deine Schadensübernahme.';
+ orbPrompt('<div class="pr resolution-card hx-guard"><b>'+name+'</b><p>'+desc+'</p>'+(save?'':'<label>Schaden am Verbündeten <input id="hxGuardN" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="TP"></label>')+'<p>SL trägt das Ergebnis beim Verbündeten ein. Deine TP werden direkt aktualisiert.</p><div class="chips"><button class="btn" data-act="hxGuardGo" data-arg="ok">Würfeln und anwenden</button><button class="btn ghost" data-act="hxGuardGo" data-arg="x">Abbrechen</button></div></div>',{noRoll:true});resolutionStamp(o,'hxGuardGo');return true;
+}
+XA.hxGuardGo=(t,a)=>{
+ const o=S.hxGuardPend;if(!o||!['ok','x'].includes(a)||!resolutionButtonOK(t,o,'hxGuardGo')||!resolutionLive('hxGuardPend','hxGuardGo')||!pendingOwnerOK(o,'Bollwerk'))return false;
+ if(a==='x'){resolutionDiscard('hxGuardPend','hxGuardGo');return true;}
+ const ch=S.chars[o.cid],c=derive(ch,S.hb),l=c.lv('hxguard'),save=o.save,name=save?'Rettender Zug':'Abfangen';
+ if(!hxGuardReady(ch,c,save)||attackBusy(ch))return false;
+ const raw=$('#hxGuardN')?.value,n=Number(raw);if(!save&&(!raw||!Number.isSafeInteger(n)||n<1||n>1000000)){bannerToast('Ungültiger Schaden','Gib eine positive ganze Schadensmenge ein.');return false;}
+ if(!tSpend(ch,'r',name))return false;
+ const r=rollExpr(save?'2W10':'1W'+HX_DIE(l)+'+'+Math.max(1,c.mod.con)+(l>=20?'+1W6':''));
+ const prevented=save?0:Math.min(n,r.total),own=save?r.total:l>=6&&c.subOf('hxguard')==='protector'?Math.floor(prevented/2):prevented;
+ if(save)ch.play.res.hxg_save=(+ch.play.res.hxg_save||0)+1;
+ resolutionDiscard('hxGuardPend','hxGuardGo');
+ const detail=r.detail+' · '+(save?'Verbündeter bleibt auf 1 TP':prevented+' Schaden verhindert; Verbündeter erleidet noch '+(n-prevented))+' · '+own+' unveränderlicher eigener Schaden. SL trägt Fremd-TP ein.';
+ pushLog({cid:ch.id,label:name,total:save?own:prevented,detail,share:true});
+ if(own>0)hpChange(ch,'dmg',own,false,save?'hxg_save':'hx_intercept');else commitChar(ch);
+ bannerToast(name,save?'Verbündeter: 1 TP · eigener Schaden '+own:'Verhindert: '+prevented+' · Verbündeter: '+(n-prevented)+' Schaden · du: '+own+' Schaden');return true;
+};
+function hxCellAsk(ch,c){
+ const r=c.res.find(x=>x.k==='hxf_cell'),u=r?validResUsed(ch.play,r.k,r.max):null;
+ const pools=hdPools(c,ch.play).filter(p=>p.used<p.n);
+ if(!r||u===null||u>=r.max||canAct(ch)||!pools.length||!offTurnGate('Zellgedächtnis')||inFight(ch)&&rule('strict')&&tLeft(ch,'b')<=0){bannerToast('Zellgedächtnis','Keine gültige Nutzung, Bonusaktion oder Trefferwürfel verfügbar.');return false;}
+ const o=S.hxCellPend={...resolutionRef(ch)};
+ orbPrompt('<div class="pr resolution-card hx-cell"><b>Zellgedächtnis</b><p>Bonusaktion · Einen verfügbaren Trefferwürfel ausgeben. Erst die Auswahl verbraucht Ressourcen.</p><div class="chips">'+pools.map(p=>'<button class="btn" data-act="hxCellGo" data-arg="'+p.d+'">W'+p.d+' · '+(p.n-p.used)+' verfügbar</button>').join('')+'<button class="btn ghost" data-act="hxCellGo" data-arg="x">Abbrechen</button></div></div>',{noRoll:true});resolutionStamp(o,'hxCellGo');return true;
+}
+XA.hxCellGo=(t,a,p,ch)=>{
+ const o=S.hxCellPend;if(!o||!resolutionButtonOK(t,o,'hxCellGo')||!resolutionLive('hxCellPend','hxCellGo')||!pendingOwnerOK(o,'Zellgedächtnis'))return false;
+ ch=S.chars[o.cid];if(a==='x'){resolutionDiscard('hxCellPend','hxCellGo');return true;}
+ const c=derive(ch,S.hb),r=c.res.find(x=>x.k==='hxf_cell'),u=r?validResUsed(ch.play,r.k,r.max):null,d=Number(a),pool=hdPools(c,ch.play).find(p=>p.d===d&&p.used<p.n);
+ if(!r||u===null||u>=r.max||!pool||canAct(ch)||!offTurnGate('Zellgedächtnis')||inFight(ch)&&rule('strict')&&tLeft(ch,'b')<=0)return false;
+ const old=ch.play.hp??c.hpMax;if(!spendHdDie(ch,d))return false;
+ tSpend(ch,'b','Zellgedächtnis',true);ch.play.res[r.k]=u+1;resolutionDiscard('hxCellPend','hxCellGo');commitChar(ch);return true;
+};
+const HX_FORMS=['Klinge','Panzer','Greifer','Sehne','Flügel'];
+function hxInitChoices(c){
+ const ch=c.char,r=S.lastRoll,o=r?.hxInit,l=c.lv('hxform');if(l<13||!o||r.preview||r.cid!==ch.id||cur()!==ch||!resolutionCurrent(o)||canAct(ch))return [];
+ const active=(Array.isArray(ch.play.hxForms)?ch.play.hxForms:[]).filter(x=>HX_FORMS.includes(x)),cap=l>=20?3:2;
+ return HX_FORMS.filter(x=>!active.includes(x)&&(x!=='Flügel'||l>=17)).flatMap(x=>active.length<cap?[{id:HX_FORMS.indexOf(x)+'-add',n:x,forms:active.concat(x)}]:active.map((a,i)=>({id:HX_FORMS.indexOf(x)+'-'+i,n:a+' → '+x,forms:active.map((v,j)=>j===i?x:v)})));
+}
+function hxInitApply(ch,id){
+ const c=derive(ch,S.hb),choice=hxInitChoices(c).find(x=>x.id===id);if(!choice||outgoingResolutionOpen()||specialSpellLive()||attackBusy(ch))return false;delete S.lastRoll.hxInit;ch.play.hxForms=choice.forms;tLog('Rasche Anpassung',choice.forms.join(' + '));commitChar(ch);return true;
+}
+XA.hxInit=(t,a,p,ch)=>!!(t?.isConnected&&t.dataset.hxTx===String(S.lastRoll?.hxInit?.tx))&&hxInitApply(ch,a);
+function hxThreadLive(ch,c=derive(ch,S.hb)){return !!(ch.play.hxThread===true&&c.lv('hxthread')&&!canAct(ch));}
 /* HX actions: use existing turn tracking, rolls and resource counters. Target-specific conditions remain SL-confirmed. */
 /* Hinweis unter dem ersten Impuls: Zusatznutzen und Unterklasse mit den aktuellen Werten (am Tisch anwenden) */
 function hxPulseTail(c,cid){const l=c.lv(cid),sub=l>=3?c.subOf(cid):null,dc=8+c.pb+c.mod.int,w=(a,b,d)=>'1W'+(l>=18?d:l>=(cid==='hxmind'?10:14)?b:a);
  if(cid==='hxmind'){const push='Gedankenstoss: STÄ-RW SG '+dc+', bei Misserfolg '+(sub==='kinetic'?(l>=10?'6':'3'):'1,5')+' m '+(sub==='kinetic'?'wegstossen oder zu dir ziehen':'wegstossen');
   const head='Einmal pro Magieaktion bei einem Treffer wählbar: ';
-  const psi=l>=2?' Geistespunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis 6 m)'+(l>=5?', Mentale Fessel (1)':'')+(l>=9?', Gedankenbruch (2)':'')+'; höchstens eine pro Zug.':'';
-  return (sub==='dominion'?head+push+' oder Ablenkung (WEI-RW SG '+dc+', bei Misserfolg keine Gelegenheitsangriffe'+(l>=10?' und Nachteil auf den nächsten Angriff':'')+' bis zu deinem nächsten Zug'+(l>=18?'; Ablenkung gegen zwei getroffene Ziele':'')+').':sub==='fracture'?head+push+'. Stattdessen einmal pro Zug: Geistesbruch +'+(l>=18?'2W6':l>=10?'1W8':'1W6')+' psychisch.':head+push+'.')+psi;}
+  const psi=l>=2?' Psionikpunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis 6 m)'+(l>=5?', Mentale Fessel (1)':'')+(l>=9?', Gedankenbruch (2)':'')+'; höchstens eine pro Zug.':'';
+  return (sub==='dominion'?head+push+' oder Ablenkung (WEI-RW SG '+dc+', bei Misserfolg keine Gelegenheitsangriffe'+(l>=10?' und Nachteil auf den nächsten Angriff':'')+' bis zu deinem nächsten Zug'+(l>=18?'; Ablenkung gegen zwei getroffene Ziele':'')+').':sub==='fracture'?head+push+'. Stattdessen einmal pro Zug: Mentalbruch +'+(l>=18?'2W6':l>=10?'1W8':'1W6')+' psychisch.':head+push+'.')+psi;}
  const net=l>=7?' Fadennetz: einmal pro Aktion bis '+(sub==='threads'&&l>=14?'6':'3')+' m zum Ursprung ziehen (STÄ-RW SG '+dc+').':'';
  return 'Ursprung je Angriff: du oder dein Träger, Ziel in 9 m davon.'+net+(sub==='marionette'?' Marionettenhieb: einmal pro Aktion +'+w(6,8,10)+' Hieb, wenn das Ziel höchstens 1,5 m vom Träger steht.':sub==='swarm'?(l>=18?' Breiter Schwarm: einmal pro Aktion je 1W8 Stich an bis zu zwei andere Feinde in 3 m um das Ziel.':' Schwarmstich: einmal pro Aktion '+(l>=14?'1W8':'1W6')+' Stich an einen zweiten Feind in 1,5 m um das Ziel.'):'')+(l>=20?' Vom Träger aus: halbe Deckung ignoriert.':'');}
 (function(){
  const add=(o)=>{const old=o.check;o.check=(ch,c)=>!o.when(c)?'Merkmal aktuell nicht verfügbar.':old?old(ch,c):null;FEAT_ACTIONS.push(o);};
  const note=(id,n,cost,when,detail,res)=>add({id,n,cost,when,res,sub:typeof detail==='function'?detail:()=>detail,run:(ch,c)=>tLog(n,typeof detail==='function'?detail(c):detail)});
- const forms=['Klinge','Panzer','Greifer','Sehne','Flügel'];
+ const forms=HX_FORMS;
  for(let mask=1;mask<32;mask++){
   const chosen=forms.filter((f,i)=>mask&(1<<i)); if(chosen.length>3)continue;
   for(const epic of [false,true]){
-   if(!epic&&chosen.length===3)continue; if(epic&&chosen.length<2)continue;
-   add({id:'hx_form_'+mask+(epic?'e':''),active:true,n:'Wandel: '+chosen.join(' + '),cost:epic?'f':'b',when:c=>{let l=c.lv('hxform');if(chosen.includes('Flügel')&&l<17)return false;return epic?l>=20&&chosen.length>=2&&!onceUsed(c.char,'hx_form') :l>0&&l<20&&chosen.length===(l>=11?2:1)&&!onceUsed(c.char,'hx_form');},run:(ch,c)=>{ch.play.hxForms=chosen.slice();onceMark(ch,'hx_form');tLog('Wandelgestalt',chosen.join(' + ')+(c.lv('hxform')>=7?' bleibt aktiv, bis du wechselst oder beendest, kampfunfähig wirst oder eine Rast endet.':' bis Beginn deines nächsten Zuges.')+' Greifer-Reichweite und bedingte Effekte: SL beachten.');}});
+   if(!epic&&chosen.length===3)continue; 
+   add({id:'hx_form_'+mask+(epic?'e':''),active:true,n:'Wandel: '+chosen.join(' + '),cost:epic?'f':'b',when:c=>{let l=c.lv('hxform');if(chosen.includes('Flügel')&&l<17)return false;return epic?l>=20&&!offTurn()&&!onceUsed(c.char,'hx_form') :l>0&&l<20&&chosen.length===(l>=11?2:1)&&!onceUsed(c.char,'hx_form');},run:(ch,c)=>{ch.play.hxForms=chosen.slice();onceMark(ch,'hx_form');tLog('Wandelgestalt',chosen.join(' + ')+(c.lv('hxform')>=7?' bleibt aktiv, bis du wechselst oder beendest, kampfunfähig wirst oder eine Rast endet.':' bis Beginn deines nächsten Zuges.')+' Greifer-Reichweite und bedingte Effekte: SL beachten.');if(!epic&&c.lv('hxform')>=14&&c.subOf('hxform')==='mimic'&&hxOptional(ch,c,'hxf_trug','Trugwechsel: Optische Verwandlung und Rückzug ohne weitere Aktion bis Zugende nutzen?'))stdRun(ch,c,'disengage');}});
   }
  }
- add({id:'hx_form_panzer',n:'Wandelpanzer – Schaden mindern',cost:'r',when:c=>c.lv('hxform')>0&&(Array.isArray(c.char.play.hxForms)?c.char.play.hxForms:[]).includes('Panzer'),run:(ch,c)=>tRoll((c.lv('hxform')>=18&&c.subOf('hxform')==='horror'?'2':'1')+'W'+HX_DIE(c.lv('hxform'))+(c.mod.con?sgn(c.mod.con).replace('−','-'):''),'Wandelpanzer (Schaden manuell reduzieren, mindestens 0)')});
- for(const [id,cid,n,dmg,range] of [['hx_mind','hxmind','Geistimpuls','Psychisch','18 m'],['hx_mind_force','hxmind','Geistimpuls (Energie)','Energie','18 m'],['hx_thread','hxthread','Fadenschlag','Hieb','9 m vom Ursprung'],['hx_thread_force','hxthread','Fadenschlag (Energie)','Energie','9 m vom Ursprung']]){
-  add({id,n,cost:'a',magic:true,when:c=>c.lv(cid)>=(id==='hx_mind_force'?7:id==='hx_thread_force'?20:1),check:()=>S.sa||S.dp?'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.':null,sub:c=>HX_PULSE(c.lv(cid))+' Angriffe · 1W8 '+sgn(c.mod.int)+' · '+dmg+' · '+(cid==='hxmind'?(c.lv(cid)>=9?'27 m':'18 m'):'9 m vom Ursprung'),run:(ch,c)=>{turnSt(ch).atk=0;spellAttack(ch,{name:n,id},HX_PULSE(c.lv(cid)),'1W8'+sgn(c.mod.int).replace('−','-'),hxPulseTail(c,cid),dmg,c.pb+c.mod.int+(+ch.misc.atk||0));}});
+ add({id:'hx_cell',n:'Zellgedächtnis – Trefferwürfel',cost:'b',res:'hxf_cell',when:c=>c.lv('hxform')>=15,run:()=>{}});
+ add({id:'hx_form_end',n:'Wandelgestalt beenden',cost:'f',when:c=>c.lv('hxform')>0&&Array.isArray(c.char.play.hxForms)&&c.char.play.hxForms.length>0,run:ch=>{delete ch.play.hxForms;tLog('Wandelgestalt','Anpassungen beendet. Falls in der Luft: SL prüft Sturz.');}});
+ add({id:'hx_form_panzer',n:'Wandelpanzer – Schaden mindern',cost:'r',when:c=>c.lv('hxform')>0&&(Array.isArray(c.char.play.hxForms)?c.char.play.hxForms:[]).includes('Panzer'),check:()=>!window.confirm('SL: Ein Treffer gegen dich liegt vor?')?'Auslöser nicht bestätigt.':null,run:(ch,c)=>tRoll((c.lv('hxform')>=18&&c.subOf('hxform')==='horror'?'2':'1')+'W'+HX_DIE(c.lv('hxform'))+(c.mod.con?sgn(c.mod.con).replace('−','-'):''),'Wandelpanzer (Schaden manuell reduzieren, mindestens 0)')});
+ for(const [id,cid,n,dmg,range] of [['hx_mind','hxmind','Gedankenimpuls','Psychisch','18 m'],['hx_mind_force','hxmind','Gedankenimpuls (Energie)','Energie','18 m'],['hx_thread','hxthread','Fadenschlag','Hieb','9 m vom Ursprung'],['hx_thread_force','hxthread','Fadenschlag (Energie)','Energie','9 m vom Ursprung']]){
+  add({id,n,cost:'a',magic:true,when:c=>c.lv(cid)>=(id==='hx_mind_force'?7:id==='hx_thread_force'?20:1),check:()=>S.sa||S.dp?'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.':null,sub:c=>HX_PULSE(c.lv(cid))+' Angriffe · 1W8 '+sgn(c.mod.int)+' · '+dmg+' · '+(cid==='hxmind'?(c.lv(cid)>=9?'27 m':'18 m'):'9 m vom Ursprung'),run:(ch,c)=>{turnSt(ch).atk=0;spellAttack(ch,{name:n,id},HX_PULSE(c.lv(cid)),'1W8'+sgn(c.mod.int).replace('−','-'),cid==='hxmind'?'':hxPulseTail(c,cid),dmg,c.pb+c.mod.int+(+ch.misc.atk||0),{kind:'attack:spell:ranged',dtype:dmg});}});
  }
- note('hx_hand','Geisteshand','a',c=>c.lv('hxmind')>=2,'Unbeaufsichtigtes Objekt bewegen; kein Angriff oder magischer Gegenstand.');
- /* Geistesenergie (Balance C04): Kosten beim Einsatz, Wirkung und Rettungswurf am Tisch */
+ note('hx_hand','Telekinetische Hand','a',c=>c.lv('hxmind')>=2,c=>'Unbeaufsichtigtes Objekt bis '+(c.lv('hxmind')>=3&&c.subOf('hxmind')==='kinetic'?15:5)+' kg in 9 m um bis zu 3 m bewegen; kein Angriff, keine getragenen Gegenstände, keine Aktivierung magischer Gegenstände.');
+ /* Psionikenergie (Balance C04): Kosten beim Einsatz, Wirkung und Rettungswurf am Tisch */
  const psiDc=c=>'SG '+(8+c.pb+c.mod.int);
- for(const [id,n,cost,lv,k,txt] of [['hx_psi_barrier','Mentale Barriere','r',2,1,c=>'Schaden dieser Instanz um 2W6 '+sgn(c.mod.int)+' senken (mindestens 0; nicht bei geopferten TP).'],['hx_psi_wave','Psionische Welle','a',11,2,c=>'Feinde deiner Wahl in 6 m: STÄ-RW '+psiDc(c)+'; Misserfolg 5W8 psychisch und 3 m weg, Erfolg halber Schaden. Kein Geistimpuls in dieser Aktion.'],['hx_psi_dom','Mentale Dominanz','a',17,3,c=>'Eine sichtbare Kreatur in 18 m: WEI-RW '+psiDc(c)+'; Misserfolg gelähmt bis Ende ihres nächsten Zuges. Kein Geistimpuls in dieser Aktion.']])
-  add({id,n,cost,magic:cost==='a',res:'hxm_psi',resN:k,when:c=>c.lv('hxmind')>=lv&&(cost==='r'||!onceUsed(c.char,'hx_psi')),sub:txt,run:(ch,c)=>{if(cost!=='r')onceMark(ch,'hx_psi');if(id==='hx_psi_barrier')tRoll('2W6'+sgn(c.mod.int).replace('−','-'),'Mentale Barriere (Schaden manuell senken)');else tLog(n,txt(c));}});
- for(const [id,n,lv,k,txt] of [['hx_psi_push','Telekinetischer Stoss',2,1,c=>'Nach einem eigenen Geistimpuls-Treffer statt Gedankenstoss: STÄ-RW '+psiDc(c)+', bei Misserfolg bis 6 m wegstossen.'],['hx_psi_bind','Mentale Fessel',5,1,c=>'Nach einem Geistimpuls-Treffer: WEI-RW '+psiDc(c)+', bei Misserfolg Bewegungsrate 0 bis zu deinem nächsten Zug.'],['hx_psi_break','Gedankenbruch',9,2,c=>'Nach einem Geistimpuls-Treffer: WEI-RW '+psiDc(c)+', bei Misserfolg Nachteil auf Angriffe bis zu deinem nächsten Zug.']])
-  add({id,n,cost:'f',res:'hxm_psi',resN:k,when:c=>c.lv('hxmind')>=lv&&!onceUsed(c.char,'hx_psi'),sub:txt,run:(ch,c)=>{onceMark(ch,'hx_psi');tLog(n,txt(c));}});
- note('hx_thread_place','Fadenträger erzeugen / bewegen','b',c=>c.lv('hxthread')>0,c=>'SL: Träger innerhalb '+(c.lv('hxthread')>=9?27:18)+' m, Verschiebung bis '+(c.lv('hxthread')>=20?12:c.lv('hxthread')>=9?9:6)+' m; keine eigene Kreatur. Position am Tisch markieren.');
- note('hx_thread_move','Fadenträger – freie Bewegung','f',c=>c.lv('hxthread')>=15&&!onceUsed(c.char,'hx_thread_move'),'SL: einmal pro eigenem Zug bis 6 m.');
+ for(const [id,n,cost,lv,k,txt] of [['hx_psi_barrier','Mentale Barriere','r',2,1,c=>'Schaden dieser Instanz um 2W6 '+sgn(c.mod.int)+' senken (mindestens 0; nicht bei geopferten TP).'],['hx_psi_wave','Psionische Welle','a',11,2,c=>'Feinde deiner Wahl in 6 m: STÄ-RW '+psiDc(c)+'; Misserfolg 5W8 psychisch und 3 m weg, Erfolg halber Schaden. Kein Gedankenimpuls in dieser Aktion.'],['hx_psi_dom','Mentale Dominanz','a',17,3,c=>'Eine sichtbare Kreatur in 18 m: WEI-RW '+psiDc(c)+'; Misserfolg gelähmt bis Ende ihres nächsten Zuges. Kein Gedankenimpuls in dieser Aktion.']])
+  add({id,n,cost,magic:cost==='a',res:'hxm_psi',resN:k,when:c=>c.lv('hxmind')>=lv&&(cost==='r'&&offTurn()||!onceUsed(c.char,'hx_psi')),sub:txt,check:()=>id==='hx_psi_barrier'&&!window.confirm('SL: Erleidest du gerade Schaden, der nicht aus selbst geopferten TP stammt?')?'Auslöser nicht bestätigt.':null,run:(ch,c)=>{if(cost!=='r'||!offTurn())onceMark(ch,'hx_psi');if(id==='hx_psi_barrier')tRoll('2W6'+sgn(c.mod.int).replace('−','-'),'Mentale Barriere (Schaden manuell senken)');else if(id==='hx_psi_wave')saveDmg({label:n,expr:'5W8',ab:'STÄ',dc:8+c.pb+c.mod.int,half:true,type:'Psychisch',tail:'Bei Misserfolg 3 m wegstossen; Position und Ziele durch SL.'});else saveCond({label:n,ab:'WEI',dc:8+c.pb+c.mod.int,conds:[],fx:'Gelähmt bis Ende des nächsten Zugs des Ziels (SL verwaltet Dauer)'});}});
+ add({id:'hx_thread_place',n:'Fadenträger erzeugen / bewegen',cost:'b',when:c=>c.lv('hxthread')>0,sub:c=>'SL: Träger innerhalb '+(c.lv('hxthread')>=9?27:18)+' m, Verschiebung bis '+(c.lv('hxthread')>=20?12:c.lv('hxthread')>=9?9:6)+' m; keine eigene Kreatur.',check:()=>!window.confirm('SL: Gültiger sichtbarer, unbesetzter Punkt in Reichweite bzw. zulässige Verschiebung bestätigt?')?'Position nicht bestätigt.':null,run:(ch,c)=>{ch.play.hxThread=true;tLog('Fadenkunst','Träger aktiv; Position durch SL markieren.');}});
+ add({id:'hx_thread_end',n:'Fadenträger auflösen',cost:'f',when:c=>hxThreadLive(c.char,c),run:ch=>{delete ch.play.hxThread;fxSet(ch.play,'hxSwarmView',false);fxSet(ch.play,'hxSwarmCloud',false);tLog('Fadenkunst','Träger aufgelöst oder ausser Reichweite.');}});
+ add({id:'hx_thread_grip',n:'Fadengriff',cost:'a',when:c=>c.lv('hxthread')>=2&&hxThreadLive(c.char,c),check:()=>!window.confirm('SL: Unbeaufsichtigtes Objekt bis 10 kg, gültige Position und Verschiebung bis 3 m?')?'Auslöser nicht bestätigt.':null,run:()=>tLog('Fadengriff','Objekt bis 3 m über den Träger bewegt; kein Angriff.')});
+ add({id:'hx_swarm_view',n:'Schwarmblick',cost:'b',when:c=>c.lv('hxthread')>=6&&c.subOf('hxthread')==='swarm'&&hxThreadLive(c.char,c),run:ch=>{fxSet(ch.play,'hxSwarmView',true);tLog('Schwarmblick','Bis zu deinem nächsten Zug: Sicht des Trägers in 9 m; kein Ersatz für eigene Sicht beim Angriff.');}});
+ add({id:'hx_swarm_cloud',n:'Schwarmwolke',cost:'b',when:c=>c.lv('hxthread')>=10&&c.subOf('hxthread')==='swarm'&&hxThreadLive(c.char,c),run:ch=>{fxSet(ch.play,'hxSwarmCloud',true);tLog('Schwarmwolke','Bis zu deinem nächsten Zug: 3 m um den Träger schwieriges Gelände für Feinde (SL).');}});
+ add({id:'hx_safe_thread',n:'Sicherer Faden',cost:'b',when:c=>c.lv('hxthread')>=6&&c.subOf('hxthread')==='threads'&&hxThreadLive(c.char,c)&&!onceUsed(c.char,'hx_safe_thread'),check:()=>!window.confirm('SL: Bereitwilliger Verbündeter innerhalb 1,5 m vom Träger und freier Weg bis 3 m?')?'Auslöser nicht bestätigt.':null,run:ch=>{onceMark(ch,'hx_safe_thread');tLog('Sicherer Faden','Verbündeten bis 3 m bewegen, ohne Gelegenheitsangriffe (SL).');}});
+ note('hx_thread_move','Fadenträger – freie Bewegung','f',c=>c.lv('hxthread')>=15&&hxThreadLive(c.char,c)&&!offTurn()&&!canAct(c.char)&&!onceUsed(c.char,'hx_thread_move'),'SL: einmal pro eigenem Zug bis 6 m.');
  // Enforce once-per-turn on free movement.
- const mv=FEAT_ACTIONS.find(x=>x.id==='hx_thread_move');const old=mv.run;mv.run=(ch,c)=>{onceMark(ch,'hx_thread_move');old(ch,c);};
+ const mv=FEAT_ACTIONS.find(x=>x.id==='hx_thread_move');const old=mv.run;mv.check=(ch,c)=>!window.confirm('SL: Bewegung des vorhandenen Trägers bis 6 m und innerhalb seiner Reichweite bestätigt?')?'Position nicht bestätigt.':null;mv.run=(ch,c)=>{onceMark(ch,'hx_thread_move');old(ch,c);};
  note('hx_challenge','Herausforderung','b',c=>c.lv('hxguard')>0,c=>'SL: '+(c.lv('hxguard')>=11?'bis zu zwei Kreaturen':'eine Kreatur')+' in '+(c.lv('hxguard')>=9?'9':'6')+' m: WEI-RW SG '+(8+c.pb+c.mod.con)+'. Bei Misserfolg: Erster Einzelziel-Angriff im eigenen Zug gegen dich, falls möglich; weitere Angriffe gegen andere mit Nachteil. Bis Beginn deines nächsten Zuges. Keine erzwungene Bewegung oder Angriffsaktion.');
- add({id:'hx_intercept',n:'Abfangen',cost:'r',when:c=>c.lv('hxguard')>=2,sub:c=>'1W'+HX_DIE(c.lv('hxguard'))+' + KON (mind. 1); SL prüft Reichweite und Treffer',run:(ch,c)=>{const l=c.lv('hxguard');const die='1W'+HX_DIE(l)+sgn(Math.max(1,c.mod.con))+(l>=20?'+1W6':'');tRoll(die,'Abfangen: verhinderten Schaden ermitteln; tatsächliche Schadensübernahme manuell'+(l>=6&&c.subOf('hxguard')==='protector'?' (Hälfte, abgerundet)':''));}});
+ add({id:'hx_intercept',n:'Abfangen',cost:'r',when:c=>c.lv('hxguard')>=2,sub:c=>'1W'+HX_DIE(c.lv('hxguard'))+' + KON (mind. 1); Reichweite '+(c.lv('hxguard')>=18&&c.subOf('hxguard')==='protector'?'4,5':c.lv('hxguard')>=13?'3':'1,5')+' m; SL prüft Treffer',run:()=>{}});
  note('hx_roar','Herausforderungsruf','b',c=>c.lv('hxguard')>=14&&c.subOf('hxguard')==='defier',c=>'Bis zu drei Ziele in 9 m, WEI-RW SG '+(8+c.pb+c.mod.con)+'. SL verwaltet die Herausforderung.','hxg_roar');
  add({id:'hx_fortify',n:'Feste Stellung',cost:'b',res:'hxg_bastion',when:c=>c.lv('hxguard')>=3&&c.subOf('hxguard')==='bastion',run:(ch,c)=>tHealSelf(ch,c,String(Math.max(1,c.lv('hxguard')+c.mod.con)),'Feste Stellung',true)});
- note('hx_blight_spread','Befall – Übertragung','b',c=>c.lv('hxblight')>=2,c=>'SL: neues Ziel '+(c.lv('hxblight')>=6&&c.subOf('hxblight')==='spread'?6:c.lv('hxblight')>=9?4.5:3)+' m vom Befallsziel, maximal '+step(2,[[5,3],[11,4],[17,5]])(c.lv('hxblight'))+' eigene Befälle. Kein sofortiger Schaden.');
- add({id:'hx_blight_tick',n:'Befall – periodischer Schaden (SL)',cost:'f',when:c=>c.lv('hxblight')>0,sub:'Nur am Beginn des betroffenen gegnerischen Zuges; kein zusätzlicher Angriff',run:(ch,c)=>tRoll('1W'+HX_DIE(c.lv('hxblight')),'Befall: periodischer nekrotischer Schaden, Ziel und Dauer durch SL')});
- add({id:'hx_blight_burst',n:'Befall – sofortige Zersetzung',cost:'b',when:c=>c.lv('hxblight')>=2,run:(ch,c)=>{let l=c.lv('hxblight');tRoll((l>=20?'2':'1')+'W'+HX_DIE(l)+(l>=3&&c.subOf('hxblight')==='decay'?'+'+Math.max(1,c.mod.con):''),'Übertragung: sofortiger nekrotischer Schaden gegen bereits befallenes Ziel');}});
+ add({id:'hx_blight_spread',n:'Befall – Übertragung',cost:'b',when:c=>c.lv('hxblight')>=2,sub:c=>'SL: '+(c.lv('hxblight')>=20?'bis zu zwei neue Ziele':'ein neues Ziel')+' in '+(c.lv('hxblight')>=6&&c.subOf('hxblight')==='spread'?6:c.lv('hxblight')>=9?4.5:3)+' m vom Befallsziel, maximal '+step(2,[[5,3],[11,4],[17,5]])(c.lv('hxblight'))+' eigene Befälle.',check:()=>!window.confirm('SL: Lebendes, sichtbares Befallsziel in 18 m und gültige neue Ziele?')?'Ziel nicht bestätigt.':null,run:(ch,c)=>{const second=c.lv('hxblight')>=20||hxOptional(ch,c,'hxb_spread','Wandernde Seuche: Ein zweites unterschiedliches, gültiges Ziel in Reichweite befallen?');tLog('Übertragung','Befall auf '+(second?'bis zu zwei unterschiedliche gültige neue Ziele':'ein gültiges neues Ziel')+' übertragen; kein sofortiger Schaden. SL verwaltet Befall, Dauer und Limit.');}});
+ add({id:'hx_blight_wither',n:'Verwelkung',cost:'b',when:c=>c.lv('hxblight')>=10&&c.subOf('hxblight')==='defile',check:()=>(onlineFight()&&(!S.tgt||!hxBlightOwn(S.tgt).length))||!window.confirm('SL: Sichtbares, bereits von dir befallenes Ziel innerhalb 18 m?')?'Ziel nicht bestätigt.':null,run:(ch,c)=>tLog('Verwelkung','KON-Rettungswurf SG '+(8+c.pb+c.mod.con)+'; bei Misserfolg Nachteil auf alle Angriffe bis zu deinem nächsten Zug. Kein Schaden durch diese Bonusaktion.')});
+ add({id:'hx_blight_tick',n:'Befall – periodischer Schaden (SL)',cost:'f',when:c=>c.lv('hxblight')>0&&hxBlightTickOK(),check:()=>!hxBlightTickOK()||!window.confirm('SL: Beginn des Zugs eines aktuell befallenen Gegners; dieser periodische Schaden ist noch nicht ausgewertet?')?'Auslöser nicht bestätigt.':null,sub:'Am gemeinsamen Tisch nur höchster aktiver Befall, einmal pro Zielzug; offline SL verwaltet Dauer und Ausnahmen.',run:(ch,c)=>hxBlightTick(ch,c)});
+ add({id:'hx_blight_burst',n:'Befall – sofortige Zersetzung',cost:'b',when:c=>c.lv('hxblight')>=2,check:()=>(onlineFight()&&(!S.tgt||!hxBlightOwn(S.tgt).length))||!window.confirm('SL: Sichtbarer, bereits von dir befallener Gegner innerhalb 18 m?')?'Ziel nicht bestätigt.':null,run:(ch,c)=>hxBlightBurst(ch,c)});
  /* Waffenangriffe ausserhalb der Angriffsaktion: Kosten zahlt die Aktion (Bonusaktion bzw. Reaktion), der Angriff zählt nicht zur Angriffsaktion */
  /* nur echte Waffenangriffe (kein waffenloser Schlag); Nachsetzen darf auch Fernkampfwaffen nutzen */
  const hxWeapon=(c,meleeOnly)=>{let i=c.attacks.findIndex((a)=>a.melee&&a.idx!==undefined);if(i<0&&!meleeOnly)i=c.attacks.findIndex((a)=>a.idx!==undefined);return i;};
- add({id:'hx_reap',n:'Nachsetzen',cost:'b',when:c=>c.lv('hxexec')>=3&&c.subOf('hxexec')==='reaper'&&!onceUsed(c.char,'hx_reap'),sub:c=>'Nur nachdem du in diesem Zug einen Feind auf 0 TP gebracht hast'+(c.lv('hxexec')>=6?'; vorher bis 3 m bewegen':''),run:(ch,c)=>{onceMark(ch,'hx_reap');tLog('Nachsetzen','Weiterer Waffenangriff gegen eine andere Kreatur in Reichweite. Löst kein weiteres Nachsetzen aus; Urteil weiterhin nur einmal pro Zug.');weaponAttack(ch,hxWeapon(c,false),{bonusPaid:true});},check:(ch,c)=>hxWeapon(c,false)<0?'Keine Waffe ausgerüstet: Nachsetzen braucht einen Waffenangriff.':null});
- add({id:'hx_counter',n:'Zorniger Gegenschlag',cost:'r',when:c=>c.lv('hxguard')>=10&&c.subOf('hxguard')==='defier',sub:'Wenn eine herausgeforderte Kreatur in Reichweite einen Verbündeten angreift',run:(ch,c)=>{tLog('Zorniger Gegenschlag','Nahkampfwaffenangriff nach ihrem Angriff, kein automatischer Treffer.');weaponAttack(ch,hxWeapon(c,true),{bonusPaid:true});},check:(ch,c)=>hxWeapon(c,true)<0?'Keine Nahkampfwaffe ausgerüstet: Gegenschlag braucht einen Nahkampfwaffenangriff.':null});
- note('hx_dust','Seidenstaub','b',c=>c.char.species==='hxsilk',c=>'Ziel 1,5 m: KON-RW SG '+(8+c.pb+c.mod.con)+', bei Misserfolg Nachteil auf den nächsten Angriff.','hxs_dust');
+ add({id:'hx_reap',n:'Nachsetzen',cost:'b',when:c=>c.lv('hxexec')>=3&&c.subOf('hxexec')==='reaper'&&!onceUsed(c.char,'hx_reap'),sub:c=>'Nur nachdem du in diesem Zug einen Feind auf 0 TP gebracht hast'+(c.lv('hxexec')>=6?'; vorher bis 3 m bewegen':''),run:(ch,c)=>{onceMark(ch,'hx_reap');tLog('Nachsetzen','Weiterer Waffenangriff gegen eine andere Kreatur in Reichweite. Löst kein weiteres Nachsetzen aus; Urteil weiterhin nur einmal pro Zug.');weaponAttack(ch,hxWeapon(c,false),{bonusPaid:true});},check:(ch,c)=>hxWeapon(c,false)<0?'Keine Waffe ausgerüstet: Nachsetzen braucht einen Waffenangriff.':!window.confirm('SL: Du hast in deinem Zug einen Feind mit einem Waffenangriff auf 0 TP gebracht und ein anderes gültiges Ziel gewählt?')?'Auslöser nicht bestätigt.':null});
+ add({id:'hx_counter',n:'Zorniger Gegenschlag',cost:'r',when:c=>c.lv('hxguard')>=10&&c.subOf('hxguard')==='defier',sub:'Wenn eine herausgeforderte Kreatur in Reichweite einen Verbündeten angreift',run:(ch,c)=>{tLog('Zorniger Gegenschlag','Nahkampfwaffenangriff nach ihrem Angriff, kein automatischer Treffer.');weaponAttack(ch,hxWeapon(c,true),{bonusPaid:true});},check:(ch,c)=>hxWeapon(c,true)<0?'Keine Nahkampfwaffe ausgerüstet: Gegenschlag braucht einen Nahkampfwaffenangriff.':!window.confirm('SL: Herausgeforderter Gegner in Nahkampfreichweite hat einen Verbündeten angegriffen?')?'Auslöser nicht bestätigt.':null});
+ note('hx_dust','Seidenstaub','b',c=>c.char.species==='hxsilk',c=>'Sichtbares Ziel in 3 m: KON-RW SG '+(8+c.pb+c.mod.con)+'. Bei Misserfolg Nachteil auf seinen nächsten Angriff vor Ende seines nächsten Zuges; geschlossene Augen oder vollständige Deckung verhindern die Wirkung.','hxs_dust');
  add({id:'hx_naht',n:'Goldene Naht',cost:'b',res:'hxsp_naht',when:c=>c.char.species==='hxgolem'&&c.char.speciesChoice==='ceramic',run:(ch,c)=>tHealSelf(ch,c,'1W6+'+c.pb,'Goldene Naht',false)});
  note('hx_ton','Formbarer Ton','b',c=>c.char.species==='hxgolem'&&(!c.char.speciesChoice||c.char.speciesChoice==='clay'),'Bis Zugende durch Öffnung für eine kleinere Grössenkategorie; Ausrüstung muss hindurchpassen.','hxsp_ton');
  add({id:'hx_gefu','n':'Stabiles Gefüge',cost:'r',res:'hxsp_gefu',when:c=>c.char.species==='hxgolem'&&c.char.speciesChoice==='forged',run:(ch,c)=>tRoll('1W6+'+c.pb,'Stabiles Gefüge – Schaden manuell reduzieren')});
- note('hx_root','Wurzelhalt','r',c=>c.char.species==='hxleaf','Bei erzwungener Bewegung −3 m oder Liegend verhindern; fester Boden.','hxs_root');
- note('hx_eyes','Drittes Auge','b',c=>c.char.species==='hxoculi','1 Minute: unsichtbare Kreaturen und Gegenstände in 3 m sehen; normale Sichtbehinderung gilt.','hxs_eye');
- add({id:'hx_spikes',n:'Stachelwehr',cost:'r',res:'hxs_spike',when:c=>c.char.species==='hxbone',run:(ch,c)=>tRoll('1W6+'+c.pb,'Stachelwehr: Stichschaden, Ziel in 1,5 m')});
- note('hx_invite','Einladung','b',c=>c.char.species==='hxfey','Mit bereitwilligem Ziel in 3 m Position tauschen; Ziel muss passen.','hxs_invite');
- note('hx_tail','Dreipunktstand','r',c=>c.char.species==='hxtail','Auf festem Boden Liegend verhindern.','hxs_tail');
+ note('hx_root','Wurzelhalt','r',c=>c.char.species==='hxleaf','Auf festem Boden: erzwungene Bewegung vollständig verhindern oder Liegend verhindern; keine Wirkung gegen Teleportation.','hxs_root');
+ note('hx_eyes','Drittes Auge','b',c=>c.char.species==='hxoculi','1 Minute: unsichtbare Kreaturen und Gegenstände in 9 m sehen; vollständiger Sichtschutz und normale Sichtbehinderung gelten.','hxs_eye');
+ add({id:'hx_spikes',n:'Stachelwehr',cost:'r',res:'hxs_spike',when:c=>c.char.species==='hxbone',run:(ch,c)=>tRoll('1W8+'+c.pb,'Stachelwehr: Stichschaden bei Nahkampftreffer oder erfolgreichem Packen, Ziel in 1,5 m')});
+ note('hx_invite','Einladung','b',c=>c.char.species==='hxfey','Mit bereitwilliger sichtbarer Kreatur deiner Grösse oder kleiner in 9 m Position tauschen; beide müssen passen. Keine vollständige Deckung; Teleportation ohne Gelegenheitsangriffe.','hxs_invite');
+ note('hx_tail','Dreipunktstand','r',c=>c.char.species==='hxtail','Auf festem Boden Liegend verhindern oder erzwungene Verschiebung um bis zu 3 m reduzieren. Keine Wirkung gegen Teleportation.','hxs_tail');
 
  // Alle übrigen begrenzten Merkmale: vorhandenen Rastzähler und Aktionsökonomie verwenden,
  // Ergebnis und zulässigen Auslöser am Tisch bestätigen. Keine automatische Fremd-TP-Veränderung.
- const remaining={hxf_dread:'b',hxf_trug:'f',hxm_screen:'r',hxm_step:'b',hxm_guard:'r',hxm_field:'a',hxm_read:'a',hxm_interrupt:'r',hxm_focus:'f',hxg_hold:'f',hxg_hard:'r',hxg_save:'r',hxt_swap:'b',hxt_block:'r',hxt_snare:'f',hxt_break:'r',hxe_precise:'f',hxe_swing:'f',hxe_free:'f',hxs_fore:'r',hxs_flap:'b',hxb_spread:'f',hxb_wave:'a',hxb_sticky:'f',hxb_heal:'f',hxs_guest:'f'};
+ // Auslöser eigener Volksmerkmale vor Reaktion bzw. Ressource bestätigen.
+ const raceTriggers={hx_gefu:'SL: Erleidest du gerade Schaden, der nicht aus unveränderlichem Abfangschaden stammt?',hx_root:'SL: Fester Boden; erzwungene Bewegung oder Umwerfen (keine Teleportation)?',hx_spikes:'SL: Kreatur in 1,5 m hat dich mit einem Nahkampfangriff getroffen oder erfolgreich gepackt?',hx_tail:'SL: Fester Boden; erzwungene Verschiebung oder Umwerfen (keine Teleportation)?',hx_invite:'SL: Bereitwilliges sichtbares Ziel, deine Grösse oder kleiner, in 9 m; beide passen an den neuen Ort, keine vollständige Deckung?',hx_dust:'SL: Sichtbares Ziel in 3 m, Augen nicht geschlossen, keine vollständige Deckung?'};
+ for(const [id,msg] of Object.entries(raceTriggers)){const f=FEAT_ACTIONS.find(x=>x.id===id),old=f.check;f.check=(ch,c)=>old(ch,c)||(!window.confirm(msg)?'Auslöser nicht bestätigt.':null);}
+ for(const [key,title,sub,level] of [['hxm_read','Gedankenlesen','dominion',6],['hxm_field','Kraftfeld','kinetic',18]]){
+  add({id:'hx_use_'+key,n:title,cost:'a',res:key,when:c=>c.lv('hxmind')>=level&&c.subOf('hxmind')===sub,sub:c=>key==='hxm_read'?'WEI-RW SG '+(8+c.pb+c.mod.int)+' · Konzentration bis 1 Minute':'6 m um dich · Konzentration bis 1 Minute',check:(ch,c)=>{
+   if(canAct(ch)||ch.play.raging)return 'Konzentration ist aktuell nicht möglich.';
+   if(key==='hxm_read'&&!window.confirm('SL: Sichtbare Kreatur in 9 m gewählt?'))return 'Ziel nicht bestätigt.';
+   if(ch.play.conc&&!window.confirm('Konzentration auf '+ch.play.conc.name+' beenden und '+title+' einsetzen?'))return 'Konzentrationswechsel abgebrochen.';
+   return null;
+  },run:(ch,c)=>{const P=ch.play;if(P.conc)endConc(P);
+   if(key==='hxm_read'&&!window.confirm('SL: WEI-Rettungswurf SG '+(8+c.pb+c.mod.int)+' misslungen? OK = misslungen, Abbrechen = geschafft.')){tLog(title,'Rettungswurf geschafft – kein Effekt. Nutzung verbraucht.');return;}
+   P.conc={id:key,name:title};P.fxDur=P.fxDur||{};P.fxSrc=P.fxSrc||{};P.fxDur[key]=10;P.fxSrc[key]=key;
+   hxConcTable(ch,key,title,key==='hxm_read'?S.tgt||'':'');
+   tLog(title,key==='hxm_read'?'Oberflächliche Gedanken bis 1 Minute, Ziel weiss danach vom Eindringen. SL verwaltet Gedanken und Ziel.':'6 m Radius: schwieriges Gelände für Feinde; bei erstmaligem Betreten im eigenen Zug keine Reaktionen bis Zugende. SL verwaltet Positionen.');
+  }});
+ }
+ const remaining={hxf_dread:'b',hxm_step:'b',hxm_guard:'r',hxm_interrupt:'r',hxg_hard:'r',hxg_save:'r',hxt_swap:'b',hxt_block:'r',hxt_break:'r',hxs_flap:'b',hxb_wave:'a'};
  for(const [key,cost] of Object.entries(remaining)){
-  const title={hxf_dread:'Schreckgestalt',hxf_trug:'Trugwechsel',hxm_screen:'Geistesschirm',hxm_step:'Lufttritt',hxm_guard:'Schutzimpuls',hxm_field:'Kraftfeld',hxm_read:'Gedankenlesen',hxm_interrupt:'Unterbrechung',hxm_focus:'Fokussierter Schlag',hxg_hold:'Letzter Halt',hxg_hard:'Zähigkeit',hxg_save:'Rettender Zug',hxt_swap:'Marionettentausch',hxt_block:'Blockierpuppe',hxe_free:'Druckpunkt ohne Würfelverzicht',hxs_fore:'Vorausblick',hxs_flap:'Flügelschlag',hxt_snare:'Fadenschlinge',hxt_break:'Fadenbruch',hxe_precise:'Präziser Schnitt',hxe_swing:'Schwung',hxe_pressure:'Kampfdruck',hxb_spread:'Wandernde Seuche',hxb_wave:'Ausbreitungswelle',hxb_sticky:'Zäher Befall',hxb_heal:'Versengte Erholung',hxs_guest:'Gastrecht'}[key];
-  add({id:'hx_use_'+key,n:title,cost,res:key,when:c=>c.res.some(x=>x.k===key),sub:'SL: Auslöser und Ziel prüfen',run:(ch,c)=>{const f=c.features.find(x=>x.n===title);const m=a=>sgn(c.mod[a]).replace('−','-');
+  const title={hxf_dread:'Schreckgestalt',hxf_trug:'Trugwechsel',hxm_screen:'Gedankenschirm',hxm_step:'Lufttritt',hxm_guard:'Schutzimpuls',hxm_field:'Kraftfeld',hxm_read:'Gedankenlesen',hxm_interrupt:'Unterbrechung',hxm_focus:'Fokussierter Schlag',hxg_hold:'Letzter Halt',hxg_hard:'Zähigkeit',hxg_save:'Rettender Zug',hxt_swap:'Marionettentausch',hxt_block:'Blockierpuppe',hxe_free:'Druckpunkt ohne Würfelverzicht',hxs_fore:'Vorausblick',hxs_flap:'Flügelschlag',hxt_snare:'Fadenschlinge',hxt_break:'Fadenbruch',hxe_precise:'Präziser Schnitt',hxe_swing:'Schwung',hxe_pressure:'Kampfdruck',hxb_spread:'Wandernde Seuche',hxb_wave:'Ausbreitungswelle',hxb_sticky:'Zäher Befall',hxb_heal:'Versengte Erholung',hxs_guest:'Gastrecht'}[key];
+  add({id:'hx_use_'+key,n:title,cost,res:key,when:c=>c.res.some(x=>x.k===key)&&(!['hxt_swap','hxt_block','hxt_break'].includes(key)||hxThreadLive(c.char,c)),sub:'SL: Auslöser und Ziel prüfen',check:(ch,c)=>key==='hxg_hard'&&!window.confirm('SL: Treffer gegen dich, kein Abfangschaden?')?'Auslöser nicht bestätigt.':key==='hxb_wave'&&!window.confirm('SL: Bis zu drei sichtbare feindliche Kreaturen in '+(c.lv('hxblight')>=18?'12':'9')+' m gewählt?')?'Ziel nicht bestätigt.':key!=='hxb_wave'&&key!=='hxg_hard'&&!window.confirm('SL: Sind die Voraussetzungen und der Auslöser für '+title+' erfüllt?')?'Auslöser nicht bestätigt.':null,run:(ch,c)=>{const f=c.features.find(x=>x.n===title);const m=a=>sgn(c.mod[a]).replace('−','-');
    /* Fähigkeiten mit festem Würfelausdruck würfeln direkt, wie Abfangen */
-   const dice={hxg_hard:['2W8'+m('con'),'Schaden um diesen Wert verringern'],hxm_guard:['2W8'+m('int'),'Schaden um diesen Wert verringern'],hxt_block:['3W6'+m('int'),'Schaden um diesen Wert verringern'],hxg_save:['2W10','Verbündeter bleibt auf 1 TP; diesen unveränderlichen Schaden erleidest du'],hxb_wave:['2W'+HX_DIE(c.lv('hxblight')),'nekrotischer Schaden je Ziel bei misslungenem KON-Rettungswurf gegen Seuchen-SG, sonst die Hälfte']}[key];
-   if(dice){tRoll(dice[0],title+': '+dice[1]);return;}
+   if(key==='hxb_wave'){const l=c.lv('hxblight');return saveDmg({label:title,expr:(l>=18?'3':'2')+'W'+HX_DIE(l),ab:'KON',dc:8+c.pb+c.mod.con,half:true,type:'Nekrotisch',tail:'Bis zu drei Ziele in '+(l>=18?'12':'9')+' m; bei Misserfolg Befall, SL verwaltet Dauer und Limit.'});}
+   const dice={hxg_hard:['2W8'+m('con'),'Schaden um diesen Wert verringern'],hxm_guard:['2W8'+m('int'),'Schaden um diesen Wert verringern'],hxt_block:['3W6'+m('int'),'Schaden um diesen Wert verringern']}[key];
+   if(dice){tRoll(dice[0],title+': '+dice[1]);if(key==='hxt_block'){delete ch.play.hxThread;fxSet(ch.play,'hxSwarmView',false);fxSet(ch.play,'hxSwarmCloud',false);}return;}
    tLog(title,(f?f.t:'Merkmaltext beachten.')+' · Effekt am Tisch anwenden.');}});
  }
 })();

@@ -98,14 +98,14 @@ function startFx() {
   const cv = document.getElementById('embers'); if (!cv || !cv.getContext) return;
   let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   const ctx = cv.getContext('2d');
-  if (FX) { FX.stop = true; FX = null; }
+  if (FX) { FX.stop = true; if(FX.raf!=null)cancelAnimationFrame(FX.raf); FX = null; }
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (reduce) return;
   const cfg = THEMES[themeNow()].fx; const run = { stop: false }; FX = run;
   const lvl = typeof fxLevel === 'function' ? fxLevel() : 'stark';
   if (lvl === 'aus') { cv.width = cv.height = 0; run.size = () => {}; return; }
   let W, H, dpr; const P = []; const soft = ['rise', 'spark', 'fog'].includes(cfg.mode); const mobile = matchMedia('(max-width: 820px)').matches; const minDt = typeof vfxBgDt === 'function' ? vfxBgDt(mobile) : mobile ? 48 : 31;
-  const size = () => { dpr = soft || mobile ? 1 : Math.min(1.5, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const size = () => { const nextDpr=soft||mobile?1:Math.min(1.5,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight; if(W===w&&H===h&&dpr===nextDpr)return; dpr=nextDpr;W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0); };
   size(); if (!startFx.bound) { window.addEventListener('resize', () => { if (FX && FX.size) FX.size(); }); startFx.bound = true; } run.size = size;
   const strong = lvl === 'stark'; const BIG = strong ? (cfg.big || 1) : 1;
   const N = Math.round(Math.min(cfg.n, (W * H) / 32000 * (cfg.n / 46)) * (strong ? 1 : 0.4));
@@ -131,10 +131,11 @@ function startFx() {
   /* gedreht zeichnen ohne save/restore: Matrix direkt setzen */
   const turn = (x, y, a, sy) => { const c = Math.cos(a) * dpr, s = Math.sin(a) * dpr; ctx.setTransform(c, s, -s * sy, c * sy, x * dpr, y * dpr); };
   let last = 0;
+  const schedule = () => { if(!run.stop&&!document.hidden&&run.raf==null)run.raf=requestAnimationFrame(tick); };
   const tick = (now) => {
-    if (run.stop) return;
-    requestAnimationFrame(tick);
-    if (document.hidden) { last = 0; return; }
+    run.raf=null;
+    if (run.stop || document.hidden) { last=0; return; }
+    schedule();
     if (typeof VFX_RT !== 'undefined' && VFX_RT.busy && !extra.length) { last = 0; return; } /* Würfel im Vordergrund: Hintergrund wartet */
     const el = last ? now - last : 16.7; if (last && el < (extra.length ? 13 : minDt)) return; last = now;
     const k = Math.min(4, el / 16.7); const m = cfg.mode;
@@ -159,7 +160,9 @@ function startFx() {
       if (q.shape === 'confetti') ctx.fillRect(-q.r / 2, -q.r, q.r, q.r * 2); else heart(0, 0, q.r * 1.6);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   };
-  requestAnimationFrame(tick);
+  run.visibility=()=>{last=0;if(document.hidden){if(run.raf!=null)cancelAnimationFrame(run.raf);run.raf=null;}else schedule();};
+  if(!startFx.visibilityBound){document.addEventListener('visibilitychange',()=>{if(FX&&FX.visibility)FX.visibility();});startFx.visibilityBound=true;}
+  schedule();
 }
 
 /* ---------- Auswahl ---------- */
@@ -179,7 +182,7 @@ function openThemeModal() {
   m.hidden = false;
 }
 XA.theme = (t, a) => { if (typeof isDM === 'function' && isDM() && S.dmThemeAll !== false) { saveMeta({ theme: a }); setTheme(a, true); try { localStorage.setItem('hb_theme_follow', '1'); } catch (e) {} if (S.modal === 'theme') openThemeModal(); else render(); return; } setTheme(a); if (S.modal === 'theme') openThemeModal(); else render(); };
-XA.themeOpen = () => { S.more = false; const bn = $('#bnav'); if (bn) bn.innerHTML = bnavHtml(); openThemeModal(); };
+XA.themeOpen = () => { S.more = false; navPaint($('#bnav'), bnavHtml()); openThemeModal(); };
 document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'themeAll') { S.dmThemeAll = ev.target.checked; return; } if (ev.target && ev.target.id === 'themeFollow') { try { localStorage.setItem('hb_theme_follow', ev.target.checked ? '1' : '0'); } catch (e) {} applyTheme(); if (S.modal === 'theme') openThemeModal(); else render(); } });
 
 ensureScene();

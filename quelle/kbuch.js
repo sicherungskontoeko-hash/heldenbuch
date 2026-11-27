@@ -13,7 +13,7 @@ const KB_ST = {
 const KB_HINT = { p: 'z. B. «Brannok Hornhand, Schmied in Felsbruck»', o: 'z. B. «Wirtshaus zum letzten Krug»', a: 'z. B. «Die gestohlene Glocke zurückbringen»' };
 const kbStName = (x) => ((KB_ST[x.typ] || []).find(([k]) => k === x.st) || [0, ''])[1];
 function kbDb() { try { const d = JSON.parse(localStorage.getItem(KB_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
-function kbSaveDb(d) { try { localStorage.setItem(KB_KEY, JSON.stringify(d)); } catch (e) { if (typeof bannerToast === 'function') bannerToast('Speichern fehlgeschlagen', 'Der Speicher ist voll. Sichere jetzt über «Alles sichern».'); } }
+function kbSaveDb(d) { try { const old=localStorage.getItem(KB_KEY);localStorage.setItem(KB_KEY, JSON.stringify(d));if(typeof vaultBookChanged==='function')vaultBookChanged('k',old,d); return true; } catch (e) { if (typeof bannerToast === 'function') bannerToast('Speichern fehlgeschlagen', 'Der Speicher ist voll. Sichere jetzt über «Alles sichern».'); return false; } }
 function kbKeyName(k) {
   if (/^adv:/.test(k)) { const A = typeof advGet === 'function' ? advGet(k.slice(4)) : null; return A ? A.title : 'Abenteuer'; }
   if (/^tisch:/.test(k)) return 'Tisch ' + k.slice(6);
@@ -21,7 +21,7 @@ function kbKeyName(k) {
 }
 function kbKey() { if (S.kbKey) return S.kbKey; const w = typeof chrWhere === 'function' ? chrWhere() : { key: 'frei' }; return w.key; }
 function kbList(key) { const d = kbDb(); const L = d[key || kbKey()]; return Array.isArray(L) ? L : []; }
-function kbSave(key, L) { const d = kbDb(); d[key] = L.slice(-KB_MAX); kbSaveDb(d); }
+function kbSave(key, L) { const d = kbDb(); d[key] = L.slice(-KB_MAX); return kbSaveDb(d); }
 /* Alle Bücher, in denen etwas steht, dazu das aktuelle */
 function kbBooks() {
   const ks = new Set(Object.keys(kbDb()).filter((k) => kbList(k).length));
@@ -46,20 +46,27 @@ function kbItem(x) {
   return '<li class="kbi' + (x.st === 'tot' || x.st === 'gescheitert' || x.st === 'erledigt' ? ' dim' : '') + '"><details data-kbid="' + esc(x.id) + '"' + (open ? ' open' : '') + '><summary><span class="kbn"><b>' + esc(x.n) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</span>' +
     '<span class="kbst st-' + esc(x.st) + '">' + esc(kbStName(x)) + '</span>' + (x.frei ? '<span class="kbeye" title="Die Spieler wissen davon" aria-label="Spieler wissen davon">👁</span>' : '') + '</summary>' +
     '<div class="kbed"><label>Kurz <small>' + (dm && S.camp ? '(sehen die Spieler, wenn freigegeben)' : '') + '</small><input type="text" maxlength="160" data-kb="d" data-id="' + esc(x.id) + '" value="' + esc(x.d || '') + '" placeholder="Wer, was, wo – ein Satz"></label>' +
-    '<label>Geheime Notiz <small>(nur auf diesem Gerät)</small><textarea rows="2" maxlength="600" data-kb="g" data-id="' + esc(x.id) + '" placeholder="Was die Helden noch nicht wissen">' + esc(x.g || '') + '</textarea></label>' +
-    '<div class="chips">' + (KB_ST[x.typ] || []).map(([k, l]) => chip(x.st === k, l, 'data-act="kbSt" data-arg="' + x.id + ':' + k + '"')).join('') + '</div>' +
+    '<label>Geheime Notiz <small>(privat; bei aktivem Vault auch auf deinen verbundenen Geräten)</small><textarea rows="2" maxlength="600" data-kb="g" data-id="' + esc(x.id) + '" placeholder="Was die Helden noch nicht wissen">' + esc(x.g || '') + '</textarea></label>' +
+    '<div class="chips">' + (KB_ST[x.typ] || []).map(([k, l]) => chip(x.st === k, l, 'data-act="kbSt" data-arg="' + esc(x.id) + ':' + k + '"')).join('') + '</div>' +
     '<label class="kbfrei"><input type="checkbox" data-kb="frei" data-id="' + esc(x.id) + '"' + (x.frei ? ' checked' : '') + '> Die Spieler wissen davon' + (S.camp && dm ? ' <small>(am Tisch sichtbar)</small>' : '') + '</label>' +
     '<div class="chips end"><button class="btn ghost sm" data-act="kbDel" data-arg="' + esc(x.id) + '" data-confirm="«' + esc(x.n) + '» löschen?">Löschen</button></div></div></details></li>';
 }
+function kbFilter(){const q=$('#kbQ'), list=$('#modal .kbl'),count=$('#kbQCount');if(!q||!list||!count)return;
+  const words=fold(q.value).split(/\s+/).filter(Boolean);let n=0,total=0;const entries=new Map(kbList(list.dataset.book).map(x=>[x.id,x]));
+  for(const row of list.children){const x=entries.get(row.querySelector('details')?.dataset.kbid);total++;const hay=fold(x?[x.n,x.d,x.g,kbStName(x)].join(' '):'');row.hidden=!words.every(w=>hay.includes(w));if(!row.hidden)n++;}
+  count.textContent=n+' von '+total+' Einträgen'+(n||!words.length?'':' – keine Treffer');}
+document.addEventListener('input',ev=>{if(ev.target.id==='kbQ')kbFilter();});
 function kbRender(keep) {
   const t = S.kbTab; const key = kbKey(); const L = kbSort(kbList(key).filter((x) => x.typ === t), t); const m = $('#modal');
   S.modal = 'chronik'; S.more = false; document.querySelectorAll('details.mnu[open]').forEach((d) => { d.open = false; });
-  const sy = keep ? (m.querySelector('.kbl') || {}).scrollTop || 0 : 0;
+  const same=keep&&m.querySelector('.kbl')?.dataset.book===key&&m.querySelector('.kbl')?.dataset.tab===t;
+  const sy = same ? m.querySelector('.kbl').scrollTop : 0;
+  const draft=same?($('#kbN')?.value||''):'', query=same?($('#kbQ')?.value||''):'';
   m.innerHTML = '<div class="dlg chrdlg kbdlg" role="dialog" aria-modal="true" aria-label="' + KB_TYP[t][0] + '"><div class="dph"><b>' + KB_TYP[t][0] + ' · ' + esc(kbKeyName(key)) + '</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' + kbTabs() +
-    '<div class="chradd"><input id="kbN" type="text" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="' + esc(KB_HINT[t]) + '">' + (typeof micBtn === 'function' ? micBtn('kbN') : '') + '<button class="btn sm" data-act="kbAdd">Hinzufügen</button></div>' +
-    (L.length ? '<ul class="kbl">' + L.map(kbItem).join('') + '</ul>' : '<p class="hint">Noch keine ' + KB_TYP[t][0] + '. Name eintippen und «Hinzufügen». Danach kannst du eine Kurzbeschreibung, eine geheime Notiz und den Stand festhalten' + (S.camp ? ' und entscheiden, ob die Spieler davon wissen' : '') + '.</p>') +
+    '<div class="chradd"><input id="kbN" type="text" aria-label="Name des neuen Eintrags" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="' + esc(KB_HINT[t]) + '">' + (typeof micBtn === 'function' ? micBtn('kbN') : '') + '<button class="btn sm" data-act="kbAdd">Hinzufügen</button></div>' +
+    chrSearchHtml('kbQ','Einträge durchsuchen') + '<ul class="kbl" data-book="'+esc(key)+'" data-tab="'+esc(t)+'">' + L.map(kbItem).join('') + '</ul>' + (L.length ? '' : '<p class="hint">Noch keine ' + KB_TYP[t][0] + '. Name eintippen und «Hinzufügen». Danach kannst du eine Kurzbeschreibung, eine geheime Notiz und den Stand festhalten' + (S.camp ? ' und entscheiden, ob die Spieler davon wissen' : '') + '.</p>') +
     (L.some((x) => x.frei) && S.camp ? '<p class="hint">👁 Die Spieler sehen am Tisch Name, Kurzbeschreibung und Stand. Geheime Notizen bleiben bei dir.</p>' : '') + '</div>';
-  m.hidden = false; const l = m.querySelector('.kbl'); if (l && sy) l.scrollTop = sy;
+  m.hidden = false; $('#kbN').value=draft; $('#kbQ').value=query; kbFilter(); const l = m.querySelector('.kbl'); if (l && sy) l.scrollTop = sy;
 }
 /* Chronik-Fenster: Reiter Personen, Orte, Aufträge */
 if (typeof chrOpen === 'function') { const _kbChr0 = chrOpen; chrOpen = function (keep) { if (S.kbTab === 's' && typeof standRender === 'function') return standRender(keep); if (S.kbTab && S.kbTab !== 'chr') return kbRender(keep); return _kbChr0.apply(this, arguments); }; }
@@ -78,9 +85,9 @@ function kbShare() {
 function kbFind(id) { const key = kbKey(); const L = kbList(key); return { key, L, x: L.find((y) => y.id === id) }; }
 function kbChr(x, why) {
   if (typeof chrAdd !== 'function') return; const k = { p: 'person', o: 'ort', a: 'auftrag' }[x.typ];
-  if (why === 'neu' && x.typ === 'a') chrAdd(k, 'Neuer Auftrag: ' + x.n);
-  else if (why === 'st') chrAdd(k, (x.typ === 'a' ? 'Auftrag ' + kbStName(x).toLowerCase() + ': ' : x.n + ': ') + (x.typ === 'a' ? x.n : kbStName(x)));
-  else if (why === 'frei') chrAdd(k, (x.typ === 'a' ? 'Die Helden kennen den Auftrag: ' : x.typ === 'o' ? 'Die Helden kennen den Ort: ' : 'Die Helden kennen jetzt: ') + x.n);
+  if (why === 'neu' && x.typ === 'a') chrAdd(k, 'Neuer Auftrag: ' + x.n, false, kbKey());
+  else if (why === 'st') chrAdd(k, (x.typ === 'a' ? 'Auftrag ' + kbStName(x).toLowerCase() + ': ' : x.n + ': ') + (x.typ === 'a' ? x.n : kbStName(x)), false, kbKey());
+  else if (why === 'frei') chrAdd(k, (x.typ === 'a' ? 'Die Helden kennen den Auftrag: ' : x.typ === 'o' ? 'Die Helden kennen den Ort: ' : 'Die Helden kennen jetzt: ') + x.n, false, kbKey());
 }
 Object.assign(XA, {
   kbOpen: (t, a) => { S.kbTab = a || 'p'; S.kbKey = S.kbKey || null; chrOpen(); },
@@ -89,17 +96,17 @@ Object.assign(XA, {
     const el = $('#kbN'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; }
     const key = kbKey(); const L = kbList(key); const now = Date.now(); const typ = S.kbTab || 'p';
     const x = { id: uidX(), typ, n: v.slice(0, 80), d: '', g: '', st: KB_ST[typ][0][0], frei: false, t: now, u: now };
-    L.push(x); kbSave(key, L); S.kbOpenId = x.id; kbChr(x, 'neu'); kbRender(true);
+    L.push(x); if(!kbSave(key, L))return; el.value=''; if($('#kbQ'))$('#kbQ').value=''; S.kbOpenId = x.id; kbChr(x, 'neu'); kbRender(true);
     const d = document.querySelector('[data-kb="d"][data-id="' + esc(x.id) + '"]'); if (d) d.focus();
   },
-  kbSt: (t, a) => { const [id, st] = String(a).split(':'); const f = kbFind(id); if (!f.x || f.x.st === st) return; f.x.st = st; f.x.u = Date.now(); kbSave(f.key, f.L); S.kbOpenId = id; kbChr(f.x, 'st'); if (f.x.frei) kbShare(); kbRender(true); },
-  kbDel: (t, a) => { const f = kbFind(a); if (!f.x) return; kbSave(f.key, f.L.filter((y) => y.id !== a)); if (f.x.frei) kbShare(); S.kbOpenId = null; kbRender(true); }
+  kbSt: (t, a) => { const [id, st] = String(a).split(':'); const f = kbFind(id); if (!f.x || f.x.st === st) return; f.x.st = st; f.x.u = Date.now(); if(!kbSave(f.key, f.L))return; S.kbOpenId = id; kbChr(f.x, 'st'); if (f.x.frei) kbShare(); kbRender(true); },
+  kbDel: (t, a) => { const f = kbFind(a); if (!f.x) return; if(!kbSave(f.key, f.L.filter((y) => y.id !== a)))return; if (f.x.frei) kbShare(); S.kbOpenId = null; kbRender(true); }
 });
 /* Eingaben im Buch: Text sofort speichern, Freigabe-Schalter, Buchwahl, Aufklappen merken, Enter fügt hinzu */
 function kbField(el, final) {
   const f = kbFind(el.dataset.id); if (!f.x) return; const k = el.dataset.kb;
-  if (k === 'frei') { f.x.frei = el.checked; f.x.u = Date.now(); kbSave(f.key, f.L); if (f.x.frei) kbChr(f.x, 'frei'); kbShare(); if (final) kbRender(true); return; }
-  f.x[k] = String(el.value).slice(0, k === 'g' ? 600 : 160); f.x.u = Date.now(); kbSave(f.key, f.L); if (k === 'd' && f.x.frei) kbShare();
+  if (k === 'frei') { f.x.frei = el.checked; f.x.u = Date.now(); if(!kbSave(f.key, f.L)){el.checked=!el.checked;return;} if (f.x.frei) kbChr(f.x, 'frei'); kbShare(); if (final) kbRender(true); return; }
+  f.x[k] = String(el.value).slice(0, k === 'g' ? 600 : 160); f.x.u = Date.now(); if(!kbSave(f.key, f.L))return; if (k === 'd' && f.x.frei) kbShare();
   if (final && k === 'd') { const s = el.closest('details') && el.closest('details').querySelector('summary .kbn small'); if (s) s.textContent = f.x.d; else if (f.x.d) { const b = el.closest('details').querySelector('summary .kbn'); if (b) b.insertAdjacentHTML('beforeend', '<small>' + esc(f.x.d) + '</small>'); } }
 }
 document.addEventListener('input', (ev) => { const el = ev.target; if (el && el.dataset && el.dataset.kb && el.dataset.kb !== 'frei') kbField(el, false); });

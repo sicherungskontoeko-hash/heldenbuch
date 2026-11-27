@@ -84,12 +84,27 @@ sw = """/* Heldenbuch Service Worker – macht die App offline nutzbar */
 const CACHE = 'heldenbuch-%s';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('heldenbuch-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
+  // MA68-19: Nur erfolgreiche App-Ressourcen cachen; fremde GET-Endpunkte bleiben unberührt.
+  const allowed = FILES.concat(['icons/favicon-32.png']).some((f) => new URL(f, self.registration.scope).href === e.request.url);
+  if (!allowed) return;
+  const navigation = e.request.mode === 'navigate';
+  const network = fetch(e.request);
+  e.waitUntil(network.then((r) => {
+    if (!r.ok) return;
+    const copy = r.clone(); return caches.open(CACHE).then((c) => c.put(e.request, copy));
+  }).catch(() => {}));
+  e.respondWith(network.catch(async () => {
+    const cache = await caches.open(CACHE);
+    const saved = await cache.match(e.request);
+    if (saved) return saved;
+    if (navigation) { const shell = await cache.match('index.html'); if (shell) return shell; }
+    return new Response('Offline – Ressource nicht verfügbar.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }));
 });
-""" % VERSION
+""" % (VERSION + '-' + str(BUILD))
 with open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8') as f:
     f.write(sw)
 import tempfile

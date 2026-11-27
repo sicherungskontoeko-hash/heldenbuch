@@ -8,9 +8,9 @@ const isOwnMob = (k) => /^u-/.test(k);
 function ownMobInstall(o) {
   const k = 'u-' + o.id; BESTIARY[k] = [o.name, o.cr, +o.ac || 10, +o.hp || 1, o.hd || '', o.spd || '9 m', +o.ini || 0, (o.atks || []).filter((a) => a[0]).map((a) => [a[0], +a[1] || 0, a[2] || '1', a[3] || '']), o.txt || '', { la: +o.la || 0, lr: +o.lr || 0 }];
   MOB_HAB[k] = (o.hab && o.hab.length ? o.hab : ['wald']).join(' ');
-  if (typeof _mfCache !== 'undefined') delete _mfCache[k];
+  if (typeof _mfCache !== 'undefined') delete _mfCache[k]; SRCH_IDX = null;
 }
-function ownMobsLoad() { Object.keys(BESTIARY).filter(isOwnMob).forEach((k) => { delete BESTIARY[k]; delete MOB_HAB[k]; }); ownMobs().forEach(ownMobInstall); }
+function ownMobsLoad() { Object.keys(BESTIARY).filter(isOwnMob).forEach((k) => { delete BESTIARY[k]; delete MOB_HAB[k]; }); ownMobs().forEach(ownMobInstall); SRCH_IDX = null; }
 ownMobsLoad();
 
 const CR_LIST = () => Object.keys(CR_XP).sort((a, b) => crNum(a) - crNum(b));
@@ -21,6 +21,8 @@ function crGuide(cr) {
   const q = (arr) => { const s = arr.slice().sort((a, b) => a - b); const a = s[Math.floor((s.length - 1) * 0.25)], b = s[Math.ceil((s.length - 1) * 0.75)]; return a === b ? String(a) : a + '–' + b; };
   return 'Typisch für HG ' + cr + ' (aus ' + near.length + ' Kreaturen): RK ' + q(near.map((x) => x[1][2])) + ' · TP ' + q(near.map((x) => x[1][3])) + ' · Angriff ' + q(near.map((x) => Math.max(0, ...x[1][7].map((a) => a[1])))).replace(/(^|–)(\d)/g, '$1+$2');
 }
+/* Leeres Feld bedeutet feste TP. Nur im Würfelparser zulässige positive Würfel zulassen. */
+function mobHpDiceValid(expr) { const m = /^(\d+)W(\d+)(?:[+−-](\d+))?$/.exec(String(expr).replace(/\s/g, '')); return !!m && +m[1]>=1 && +m[1]<=1000 && +m[2]>=1 && +m[2]<=10000 && +(m[3]||0)<=1e6 && String(expr).length<=200; }
 const ME_BLANK = () => ({ id: '', name: '', cr: '1', ac: 13, hp: 30, hd: '', spd: '9 m', ini: 1, atks: [['', 4, '1W8+2', 'Hieb']], txt: '', hab: [S.mhab && S.mhab !== 'own' ? S.mhab : 'wald'], la: 0, lr: 0 });
 function meGrab() {
   const D = S.me; if (!D || !$('#meName')) return D; const g = (id) => ($('#' + id) || {}).value;
@@ -49,15 +51,15 @@ Object.assign(XA, {
   meNew: () => { S.me = ME_BLANK(); meModal(); },
   meEdit: (t, a) => { const o = ownMobs().find((x) => 'u-' + x.id === a); if (!o) return; S.me = JSON.parse(JSON.stringify(o)); if (!S.me.atks || !S.me.atks.length) S.me.atks = [['', 0, '', '']]; meModal(); },
   meCopy: (t, a) => { const M = BESTIARY[a]; if (!M) return; const F = M[9] || (typeof mobFeats === 'function' && mobFeats(a)) || {};
-    S.me = { id: '', name: M[0].replace(/^✦\s*/, '') + ' (Variante)', cr: M[1], ac: M[2], hp: M[3], hd: M[4], spd: M[5], ini: M[6], atks: M[7].map((x) => x.slice()), txt: M[8], hab: mobHab(a).slice(), la: F.la || 0, lr: F.lr || 0 }; meModal(); },
+    S.me = { id: '', name: M[0].replace(/^✦\s*/, '') + ' (Variante)', cr: M[1], ac: M[2], hp: M[3], hd: /W/i.test(String(M[4] || "")) ? M[4] : "", spd: M[5], ini: M[6], atks: M[7].map((x) => x.slice()), txt: M[8], hab: mobHab(a).slice(), la: F.la || 0, lr: F.lr || 0 }; meModal(); },
   meAtkAdd: () => { meGrab(); S.me.atks.push(['', 0, '', '']); meModal(); const i = S.me.atks.length - 1; const el = $('#meAn' + i); if (el) el.focus(); },
   meAtkRm: (t, a) => { meGrab(); S.me.atks.splice(+a, 1); if (!S.me.atks.length) S.me.atks.push(['', 0, '', '']); meModal(); },
   meHab: (t, a) => { meGrab(); const h = S.me.hab; const i = h.indexOf(a); if (i >= 0) { if (h.length > 1) h.splice(i, 1); } else h.push(a); meModal(); },
   meSave: () => { const D = meGrab(); if (!D.name) { bannerToast('Name fehlt', 'Gib dem Monster einen Namen.'); const n = $('#meName'); if (n) n.focus(); return; }
-    if (D.hd && !/^\d+W\d+([+−-]\d+)?$/.test(D.hd.replace(/\s/g, ''))) { bannerToast('TP-Würfel', 'Bitte im Format „6W8+12“ – oder leer lassen.'); return; }
+    if (D.hd && !mobHpDiceValid(D.hd)) { bannerToast('TP-Würfel', 'Bitte im Format „6W8+12“ – oder leer lassen.'); return; }
     D.atks = D.atks.filter((a) => a[0]); if (!D.id) D.id = uidX(); const list = ownMobs(); const i = list.findIndex((x) => x.id === D.id); if (i >= 0) list[i] = D; else list.push(D);
     ownMobsStore(list); ownMobInstall(D); S.me = null; S.modal = null; $('#modal').hidden = true; bannerToast('Gespeichert', D.name + ' steht jetzt im Bestiarium, im Planer und bei der Zufallsbegegnung.'); render(); },
-  meDel: () => { const D = S.me; if (!D || !D.id) return; ownMobsStore(ownMobs().filter((x) => x.id !== D.id)); delete BESTIARY['u-' + D.id]; delete MOB_HAB['u-' + D.id]; S.me = null; S.modal = null; $('#modal').hidden = true; render(); },
+  meDel: () => { const D = S.me; if (!D || !D.id) return; ownMobsStore(ownMobs().filter((x) => x.id !== D.id)); delete BESTIARY['u-' + D.id]; delete MOB_HAB['u-' + D.id]; SRCH_IDX = null; S.me = null; S.modal = null; $('#modal').hidden = true; render(); },
   meShare: () => { const m = $('#modal'); S.modal = 'mobshare'; const txt = JSON.stringify({ heldenbuchMonster: 1, mobs: ownMobs() });
     m.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-label="Eigene Monster teilen"><div class="dph"><h3>Eigene Monster teilen</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div><p class="hint">Kopiere den Text und schicke ihn weiter – oder füge hier Monster-Text von jemand anderem ein und tippe „Übernehmen“. Gleiche Monster werden aktualisiert, nichts wird gelöscht.</p><textarea id="meJson" rows="7" spellcheck="false">' + esc(ownMobs().length ? txt : '') + '</textarea><div class="chips end"><button class="btn ghost" data-act="meCopyTxt">Kopieren</button><button class="btn" data-act="meImport">Übernehmen</button></div></div>';
     m.hidden = false; },

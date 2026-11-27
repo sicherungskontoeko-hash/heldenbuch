@@ -59,16 +59,16 @@ function tgtMods(k) {
   const ranged = k.skill !== 'melee'; const near = S.atkDist === 'near', far = S.atkDist === 'far';
   if (ranged && (S.adjFoe || near)) dis.push('Fernkampf mit Gegner in 1,5 m');
   if (!t) return { adv, dis, t };
-  const cs = t.cond || [];
-  cs.forEach((x) => { if (TGT_ADV.includes(x)) adv.push('Ziel ' + (COND[x] || {}).name); if (x === 'invisible') dis.push('Ziel unsichtbar'); if (x === 'prone') { if (near) adv.push('Ziel liegt (in 1,5 m)'); else if (far || ranged) dis.push('Ziel liegt (weiter als 1,5 m)'); } });
+  const cs = t.cond || [];const targetFx=effList().filter(e=>e.tgt===t.key);const outlined=targetFx.some(e=>e.spell==='faerie-fire');if(outlined)adv.push('Feenfeuer (SL prüft Sicht)');if(targetFx.some(e=>e.spell==='irresistible-dance'))adv.push('Unwiderstehlicher Tanz');
+  cs.forEach((x) => { if (TGT_ADV.includes(x)) adv.push('Ziel ' + (COND[x] || {}).name); if (x === 'invisible'&&!outlined) dis.push('Ziel unsichtbar'); if (x === 'prone') { if (near) adv.push('Ziel liegt (in 1,5 m)'); else if (far || ranged) dis.push('Ziel liegt (weiter als 1,5 m)'); } });
   const fx = (cur() || {}).play?.fx || {}; if (fx.vex && fx.vex === t.key) adv.push('Bedrängen');
   return { adv, dis, t };
 }
 /* Abstand nur abfragen, wenn er die Regel verändert (liegend, gelähmt, bewusstlos); pro Ziel und Zug gemerkt */
 const DIST_COND = ['prone', 'paralyzed', 'unconscious'];
-function needDist(ch) { const t = tgtEntry(); if (!t || !(t.cond || []).some((x) => DIST_COND.includes(x))) return null; const key = turnKeyNow(ch) + '|' + t.key; return S.distMemo && S.distMemo.key === key ? S.distMemo.v : 'ask'; }
-function distPrompt(i, o) { const t = tgtEntry(); S.distPend = { i, o }; orbPrompt('<div class="pr"><b>Abstand zu ' + esc(t.name) + '</b><p>' + esc((t.cond || []).filter((x) => DIST_COND.includes(x)).map((x) => COND[x].name).join(', ')) + ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. ' + slTag('Abstand bestätigen Spieler/Spielleitung – ohne Karte misst die App nicht') + '</p><div class="chips end"><button class="btn ghost" data-act="atkDist" data-arg="far">Weiter als 1,5 m</button><button class="btn" data-act="atkDist" data-arg="near">Innerhalb 1,5 m</button></div></div>'); }
-XA.atkDist = (t, a, p, ch) => { const pd = S.distPend; S.distPend = null; orbPrompt(''); if (!pd) return; const tg = tgtEntry(); if (tg) S.distMemo = { key: turnKeyNow(ch) + '|' + tg.key, v: a }; weaponAttack(ch, pd.i, Object.assign({}, pd.o, { dist: a })); };
+function needDist(ch) { const t = tgtEntry(); if (!t || !(t.cond || []).some((x) => DIST_COND.includes(x))) return null; const key = turnKeyNow(ch) + '|' + t.key; return S.distMemo && S.distMemo.key === key && S.distMemo.cid===ch.id && S.distMemo.turnRef===turnSt(ch) && S.distMemo.camp===S.camp && S.distMemo.fightId===S.combat?.id ? S.distMemo.v : 'ask'; }
+function distPrompt(i, o) { const t = tgtEntry(); S.distPend = { ...resolutionRef(cur()), tgt: S.tgt, i, o }; orbPrompt('<div class="pr resolution-card"><b>Abstand zu ' + esc(t.name) + '</b><p>' + esc((t.cond || []).filter((x) => DIST_COND.includes(x)).map((x) => COND[x].name).join(', ')) + ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. ' + slTag('Abstand bestätigen Spieler/Spielleitung – ohne Karte misst die App nicht') + '</p><div class="chips end"><button class="btn ghost" data-act="atkDist" data-arg="far">Weiter als 1,5 m</button><button class="btn" data-act="atkDist" data-arg="near">Innerhalb 1,5 m</button></div></div>');resolutionStamp(S.distPend,'atkDist'); }
+XA.atkDist = (t, a, p, ch) => { const pd = S.distPend; if(!pd||!['near','far'].includes(a)||!resolutionButtonOK(t,pd,'atkDist')||!resolutionLive('distPend','atkDist')||!pendingOwnerOK(pd,'Angriff'))return; resolutionDiscard('distPend','atkDist'); if (pd.tgt !== S.tgt) { bannerToast('Ziel gewechselt', 'Beginne den Angriff mit dem neuen Ziel erneut.'); return; } const tg = tgtEntry(); if (tg) S.distMemo = { key: turnKeyNow(ch) + '|' + tg.key, cid:ch.id,turnRef:turnSt(ch),camp:S.camp,fightId:S.combat?.id,v:a }; weaponAttack(ch, pd.i, Object.assign({}, pd.o, { dist: a })); };
 XA.adjFoe = () => { S.adjFoe = !S.adjFoe; render(); };
 /* Zielgebundene Effekte (Mal des Jägers, Verhexen): ohne festes Ziel frei bestätigbar, mit festem Ziel nur gegen genau dieses */
 function markOk(P, k, tgt) { const mark = P.fx && P.fx[k + 'Tgt']; if (!mark) return true; if (!tgt || tgt !== mark) return false; return !onlineFight() || order().some((x) => x.key === mark); }
@@ -92,17 +92,19 @@ document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 
 const FX_SPELL = { bless: 'bless', 'hunters-mark': 'hm', hex: 'hex', 'divine-favor': 'df', shillelagh: 'shill', shield: 'shield', 'conjure-minor-elementals': 'cme', 'crusaders-mantle': 'cmantle', 'elemental-weapon': 'ewpn' };
 /* Zauber, die Treffer verstärken (Schaden bei jedem passenden Treffer, solange sie wirken) */
 const RIDERS = { cmantle: { s: 4, n: () => 1, tag: 'Mantel des Kreuzritters (gleissend)' }, ewpn: { s: 4, n: (L) => (L >= 7 ? 3 : L >= 5 ? 2 : 1), tag: 'Elementarwaffe' }, cme: { s: 8, n: (L) => 2 + Math.max(0, L - 4), tag: 'Niedere Elementare', ask: 'Ziel in deiner 4,5-m-Emanation' } };
-const FX_DUR = { bless: 10, hm: 600, hex: 600, df: 10, shill: 10, sacred: 100, innate: 10, flame: 100, vex: 2, shield: 1, cme: 100, cmantle: 10, ewpn: 600 };
+const FX_DUR = {hxSwarmView:1,hxSwarmCloud:1,maCore:10,maShield:1,maSuit:10,maRocket:10, bless: 10, hm: 600, hex: 600, df: 10, shill: 10, sacred: 100, innate: 10, wings:600, flame: 100, vex: 2, shield: 1, cme: 100, cmantle: 10, ewpn: 600 };
 function fxSet(P, k, on, src) {
   P.fx = P.fx || {}; P.fxDur = P.fxDur || {}; P.fxSrc = P.fxSrc || {};
   if (!on) { delete P.fx[k]; delete P.fxDur[k]; delete P.fxSrc[k]; return; }
-  P.fx[k] = on === true ? true : on; if (FX_DUR[k]) P.fxDur[k] = FX_DUR[k]; if (src) P.fxSrc[k] = src;
+  P.fx[k] = on === true ? true : on; if (FX_DUR[k]) P.fxDur[k] = FX_DUR[k]; if (src) P.fxSrc[k] = src; else delete P.fxSrc[k];
 }
 
 /* ---------- Zugbeginn: Dauer herunterzählen, Kampfrausch, automatische Merkmale ---------- */
+function concTime(P,rounds){if(!P.conc||!Number.isSafeInteger(P.conc.left)||P.conc.left<=0||!Number.isSafeInteger(rounds)||rounds<=0)return '';P.conc.left=Math.max(0,P.conc.left-rounds);if(P.conc.left)return '';const name=P.conc.name;endConc(P);return name;}
 function startOfTurn(ch) {
-  const P = ch.play; const c = derive(ch, S.hb); const log = [];
-  if (P.fxDur) for (const k of Object.keys(P.fxDur)) { P.fxDur[k]--; if (P.fxDur[k] <= 0) { const nm = { bless: 'Segnen', hm: 'Mal des Jägers', hex: 'Verhexen', df: 'Göttliche Gunst', shill: 'Shillelagh', sacred: 'Heilige Waffe', innate: 'Angeborene Zauberei', flame: 'Flamme erzeugen', vex: 'Bedrängen', shield: 'Schild (+5 RK)', cme: 'Niedere Elementare', cmantle: 'Kreuzfahrermantel', ewpn: 'Elementarwaffe' }[k] || k; if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P); fxSet(P, k, false); log.push(nm + ' endet (Dauer abgelaufen)'); } }
+  const P = ch.play; if(inFight(ch))wsTick(ch,1); const c = derive(ch, S.hb); const log = [];
+  if (P.fxDur) for (const k of Object.keys(P.fxDur)) { P.fxDur[k]--; if (P.fxDur[k] <= 0) { const nm = { bless: 'Segnen', hm: 'Mal des Jägers', hex: 'Verhexen', df: 'Göttliche Gunst', shill: 'Shillelagh', sacred: 'Heilige Waffe', innate: 'Angeborene Zauberei', wings:'Drachenflügel', flame: 'Flamme erzeugen', hxm_read:'Gedankenlesen', hxm_field:'Kraftfeld', vex: 'Bedrängen', shield: 'Schild (+5 RK)', cme: 'Niedere Elementare', cmantle: 'Kreuzfahrermantel', ewpn: 'Elementarwaffe' }[k] || k; if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P); fxSet(P, k, false); log.push(nm + ' endet (Dauer abgelaufen)'); } }
+  const concEnded=concTime(P,1);if(concEnded)log.push(concEnded+' endet (Dauer abgelaufen)');
   if (P.raging && inFight(ch)) {
     P.rageLeft = (P.rageLeft ?? 100) - 1;
     if (!P.rageKeep || P.rageLeft <= 0) { rageEnd(P, P.rageLeft <= 0 ? '10 Minuten vorbei' : 'im letzten Zug weder angegriffen, einen Rettungswurf erzwungen noch verlängert'); }
@@ -115,12 +117,13 @@ function startOfTurn(ch) {
     if (c.lv('fig') >= 18 && c.subOf('fig') === 'champion' && P.hp <= Math.floor(c.hpMax / 2)) { const h = Math.max(0, 5 + c.mod.con); const old = P.hp; P.hp = Math.min(c.hpMax, P.hp + h); log.push('Überlebender: +' + (P.hp - old) + ' TP (angeschlagen)'); }
   }
   if (log.length) pushLog({ label: 'Zugbeginn', total: '✦', detail: log.join(' · '), share: true });
-  if (inFight(ch) && P.hp <= 0 && !P.dead && !P.stable) setTimeout(() => orbPrompt('<div class="pr"><b>Todesrettungswurf</b><p>' + esc(ch.name) + ' hat 0 TP. Zu Beginn deines Zuges würfelst du einen Todesrettungswurf: 10+ Erfolg, 1 zählt doppelt als Fehlschlag, 20 bringt dich mit 1 TP zurück.</p><div class="chips end"><button class="btn" data-act="deathRoll">Todesrettungswurf würfeln</button></div></div>'), 400);
+  if (inFight(ch) && P.hp <= 0 && !P.dead && !P.stable) {const turn=turnSt(ch),key=turnKeyNow(ch);setTimeout(() => {if(cur()!==ch||turn!==turnSt(ch)||key!==turnKeyNow(ch)||P.dead||P.stable||P.hp>0)return;orbPrompt('<div class="pr"><b>Todesrettungswurf</b><p>' + esc(ch.name) + ' hat 0 TP. Zu Beginn deines Zuges würfelst du einen Todesrettungswurf: 10+ Erfolg, 1 zählt doppelt als Fehlschlag, 20 bringt dich mit 1 TP zurück.</p><div class="chips end"><button class="btn" data-act="deathRoll" data-arg="'+esc(ch.id)+'">Todesrettungswurf würfeln</button></div></div>');},400);}
 }
 /* Zeit ausserhalb des Kampfes fortschreiben (1 Runde = 6 Sekunden) */
 function timePass(ch, rounds) {
-  const P = ch.play; const ended = [];
+  const P = ch.play; const ended = []; if(wsTick(ch,rounds))ended.push("Tiergestalt");
   for (const k of Object.keys(P.fxDur || {})) { P.fxDur[k] -= rounds; if (P.fxDur[k] <= 0) { if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P); ended.push(k); fxSet(P, k, false); } }
+  const concEnded=concTime(P,rounds);if(concEnded)ended.push(concEnded);
   if (P.raging) { rageEnd(P, 'ausserhalb des Kampfes abgeklungen'); }
   pushLog({ label: 'Zeit vergeht', total: '⌛', detail: (rounds >= 600 ? rounds / 600 + ' Stunde(n)' : rounds / 10 + ' Minute(n)') + (ended.length ? ' · beendet: ' + ended.length + ' Wirkung(en)' : '') });
 }
@@ -141,9 +144,17 @@ function spellCheck(ch, c, s, lvl, mode) {
   if (!s) return { block: 'Unbekannter Zauber.' };
   if (P.dead) return { block: 'Dein Held ist gefallen.' };
   if (P.raging) return { block: 'Im Kampfrausch kannst du keine Zauber wirken.' };
-  if (P.ws && !(c.lv('dru') >= 18)) return { block: 'In Tiergestalt kannst du keine Zauber wirken (erst mit „Tierzauber“ ab Druidenstufe 18).' };
+  if (P.ws && c.lv('dru') < 18) return { block: 'In Tiergestalt kannst du keine Zauber wirken (erst mit Bestienzaubern ab Druidenstufe 18).' };
+  if(P.ws&&(s.matCost||s.matUsed))return {block:'Bestienzauber: Materialkomponenten mit Preis oder Verbrauch sind in Tiergestalt nicht zulässig.'};
+  mode = mode || 'slot';
+  if (!['slot', 'pact', 'free', 'ritual', 'cantrip'].includes(mode)) return { block: 'Unbekannte Art des Zauberwirkens.' };
+  if (!Number.isInteger(lvl) || lvl < 0 || lvl > 9) return { block: 'Ungültiger Zaubergrad.' };
+  if (!s.lvl && (lvl !== 0 || !['slot', 'cantrip'].includes(mode))) return { block: 'Zaubertricks werden ohne Zauberplatz gewirkt.' };
+  if (s.lvl && mode === 'cantrip') return { block: 'Dieser Zauber ist kein Zaubertrick.' };
   if (mode === 'ritual' && !s.ritual) return { block: s.name + ' ist kein Ritual.' };
-  if (s.lvl > 0 && mode !== 'ritual' && mode !== 'free' && lvl && lvl < s.lvl) return { block: 'Grad ' + lvl + ' ist zu niedrig für ' + s.name + ' (Grad ' + s.lvl + ').' };
+  if (['ritual', 'free'].includes(mode) && lvl !== s.lvl) return { block: 'Ohne Zauberplatz ist hier nur der Grundgrad möglich.' };
+  if (mode === 'pact' && (!c.spell.pact || lvl !== c.spell.pact.lvl)) return { block: 'Kein Paktplatz dieses Grades verfügbar.' };
+  if (s.lvl > 0 && lvl < s.lvl) return { block: 'Grad ' + lvl + ' ist zu niedrig für ' + s.name + ' (Grad ' + s.lvl + ').' };
   const cost = spellCost(s);
   const why = canAct(ch); if (why) fatal.push(why);
   if (c.armorNonProf) fatal.push('Rüstung ohne Übung: Du kannst keine Zauber wirken.');
@@ -156,7 +167,8 @@ function spellCheck(ch, c, s, lvl, mode) {
     if (turnTrack() && cost && mode !== 'ritual' && tLeft(ch, cost) <= 0) turn.push(COST_DE[cost] + ' schon verbraucht.');
     else if (turnTrack() && cost === 'a' && mode !== 'ritual' && typeof tMagicOk === 'function' && !tMagicOk(ch)) turn.push('Die Zusatzaktion aus Tatendrang darf keine Magieaktion sein (Zauber wirken).');
     if (turnTrack() && slot && !offTurn() && t.slotSpell) turn.push('Pro Zug darfst du nur einen Zauberplatz verbrauchen (D&D 2024). Zaubertricks und Gratiswirkungen gehen weiterhin.');
-    if (mode === 'ritual') turn.push('Ein Ritual dauert 10 Minuten länger – im Kampf nicht möglich.');
+    if (mode === 'ritual') turn.push('Ein Ritual dauert 10 Minuten länger. Die App bildet mehrzügiges Zauberwirken nicht ab; buche es nach Abschluss ausserhalb des Kampfmodus.');
+    if (mode !== 'ritual' && !cost && /(?:Minuten?|Stunden?|Tage?)\b/i.test(String(s.time || ''))) turn.push(s.name + ' benötigt ' + s.time + '. Die App bildet mehrzügiges Zauberwirken nicht ab; schliesse es mit der Spielleitung ab und buche den Zauber danach ausserhalb des Kampfmodus.');
   }
   return { fatal, turn, warn: fatal.concat(turn) };
 }
@@ -223,15 +235,15 @@ function charShapeErrors(o) {
   listOf(o, 'bonusSpells', '', (v) => typeof v === 'string' || rec(v), 'Text oder Objekt');
   for (const k of ['weapons', 'items', 'inv', 'comps', 'multi']) listOf(o, k, '', rec, 'ein Objekt');
   (Array.isArray(o.weapons) ? o.weapons : []).forEach((w, i) => { if (rec(w)) { Str(w, 'w', 'weapons[' + i + '].'); N(w, 'bonus', 'weapons[' + i + '].'); } });
-  (Array.isArray(o.items) ? o.items : []).forEach((x, i) => { if (rec(x)) { N(x, 'qty', 'items[' + i + '].'); Str(x, 'id', 'items[' + i + '].'); Str(x, 'name', 'items[' + i + '].'); } });
+  (Array.isArray(o.items) ? o.items : []).forEach((x, i) => { if (rec(x)) { const q='items['+i+'].';N(x,'qty',q);Str(x,'id',q);Str(x,'name',q);Str(x,'uid',q);B(x,'att',q);B(x,'eq',q);for(const f of ['chgMax','chgU','growthStage'])N(x,f,q);if(x.growthStage!=null&&![1,2,3,4].includes(+x.growthStage))bad(q+'growthStage','Entwicklungsstufe 1–4 erwartet'); } });
   (Array.isArray(o.inv) ? o.inv : []).forEach((x, i) => { if (rec(x)) { N(x, 'qty', 'inv[' + i + '].'); N(x, 'kg', 'inv[' + i + '].'); } });
   (Array.isArray(o.comps) ? o.comps : []).forEach((x, i) => { if (rec(x)) { for (const k of ['hp', 'hpMax', 'ac', 'lvl']) N(x, k, 'comps[' + i + '].', true); } });
   (Array.isArray(o.multi) ? o.multi : []).forEach((m, i) => { if (rec(m)) { listOf(m, 'cantrips', 'multi[' + i + '].', (v) => typeof v === 'string', 'Text'); listOf(m, 'spells', 'multi[' + i + '].', (v) => typeof v === 'string', 'Text'); R(m, 'arcanum', 'multi[' + i + '].'); } });
   if (R(o, 'play', '')) {
     const P = o.play, q = 'play.';
     N(P, 'hp', q, true); N(P, 'rageLeft', q, true); for (const k of ['temp', 'hdUsed', 'pact', 'exh', 'deadAt', 'relRage']) N(P, k, q);
-    for (const k of ['insp', 'raging', 'rageKeep', 'dead', 'deathFinal', 'stable', 'localFight']) B(P, k, q);
-    listOf(P, 'ds', q, isNumS, 'eine Zahl'); listOf(P, 'cond', q, (v) => typeof v === 'string', 'Text'); listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
+    for (const k of ['insp', 'raging', 'rageKeep', 'dead', 'deathFinal', 'stable', 'localFight','condDown']) B(P, k, q);
+    listOf(P, 'ds', q, isNumS, 'eine Zahl'); listOf(P, 'cond', q, (v) => typeof v === 'string', 'Text');for(const k of ['condManual','effCond','effOwn'])listOf(P,k,q,v=>typeof v==='string'&&ownKey(COND,v),'gültiger Zustand'); listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
     recOf(P, 'slots', q, isNumS, 'eine Zahl'); recOf(P, 'res', q, prim, 'einen einfachen Wert'); recOf(P, 'camps', q, isNumS, 'eine Zahl');
     for (const k of ['fx', 'fxSrc', 'fxDur', 'turn']) R(P, k, q); for (const k of ['hdBy', 'conc', 'ready']) RN(P, k, q);
   }
@@ -250,6 +262,7 @@ function validateChar(o) {
   (Array.isArray(o.multi) ? o.multi : []).forEach((m, i) => { if (!m || !nvOwn(CLASSES, m.cls)) e.push('Multiclass ' + (i + 1) + ': unbekannte Klasse.'); else if (!Number.isInteger(+m.level) || +m.level < 1) e.push('Multiclass ' + (i + 1) + ': Stufe ungültig.'); });
   (Array.isArray(o.weapons) ? o.weapons : []).forEach((w, i) => { if (!w || !nvOwn(WEAPONS, w.w)) e.push('Waffe ' + (i + 1) + ': unbekannt (' + String(w && w.w).slice(0, 40) + ').'); });
   if (o.play !== undefined && (typeof o.play !== 'object' || !o.play)) e.push('Spielstand („play“) ist ungültig.');
+  if(o.play?.hxFast!==undefined&&(!o.play.hxFast||typeof o.play.hxFast.id!=='string'||o.play.hxFast.id.length>100||typeof o.play.hxFast.ready!=='boolean'))e.push('Schneller Befall (play.hxFast) ist ungültig.');
   if (o.play && typeof o.play === 'object' && o.play.hxForms !== undefined && (!Array.isArray(o.play.hxForms) || o.play.hxForms.some((f) => !['Klinge', 'Panzer', 'Greifer', 'Sehne', 'Flügel'].includes(f)))) e.push('Wandelgestalt („play.hxForms“) ist ungültig.');
   { const seen = new Set([o.cls]); (Array.isArray(o.multi) ? o.multi : []).forEach((m, i) => { if (m && CLASSES[m.cls]) { if (seen.has(m.cls)) e.push('Multiclass ' + (i + 1) + ': ' + CLASSES[m.cls].name + ' kommt doppelt vor.'); seen.add(m.cls); } }); }
   return e;
@@ -259,7 +272,7 @@ function cleanRefs(c, hb) {
   const notes = [];
   const sp = (id) => getSpell(id, hb || S.hb); /* beim Import mit den mitgelieferten Hausregeln geprüft, noch bevor sie gespeichert sind */
   for (const k of ['spells', 'cantrips', 'book']) { const before = (c[k] || []).length; c[k] = (c[k] || []).filter((id) => sp(id)); if (c[k].length < before) notes.push((before - c[k].length) + ' unbekannte Zauber entfernt'); }
-  { const n0 = (c.weapons || []).length; c.weapons = (c.weapons || []).filter((w) => w && nvOwn(WEAPONS, w.w)); if (c.weapons.length < n0) notes.push((n0 - c.weapons.length) + ' unbekannte Waffen entfernt'); }
+  { const old=c.weapons||[],map=new Map();c.weapons=old.filter((w,i)=>{if(!w||!nvOwn(WEAPONS,w.w))return false;map.set(i,map.size);return true;});if(c.weapons.length<old.length){remapWeaponItems(c,map);notes.push((old.length-c.weapons.length)+' unbekannte Waffen entfernt');} }
   { const n0 = (c.multi || []).length; c.multi = (c.multi || []).filter((m) => m && nvOwn(CLASSES, m.cls) && m.cls !== c.cls); if (c.multi.length < n0) notes.push((n0 - c.multi.length) + ' ungültige Multiclass-Einträge entfernt'); }
   return notes;
 }
@@ -340,7 +353,7 @@ const nvNpc = NV.obj({
 }, ['id', 'name'], true);
 const nvEffect = NV.obj({
   id: NV_I, name: NV.text(200), cond: nvCond1, conds: nvConds, src: nvPart, tgt: nvPart, left: NV_N(0, 100000, true), at: NV.en(['start', 'end']), conc: NV.bool, spell: NV.nul(NV_R),
-  save: NV.nul(NV.obj({ ab: NV.en(NV_AB), dc: NV.num(0, 100), when: NV.en(['start', 'end']) }, ['ab', 'dc'], false)), t: NV_T
+  hxPaidTurn: NV.text(100), hxSkip: NV.bool, hxSkipTurn: NV.text(100), save: NV.nul(NV.obj({ ab: NV.en(NV_AB), dc: NV.num(0, 100), when: NV.en(['start', 'end']) }, ['ab', 'dc'], false)), t: NV_T
 }, ['id'], true);
 const nvRem = NV.obj({ id: NV_I, eff: NV_I, tgt: nvPart, ab: NV.en(NV_AB), dc: NV.num(0, 100), name: NV.text(200) }, ['id', 'ab', 'dc'], true);
 const nvHit = NV.obj({ to: NV_U, by: NV.text(300), amount: NV.num(0, 1e6), dtype: NV.text(100), crit: NV.bool, atk: NV_N(-1000, 1000), nat: NV_N(0, 100, true), rider: NV.nul(nvRider), t: NV_T }, ['to', 'by', 'amount', 't'], true);
@@ -443,45 +456,61 @@ const WS_STATS = {
 };
 const crNum = (cr) => { const s = String(cr); return s.includes('/') ? +s.split('/')[0] / +s.split('/')[1] : +s; };
 function wsAllowed(c) { const L = c.lv('dru'); const maxCr = L >= 8 ? 1 : L >= 4 ? 0.5 : 0.25; return WS_FORMS.filter(([id, minL]) => BESTIARY[id] && L >= minL && crNum(BESTIARY[id][1]) <= maxCr && (L >= 8 || !/Fliegen/.test(BESTIARY[id][5]))); }
-function wsPrompt(ch, c) {
-  const list = wsAllowed(c);
-  orbPrompt('<div class="pr"><b>Tiergestalt wählen</b><p>Erlaubt bis HG ' + (c.lv('dru') >= 8 ? '1' : c.lv('dru') >= 4 ? '1/2' : '1/4') + (c.lv('dru') >= 8 ? '' : ', ohne Flugbewegung') + '. Du erhältst ' + c.lv('dru') + ' temporäre TP.</p><div class="chips">' + list.map(([id]) => { const M = BESTIARY[id]; return '<button class="btn sm" data-act="wsGo" data-arg="' + esc(id) + '">' + esc(M[0]) + ' <small>HG ' + M[1] + ' · RK ' + M[2] + ' · ' + esc(M[5]) + '</small></button>'; }).join('') + '<button class="btn sm ghost" data-act="wsGo" data-arg="custom">Andere Form (nur temporäre TP)</button><button class="btn sm ghost" data-act="mastNo">Abbrechen</button></div></div>');
+function wsDuration(c){return Math.floor(c.lv('dru')/2)*600;}
+function wsTick(ch,rounds){const P=ch.play;if(!P.ws||!Number.isSafeInteger(P.wsLeft)||P.wsLeft<0||!Number.isSafeInteger(rounds)||rounds<0)return false;P.wsLeft=Math.max(0,P.wsLeft-rounds);if(P.wsLeft===0){wsEnd(ch,'Dauer abgelaufen');return true;}return false;}
+function wsPrompt(ch,c){
+ if(!ch||cur()!==ch||S.chars[ch.id]!==ch||c.lv('dru')<2||outgoingResolutionOpen()||specialSpellLive()||attackBusy(ch))return false;
+ const r=c.res.find(x=>x.k==='ws'),used=r?validResUsed(ch.play,'ws',r.max):null;if(used===null||used>=r.max){bannerToast('Tiergestalt','Keine gültige Nutzung verfügbar.');return false;}
+ if(canAct(ch)&&!ruleGate(ch,canAct(ch),null,true)||!offTurnGate('Tiergestalt'))return false;
+ const o=S.wsPend={...resolutionRef(ch)};const list=wsAllowed(c);
+ orbPrompt('<div class="pr resolution-card ws-card"><b>Tiergestalt wählen</b><p>Bonusaktion · '+(r.max-used)+' Nutzungen verfügbar · bis HG '+(c.lv('dru')>=8?'1':c.lv('dru')>=4?'1/2':'1/4')+(c.lv('dru')>=8?'':', ohne Flugbewegung')+'. '+c.lv('dru')+' temporäre TP, '+Math.floor(c.lv('dru')/2)+' Std. Wähle nur eine bekannte Form; SL bestätigt bei Bedarf.</p><div class="chips">'+list.map(([id])=>{const M=BESTIARY[id];return '<button class="btn sm" data-act="wsGo" data-arg="'+esc(id)+'">'+esc(M[0])+' <small>HG '+M[1]+' · RK '+M[2]+' · '+esc(M[5])+'</small></button>';}).join('')+'<button class="btn sm ghost" data-act="wsGo" data-arg="custom">Andere Form (nur temporäre TP, SL)</button><button class="btn sm ghost" data-act="wsGo" data-arg="x">Abbrechen</button></div></div>',{noRoll:true});resolutionStamp(o,'wsGo');return true;
 }
-XA.wsGo = (t, a, p, ch) => {
-  const c = derive(ch, S.hb); const P = ch.play; orbPrompt('');
-  if (!(c.lv('dru') >= 2) || P.ws) return;
-  if (a !== 'custom' && !wsAllowed(c).some(([id]) => id === a)) { pushLog({ label: 'Tiergestalt', total: '✗', detail: 'Diese Form ist auf deiner Stufe nicht erlaubt.' }); return; }
-  const r = c.res.find((x) => x.k === 'ws'); const used = +P.res.ws || 0; if (!r || used >= r.max) { pushLog({ label: 'Tiergestalt', total: '✗', detail: 'Keine Nutzung mehr übrig.' }); return; }
-  if (!tSpend(ch, 'b', 'Tiergestalt')) return;
-  P.res.ws = used + 1; P.ws = a === 'custom' ? 'custom' : a; P.temp = Math.max(P.temp || 0, c.lv('dru'));
-  tLog('Tiergestalt', (BESTIARY[a] ? BESTIARY[a][0] : 'eigene Form') + ' · ' + c.lv('dru') + ' temporäre TP · Dauer ' + Math.floor(c.lv('dru') / 2) + ' Stunde(n)'); commit();
+XA.wsGo=(t,a,p,ch)=>{
+ const o=S.wsPend;if(!o||!resolutionButtonOK(t,o,'wsGo')||!resolutionLive('wsPend','wsGo')||!pendingOwnerOK(o,'Tiergestalt'))return false;
+ if(a==='x'){resolutionDiscard('wsPend','wsGo');return false;}
+ ch=S.chars[o.cid];const c=derive(ch,S.hb),P=ch.play,r=c.res.find(x=>x.k==='ws'),used=r?validResUsed(P,'ws',r.max):null;
+ if(c.lv('dru')<2||used===null||used>=r.max||P.dead)return false;
+ if(a!=='custom'&&!wsAllowed(c).some(([id])=>id===a)){bannerToast('Tiergestalt','Diese Form ist auf deiner Stufe nicht erlaubt.');return false;}
+ if(a==='custom'&&!window.confirm('SL: Ist diese bekannte Tierform auf deiner Druidenstufe zulässig? Werte der Form manuell anwenden.'))return false;
+ if(!tSpend(ch,'b','Tiergestalt'))return false;
+ resolutionDiscard('wsPend','wsGo');P.res.ws=used+1;P.ws=a;P.wsLeft=wsDuration(c);P.temp=Math.max(P.temp||0,c.lv('dru'));
+ pushLog({cid:ch.id,label:'Tiergestalt',total:'✦',detail:(BESTIARY[a]?BESTIARY[a][0]:'eigene Form')+' · '+c.lv('dru')+' temporäre TP · Dauer '+Math.floor(c.lv('dru')/2)+' Std.',share:true});commitChar(ch);return true;
 };
-function wsEnd(ch, why) { const P = ch.play; if (!P.ws) return; P.ws = null; tLog('Tiergestalt endet', why || ''); }
+function wsRecoverOptions(c){const P=c.char.play,r=c.res.find(x=>x.k==='ws');if(c.lv('dru')<5||!r||validResUsed(P,'ws',r.max)!==r.max||onceUsed(c.char,'wsrecover'))return [];const out=[];for(let g=1;g<=9;g++){const max=c.spell.slots[g-1]||0,u=Number(P.slots[g]??0);if(Number.isSafeInteger(u)&&u>=0&&u<max)out.push({id:String(g),n:'Zauberplatz Grad '+g});}const pa=c.spell.pact,pu=Number(P.pact??0);if(pa&&Number.isSafeInteger(pu)&&pu>=0&&pu<pa.n)out.push({id:'pact',n:'Paktplatz Grad '+pa.lvl});return out;}
+function wsRecoverAsk(ch,c){if(!offTurnGate('Wildes Wiederaufleben')||outgoingResolutionOpen()||attackBusy(ch))return false;const list=wsRecoverOptions(c);if(!list.length)return false;const o=S.wsRecoverPend={...resolutionRef(ch)};orbPrompt('<div class="pr resolution-card ws-card"><b>Wildes Wiederaufleben</b><p>Eine freie Tiergestalt zurückerhalten. Wähle einen verfügbaren Zauberplatz, der dafür verbraucht wird. Keine Zauberwirkung.</p><div class="chips">'+list.map(x=>'<button class="btn" data-act="wsRecoverGo" data-arg="'+x.id+'">'+esc(x.n)+'</button>').join('')+'<button class="btn ghost" data-act="wsRecoverGo" data-arg="x">Abbrechen</button></div></div>',{noRoll:true});resolutionStamp(o,'wsRecoverGo');return true;}
+XA.wsRecoverGo=(t,a,p,ch)=>{const o=S.wsRecoverPend;if(!o||!resolutionButtonOK(t,o,'wsRecoverGo')||!resolutionLive('wsRecoverPend','wsRecoverGo')||!pendingOwnerOK(o,'Wildes Wiederaufleben'))return false;if(a==='x'){resolutionDiscard('wsRecoverPend','wsRecoverGo');return false;}ch=S.chars[o.cid];const c=derive(ch,S.hb),P=ch.play;if(P.dead||canAct(ch)&&!ruleGate(ch,canAct(ch),null,true)||!offTurnGate('Wildes Wiederaufleben')||!wsRecoverOptions(c).some(x=>x.id===a))return false;if(a==='pact')P.pact=Number(P.pact??0)+1;else P.slots[a]=Number(P.slots[a]??0)+1;P.res.ws--;onceMark(ch,'wsrecover');resolutionDiscard('wsRecoverPend','wsRecoverGo');pushLog({cid:ch.id,label:'Wildes Wiederaufleben',total:'✦',detail:'1 Tiergestalt wiederhergestellt; '+(a==='pact'?'Paktplatz':'Zauberplatz Grad '+a)+' verbraucht.'});commitChar(ch);return true;};
+function wsConvertOK(c){const P=c.char.play,r=c.res.find(x=>x.k==='ws'),wr=c.res.find(x=>x.k==='wr'),u=r?validResUsed(P,'ws',r.max):null,w=wr?validResUsed(P,'wr',wr.max):null,s=Number(P.slots[1]??0);return c.lv('dru')>=5&&u!==null&&u<r.max&&w===0&&Number.isSafeInteger(s)&&s>0&&s<=(c.spell.slots[0]||0);}
+function wsConvert(ch,c){if(!wsConvertOK(c)||!offTurnGate('Wildes Wiederaufleben')||attackBusy(ch))return false;if(!window.confirm('Eine Tiergestalt verbrauchen, um einen verbrauchten Grad-1-Zauberplatz wiederherzustellen?'))return false;const P=ch.play;P.res.ws=Number(P.res.ws??0)+1;P.res.wr=1;P.slots[1]--;pushLog({cid:ch.id,label:'Wildes Wiederaufleben',total:'✦',detail:'Grad-1-Zauberplatz wiederhergestellt; 1 Tiergestalt verbraucht (1/LR).'});commitChar(ch);return true;}
+function wsEnd(ch,why){const P=ch.play;if(!P.ws)return false;P.ws=null;delete P.wsLeft;pushLog({cid:ch.id,label:'Tiergestalt endet',total:'✦',detail:why||'',share:true});return true;}
 
 /* ---------- Zauberangriff ohne Zauberplatz (z. B. geworfene Flamme) ---------- */
-function tSpellAtk(ch, s, expr, atk) { spellAttack(ch, s, 1, String(expr || '1W8').replace('−', '-'), '', '', atk); }
+function tSpellAtk(ch, s, expr, atk) { spellAttack(ch, s, 1, String(expr || '1W8').replace('−', '-'), '', '', atk,{kind:'attack:spell:ranged'}); }
 
 /* ---------- Kurze Rast mit Trefferwürfeln (getrennt nach Würfelart) ---------- */
 function hdPools(c, P) {
-  const by = P.hdBy || {}; const total = +P.hdUsed || 0; let assigned = Object.values(by).reduce((a, b) => a + (+b || 0), 0);
-  const pools = c.hdPool.map((x) => ({ d: x.d, n: x.n, used: Math.min(x.n, +by[x.d] || 0) }));
+  const count = v => Number.isSafeInteger(Number(v)) ? Math.max(0,Number(v)) : 0;
+  const by = P.hdBy || {}; const total = count(P.hdUsed); let assigned = Object.values(by).reduce((a, b) => a + count(b), 0);
+  const pools = c.hdPool.map((x) => ({ d: x.d, n: x.n, used: Math.min(x.n, count(by[x.d])) }));
   /* ältere Spielstände kennen nur die Summe: Rest auf die Pools verteilen */
   let rest = Math.max(0, total - assigned); for (const p of pools) { const add = Math.min(rest, p.n - p.used); p.used += add; rest -= add; }
   return pools;
 }
 function hdSync(c, P, pools) { P.hdBy = {}; pools.forEach((p) => { P.hdBy[p.d] = (P.hdBy[p.d] || 0) + p.used; }); P.hdUsed = pools.reduce((a, p) => a + p.used, 0); }
 function spendHdDie(ch, d) {
+  if(!ch||S.chars[ch.id]!==ch||ch.play.dead)return false;
   const c = derive(ch, S.hb); const P = ch.play; const pools = hdPools(c, P); const p = pools.find((x) => x.d === +d && x.used < x.n); if (!p) return false;
   if (P.hp == null) P.hp = c.hpMax;
   if (P.hp <= 0) { pushLog({ label: 'Trefferwürfel', total: '✗', detail: 'Bei 0 TP kannst du keine Trefferwürfel ausgeben – erst stabilisieren und heilen.' }); return false; }
-  const r = rollExpr('1W' + p.d); const g = Math.max(0, r.total + c.mod.con); p.used++; hdSync(c, P, pools);
-  P.hp = Math.min(c.hpMax, P.hp + g); pushLog({ label: 'Trefferwürfel W' + p.d, total: g, detail: r.detail + ' ' + sgn(c.mod.con) + ' KON · TP ' + P.hp + '/' + c.hpMax, sides: p.d, nat: r.total }); return true;
+  const r = rollExpr('1W' + p.d); if(r.invalid)return false;const g = Math.max(0, r.total + c.mod.con); p.used++; hdSync(c, P, pools);
+  const old=P.hp; P.hp = Math.min(c.hpMax, P.hp + g); pushLog({ cid:ch.id,label: 'Trefferwürfel W' + p.d, total: P.hp-old, detail: r.detail + ' ' + sgn(c.mod.con) + ' KON · TP ' + P.hp + '/' + c.hpMax, sides: p.d, nat: r.total }); return true;
 }
 /* Kurze Rast als Transaktion: Würfel wählen → „Rast abschliessen“ würfelt und verbucht alles auf einmal. Abbrechen ändert nichts. */
-function shortRestOpen(ch) {
-  if (!restGate(ch, 'short')) return false;
+let srSeq=0;
+function srMatches(t,ch){const r=S.sr;return !!(r&&S.modal==='srest'&&ch&&S.chars[ch.id]===ch&&cur()===ch&&r.id===ch.id&&r.owner===ch&&r.room===S.camp&&(!t?.dataset?.srToken||t.dataset.srToken===r.token));}
+function shortRestOpen(ch, keep=false) {
+  if (!restGate(ch, 'short') || cur()!==ch) return false;
   const c = derive(ch, S.hb); const P = ch.play; const pools = hdPools(c, P);
-  if (!S.sr || S.sr.id !== ch.id) S.sr = { id: ch.id, want: {} };
+  if (!keep || !srMatches(null,ch)) S.sr = { id: ch.id, owner:ch, room:S.camp, token:String(++srSeq), want: {} };
   const w = S.sr.want; const avg = pools.reduce((a, p) => a + (w[p.d] || 0) * Math.max(0, p.d / 2 + 0.5 + c.mod.con), 0);
   const hpNow = P.hp == null ? c.hpMax : P.hp;
   const m = $('#modal'); S.modal = 'srest';
@@ -489,21 +518,24 @@ function shortRestOpen(ch) {
     pools.map((p) => { const n = w[p.d] || 0; const left = p.n - p.used; return '<div class="srrow"><span>W' + p.d + ' <small>' + left + ' von ' + p.n + ' übrig</small></span><div class="stepper"><button data-act="srHd" data-arg="' + esc(p.d) + '" data-d="-1" aria-label="weniger"' + (n <= 0 ? ' disabled' : '') + '>−</button><b>' + n + '</b><button data-act="srHd" data-arg="' + esc(p.d) + '" data-d="1" aria-label="mehr"' + (n >= left ? ' disabled' : '') + '>+</button></div></div>'; }).join('') +
     '<p class="hint">' + (avg ? 'Erwartete Heilung ≈ ' + Math.round(avg) + ' TP.' : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') + ' Bricht die Rast ab, verfallen nur die Würfel-Auswahl – nichts wird verbraucht.</p>' +
     '<div class="chips end"><button class="btn ghost" data-act="srCancel">Rast abbrechen</button><button class="btn" data-act="srDone">Rast abschliessen</button></div></div>';
+  m.querySelectorAll('[data-act^=sr]').forEach(b=>b.dataset.srToken=S.sr.token);
   m.hidden = false; return true;
 }
-XA.srHd = (t, a, p, ch) => { if (!S.sr) return; const c = derive(ch, S.hb); const pool = hdPools(c, ch.play).find((x) => x.d === +a); if (!pool) return; const w = S.sr.want; w[a] = Math.max(0, Math.min(pool.n - pool.used, (w[a] || 0) + (+t.dataset.d || 1))); shortRestOpen(ch); };
-XA.srCancel = () => { S.sr = null; S.modal = null; $('#modal').hidden = true; };
+XA.srHd = (t, a, p, ch) => { if (!srMatches(t,ch)||!restGate(ch,'short')) return; const d=Number(t?.dataset?.d);if(![1,-1].includes(d))return;const c = derive(ch, S.hb); const pool = hdPools(c, ch.play).find((x) => x.d === +a); if (!pool) return; const w = S.sr.want; w[a] = Math.max(0, Math.min(pool.n - pool.used, (w[a] || 0) + d)); shortRestOpen(ch,true); };
+XA.srCancel = (t,a,p,ch) => { if(!srMatches(t,ch))return;S.sr = null; S.modal = null; $('#modal').hidden = true; };
 XA.srDone = (t, a, p, ch) => {
-  const want = (S.sr && S.sr.id === ch.id) ? S.sr.want : {}; S.sr = null; S.modal = null; $('#modal').hidden = true;
+  if(!srMatches(t,ch))return;
+  const want = S.sr.want; S.sr = null; S.modal = null; $('#modal').hidden = true;
   if (!restGate(ch, 'short')) return;
   const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax; const pools = hdPools(c, P); const det = []; let heal = 0;
-  if (P.hp > 0) for (const pl of pools) { const n = Math.min(+want[pl.d] || 0, pl.n - pl.used); for (let i = 0; i < n; i++) { const r = rollExpr('1W' + pl.d); const g = Math.max(0, r.total + c.mod.con); heal += g; det.push('W' + pl.d + '[' + r.total + ']'); pl.used++; } }
+  if (P.hp > 0) for (const pl of pools) { const v=Number(want[pl.d]);const n = Math.min(Number.isSafeInteger(v)?Math.max(0,v):0, pl.n - pl.used); for (let i = 0; i < n; i++) { const r = rollExpr('1W' + pl.d); const g = Math.max(0, r.total + c.mod.con); heal += g; det.push('W' + pl.d + '[' + r.total + ']'); pl.used++; } }
   const xtra=[]; if(det.length){if(ch.species==='hxleaf'){heal+=c.pb;xtra.push('Lichternte +'+c.pb);}if(c.lv('hxform')>=15){const k=Math.max(1,c.mod.con);heal+=k;xtra.push('Zellgedächtnis +'+k);}}
   hdSync(c, P, pools); const old = P.hp; P.hp = Math.min(c.hpMax, P.hp + heal);
-  if (det.length) pushLog({ label: 'Trefferwürfel', total: P.hp - old, detail: det.join(' ') + ' ' + sgn(c.mod.con) + ' KON je Würfel' + (xtra.length ? ' · ' + xtra.join(' · ') : '') + ' · TP ' + P.hp + '/' + c.hpMax, share: true });
+  if (det.length) pushLog({ cid:ch.id,label: 'Trefferwürfel', total: P.hp - old, detail: det.join(' ') + ' ' + sgn(c.mod.con) + ' KON je Würfel' + (xtra.length ? ' · ' + xtra.join(' · ') : '') + ' · TP ' + P.hp + '/' + c.hpMax, share: true });
   doRest(ch, 'short', false, true);
 };
 function restGate(ch, kind) {
+  if(!ch||S.chars[ch.id]!==ch||ch.play.dead||!['short','long'].includes(kind))return false;
   if (rule('restcombat') && inFight(ch)) { bannerToast('Keine Rast im Kampf', 'Beende zuerst den Kampf (oder schalte die Regeloption aus).'); return false; }
   if (kind === 'long' && rule('restzero') && ch.play.hp != null && +ch.play.hp <= 0 && !ch.play.dead) { bannerToast('Lange Rast nicht möglich', 'Bei 0 TP erhältst du keine Vorteile einer langen Rast. Stabilisiere und heile dich zuerst (z. B. Heilkunde-Probe, Heilzauber).'); return false; }
   return true;
@@ -535,60 +567,102 @@ function grazeMiss(ch) {
   if (v) pushLog({ label: a.name + ': Streifen', total: v, detail: 'Verfehlt, aber Meisterschaft Streifen: ' + v + ' ' + (a.dtype || '') + 'schaden (gilt auch bei einer natürlichen 1)', share: true });
 }
 
-/* ---------- Wahrer Schlag ---------- */
-XA.tsGo = (t, a, p, ch) => { orbPrompt(''); const ts = S.tsPend; S.tsPend = null; if (!ts) return; if (ts.cid && ch && ts.cid !== ch.id) { bannerToast('Wahrer Schlag verfallen', 'Der Zauber gehörte zu einem anderen Helden.'); return; } weaponAttack(ch, +a, { bonusPaid: true, trueStrike: ts }); }; /* Fortsetzung des schon gewirkten Zaubers */
+/* ---------- Treffsicherheit ---------- */
+XA.tsGo=(t,a,p,ch)=>{const o=S.tsPend;if(!o||!resolutionButtonOK(t,o,'tsGo')||!resolutionLive('tsPend','tsGo')||!pendingOwnerOK(o,'Treffsicherheit'))return false;if(a==='x'){resolutionDiscard('tsPend','tsGo');return false;}ch=S.chars[o.cid];const c=derive(ch,S.hb),i=Number(a),w=o.weapons.find(x=>x.i===i),atk=c.attacks[i];if(!w||!Number.isSafeInteger(i)||!atk||atk.idx!==w.idx||!atk.prof||atk.ws||ch.weapons[w.idx]!==w.ref||canAct(ch)&&!ruleGate(ch,canAct(ch),null,true)||!offTurnGate('Treffsicherheit'))return false;resolutionDiscard('tsPend','tsGo');weaponAttack(ch,i,{bonusPaid:true,trueStrike:o});return true;};
 
 /* ---------- Heilung auf ein Ziel anwenden ---------- */
-function healPrompt(ch, amount, name, multi) {
-  S.healPend = { amount, name, multi, done: [], cid: ch && ch.id, max: typeof multi === 'number' ? multi : 6 };
+function healPrompt(ch, amount, name, multi, options={}) {
+  if(!ch||S.chars[ch.id]!==ch||!Number.isSafeInteger(amount)||amount<=0){bannerToast('Keine Heilung','Es wurden keine Trefferpunkte wiederhergestellt.');return;}
+  if(outgoingResolutionOpen()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return;}
+  S.healPend = { ...resolutionRef(ch),concRef:options.concRef||null,amount, name, multi, prayer:options.prayer===true, allowSelf:options.allowSelf!==false, done: [],combatId:S.combat?.active?S.combat.id:null,max: options.pool?Number.MAX_SAFE_INTEGER:typeof multi === 'number' ? multi : 6,pool:options.pool?amount:null,full:!!options.full,cures:condKeys(options.cures) };const h=S.healPend;
   const tg = onlineFight() ? order().filter((x) => x.key !== 'p:' + UID && x.npc) : [];
   const pl = S.camp ? players().filter(([u]) => u !== UID) : [];
-  orbPrompt('<div class="pr"><b>' + esc(name) + ': ' + amount + ' TP Heilung</b><p>Auf wen' + (multi ? ' (mehrere möglich)' : '') + '? Trefferpunkte steigen höchstens bis zum Maximum.</p><div class="chips"><button class="btn sm" data-act="healGo" data-arg="me">Auf mich</button>' +
+  orbPrompt('<div class="pr resolution-card"><b>' + esc(name) + ': ' + (h.full?'vollständige Heilung':amount+' TP Heilung') + '</b>'+(h.pool!==null?'<p>Verbleibender Pool: <b id="healPoolLeft">'+h.pool+'</b> TP. <label>TP für nächstes Ziel <input id="healPoolAmount" type="number" min="1" max="'+h.pool+'" value="'+h.pool+'" inputmode="numeric"></label></p>':'')+(h.prayer?'<p>SL bestätigt für jedes Ziel: während der gesamten 10 Minuten in 9 m Reichweite und seit der letzten langen Rast noch nicht von diesem Gebet betroffen. Zusätzlich die Vorteile einer kurzen Rast auf dem jeweiligen Bogen verwalten.</p>':'')+(h.cures.length?'<p>Beendet: '+esc(condNames(h.cures))+'. Aktive fremde Effekte durch SL beenden.</p>':'')+'<p>Auf wen' + (multi ? ' (mehrere möglich)' : '') + '? Trefferpunkte steigen höchstens bis zum Maximum.</p><div class="chips">' + (S.healPend.allowSelf?'<button class="btn sm" data-act="healGo" data-arg="me"'+(h.prayer&&ch.play.res.hb_prayer_received?' disabled':'')+'>'+(h.prayer&&ch.play.res.hb_prayer_received?'Auf mich – bereits erhalten':'Auf mich')+'</button>':'<p>Nur andere Kreaturen. Ohne digitales Ziel: Heilung am Tisch eintragen.</p>') +
     tg.map((x) => '<button class="btn sm ghost" data-act="healGo" data-arg="' + esc(x.key) + '">' + esc(x.name) + (x.hpMax ? ' (' + esc(x.hp) + '/' + esc(x.hpMax) + ')' : '') + '</button>').join('') +
     pl.map(([u, p]) => '<button class="btn sm ghost" data-act="healGo" data-arg="u:' + u + '">' + esc(p.char) + ' (meldet die Heilung)</button>').join('') +
     '<button class="btn sm ghost" data-act="healGo" data-arg="x">' + (multi ? 'Fertig' : 'Nur gewürfelt') + '</button></div></div>');
+  resolutionStamp(S.healPend,'healGo');
 }
 XA.healGo = (t, a, p, ch) => {
-  const h = S.healPend; if (!h) return orbPrompt('');
+  const h = S.healPend; if(!h||!resolutionButtonOK(t,h,'healGo')||!resolutionLive('healPend','healGo'))return; if(!Number.isSafeInteger(h.amount)||h.amount<=0){resolutionDiscard('healPend','healGo');return;}
+  if(typeof a!=='string')return;
   if (a === 'x') { S.healPend = null; return orbPrompt(''); }
   /* MA68-02: jedes Ziel höchstens einmal, höchstens so viele Ziele wie der Zauber erlaubt; Heilung gehört dem wirkenden Helden */
-  if (h.done.includes(a)) return; if (h.cid && S.chars[h.cid]) ch = S.chars[h.cid];
-  if (a === 'me') { const c = derive(ch, S.hb); const P = ch.play; if (P.dead) return; if (P.hp == null) P.hp = c.hpMax; if (P.hp <= 0) { P.ds = [0, 0]; P.stable = false; wakeUp(P); } const old = P.hp; P.hp = Math.min(c.hpMax, P.hp + h.amount); pushLog({ label: h.name + ' → ' + ch.name, total: P.hp - old, detail: 'TP jetzt ' + P.hp + '/' + c.hpMax, share: true }); commit(false); }
-  else if (a.startsWith('n:')) { const c = S.combat; const id = a.slice(2); const n = (c.npcs || []).find((x) => x.id === id); if (n) { const max = +n.hpMax || 0; const nh = max ? Math.min(max, (+n.hp || 0) + h.amount) : (+n.hp || 0) + h.amount; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => x.id === id ? Object.assign({}, x, { hp: nh }) : x), t: Date.now(), log: clog(c, n.name + ' wird um ' + h.amount + ' TP geheilt') })); } }
-  else if (a.startsWith('u:')) { const pl = S.table[a.slice(2)]; pushLog({ label: h.name + ' → ' + (pl ? pl.char : 'Mitspieler'), total: h.amount, detail: 'Heilung für ' + (pl ? pl.char : 'Mitspieler') + ' – bitte auf dem eigenen Bogen eintragen', share: true }); }
-  if (!h.multi) { S.healPend = null; orbPrompt(''); } else { h.done.push(a); if (t && t.tagName === 'BUTTON') { t.disabled = true; t.textContent += ' ✓'; } if (h.done.length >= h.max) { S.healPend = null; orbPrompt(''); } else render(); }
+  if (h.done.includes(a)) return; if (h.cid) { ch = S.chars[h.cid]; if (!ch) { S.healPend = null; orbPrompt(''); bannerToast('Heilung abgebrochen', 'Der wirkende Held ist nicht mehr vorhanden.'); return; } } if (!ch) return;
+  let amount=h.amount;if(h.pool!==null){const raw=$('#healPoolAmount')?.value;amount=Number(raw);if(!raw||!Number.isSafeInteger(amount)||amount<=0||amount>h.pool)return;}if (a === 'me') { if(h.allowSelf===false)return;const c = derive(ch, S.hb); const P = ch.play; if (P.dead || (h.prayer&&P.res.hb_prayer_received)) return; if(h.prayer&&!confirm('SL: War dieses Ziel während der gesamten Wirkzeit in Reichweite und ist es seit seiner letzten langen Rast noch nicht von diesem Zauber betroffen?'))return; if (P.hp == null) P.hp = c.hpMax; const old = P.hp;if(h.full)amount=Math.max(0,c.hpMax-old);if(h.pool!==null&&amount>c.hpMax-old)return;if(amount&&!hpChange(ch,'heal',amount))return;if(h.prayer){P.res.hb_prayer_received=1;commitChar(ch,false);pushLog({cid:ch.id,label:h.name,total:'✓',detail:'Vorteile einer kurzen Rast separat anwenden; Gebet für diesen Helden bis zur langen Rast gesperrt.'});}if(h.cures.length){condEnsure(P);P.condManual=condKeys(P.condManual).filter(k=>!h.cures.includes(k));condRebuild(P);commitChar(ch);}pushLog({ label: h.name + ' → ' + ch.name, total: P.hp - old, detail: 'TP jetzt ' + P.hp + '/' + c.hpMax, cid:ch.id, share: true }); }
+  else if (a.startsWith('n:')) { const c = S.combat;if(!c?.active||h.camp!==S.camp||h.combatId!==c.id)return; const id = a.slice(2); const n = (c.npcs || []).find((x) => x.id === id); if(!n)return; if (n) { const max = n.hpMax; if(!Number.isSafeInteger(max)||max<=0||!Number.isSafeInteger(n.hp)||n.hp<0||n.hp>max){bannerToast('TP unbekannt','Die Spielleitung trägt die Heilung manuell ein.');return;} if(h.prayer&&!confirm('SL: Ziel war während der gesamten Wirkzeit in Reichweite und hat seit der letzten langen Rast noch kein Gebet der Heilung erhalten?'))return;if(h.full)amount=Math.max(0,max-n.hp);if(h.pool!==null&&amount>max-n.hp)return;const nh=npcHpDelta(n,amount,'heal').hp; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => x.id === id ? Object.assign({}, x, { hp: nh, ...(h.cures.length?{cond:condKeys(x.cond).filter(k=>!h.cures.includes(k))}:{}) }) : x), t: Date.now(), log: clog(c, n.name + ' wird um ' + (nh-n.hp) + ' TP geheilt') })); } }
+  else if (a.startsWith('u:')) { const pl = S.table[a.slice(2)];if(!S.camp||h.camp!==S.camp||!pl)return;if(h.prayer&&!confirm('SL: Ziel war während der gesamten Wirkzeit in Reichweite und hat seit der letzten langen Rast noch kein Gebet der Heilung erhalten?'))return;pushLog({ label: h.name + ' → ' + (pl ? pl.char : 'Mitspieler'), total: h.full?'Alle TP':amount, detail: 'Heilung für ' + (pl ? pl.char : 'Mitspieler') + (h.cures.length?' · beendet '+condNames(h.cures):'') + (h.prayer?' · Vorteile einer kurzen Rast; bis zur langen Rast kein weiteres Gebet der Heilung':'') + ' – bitte auf dem eigenen Bogen eintragen', cid:ch.id, share: true }); }
+  else return;
+  if(h.pool!==null){h.pool-=amount;const n=$('#healPoolLeft'),v=$('#healPoolAmount');if(n)n.textContent=h.pool;if(v){v.max=h.pool;v.value=h.pool;}}
+  if (!h.multi||h.pool===0) { S.healPend = null; orbPrompt(''); } else { h.done.push(a); if (t && t.tagName === 'BUTTON') { t.disabled = true; t.textContent += ' ✓'; } if (h.done.length >= h.max) { S.healPend = null; orbPrompt(''); } else render(); }
 };
 
 /* ---------- Andauernde Zauber mit Folgeaktion in späteren Zügen ---------- */
+function heatMetalDamage(ch,expr,label){const b=ch.play.conc?.heatTarget;const r=rollExpr(expr);if(r.invalid)return;pushLog({label,total:r.total,groups:r.groups,detail:r.detail+' · Feuerschaden bei Kontakt mit dem erhitzten Gegenstand; SL prüft Kontakt, Fallenlassen und weitere Effekte.',cid:ch.id,share:true});if(b&&b.camp===S.camp&&b.fightId===(S.combat?.active?S.combat.id:null)&&typeof b.tgt==='string'&&b.tgt.startsWith('n:')&&onlineFight()&&damageTableTargets().some(x=>x.key===b.tgt))applyPrompt(b.tgt,Math.max(0,r.total),label,'',null,null,'Feuer');}
+const ONGOING_AREA = {
+ 'moonbeam':{once:true,move:18},'spirit-guardians':{once:true,createOnly:true},'insect-plague':{once:true},'cloudkill':{once:true},'incendiary-cloud':{once:true},'blade-barrier':{once:true},'wall-of-thorns':{once:true,followType:'Hieb'},'wall-of-ice':{once:true,followAb:'KON',followExpr:L=>(5+L-6)+'W6'},'wall-of-fire':{noSave:true},'black-tentacles':{once:true}
+};
+function ongoingSnapshot(ch,s,grade,ctx){const q=ch.play.conc;if(!q||q.id!==s.id)return;const cfg=ONGOING_AREA[s.id];if(!cfg&&s.id!=='aura-of-vitality')return;const type=s.id==='spirit-guardians'?(/böse/i.test(ch.alignment||'')?'Nekrotisch':'gleissend'):SPELL_DATA[s.id]?.type||'';q.ongoing={id:s.id,grade,dc:ctx.dc,mod:ctx.mod,type,seen:[],key:null,camp:S.camp,fightId:S.combat?.active?S.combat.id:null};const k=FOLLOW[s.id]?'fo_'+s.id:'ongoing_'+s.id;FX_DUR[k]=durRounds(s.dur)||10;fxSet(ch.play,k,true,s.id);}
+function ongoingValid(ch,id){const q=ch?.play.conc,v=q?.ongoing,s=getSpell(id,S.hb);return q?.id===id&&v?.id===id&&s&&Number.isSafeInteger(v.grade)&&v.grade>=s.lvl&&v.grade<=9&&Number.isSafeInteger(v.dc)&&v.dc>=1&&v.dc<=40&&Number.isSafeInteger(v.mod)&&Array.isArray(v.seen);}
+function ongoingTurnKey(ch){return onlineFight()?S.camp+':'+S.combat.id+':'+turnKeyNow(ch):null;}
+function ongoingAlready(ch,id,key){if(!key||!ongoingValid(ch,id)||!ONGOING_AREA[id]?.once)return false;const v=ch.play.conc.ongoing,k=ongoingTurnKey(ch);return !!k&&v.key===k&&v.seen.includes(key);}
+function ongoingMark(ch,id,keys){if(!ongoingValid(ch,id)||!ONGOING_AREA[id]?.once)return;const v=ch.play.conc.ongoing,k=ongoingTurnKey(ch);if(!k)return;if(v.key!==k){v.key=k;v.seen=[];}v.seen=[...new Set(v.seen.concat(keys.filter(Boolean)))];commitChar(ch,false);}
+function ongoingCard(ch,s){if(!ongoingValid(ch,s.id))return '<p class="hint">Älterer Spielstand: Folgewirkung manuell verwalten.</p>';const v=ch.play.conc.ongoing,cfg=ONGOING_AREA[s.id];return '<div class="specialspell elementalcard"><p>'+esc(s.name)+' aktiv · Grad '+v.grade+(cfg?' · SL bestätigt den Auslöser und betroffene Ziele.':' · Einmal beim Wirken und zu Beginn jedes eigenen Zugs.')+'</p><button class="btn sm ghost" data-act="ongoingResolve" data-arg="'+esc(s.id)+'">'+(cfg?'Ausgelöste Wirkung auswerten':'Heilung zu Zugbeginn auswerten')+'</button></div>';}
+function auraPulse(ch){if(!ongoingValid(ch,'aura-of-vitality')||offTurn()||turnSt(ch).auraPulse||outgoingResolutionOpen()||specialSpellLive())return false;const r=rollExpr('2W6');if(r.invalid)return false;turnSt(ch).auraPulse=true;pushLog({label:'Aura der Lebenskraft',total:r.total,groups:r.groups,detail:r.detail+' · eine Kreatur in 9 m; SL bestätigt Reichweite',cid:ch.id});commitChar(ch,false);return healPrompt(ch,r.total,'Aura der Lebenskraft',false,{concRef:ch.play.conc});}
+XA.ongoingResolve=(t,id)=>{const ch=cur(),cfg=ONGOING_AREA[id];if(!ongoingValid(ch,id)||outgoingResolutionOpen()||specialSpellLive()||promptOpen())return;if(id==='aura-of-vitality'){if(!inFight(ch)||offTurn()||turnSt(ch).auraPulse||!confirm('SL: Beginn deines Zugs, die Heilung wurde noch nicht genutzt?'))return;return auraPulse(ch);}if(!cfg||!confirm('SL: Gültiger Auslöser für die betroffenen Kreaturen?'))return;const v=ch.play.conc.ongoing,s=getSpell(id,S.hb),e=SPELL_DATA[id];if(cfg.noSave){const tgt=S.tgt||'';const r=rollExpr(spellDice(s,v.grade,derive(ch,S.hb),v.mod));if(r.invalid)return;pushLog({label:s.name+' · Folgeschaden',total:r.total,groups:r.groups,detail:r.detail+' · Feuer, kein Rettungswurf; SL bestätigt Auslöser',cid:ch.id});if(tgt.startsWith('n:')&&onlineFight()&&damageTableTargets().some(x=>x.key===tgt))applyPrompt(tgt,r.total,s.name,'',null,null,'Feuer');return;}return saveDmg({label:s.name+' · Folgewirkung',expr:cfg.followExpr?cfg.followExpr(v.grade):spellDice(s,v.grade,derive(ch,S.hb),v.mod),ab:cfg.followAb||AB_K[e.save],dc:v.dc,half:!!e.half,type:cfg.followType||v.type,areaMax:40,concRef:ch.play.conc,ongoingId:id,failConds:SPELL_FAIL_EFFECT[id]?.conds,failEffect:id});};
 const FOLLOW = {
   'spiritual-weapon': { cost: 'b', n: 'Geistige Waffe: bewegen und angreifen', atk: true, expr: (L, m) => (1 + Math.max(0, L - 2)) + 'W8' + (m ? (m > 0 ? '+' : '-') + Math.abs(m) : '') },
   'call-lightning': { cost: 'a', n: 'Blitz herbeirufen: neuer Blitz', save: 'GES', expr: (L) => (3 + Math.max(0, L - 3)) + 'W10' },
   'heat-metal': { cost: 'b', n: 'Metall erhitzen: erneut Schaden', save: null, expr: (L) => (2 + Math.max(0, L - 2)) + 'W8' },
-  'flaming-sphere': { cost: 'b', n: 'Flammende Kugel bewegen', save: 'GES', expr: (L) => (2 + Math.max(0, L - 2)) + 'W6' },
+  'flaming-sphere': { cost: 'b', n: 'Flammenkugel bewegen', save: 'GES', expr: (L) => (2 + Math.max(0, L - 2)) + 'W6' },
   'witch-bolt': { cost: 'b', n: 'Hexenblitz: erneut Schaden', save: null, expr: () => '1W12' }, /* MA68-14: nur der erste Schaden steigt mit dem Grad */
+  'moonbeam': {cost:'a',n:'Mondstrahl: bewegen',expr:()=>''},
+  'sunbeam': {cost:'a',n:'Sonnenstrahl: neue Lichtlinie',save:'KON',expr:()=> '6W8'},
+  'flame-blade': {cost:'a',n:'Flammenklinge: angreifen',atk:true,expr:(L,m)=>(3+L-2)+'W6'+(m?sgn(m):'')},
+  'arcane-sword': {cost:'b',n:'Arkanes Schwert: bewegen und angreifen',atk:true,expr:(L,m)=>'4W12'+(m?sgn(m):'')},
   'vampiric-touch': { cost: 'a', n: 'Vampirgriff: erneut angreifen', atk: true, expr: (L) => (3 + Math.max(0, L - 3)) + 'W6' }
 };
 for (const [id, f] of Object.entries(FOLLOW)) {
-  FX_SPELL[id] = 'fo_' + id; FX_DUR['fo_' + id] = id === 'witch-bolt' || id === 'spiritual-weapon' || id === 'flaming-sphere' || id === 'vampiric-touch' || id === 'heat-metal' ? 10 : 100;
-  FEAT_ACTIONS.push({ id: 'fo_' + id, n: f.n, cost: f.cost, when: (c) => !!(c.char.play.fx || {})['fo_' + id], sub: f.save ? f.save + '-Rettungswurf' : 'Zauberangriff', run: (ch, c) => {
-    const s = getSpell(id); const L = +((ch.play.fx || {})['fo_' + id + '_L']) || s.lvl; const ctx = spellCtx(c, id); const expr = f.expr(L, ctx.mod);
+  FX_SPELL[id] = 'fo_' + id; FX_DUR['fo_' + id] = ['witch-bolt','spiritual-weapon','flaming-sphere','vampiric-touch','heat-metal','moonbeam','sunbeam','arcane-sword'].includes(id)?10:100;
+  FEAT_ACTIONS.push({ id: 'fo_' + id, n: f.n, cost: f.cost, magic:f.cost==='a', when: (c) => !!(c.char.play.fx || {})['fo_' + id]&&(!getSpell(id)?.conc||c.char.play.conc?.id===id), check:(ch)=>{if(S.sa)saStale();if(S.sa||S.dp)return 'Laufenden Angriff zuerst abschliessen.';if(id==='witch-bolt'){const b=ch.play.conc?.bolt;if(turnSt(ch).witchCast)return 'Erst in einem späteren Zug möglich.';if(b&&(b.camp!==S.camp||b.fightId!==(S.combat?.active?S.combat.id:null)))return 'Ursprünglicher Kampf oder Raum nicht mehr verfügbar. Wirkung beenden oder SL klärt manuell.';if(b?.tgt&&onlineFight()&&!order().some(x=>x.key===b.tgt))return 'Ursprüngliches Ziel nicht mehr verfügbar.';if(!window.confirm('SL bestätigt: dasselbe Ziel wie beim Wirken, innerhalb 18 m und keine vollständige Deckung seit dem Wirken.'))return 'Zielbindung nicht bestätigt.';}return null;}, sub: f.save ? f.save + '-Rettungswurf' : f.atk?'Zauberangriff':'Folgewirkung', run: (ch, c) => {
+    const s = getSpell(id); const snap=ch.play.conc?.follow;const valid=snap?.id===id&&Number.isSafeInteger(snap.grade)&&snap.grade>=s.lvl&&snap.grade<=9&&[snap.mod,snap.atk,snap.dc].every(Number.isSafeInteger); const L = valid?snap.grade:(+((ch.play.fx || {})['fo_' + id + '_L']) || s.lvl); const ctx = valid?snap:spellCtx(c, id); const expr = f.expr(L, ctx.mod);
+    if(id==='heat-metal'){return heatMetalDamage(ch,expr,s.name);}
+    if(id==='moonbeam'){pushLog({label:s.name,total:'✦',detail:'Mondstrahl bis 18 m bewegen; gültige Auslöser anschliessend in der Zauberkarte auswerten.',cid:ch.id,share:true});return;}
+    if(id==='flaming-sphere'){pushLog({label:s.name,total:'✦',detail:'Kugel bis 9 m bewegen. Beim Eintritt in ein Kreaturenfeld stoppt sie; Rettungswurf in der Zauberkarte auswerten. Sonst kein unmittelbarer Schaden.',cid:ch.id,share:true});return;}
+    if(id==='witch-bolt'){const r=rollExpr(expr);if(r.invalid)return;const tgt=ch.play.conc?.bolt?.tgt||'';pushLog({label:s.name+': Folgeschaden',total:r.total,groups:r.groups,detail:r.detail+' · Blitzschaden auf ursprüngliches Ziel',cid:ch.id,share:true});if(tgt.startsWith('n:')&&onlineFight())applyPrompt(tgt,r.total,s.name,'',null,null,'Blitz');return;}
     if (f.atk) return spellAttack(ch, s, 1, expr, '', '', ctx.atk);
-    if (f.save && typeof saveDmg === 'function') return saveDmg({ label: s.name, expr, ab: f.save, dc: ctx.dc, half: true, type: (SPELL_DATA[id] || {}).type || '' });
+    if (f.save && typeof saveDmg === 'function') return saveDmg({ label: s.name, expr, ab: f.save, dc: ctx.dc, half: true, type: (SPELL_DATA[id] || {}).type || '',areaMax:SAVE_AREA_LIMIT[id],concRef:ch.play.conc,failConds:SPELL_FAIL_EFFECT[id]?.conds,failEffect:id });
     rollDmg(expr, s.name + (f.save ? ' (' + f.save + '-RW SG ' + ctx.dc + ', halber Schaden bei Erfolg)' : ''));
   } });
 }
 
 /* ---------- Schaden auf ein Ziel anwenden (Spielleitung/Spieler bestätigt Resistenz usw.) ---------- */
-function applyPrompt(tgt, amount, label, next, cb) {
-  const t = order().find((x) => x.key === tgt); if (!t) { orbPrompt(next || ''); if (cb) cb(); return; }
-  S.applyPend = { tgt, amount, next, cb };
-  orbPrompt('<div class="pr"><b>' + esc(label) + ': ' + amount + ' Schaden auf ' + esc(t.name) + (t.hpMax ? ' (' + esc(t.hp) + '/' + esc(t.hpMax) + ' TP)' : '') + '</b><p>Eintragen? Resistenzen kennt die Spielleitung. ' + slTag() + '</p><div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' + Math.floor(amount / 2) + ')</button><button class="btn" data-act="applyDmg" data-arg="1">Voll (' + amount + ')</button></div></div>');
+function applyPrompt(tgt, amount, label, next, cb, split, dtype) {
+  if(!Number.isSafeInteger(amount)||amount<0||amount>Math.floor(Number.MAX_SAFE_INTEGER/2))return false;
+  if(outgoingResolutionOpen()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return false;}
+  const t = order().find((x) => x.key === tgt && x.npc); if (!t) { orbPrompt(next || ''); if (cb) cb(); return false; }
+  const parts=Array.isArray(split?.parts)?split.parts:split&&!split.manual?[{type:'Übriger Schaden',amount:split.other},{type:'Nekrotisch',amount:split.tooth}]:[];
+  const validSplit=parts.length>=2&&parts.length<=8&&parts.every(p=>typeof p?.type==='string'&&Number.isSafeInteger(p.amount)&&p.amount>=0)&&parts.reduce((sum,p)=>sum+p.amount,0)===amount;
+  const fields=parts.map((p,i)=>({ ...p, id:Array.isArray(split?.parts)?'applyPart'+i:i===0?'applyOther':'applyTooth'}));
+  S.applyPend = { ...resolutionRef(cur()),tgt, amount, next, cb, split,validSplit,fields,dtype:typeof dtype==='string'?dtype:'' };
+  const select=(id,label)=>'<label>'+esc(label)+'<select id="'+id+'"><option value="1">Normal</option><option value="0.5">Resistenz</option><option value="0">Immunität</option><option value="2">Verwundbarkeit</option></select></label>';
+  const typed=validSplit?'<div class="damage-parts">'+fields.map(p=>select(p.id,p.type+' · '+p.amount)).join('')+'</div><button class="btn sm" data-act="applyDmg" data-arg="typed">Teilschäden berechnen und eintragen</button>':'';
+  const adj='<details class="damage-adjust"'+(split?' open':'')+'><summary>Resistenzen / Sonderfälle</summary>'+(split?'<p>'+(split.manual?'Physische Würfel: Teilbeträge separat bestimmen.':Array.isArray(split.parts)?'Schadensarten separat auswerten.':esc(split.other)+' übriger Schaden · '+esc(split.tooth)+' nekrotischer Zusatzschaden.')+' Die SL bestätigt die Schadensarten und ihre Modifikatoren.</p>':'')+typed+'<div class="chips"><button class="btn sm ghost" data-act="applyDmg" data-arg="0">Immun (0)</button><button class="btn sm ghost" data-act="applyDmg" data-arg="2">Doppelt ('+(amount*2)+')</button></div><label>Endgültiger Schaden <input id="applyAdjusted" type="number" min="0" max="'+(amount*2)+'" step="1" inputmode="numeric" value="'+amount+'"></label><button class="btn sm" data-act="applyDmg" data-arg="adjusted">Angepassten Schaden eintragen</button></details>';
+  orbPrompt('<div class="pr resolution-card"><b>' + esc(label) + ': ' + amount + ' Schaden'+(dtype?' ('+esc(dtype)+')':'')+' auf ' + esc(t.name) + (t.hpMax ? ' (' + esc(t.hp) + '/' + esc(t.hpMax) + ' TP)' : '') + '</b><p>Eintragen? Resistenzen kennt die Spielleitung. ' + slTag() + '</p><div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' + Math.floor(amount / 2) + ')</button><button class="btn" data-act="applyDmg" data-arg="1">Voll (' + amount + ')</button></div>'+adj+'</div>');
+  resolutionStamp(S.applyPend,'applyDmg');return true;
 }
 XA.applyDmg = (t, a) => {
-  const pd = S.applyPend; S.applyPend = null; if (!pd) return orbPrompt('');
-  if (a !== 'x') { const c = S.combat; const id = pd.tgt.slice(2); const n = (c.npcs || []).find((x) => x.id === id); const dmg = Math.floor(pd.amount * +a);
-    if (n) { const hp = n.hp != null ? Math.max(0, (+n.hp || 0) - dmg) : n.hp; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => x.id === id ? Object.assign({}, x, { hp }) : x), t: Date.now(), log: clog(c, n.name + ' erleidet ' + dmg + ' Schaden' + (hp != null ? ' (TP ' + hp + ')' : '')) })); } }
-  orbPrompt(pd.next || ''); if (pd.cb) pd.cb();
+  const pd = S.applyPend; if(!pd||!resolutionButtonOK(t,pd,'applyDmg')||!['x','0','0.5','1','2','adjusted','typed'].includes(String(a)))return;
+  if(!resolutionLive('applyPend','applyDmg')||!pendingOwnerOK(pd,'Schaden eintragen'))return;
+  const adj=a==='adjusted'?document.getElementById('applyAdjusted'):null;const value=adj&&adj.value!==''?Number(adj.value):NaN;
+  let dmg=a==='adjusted'?value:Math.floor(pd.amount*Number(a));
+  if(a==='typed'){if(!pd.validSplit)return;const mods=pd.fields.map(p=>document.getElementById(p.id)?.value);if(mods.some(m=>!['0','0.5','1','2'].includes(m)))return;dmg=pd.fields.reduce((sum,p,i)=>sum+Math.floor(p.amount*Number(mods[i])),0);}
+  if(a!=='x'&&(!Number.isSafeInteger(dmg)||dmg<0||dmg>pd.amount*2))return;
+  const c=S.combat;const id=pd.tgt.slice(2);const n=c?.active?(c.npcs||[]).find(x=>x.id===id&&!x.reserve):null;
+  if(a!=='x'&&(!n||!Number.isSafeInteger(n.hp)||n.hp<0)){bannerToast('TP nicht verfügbar','Schaden manuell eintragen oder Nicht wählen.');return;}
+  S.applyPend=null;
+  let dead=false;if(a!=='x'){const hp=Math.max(0,n.hp-dmg),npcs=c.npcs.map(x=>x.id===id?Object.assign({},x,{hp}):x);dead=hp===0&&n.hp>0;saveCombat(Object.assign({},c,{npcs,effects:hxBlightPrune(c,npcs),t:Date.now(),log:clog(c,n.name+' erleidet '+dmg+' Schaden (TP '+hp+')')}));}
+  orbPrompt(pd.next||'');if(pd.cb)pd.cb();if(dead)hxBlightDeath(cur(),pd.tgt,c.effects||[]);
 };
 
 function freshId() { let id; do { const u = new Uint32Array(2); try { crypto.getRandomValues(u); } catch (e) { u[0] = Date.now(); u[1] = Math.floor(Math.random() * 4e9); } id = 'c' + u[0].toString(36) + u[1].toString(36); } while (S.chars[id]); return id; }

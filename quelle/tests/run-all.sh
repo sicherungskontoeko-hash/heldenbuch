@@ -23,6 +23,59 @@ REV=$(sha256sum index.html | cut -c1-16)
 } > $OUT
 fail=0
 run() { local name=$1; shift; local log; log=$("$@" 2>&1; echo "__RC=$?"); local rc; rc=$(echo "$log" | sed -n 's/^__RC=//p' | tail -1); log=$(echo "$log" | grep -v "agent-proxy\|^__RC="); [ -z "$rc" ] && rc=1; local last; last=$(echo "$log" | grep -E "bestanden|Prüfungen|checked|ran [0-9]|✔|✘" | tail -2 | tr '\n' ' '); [ "$rc" = "0" ] || fail=1; echo "| $name | $rc | ${last:-siehe Konsole} |" >> $OUT; echo "== $name (Exit $rc)"; echo "$log" | tail -4; }
+run "ChatGPT Übernahme: Master-Audit Regressionen (takeover.test.js)" node tests/takeover.test.js
+run "ChatGPT dev.2: Zielbindung und Content-Regeln (dev2.test.js)" node tests/dev2.test.js
+run "ChatGPT dev.3: Gegenstände, Grafik und Layout (dev3.test.js)" node tests/dev3.test.js
+run "ChatGPT dev.4: Zaubergate, Gegenstände, epische Gaben und Layout (dev4.test.js)" node tests/dev4.test.js
+run "ChatGPT dev.5: Einstimmung, Volksfähigkeiten und Resistenzen (dev5.test.js)" node tests/dev5.test.js
+run "ChatGPT dev.6: Magieangriffe, Runenprägung und Würfelparser (dev6.test.js)" node tests/dev6.test.js
+run "ChatGPT dev.7: eigene Inhalte und Inventar (dev7.test.js)" node tests/dev7.test.js
+run "ChatGPT dev.8: Zustandsquellen, Effekte und Kampf (dev8.test.js)" node tests/dev8.test.js
+run "ChatGPT dev.10: gebundene Wurfmanipulation (dev10.test.js)" node tests/dev10.test.js
+run "ChatGPT dev.13: Schadens- und Heiltransaktionen (dev13.test.js)" node tests/dev13.test.js
+run "ChatGPT dev.14: Zustandszauber, Heilung, Monster und Folgeaktionen (dev14.test.js)" node tests/dev14.test.js
+run "ChatGPT dev.16: Rast, Gegenstände und Ewigkeitsrune" node tests/dev16.test.js
+run "ChatGPT dev.17: Gegenstandsaktionen und Inventar" node tests/dev17.test.js
+run "ChatGPT dev.18: Begegnungen, NSC und Begleiter" node tests/dev18.test.js
+run "ChatGPT dev.19: Klassen, Talente und Zugverwaltung" node tests/dev19.test.js
+run "ChatGPT dev.20: Tiergestalt, Ressourcenwechsel und Magieaktionen" node tests/dev20.test.js
+run "ChatGPT dev.21: Blutweber, Ruhiges Zielen, Drachenflügel, Odemwaffe" node tests/dev21.test.js
+run "ChatGPT dev.22: Module, Runen und Flüche" node tests/dev22.test.js
+run "ChatGPT dev.24: Formwandler, Fadenlenker und Aktionsgates" node tests/dev24.test.js
+run "ChatGPT dev.25: Bollwerk und Volksmerkmale (dev25.test.js)" node tests/dev25.test.js
+run "ChatGPT dev.26: Aktionsgebundene Merkmale" node tests/dev26.test.js
+run "ChatGPT dev.27: Gedankenformer und Treffer-Effekte" node tests/dev27.test.js
+run "ChatGPT dev.28: Konzentration und Urteilsfolgen" node tests/dev28.test.js
+run "ChatGPT dev.29: Vollstrecker und Befall" node tests/dev29.test.js
+run "ChatGPT dev.30: Seuchenpfade und Ausbreitungswelle" node tests/dev30.test.js
+run "ChatGPT dev.31: Flächenzauber und Heilung" node tests/dev31.test.js
+run "ChatGPT dev.32: Andauernde und Mehrziel-Zustandszauber" node tests/dev32.test.js
+run "ChatGPT dev.33: Digitale NSC-Rettungswürfe, Konzentration, Zauberbuch" node tests/dev33.test.js
+run "ChatGPT dev.34: Sichere Waffenangriffe und Warteschlange" node tests/dev34.test.js
+run "ChatGPT dev.35: Suche und Bestiarium-Performance" node tests/dev35.test.js
+run "ChatGPT dev.36: Navigation, Suche und Gerätewechsel" node tests/dev36.test.js
+run "ChatGPT dev.37: Abenteuer-Vault, Dialoge und Texte (Simulation)" node tests/dev37.test.js
+run "ChatGPT dev.38: Charakterbogen, Inventar, Suche und Layout" node tests/dev38.test.js
+run "ChatGPT dev.39: Erschaffen und Stufenaufstieg" node tests/dev39.test.js
+run "ChatGPT dev.39: private Chronik und Kampagnenbuch" node tests/dev39-vault.test.js
+run "ChatGPT dev.40: Lore, Heldenfilter und Hintergrund" node tests/dev40.test.js
+run "ChatGPT dev.41: Persistenter Vault (Node 22.13+)" node tests/dev41-vault.test.js
+run "ChatGPT dev.42: Chronik und Kampagnenbuch UX" node tests/dev42.test.js
+run "ChatGPT dev.43: Bilddarstellung und Bildmetadaten" node tests/dev43.test.js
+run "ChatGPT dev.44: Neue Bestiarium-Motive" node tests/dev44.test.js
+run "ChatGPT dev.46: Weitere Bestiarium-Motive" node tests/dev46.test.js
+run "ChatGPT dev.47: Weitere Bestiarium-Motive" node tests/dev47.test.js
+run "ChatGPT dev.48: Klassen- und Volksillustrationen" node tests/dev48.test.js
+run "ChatGPT dev.49: Gedankenformer und Seuchenträger (Python Playwright)" python3 tests/dev49.test.py
+run "ChatGPT dev.50: Formwandler (Python Playwright)" python3 tests/dev50.test.py
+run "ChatGPT dev.51: Rechenkern, Monster und native Speicherung" python3 tests/dev51.test.py
+run "ChatGPT dev.52: Regelabgleich und Heilgebet" python3 tests/dev52.test.py
+run "ChatGPT dev.45: Weitere Bestiarium-Motive" node tests/dev45.test.js
+run "ChatGPT dev.15: Vampirgriff, Hexenblitz und Zauberangriffsbindung" node tests/dev15.test.js
+run "ChatGPT dev.12: Sonderzauber und Göttlicher Funke (dev12.test.js)" node tests/dev12.test.js
+run "ChatGPT dev.11: Nachbesserungen und eigene W20-Gegenstände (dev11.test.js)" node tests/dev11.test.js
+run "ChatGPT dev.9: Waffenbindung und Schadensverarbeitung (dev9.test.js)" node tests/dev9.test.js
+if [ -f app/www/sw.js ]; then run "Service-Worker-Cache (takeover-sw.test.js)" node tests/takeover-sw.test.js; fi
 run "Regeltests (rules.test.js)" node tests/rules.test.js
 run "Regressionen HB-01–HB-11 (hb.test.js)" node tests/hb.test.js
 run "Robustheit & Sonderfälle (cases.test.js)" node tests/cases.test.js

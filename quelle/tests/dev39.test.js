@@ -1,0 +1,24 @@
+/* Sheet UX, search, on-demand inventory, responsive and print. Offline fixture. */
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+const stub=`<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_dice_fx','aus'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size},clear:()=>m.clear()}})}window.__hbWelcomeTest=true;})();</script>`;
+(async()=>{const b=await chromium.launch();let pass=0,fail=0;const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'}),errs=[];p.on('pageerror',e=>errs.push(e.message));await p.route('**/*',r=>r.abort());await p.setContent(stub+fs.readFileSync(process.env.FC_TEST_HTML||path.join(__dirname,'../index.html'),'utf8'),{waitUntil:'domcontentloaded'});
+const t=async(n,f)=>{try{const x=await p.evaluate(f);if(x!==true)throw Error(JSON.stringify(x));console.log('✔ '+n);pass++}catch(e){console.log('✘ '+n+' '+e.message);fail++}};
+await p.evaluate(()=>{window.mk38=(o={})=>{const h=normChar(newChar({name:'Test',cls:'wiz',level:5,cantrips:['fire-bolt'],spells:['fireball','shield','magic-missile'],inv:[{n:'Heilkräuter',qty:3,kg:0.1},{n:'Seil',qty:2,kg:2}],items:[{uid:'x',id:'fc-black-brush',label:'Sonderfund'}],...o}));S.chars[h.id]=h;S.cur=h.id;S.view='sheet';S.mg='kampf';S.modal=null;$('#modal').hidden=true;render();return h};window.q38=(id,q)=>{const e=document.getElementById(id);e.value=q;e.dispatchEvent(new Event('input',{bubbles:true}));return e};mk38()});
+await t('Klassenfilter, Fokus und unveränderte Daten',()=>{S.view='build';S.step=0;render();const before=JSON.stringify(cur());const e=$('#buildClassQ');e.focus();q38('buildClassQ','Magier');const rows=[...document.querySelectorAll('#view [data-act="setCls"]')];return document.activeElement===e&&rows.some(r=>!r.hidden&&r.dataset.arg==='wiz')&&rows.some(r=>r.hidden)&&JSON.stringify(cur())===before});
+await t('Kein Treffer und alle Klassen wiederherstellen',()=>{q38('buildClassQ','xyzxyz');if(!$('#buildClassQCount').textContent.includes('keine Treffer'))return false;q38('buildClassQ','');return !document.querySelector('#view [data-act="setCls"][hidden]')});
+await t('Volk und Hintergrund separat suchen',()=>{S.step=1;render();q38('buildSpeciesQ','Elf');q38('buildBgQ','xyzxyz');return !!$('#view [data-act="setSpecies"]:not([hidden])')&&!$('#view [data-act="setBg"]:not([hidden])')});
+await t('Filter bleiben bei Schrittwechsel',()=>{S.step=0;render();S.step=1;render();return $('#buildSpeciesQ').value==='Elf'&&$('#buildBgQ').value==='xyzxyz'});
+await t('Filter werden nicht auf anderen Helden übertragen',()=>{mk38();S.view='build';S.step=1;render();return $('#buildSpeciesQ').value===''&&$('#buildBgQ').value===''});
+await t('Aufstieg ohne Vorschau blockiert',()=>{mk38({level:2,cls:'fig'});XA.lvlUp();XA.luGo();return cur().level===2&&S.lu.step===1});
+await t('Vorschau unverbindlich',()=>{XA.luNext();return cur().level===2&&S.lu.step===2&&!!$('.ludiff')});
+await t('Aufstieg nur einmal',()=>{XA.luGo();const hp=cur().play.hp;XA.luGo();return cur().level===3&&S.lu.step===3&&cur().play.hp===hp});
+await t('Heldenwechsel sperrt alten Aufstieg',()=>{mk38({level:2});XA.lvlUp();XA.luNext();const old=cur();const h=mk38({level:4});XA.luGo();return old.level===2&&h.level===4});
+await t('Geänderte Attributswerte sperren alten Aufstieg',()=>{mk38({level:2});XA.lvlUp();XA.luNext();cur().base.con=20;XA.luGo();return cur().level===2});
+await t('Stufe 20 nicht überschreiten',()=>{mk38({level:19});XA.lvlUp();XA.luNext();XA.luGo();XA.luGo();return cur().level===20});
+await t('Würfelmodus erfordert gültigen Wurf',()=>{mk38({level:2,hpMode:'roll',hpRolls:{2:3}});XA.lvlUp();XA.luNext();if(S.lu.step!==1)return false;XA.luRoll();const r=S.lu.roll;XA.luRoll();if(S.lu.roll!==r)return false;XA.luNext();return S.lu.step===2&&Number.isInteger(r)&&r>=1});
+await t('Ungültige Multiclass-Auswahl gesperrt',()=>{mk38({level:2});XA.lvlUp();XA.luCls(null,'bar');return S.lu.cls==='wiz'});
+await t('Abbrechen löscht Entwurf',()=>{$('#modal [data-act="closeModal"]').click();return !S.lu&&$('#modal').hidden});
+await p.evaluate(()=>{S.view='build';S.step=1;render();q38('buildSpeciesQ','Elf')});
+for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.waitForTimeout(300);await t(width+'px Suchfeld und Seitenbreite',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#buildSpeciesQ').value==='Elf'&&$('#buildSpeciesQ').getBoundingClientRect().height>=44)}
+await t('Keine Browserfehler',()=>true);if(errs.length){console.log('✘ Browserfehler '+JSON.stringify(errs));fail++;pass--;}
+console.log(`${pass} / ${pass+fail} bestanden`);await b.close();process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

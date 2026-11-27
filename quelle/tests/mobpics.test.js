@@ -14,6 +14,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Abenteuer-Kreatur im Bestiarium mit Bild', await p.evaluate(() => !!BESTIARY['u-krug-knut'] && [...document.querySelectorAll('details.mob.haspic')].some((d) => /Knut/.test(d.textContent))));
   T('Bestiarium: alle Einträge mit Bild', await p.evaluate(() => document.querySelectorAll('details.mob.haspic .mpic').length === Object.keys(BESTIARY).length));
   T('Bilder laden (WebP)', await p.evaluate(async () => { const i = document.querySelector('details.mob.haspic .mpic'); i.loading = 'eager'; await i.decode().catch(() => {}); return i.naturalHeight === 96 || i.naturalHeight === 256; }));
+  await p.evaluate(() => {document.querySelector('details.mob').open=true;}); await p.waitForFunction(()=>!!document.querySelector('details.mob[open] .mobdetail'));
   T('Detail zeigt das grosse Bild', await p.evaluate(() => !!document.querySelector('details.mob.haspic .mpicL')));
   T('Handy: kein Querscrollen im Bestiarium', await p.evaluate(() => document.documentElement.scrollWidth <= 391));
   await p.evaluate(() => { UID = 'me1'; const n = normChar(newChar({ name: 'Mira', cls: 'fig', level: 5 })); S.chars[n.id] = n; S.cur = n.id; window.saveCombat = (c) => { S.combat = c; paintCamp(); };

@@ -1,0 +1,29 @@
+[
+  {
+    "key": "hxform-wild",
+    "name": "Wildgestalt",
+    "width": 280,
+    "height": 280,
+    "bytes": 30136,
+    "old_bytes": 33666,
+    "sha256": "603ad21a082963ef1fee469d14addfcf4f48be86f50d652c4bfa1ae0de8fec1f"
+  },
+  {
+    "key": "hxform-horror",
+    "name": "Schreckenform",
+    "width": 280,
+    "height": 280,
+    "bytes": 19268,
+    "old_bytes": 33882,
+    "sha256": "fd0472478c61f2028454886aacb1f82d0c94a3f4749cc79576af738e1ee8e01d"
+  },
+  {
+    "key": "hxform-mimic",
+    "name": "Mimik",
+    "width": 280,
+    "height": 280,
+    "bytes": 20914,
+    "old_bytes": 30216,
+    "sha256": "80f108e811919850a2b1ca429d99cdf708a63154e43131e51c3de0e91320c639"
+  }
+]

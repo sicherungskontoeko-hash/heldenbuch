@@ -20,14 +20,17 @@ function mobFeats(mid) {
   const lr = own.lr != null ? +own.lr : /Legendär\.|Legendäre[^.]*Widerst|Legendärer Widerstand/.test(t) ? 3 : 0;
   return (_mfCache[mid] = rech.length || la || lr ? { rech, la, lr } : null);
 }
+const mfCan=()=>!!(S.combat?.active&&(isDM()||!S.meta.dm));
+const mfStamp=()=>' data-mf-camp="'+esc(S.camp||'')+'" data-mf-fight="'+esc(S.combat?.id||'')+'"';
+const mfButtonOK=t=>!!t?.isConnected&&(t.dataset.mfCamp===undefined||t.dataset.mfCamp===(S.camp||''))&&(t.dataset.mfFight===undefined||t.dataset.mfFight===(S.combat?.id||''));
 const mfNpc = (id) => ((S.combat && S.combat.npcs) || []).find((y) => y.id === id);
-const mfPips = (id, k, max, used) => { let h = ''; for (let i = 0; i < max; i++) h += '<button class="pip sm' + (i < max - used ? '' : ' used') + '" data-act="mfPip" data-arg="' + esc(id) + '" data-k="' + esc(k) + '" data-i="' + esc(i) + '" aria-label="' + (k === 'laU' ? 'Legendäre Aktion' : 'Legendärer Widerstand') + ' ' + (i + 1) + '"></button>'; return h; };
+const mfPips = (id, k, max, used) => { let h = ''; for (let i = 0; i < max; i++) h += '<button class="pip sm' + (i < max - used ? '' : ' used') + '" data-act="mfPip"' + mfStamp() + ' data-arg="' + esc(id) + '" data-k="' + esc(k) + '" data-i="' + esc(i) + '" aria-label="' + (k === 'laU' ? 'Legendäre Aktion' : 'Legendärer Widerstand') + ' ' + (i + 1) + '"></button>'; return h; };
 function mobFxBits(x) {
   const n = mfNpc(x.id); const F = n && n.mid && mobFeats(n.mid); if (!F || n.hp <= 0) return '';
   const r = n.rech || {};
   let h = F.rech.map((a, j) => { const s = r[a.name] || {}; return s.used
-    ? '<button class="nfxb used" data-act="mfRoll" data-arg="' + esc(n.id) + '" data-j="' + esc(j) + '" title="Verbraucht – W6 würfeln: bei ' + a.min + (a.min < 6 ? '–6' : '') + ' wieder bereit (passiert auch automatisch zu Beginn seines Zugs)">⟳ ' + esc(a.name) + ' <small>' + a.min + (a.min < 6 ? '–6' : '') + (s.roll ? ' · W6 ' + esc(s.roll) : '') + '</small></button>'
-    : '<button class="nfxb ok" data-act="mfUse" data-arg="' + esc(n.id) + '" data-j="' + esc(j) + '" title="' + esc(a.txt) + ' – antippen zum Einsetzen">⚡ ' + esc(a.name) + '</button>'; }).join('');
+    ? '<button class="nfxb used" data-act="mfRoll"' + mfStamp() + ' data-arg="' + esc(n.id) + '" data-j="' + esc(j) + '" title="Verbraucht – W6 würfeln: bei ' + a.min + (a.min < 6 ? '–6' : '') + ' wieder bereit (automatisch zu Beginn seines Zugs; weitere manuelle Würfe nur bei gültigem Auslöser)">⟳ ' + esc(a.name) + ' <small>' + a.min + (a.min < 6 ? '–6' : '') + (s.roll ? ' · W6 ' + esc(s.roll) : '') + '</small></button>'
+    : '<button class="nfxb ok" data-act="mfUse"' + mfStamp() + ' data-arg="' + esc(n.id) + '" data-j="' + esc(j) + '" title="' + esc(a.txt) + ' – antippen zum Einsetzen">⚡ ' + esc(a.name) + '</button>'; }).join('');
   if (F.la) h += '<span class="nfxp" title="Legendäre Aktionen – zu Beginn seines Zugs wieder voll">LA ' + mfPips(n.id, 'laU', F.la, Math.min(F.la, n.laU || 0)) + '</span>';
   if (F.lr) h += '<span class="nfxp lr" title="Legendärer Widerstand (pro Tag): misslungenen Rettungswurf in Erfolg verwandeln">LW ' + mfPips(n.id, 'lrU', F.lr, Math.min(F.lr, n.lrU || 0)) + '</span>';
   return h ? '<span class="nfx">' + h + '</span>' : '';
@@ -38,23 +41,23 @@ npcBits = function (x) { const h = _npcBits0(x); if (!(isDM() || !S.meta.dm) || 
 /* Zu Beginn des Zugs eines Gegners (aus nextTurn aufgerufen): gibt die geänderten Gegner und Log-Zeilen zurück. Würfe bleiben geheim (nur beim Gegner gespeichert). */
 function mobTurnStart(c, key) {
   if (!key || key.indexOf('n:') !== 0) return null; const id = key.slice(2); let hit = false;
-  const npcs = (c.npcs || []).map((x) => { if (x.id !== id) return x; const F = x.mid && mobFeats(x.mid); if (!F) return x; const y = Object.assign({}, x); hit = true;
+  const npcs = (c.npcs || []).map((x) => { if (x.id !== id||x.reserve||x.hp<=0) return x; const F = x.mid && mobFeats(x.mid); if (!F) return x; const y = Object.assign({}, x); hit = true;
     if (F.la) y.laU = 0;
     if (F.rech.length) { const r = Object.assign({}, y.rech || {}); F.rech.forEach((a) => { const s = r[a.name]; if (s && s.used) { const d = 1 + Math.floor(rnd() * 6); r[a.name] = d >= a.min ? { used: false, roll: d, back: Date.now() } : { used: true, roll: d }; } }); y.rech = r; }
     return y; });
   return hit ? npcs : null;
 }
 Object.assign(XA, {
-  mfUse: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); const ab = F && F.rech[+t.dataset.j]; if (!ab) return;
+  mfUse: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); const ab = F && F.rech[+t?.dataset?.j]; if (!mfCan()||!mfButtonOK(t)||!ab||n.hp<=0||n.reserve||n.rech?.[ab.name]?.used) return;
     updNpc(a, (x) => { x.rech = Object.assign({}, x.rech || {}, { [ab.name]: { used: true } }); return x; }, n.name + ' setzt ' + ab.name + ' ein');
     if (ab.dc) { S.srForm = { by: n.name + ': ' + ab.name, ab: ab.ab || 'dex', dc: ab.dc, dmg: ab.dmg, ty: ab.ty, half: ab.half }; S.srTo = []; S.sreqOpen = true; const fxT = (ab.txt.split(/\boder\b/)[1] || '').trim(); const cs = typeof condsIn === 'function' ? condsIn(ab.txt) : []; S.srFx = fxT || cs.length ? { txt: fxT, conds: cs } : null;
       setTimeout(() => { if (typeof paintCamp === 'function') paintCamp(); const f = $('.sreq'); if (f) { f.open = true; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 1400); } }, 60);
       bannerToast(ab.name, 'Rettungswurf vorbereitet: ' + (AB_LIST.find((x) => x[0] === ab.ab) || ['', '?'])[1] + ' SG ' + ab.dc + (ab.dmg ? ', ' + ab.dmg + ' ' + ab.ty : '') + ' – wähle die Ziele und tippe „Anfordern“.'); }
     else bannerToast(ab.name, ab.txt); },
-  mfRoll: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); const ab = F && F.rech[+t.dataset.j]; if (!ab) return; const d = 1 + Math.floor(rnd() * 6); const ok = d >= ab.min;
+  mfRoll: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); const ab = F && F.rech[+t?.dataset?.j]; if (!mfCan()||!mfButtonOK(t)||!ab||n.hp<=0||n.reserve||!n.rech?.[ab.name]?.used) return; if(n.rech[ab.name].roll&&!window.confirm('Aufladung wurde bereits gewürfelt. Nur bei einem weiteren zulässigen Aufladungszeitpunkt erneut würfeln.'))return; const d = 1 + Math.floor(rnd() * 6); const ok = d >= ab.min;
     updNpc(a, (x) => { x.rech = Object.assign({}, x.rech || {}, { [ab.name]: { used: !ok, roll: d } }); return x; });
     bannerToast(ab.name + ': W6 = ' + d, ok ? 'Wieder bereit!' : 'Noch nicht aufgeladen (braucht ' + ab.min + (ab.min < 6 ? '–6' : '') + ').'); },
-  mfPip: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); if (!F) return; const k = t.dataset.k; const max = k === 'laU' ? F.la : F.lr; const used = Math.min(max, n[k] || 0);
+  mfPip: (t, a) => { const n = mfNpc(a); const F = n && mobFeats(n.mid); if (!mfCan()||!mfButtonOK(t)||!F||n.hp<=0||n.reserve||!t?.dataset||!['laU','lrU'].includes(t.dataset.k)) return; const k = t.dataset.k; const max = k === 'laU' ? F.la : F.lr; const i=Number(t.dataset.i);if(!Number.isSafeInteger(i)||i<0||i>=max)return;const used = Math.max(0,Math.min(max, n[k] || 0));if(!t.isConnected||t.classList.contains('used')!==(i>=max-used))return;
     /* gefüllter Punkt = verfügbar: antippen verbraucht einen, leerer Punkt stellt einen wieder her */
     const nu = t.classList.contains('used') ? Math.max(0, used - 1) : Math.min(max, used + 1);
     updNpc(a, (x) => { x[k] = nu; return x; }, nu > used ? n.name + ': ' + (k === 'laU' ? 'legendäre Aktion' : 'legendärer Widerstand') + ' (' + (max - nu) + '/' + max + ' übrig)' : null); }

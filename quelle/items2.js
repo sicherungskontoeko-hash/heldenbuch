@@ -9,8 +9,8 @@
     'ammo-1': I('Munition +1', U, 0, '+1 auf Angriff und Schaden. Nach einem Treffer ist das Geschoss nicht mehr magisch. Meist zu 10 oder 20 Stück.', { cons: true }),
     'ammo-2': I('Munition +2', S_, 0, '+2 auf Angriff und Schaden. Nach einem Treffer nicht mehr magisch.', { cons: true }),
     'ammo-3': I('Munition +3', SS, 0, '+3 auf Angriff und Schaden. Nach einem Treffer nicht mehr magisch.', { cons: true }),
-    'ammo-slaying': I('Tötende Munition', SS, 0, 'Gegen einen bestimmten Kreaturentyp (SL wählt): KON SG 17, sonst zusätzlich 6W10 Energieschaden (halb bei Erfolg). Danach nicht mehr magisch.', { cons: true }),
-    'berserker-axe': I('Berserkeraxt', S_, 1, '+1 auf Angriff und Schaden, TP-Maximum +1 pro Stufe. Fluch: Du willst dich nicht von ihr trennen. Wirst du verletzt, WEI SG 15, sonst greifst du in Raserei den nächsten an.', { wpn: 1, curse: true }),
+    'ammo-slaying': I('Tötende Munition', SS, 0, 'Gegen einen bestimmten Kreaturentyp (SL wählt): Das Ziel legt einen KON-Rettungswurf gegen SG 17 ab. Bei Misserfolg erleidet es zusätzlich 6W10 Energieschaden, bei Erfolg die Hälfte. Danach nicht mehr magisch.', { cons: true }),
+    'berserker-axe': I('Berserkeraxt', S_, 1, '+1 auf Angriffs- und Schadenswürfe mit der Axt. Während der Einstimmung steigt dein TP-Maximum um 1 je Charakterstufe. Fluch: Mit der Einstimmung geht der Fluch auf dich über. Solange du verflucht bist, willst du die Waffe nicht hergeben, hältst sie in Reichweite und hast Nachteil auf Angriffe mit anderen Waffen. Verursacht eine andere Kreatur Schaden an dir, während du die Waffe bei dir hast, lege einen WEI-Rettungswurf gegen SG 15 ab. Bei Misserfolg verfällst du in Raserei: Die dir räumlich nächstgelegene sicht- oder hörbare Kreatur gilt als Feind (bei Gleichstand zufällig wählen). In jedem Zug näherst du dich ihr so weit wie möglich und führst die Angriffsaktion gegen sie aus. Kannst du sie nicht mit der Waffe erreichen, endet dein Zug nach Ausschöpfen deiner Bewegung. Stirbt sie oder kannst du sie nicht mehr wahrnehmen, wird die nächstgelegene wahrnehmbare Kreatur dein neues Ziel. Die Raserei endet zu Beginn deines Zuges, wenn du im Umkreis von 18 m keine Kreatur siehst oder hörst. Fluch und Raserei manuell verwalten.', { wpn: 1, curse: true, hpAttuned: 1, weaponKinds:['battleaxe','greataxe','halberd'] }),
     'dagger-venom': I('Giftdolch', S_, 0, '+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (1 Minute). Beim nächsten Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. 1× pro Tag.', { wpn: 1 }),
     'dancing-sword': I('Tanzendes Schwert', SS, 1, 'Bonusaktion: Das Schwert schwebt bis 9 m weit und greift selbstständig an (dein Angriffswurf). Bis zu viermal, dann kehrt es zurück.'),
     'defender': I('Verteidiger', L, 1, '+3 auf Angriff und Schaden. Beim ersten Angriff im Zug kannst du einen Teil des Bonus auf deine RK verschieben (bis zu deinem nächsten Zug).', { wpn: 3 }),
@@ -222,10 +222,10 @@
     'potion-growth': I('Trank des Wachstums', U, 0, '10 Minuten vergrössert wie Vergrössern/Verkleinern.', { cons: true, kg: 0.5 }),
     'potion-gaseous': I('Trank der Gasform', S_, 0, '1 Stunde Gasförmige Gestalt ohne Konzentration.', { cons: true, kg: 0.5 }),
     'potion-heroism': I('Trank des Heldenmuts', S_, 0, '10 temporäre TP und 1 Stunde lang die Wirkung von Segnen.', { cons: true, kg: 0.5 }),
-    'potion-giant-frost': I('Trank der Frostriesenstärke', S_, 0, '1 Stunde lang beträgt deine Stärke 23.', { cons: true, kg: 0.5 }),
-    'potion-giant-fire': I('Trank der Feuerriesenstärke', S_, 0, '1 Stunde lang beträgt deine Stärke 25.', { cons: true, kg: 0.5 }),
-    'potion-giant-cloud': I('Trank der Wolkenriesenstärke', SS, 0, '1 Stunde lang beträgt deine Stärke 27.', { cons: true, kg: 0.5 }),
-    'potion-giant-storm': I('Trank der Sturmriesenstärke', L, 0, '1 Stunde lang beträgt deine Stärke 29.', { cons: true, kg: 0.5 }),
+    'potion-giant-frost': I('Trank der Frostriesenstärke', S_, 0, 'Für 1 Stunde beträgt deine Stärke 23, sofern sie niedriger ist. Wirkung manuell verwalten.', { cons: true, kg: 0.5 }),
+    'potion-giant-fire': I('Trank der Feuerriesenstärke', S_, 0, 'Für 1 Stunde beträgt deine Stärke 25, sofern sie niedriger ist. Wirkung manuell verwalten.', { cons: true, kg: 0.5 }),
+    'potion-giant-cloud': I('Trank der Wolkenriesenstärke', SS, 0, 'Für 1 Stunde beträgt deine Stärke 27, sofern sie niedriger ist. Wirkung manuell verwalten.', { cons: true, kg: 0.5 }),
+    'potion-giant-storm': I('Trank der Sturmriesenstärke', L, 0, 'Für 1 Stunde beträgt deine Stärke 29, sofern sie niedriger ist. Wirkung manuell verwalten.', { cons: true, kg: 0.5 }),
     'potion-mind': I('Trank des Gedankenlesens', S_, 0, '10 Minuten Gedanken wahrnehmen (SG 13).', { cons: true, kg: 0.5 }),
     'potion-poison': I('Gifttrank', U, 0, 'Sieht aus wie ein Heiltrank. Getrunken: 4W6 Gift und KON SG 13, sonst 1 Stunde vergiftet.', { cons: true, kg: 0.5, curse: true }),
     'potion-speed': I('Trank der Schnelligkeit', SS, 0, '1 Minute Hast ohne Konzentration und ohne Lethargie danach.', { cons: true, kg: 0.5 }),
@@ -233,3 +233,289 @@
     'philter-love': I('Liebestrank', U, 0, 'Die erste Kreatur, die du binnen 10 Minuten siehst, bezaubert dich für 1 Stunde.', { cons: true, kg: 0.5 })
   });
 })();
+
+/* Freigegebene Fablecrown-Eigeninhalte (kein SRD). Flavour, Regeltext und strukturierte Werte getrennt. */
+Object.assign(MAGIC_ITEMS, {
+  "fc-fate-needle": {
+    "name": "Nadel des Schicksals",
+    "r": "ungewöhnlich",
+    "att": true,
+    "orig": true,
+    "flavour": "Eine feine Nadel mit einem Öhr, das kein gewöhnlicher Faden füllen kann.",
+    "text": "Wenn du einen Angriffswurf, eine Attributsprobe oder einen Rettungswurf nicht bestehst, darfst du den W20 neu würfeln. Du musst das neue Ergebnis verwenden. Einmal pro langer Rast. Bei offenen Waffen- und Strahlenangriffen sowie gewöhnlichen, noch nicht automatisch ausgewerteten Attributs- und Rettungswürfen bietet die App die Neuwürfelung nach SL-Bestätigung an. Andere Würfe manuell verwalten.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-truth-coin": {
+    "name": "Münze der Gegenwahrheit",
+    "r": "ungewöhnlich",
+    "att": false,
+    "orig": true,
+    "flavour": "Die beiden Seiten dieser Münze zeigen dasselbe Gesicht, doch nur eine lächelt.",
+    "text": "Nachdem eine Kreatur innerhalb von 3 m eine Aussage gemacht hat, kannst du mit der Münze erkennen, ob sie wissentlich gelogen hat oder ihre Aussage für wahr hält. Sie verrät nicht, ob die Aussage objektiv wahr ist. Einmal zwischen zwei Morgengrauen. Die Spielleitung bestätigt Aussage und Morgengrauen im Inventar.",
+    "charges": 1
+  },
+  "fc-phoenix-tear": {
+    "name": "Träne des Phönix",
+    "r": "selten",
+    "att": true,
+    "orig": true,
+    "flavour": "In der bernsteinfarbenen Träne glimmt ein winziger Funke.",
+    "text": "Würdest du auf 0 TP fallen, ohne sofort zu sterben, bleibst du stattdessen bei 1 TP und erhältst 2W8 TP zurück. Danach wird die Träne verbraucht. Die App löst die Träne bei einem entsprechenden TP-Verlust aus. Andere Effekte, die das Absinken auf 0 TP verhindern, werden zuerst berücksichtigt.",
+    "cons": true,
+    "consumeLabel": "Manuell verbrauchen (SL)"
+  },
+  "fc-last-silhouette": {
+    "name": "Mantel der letzten Silhouette",
+    "r": "selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Der Saum des Mantels scheint deiner Bewegung einen Herzschlag hinterherzuhinken.",
+    "text": "Wenn dich ein Angriff trifft, kannst du als Reaktion an einen freien, sichtbaren Ort innerhalb von 3 m teleportieren. Ein Trugbild von dir fängt den Treffer ab. Du erleidest weder den Schaden noch andere Wirkungen dieses Treffers. Einmal pro langer Rast.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-arcane-eye": {
+    "name": "Auge des Arkans",
+    "r": "selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Eine geschliffene Linse, in deren Mitte sich das Licht in schmalen Ringen bricht.",
+    "text": "Als Aktion untersuchst du eine sichtbare Kreatur innerhalb von 18 m und erfährst ihre Schadensresistenzen, -immunitäten und -verwundbarkeiten. Das Auge besitzt 3 Ladungen und erhält bei Morgengrauen 1W3 verbrauchte Ladungen zurück. Die App verbucht Aktion und Ladung; die Spielleitung bestätigt Ziel und Morgengrauen.",
+    "charges": 3
+  },
+  "fc-life-bond": {
+    "name": "Band der Lebensgemeinschaft",
+    "r": "selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Zwei ineinander verschlungene Armreifen, die beim Trennen warm bleiben.",
+    "text": "Zwei Armreifen bilden ein Paar; jede der beiden Kreaturen muss auf ihren eigenen Armreif eingestimmt sein. Erleidet die andere Kreatur innerhalb von 18 m Schaden, kannst du als Reaktion bis zur Hälfte dieses Schadens übernehmen. Der übertragene Schaden kann nicht reduziert werden. Das Paar teilt sich drei Nutzungen pro langer Rast. Die gemeinsame Anzahl wird durch die Spielleitung verwaltet."
+  },
+  "fc-door-nowhere": {
+    "name": "Tür ins Nirgendwo",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Der zusammenfaltbare Türrahmen zeigt im Holz keine Maserung, sondern winzige Sternbilder.",
+    "text": "Als Aktion stellst du den Rahmen an eine feste Wand. Er öffnet einen extradimensionalen Raum von 6 × 6 m für bis zu acht mittelgrosse Kreaturen. Die Tür kann von innen geschlossen werden und verschwindet dann von aussen; von innen lässt sie sich wieder öffnen. Nach einer Stunde werden alle Insassen hinausbefördert. Eine lange Rast in diesem Raum ist nicht möglich. Einmal pro langer Rast.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-fallen-god-heart": {
+    "name": "Herz des gefallenen Gottes",
+    "r": "legendär",
+    "att": true,
+    "orig": true,
+    "flavour": "Ein dunkles Herz aus Stein schlägt, obwohl keine Ader daran hängt.",
+    "text": "Als Bonusaktion aktivierst du das Herz für höchstens eine Minute: Resistenz gegen alle Schadensarten, Vorteil auf alle Rettungswürfe und einmal in jedem deiner Züge bei einem Treffer zusätzlich 2W8 Energieschaden. Am Ende jedes deiner Züge legst du einen KON-Rettungswurf ab (SG 10, danach bei jedem Wurf um 2 höher). Bei Misserfolg endet die Wirkung, du erleidest 4W10 nicht reduzierbaren nekrotischen Schaden und erhältst eine Stufe Erschöpfung. Du kannst die Wirkung zu Beginn deines Zuges freiwillig beenden. Einmal pro langer Rast.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-second-face": {
+    "name": "Das zweite Gesicht",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Im polierten Metall erscheint ein Spiegelbild, das nicht ganz gleichzeitig mit dir blinzelt.",
+    "text": "Als Aktion erschaffst du für zehn Minuten ein Spiegelbild von dir. Es kann sprechen, sich bewegen und Gegenstände manipulieren; du kannst durch seine Sinne sehen und hören. Es besitzt 1 TP sowie deine RK und Bewegungsrate, kann aber weder angreifen noch Zauber wirken. Wird es zerstört, erleidest du 4W6 psychischen Schaden und bist bis zum Ende deines nächsten Zuges betäubt. Einmal pro langer Rast.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-black-brush": {
+    "name": "Schwarzer Pinsel",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Die Borsten sind immer feucht, auch wenn der Pinsel seit Jahren nicht in Farbe getaucht wurde.",
+    "text": "Als Aktion malst du auf einer festen Oberfläche einen nichtmagischen, unbelebten Gegenstand (höchstens 3 m Kantenlänge). Würfle einen W20: Bei einer natürlichen 1 entsteht stattdessen ein feindlicher Schwarzer Pudding. Sonst wird der gezeichnete Gegenstand für eine Stunde real. Es kann nur ein solcher Gegenstand gleichzeitig bestehen. Lebewesen, Edelmetalle, Edelsteine und magische Gegenstände sind ausgeschlossen. Zweimal pro langer Rast.",
+    "use": {
+      "n": 2,
+      "reset": "long"
+    }
+  },
+  "fc-reality-scissors": {
+    "name": "Schere der Wirklichkeit",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Ihre Klingen gleiten aneinander vorbei, ohne sich ganz zu berühren.",
+    "text": "Als Aktion schneidest du eine 2 × 2 m grosse Öffnung durch eine nichtmagische Wand von höchstens 3 m Dicke. Würfle einen W20: Bei einer natürlichen 1 öffnet sich stattdessen ein Portal zum Fernen Reich, aus dem eine feindliche Aberration tritt. Sonst bleibt die Öffnung eine Minute bestehen; danach ist die Wand unverändert. Zweimal pro langer Rast.",
+    "use": {
+      "n": 2,
+      "reset": "long"
+    }
+  },
+  "fc-dead-bell": {
+    "name": "Glocke der Toten",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Die Glocke klingt dumpf, als würde sie unter Erde geläutet.",
+    "text": "Als Aktion läutest du die Glocke über den Überresten eines Wesens, das seit höchstens 100 Jahren tot ist. Würfle einen W20: Bei 1 erscheint ein feindlicher Todesalb statt des gewünschten Geistes. Bei 2–3 erscheint der Geist, doch du erhältst eine Stufe Erschöpfung. Bei 4–20 erscheint der Geist ohne Nebenwirkung. Für zehn Minuten kannst du ihm beliebig viele Fragen stellen. Er bewahrt Erinnerungen und Persönlichkeit, ist aber nicht zur Wahrheit verpflichtet. Einmal pro langer Rast.",
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-forgotten-candle": {
+    "name": "Kerze der vergessenen Welt",
+    "r": "sehr selten",
+    "att": false,
+    "orig": true,
+    "flavour": "Das Wachs tropft lautlos und löst sich auf, ehe es den Boden erreicht.",
+    "text": "Als Aktion entzündest du die Kerze für zehn Minuten. Kreaturen innerhalb von 9 m vergessen dich, sobald sie dich nicht mehr unmittelbar wahrnehmen. Spuren bleiben bestehen. Wird die Kerze gelöscht, kehren ihre Erinnerungen zurück. Würfle beim Entzünden einen W20: Bei einer natürlichen 1 vergisst du stattdessen für eine Stunde deine Identität, Verbündeten und Ziele. Nach drei Anwendungen ist die Kerze verbraucht.",
+    "charges": 3,
+    "finite": true
+  },
+  "fc-foreign-will-crown": {
+    "name": "Krone des fremden Willens",
+    "r": "legendär",
+    "att": true,
+    "orig": true,
+    "flavour": "Unter dem Kronreif bewegt sich ein Schatten, der nicht zu seinem Träger gehört.",
+    "text": "Als Aktion würfelst du einen W20. Bei 1–2 übernimmt die Krone eine Minute lang die Kontrolle über dich (Spielleitung entscheidet über deine Handlungen). Bei 3–5 erleidest du 4W6 psychischen Schaden, der Zauber misslingt. Bei 6–20 wirkst du Monster beherrschen (SG 17) ohne Zauberplatz und Komponenten, mit normaler Konzentration. Die Nutzung wird in jedem Fall verbraucht. Einmal pro langer Rast. Fluch: Du kannst die Einstimmung nicht freiwillig beenden. Fluch brechen löst die Bindung.",
+    "curse": true,
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-hungry-tooth": {
+    "name": "Der hungrige Zahn",
+    "r": "variabel",
+    "att": true,
+    "orig": true,
+    "flavour": "Ein schlanker Dolch, dessen Schneide im Licht an einen Zahn erinnert.",
+    "text": "Magischer Dolch, der mit Zustimmung der Spielleitung erwacht: Stufe 1–4 ungewöhnlich, +1 auf Angriff und Schaden; Stufe 5–10 selten, +1 und einmal in deinem Zug bei einem Treffer zusätzlich 1W6 nekrotisch; Stufe 11–16 sehr selten, +2 und 1W8 nekrotisch; Stufe 17–20 legendär, +3 und 2W8 nekrotisch. Ab der zweiten Entwicklungsstufe kannst du einmal pro langer Rast 2W8 + Charakterstufe TP zurückerhalten, wenn du eine feindliche Kreatur mit diesem Dolch auf 0 TP bringst. Der Zusatzschaden wird beim Treffer mit dem zugewiesenen Dolch angeboten; die Heilung kann nach Bestätigung der Spielleitung direkt im Inventar ausgelöst werden.",
+    "wpn": 1,
+    "weaponKinds": [
+      "dagger"
+    ],
+    "growth": true,
+    "use": {
+      "n": 1,
+      "reset": "long"
+    }
+  },
+  "fc-unbound-elixir": {
+    "name": "Elixier der entfesselten Möglichkeiten",
+    "r": "selten",
+    "att": false,
+    "orig": true,
+    "flavour": "Im Fläschchen schwebt eine Flüssigkeit, deren Oberfläche sich nicht an die Schwerkraft hält.",
+    "text": "Wähle beim Trinken eine Anpassung für zehn Minuten: durch nichtmagische Wände bis 30 cm Dicke gehen; freihändig an Wänden und Decken klettern; oder dich samt Ausrüstung durch Öffnungen ab 2,5 cm quetschen. Würfle einen W6. 1: halbe Bewegungsrate. 2: du kannst nicht sprechen. 3: deine Haut leuchtet in 3 m hellem Licht. 4: keine Reaktionen. 5: keine Nebenwirkung. 6: keine Nebenwirkung, doppelte Dauer. Die Spielleitung verwaltet die gewählte Wirkung und Nebenwirkung.",
+    "cons": true,
+    "consumeCost": "b",
+    "sideRoll": true
+  },
+  "fc-hidden-intent-eye": {
+    "name": "Auge der verborgenen Absichten",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Das künstliche Auge folgt gelegentlich einem Blick, den sein Träger noch gar nicht geworfen hat.",
+    "text": "Das künstliche Auge ermöglicht normales Sehen. Du hast Vorteil auf Motiv erkennen. Als Bonusaktion wählst du eine sichtbare Kreatur innerhalb von 18 m; die Spielleitung nennt ihre aktuell beabsichtigte Handlung im nächsten Zug. Die Kreatur kann ihre Absicht anschliessend ändern. Dreimal pro langer Rast. Du hast Nachteil auf Rettungswürfe gegen den Zustand blind.",
+    "use": {
+      "n": 3,
+      "reset": "long"
+    }
+  },
+  "fc-silence-blade": {
+    "name": "Klinge des Schweigens",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Wenn das Rapier gezogen wird, verstummt für einen Augenblick das Klirren seiner Scheide.",
+    "text": "Rapier +2 auf Angriff und Schaden. Bei einem Treffer kannst du das Ziel zu einem KON-Rettungswurf gegen SG 16 zwingen. Bei Misserfolg verliert es für eine Minute seine Stimme und kann keine Zauber mit verbalen Komponenten oder Fähigkeiten mit hörbaren Worten einsetzen. Am Ende jedes seiner Züge wiederholt es den Rettungswurf und beendet die Wirkung bei Erfolg. Zweimal pro langer Rast.",
+    "wpn": 2,
+    "weaponKinds": [
+      "rapier"
+    ],
+    "use": {
+      "n": 2,
+      "reset": "long"
+    }
+  },
+  "fc-broken-gravity-armor": {
+    "name": "Rüstung der gebrochenen Schwerkraft",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Die Platten dieser Brustplatte hängen an feinen Gelenken, die sich gegen ihr eigenes Gewicht stemmen.",
+    "text": "Brustplatte +1 RK. Du erleidest keinen Fallschaden. Als Bonusaktion veränderst du eine Minute lang deine persönliche Schwerkraft: Du kannst freihändig an Wänden und Decken laufen. Einmal in jedem deiner Züge darfst du die Richtung ohne Aktion ändern, sofern sich innerhalb von 9 m in dieser Richtung eine feste Oberfläche befindet. Du kannst damit nicht frei fliegen. Zweimal pro langer Rast.",
+    "arm": 1,
+    "armorKind": "breastplate",
+    "use": {
+      "n": 2,
+      "reset": "long"
+    }
+  },
+  "fc-reality-needle": {
+    "name": "Nähnadel der Wirklichkeit",
+    "r": "sehr selten",
+    "att": false,
+    "orig": true,
+    "flavour": "Der Faden der Nadel hält selbst an glattem Glas, als sei es Stoff.",
+    "text": "Innerhalb einer Minute nähst du zwei nichtmagische Gegenstände unabhängig von ihrem Material zusammen. Die Verbindung hält eine Stunde. Sie kann vorher mit einer STÄ-Probe gegen SG 20 oder mit Magie bannen gelöst werden. Würfle einen W20: Bei einer natürlichen 1 nähst du stattdessen deine eigene Hand fest und bist bis zur Befreiung festgesetzt. Kreaturen dürfen nicht absichtlich festgenäht werden. Dreimal pro langer Rast.",
+    "use": {
+      "n": 3,
+      "reset": "long"
+    }
+  },
+  "fc-equivalence-scale": {
+    "name": "Waage der Äquivalenz",
+    "r": "Artefakt",
+    "att": true,
+    "orig": true,
+    "flavour": "Die Waagschalen reagieren auf Dinge, die kein gewöhnliches Gewicht besitzen.",
+    "text": "Als Aktion wählst du einen Tausch: 30 aktuelle TP gegen einen verbrauchten Zauberplatz bis Grad 5; einen freien Zauberplatz ab Grad 5 gegen 30 TP Heilung; drei unverbrauchte Trefferwürfel gegen das Entfernen einer Erschöpfungsstufe; oder eine Stufe Erschöpfung gegen eine verbrauchte Nutzung eines Klassenmerkmals. Die Kosten können nicht absorbiert oder reduziert werden und dürfen dich nicht auf 0 TP bringen. Würfle einen W20: Bei 1–2 zahlst du die Kosten ohne Gegenleistung, bei 3–20 gelingt der Tausch. Zweimal pro langer Rast. Alle Kosten, Voraussetzungen und Gegenleistungen werden von der Spielleitung bestätigt.",
+    "use": {
+      "n": 2,
+      "reset": "long"
+    }
+  },
+  "fc-last-promise-ring": {
+    "name": "Ring des letzten Versprechens",
+    "r": "sehr selten",
+    "att": true,
+    "orig": true,
+    "flavour": "Auf der Innenseite des Goldrings erscheint mit jedem Schwur eine neue Gravur.",
+    "text": "Als Aktion triffst du mit einer bereitwilligen Kreatur eine gegenseitige Vereinbarung, deren Bedingungen beide ausdrücklich akzeptieren. Bricht die andere Kreatur sie innerhalb von sieben Tagen wissentlich, spürst du ihre genaue Richtung und Entfernung auf derselben Existenzebene und kannst ihr einmalig durch Aussprechen ihres Namens 8W10 psychischen Schaden zufügen, unabhängig von der Entfernung. Fluch: Brichst du selbst die Vereinbarung wissentlich, erleidest du sofort 8W10 nicht reduzierbaren psychischen Schaden und erhältst zwei Stufen Erschöpfung. Während eines aktiven Schwurs kannst du den Ring nicht ablegen und die Einstimmung nicht freiwillig beenden. Fluch brechen löst die Bindung, nicht den erlittenen Schaden. Nur ein aktiver Schwur gleichzeitig; nach seinem Ende ist der Ring sieben Tage inaktiv.",
+    "curse": true
+  },
+  "fc-impossible-die": {
+    "name": "Würfel des Unmöglichen",
+    "r": "variabel",
+    "att": true,
+    "orig": true,
+    "flavour": "Die Ziffern des violetten Kristallwürfels wandern, sobald niemand hinsieht.",
+    "text": "Nach deinem Angriffswurf, deiner Attributsprobe oder deinem Rettungswurf, aber vor dessen Auswirkungen, darfst du das natürliche W20-Ergebnis verändern: Stufe 1–4 ±1 (1 Nutzung), 5–10 ±2 (2 Nutzungen), 11–16 ±3 (3 Nutzungen), 17–20 ±5 (3 Nutzungen). Die Seltenheit steigt entsprechend von ungewöhnlich bis legendär. Ab Stufe 17 darfst du die Wirkung als Reaktion auch auf den Wurf einer sichtbaren Kreatur innerhalb von 18 m anwenden. Das neue Ergebnis muss zwischen 1 und 20 liegen. Eine erzeugte 20 ist kein kritischer Treffer, eine natürliche 1 oder 20 kann nicht verändert werden. Alle Nutzungen kehren nach langer Rast zurück. Bei offenen Waffen- und Strahlenangriffen sowie gewöhnlichen, noch nicht automatisch ausgewerteten Attributs- und Rettungswürfen kann die Änderung direkt vorgenommen werden. Fremde Würfe und andere Sonderfälle bleiben manuell.",
+    "dieGrowth": true,
+    "use": {
+      "n": 3,
+      "reset": "long"
+    }
+  },
+  "fc-unstable-evolution": {
+    "name": "Trank der instabilen Evolution",
+    "r": "sehr selten",
+    "att": false,
+    "orig": true,
+    "flavour": "In der grünen Flüssigkeit entstehen winzige organische Strukturen und vergehen wieder.",
+    "text": "Wähle beim Trinken für eine Stunde zwei Anpassungen: Regeneration (zu Beginn jedes Zuges 1W4 TP zurück, wenn du mindestens 1 TP hast); Raubtiersinne (Blindsicht 9 m); Chitinpanzer (+2 RK); Muskulatur (Vorteil auf STÄ-Proben und -Rettungswürfe); Reflexe (+3 m Bewegung und Vorteil auf GES-Rettungswürfe); adaptive Haut (Resistenz gegen eine Schadensart deiner Wahl). Würfle einen W6: 1 zwei Stufen Erschöpfung; 2 sprachlos; 3 keine Reaktionen; 4 Verwundbarkeit gegen psychischen Schaden; 5 keine Nebenwirkung; 6 wähle eine dritte Anpassung. Erschöpfung bleibt nach Ablauf der Wirkung bestehen. Anpassungen und Nebenwirkungen manuell verwalten.",
+    "cons": true,
+    "consumeCost": "b",
+    "sideRoll": true
+  }
+});

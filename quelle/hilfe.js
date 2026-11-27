@@ -5,11 +5,11 @@ const HL_OPTS = {
   erkl: ['Erklärknöpfe', '?-Knöpfe, ⓘ und der Hinweis «SL entscheidet».'],
   tipps: ['Einsteiger-Tipps', 'Kurzerklärungen bei Werten und Abschnitten, ein Zug-Leitfaden und nach jedem W20-Wurf ein Satz, was das Ergebnis bedeutet.'],
   zug: ['Zugleiste', 'Zählt Aktion, Bonusaktion, Reaktion und Bewegung mit und prüft im Kampf die Zugregeln. Aus: Du führst deinen Zug selbst, die App zählt und sperrt nichts.'],
-  nach: ['Nachbessern anbieten', 'Nach einem Wurf erscheint eine Leiste für Heldeninspiration, Glückskind oder Würfel von Verbündeten – sofern du etwas einsetzen kannst. Aus: nur über ＋ im Würfelfenster.'],
+  nach: ['Nachbessern anbieten', 'Bei einem noch offenen Wurf erscheint eine Leiste mit passenden Würfelhilfen. Aus: nur über ＋ im Würfelfenster. Automatisch ausgewertete Würfe bleiben unverändert.'],
   rw: ['Rechenweg', 'Unter jedem Wert steht, woraus er sich zusammensetzt.']
 };
 const HL_LEVELS = {
-  neu: { n: 'Einsteiger', t: 'Alles wird erklärt: Kurzerklärungen bei den Werten, ein Zug-Leitfaden und nach jedem Wurf ein Satz, was er bedeutet. Zum Lernen gedacht, dafür voller.', o: { erkl: 1, tipps: 1, zug: 1, nach: 1, rw: 0 } },
+  neu: { n: 'Einsteiger', t: 'Alles wird erklärt: Kurzerklärungen bei den Werten, ein Zug-Leitfaden und nach jedem Wurf ein Satz, was er bedeutet. Für den Einstieg gedacht; zeigt mehr Hinweise an.', o: { erkl: 1, tipps: 1, zug: 1, nach: 1, rw: 0 } },
   std: { n: 'Standard', t: 'Zugleiste und ?-Knöpfe. Nachbessern erscheint nur, wenn du etwas einsetzen kannst.', o: { erkl: 1, tipps: 0, zug: 1, nach: 1, rw: 0 } },
   pro: { n: 'Erfahren', t: 'Nur dein Bogen: tippen, würfeln, fertig. Keine Erklärungen, keine Leisten nach dem Wurf, keine Zugleiste. Soll die App trotzdem Aktionen und Zauberplätze zählen, schalte unten die Zugleiste ein.', o: { erkl: 0, tipps: 0, zug: 0, nach: 0, rw: 0 } }
 };

@@ -22,7 +22,7 @@ const erInt = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 function erBudget(levels, d) { return levels.reduce((s, l) => s + XP_BUDGET[Math.max(1, Math.min(20, +l || 1))][d], 0); }
 /* Ein Vorschlag pro Aufruf. Gibt { mobs:[{mid,n}], xp, kind } oder null. */
 function randEnc(hab, levels, d) {
-  if (!levels.length) return null;
+  if(!Array.isArray(levels)||!levels.length||levels.length>100||levels.some(l=>encInt(l,1,20)===null)||encInt(d,0,2)===null||!ownKey(HABITATS,hab))return null;
   const B = erBudget(levels, d); const lowB = d > 0 ? erBudget(levels, d - 1) + 1 : Math.round(B * 0.5);
   const pool = Object.keys(BESTIARY).filter((k) => mobHab(k).includes(hab) && erXp(k) > 0 && erXp(k) <= B);
   if (!pool.length) return null;
@@ -53,7 +53,7 @@ function randEnc(hab, levels, d) {
 /* Gruppe für die Berechnung: am Tisch automatisch, sonst Eingabe im Planer, sonst 4 Helden auf der Stufe des eigenen Helden */
 function erLevels() {
   const auto = partyLevels(); if (auto.length) return { levels: auto, auto: true };
-  const E = S.enc || {}; if (E.np && E.lv) return { levels: Array.from({ length: Math.max(1, Math.min(10, +E.np)) }, () => +E.lv), auto: false };
+  const E = S.enc || {}; const input=encParty(E.np,E.lv);if(input.length)return {levels:input,auto:false};
   let L = 1; try { L = cur() ? derive(cur(), S.hb).level : 1; } catch (e) {}
   return { levels: [L, L, L, L], auto: false, guess: true };
 }
@@ -65,8 +65,8 @@ function encRandBox() {
     (E.rand && E.scene ? '<p class="erscene">✦ ' + esc(E.scene) + '</p>' : '') + '</div>';
 }
 Object.assign(XA, {
-  erDiff: (t, a) => { S.erDiff = +a; encPlanner(); },
-  encRand: () => { const sel = $('#erHab'); if (sel) S.erHab = sel.value; const h = S.erHab || 'wald'; const d = S.erDiff != null ? S.erDiff : 1; const g = erLevels();
+  erDiff: (t, a) => { const d=encInt(a,0,2);if(d===null)return false;S.erDiff=d;encPlanner(); },
+  encRand: () => { const sel = $('#erHab'); if (sel) S.erHab = sel.value; const h=ownKey(HABITATS,S.erHab)?S.erHab:'wald';const d=encInt(S.erDiff,0,2)??1; const g = erLevels();
     S.enc = S.enc || { name: '', mobs: [], lv: '', np: '' }; const E = S.enc; if (g.guess && !E.np) { E.np = String(g.levels.length); E.lv = String(g.levels[0]); }
     const r = randEnc(h, g.levels, d);
     if (!r) { bannerToast('Nichts gefunden', 'In „' + HABITATS[h] + '“ gibt es keine Kreatur, die zu dieser Gruppe passt.'); return; }
@@ -74,7 +74,7 @@ Object.assign(XA, {
     E.mobs = r.mobs; E.rand = true; E.name = 'Zufall · ' + HABITATS[h] + ' (' + ER_DIFF[d] + ')'; E.scene = erPick(ER_SCENE[h] || ['']);
     encPlanner(); },
   encRandOpen: () => { S.enc = { name: '', mobs: [{ mid: '', n: 1 }], lv: (S.enc || {}).lv || '', np: (S.enc || {}).np || '' }; XA.encRand(); if (!$('#modal') || $('#modal').hidden) encPlanner(); },
-  encFight: () => { const E = S.enc; if (!E) return; E.name = ($('#encName') || {}).value || E.name; const o = encOpts(); S.modal = null; $('#modal').hidden = true;
-    S.myInit = null; saveCombat({ id: 'k' + Date.now().toString(36), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); encInsert(E.mobs.filter((m) => BESTIARY[m.mid] && +m.n > 0), E.name, o); S.view = 'camp'; render(); }
+  encFight:()=>{const E=S.enc;if(!E||!S.camp||!encLead()||S.combat?.active)return false;E.name=($('#encName')||{}).value||E.name;const rows=encDraftRows(E.mobs),o=encOpts();const c={id:'k'+Date.now().toString(36),active:true,round:1,turn:null,npcs:[],t:Date.now()};const r=rows&&encBuild(rows,E.name,o,c);if(!r)return encWarn();S.modal=null;$('#modal').hidden=true;S.myInit=null;saveCombat(r.doc);pushLog({label:E.name||'Gegner',total:r.add.length+'×',detail:r.what+' · Initiative gewürfelt'});S.view='camp';render();return true;}
+
 });
 document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'erHab') S.erHab = ev.target.value; });

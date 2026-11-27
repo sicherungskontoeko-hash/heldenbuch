@@ -87,7 +87,9 @@
     plain(kind, id, data) { return data === undefined || data === null ? { kind, id, del: true } : { kind, id, data }; }
     async remote(oid) { const r = await this.req('GET', '/obj/' + oid); if (!r || r.status !== 200) return null; const d = await open(this.K, oid, r.body.rev, r.body.box); return { rev: r.body.rev, d }; }
     /* Abgleich: neuere Stände holen (geprüft, ohne laufende lokale Änderung zu überfahren), dann hochladen */
-    async sync() { if (root.navigator && root.navigator.locks) return root.navigator.locks.request('fablecrown-vault', () => this.sync0()); return this.sync0(); }
+    /* Serialize requests even in WebViews without Web Locks. Keep the queue alive after a failure. */
+    serial(fn) { if (root.navigator && root.navigator.locks) return root.navigator.locks.request('fablecrown-vault', fn); const next = (this.queue || Promise.resolve()).then(fn); this.queue = next.catch(() => {}); return next; }
+    async sync() { return this.serial(() => this.sync0()); }
     async sync0() {
       this.load(); await this.ready(); const S = this.st; this.bad = [];
       await this.scan();
@@ -119,8 +121,8 @@
       if (n) this.save(); return n; }
     undirty(key) { const i = this.st.dirty.indexOf(key); if (i >= 0) this.st.dirty.splice(i, 1); }
     conflict(key, oid, mine, theirs, rev) { const S = this.st; S.conf = S.conf.filter((c) => c.oid !== oid); const [kind, id] = key.split(KEYSEP);
-      S.conf.push({ oid, kind, id, mine: mine === undefined ? null : mine, theirs, rev, at: this.now() }); this.undirty(key); delete S.fly[oid]; }
-    async flush() { if (root.navigator && root.navigator.locks) return root.navigator.locks.request('fablecrown-vault', () => this.flush0()); return this.flush0(); }
+      S.conf.push({ oid, kind, id, mine: mine === undefined ? null : JSON.parse(JSON.stringify(mine)), theirs: JSON.parse(JSON.stringify(theirs)), rev, at: this.now() }); this.undirty(key); delete S.fly[oid]; }
+    async flush() { return this.serial(() => this.flush0()); }
     async flush0() {
       await this.ready(); const S = this.st; let sent = 0;
       for (const key of S.dirty.slice()) {
@@ -148,7 +150,7 @@
       return sent;
     }
     /* Konflikt entscheiden: 'mine' (dieses Gerät gilt), 'theirs' (anderes Gerät gilt), 'both' (fremder Stand als Kopie dazu) */
-    async resolve(oid, how) { await this.ready(); const S = this.st; const c = S.conf.find((x) => x.oid === oid); if (!c) return false;
+    async resolve(oid, how) { await this.ready(); const S = this.st; const c = S.conf.find((x) => x.oid === oid); if (!c || !['mine','theirs','both'].includes(how)) return false;
       if (how === 'theirs') { if (this.o.apply(c.kind, c.id, c.theirs) === false) return false; S.base[oid] = c.rev; S.hash[oid] = await sha(JSON.stringify(this.plain(c.kind, c.id, c.theirs))); }
       else { if (how === 'both') { if (!c.theirs || !this.o.copy || this.o.copy(c.kind, c.theirs) !== true) return false; } S.base[oid] = c.rev; delete S.hash[oid]; const key = c.kind + KEYSEP + c.id; if (!S.dirty.includes(key)) S.dirty.push(key); }
       S.conf = S.conf.filter((x) => x.oid !== oid); this.save(); await this.flush(); return true; }

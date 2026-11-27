@@ -100,10 +100,13 @@ function layoutSheet() {
   const sh = document.querySelector('.sheet'); if (!sh) return;
   const cols = sh.querySelector('.cols'); if (!cols) return;
   const parts = [...cols.querySelectorAll(':scope > .col')]; if (parts.length < 2) return;
+  if (!layoutSheet.orig) layoutSheet.orig=new WeakMap();
+  if (!layoutSheet.orig.has(cols)) layoutSheet.orig.set(cols,parts.map(p=>[...p.children]));
+  const orig=layoutSheet.orig.get(cols);
   if (!sh.hasAttribute('data-mg')) { cols.classList.remove('one', 'even'); return; }
-  const blocks = parts.flatMap((p) => [...p.children]); const vis = blocks.filter((b) => getComputedStyle(b).display !== 'none');
+  const blocks = orig.flat(); const vis = blocks.filter((b) => getComputedStyle(b).display !== 'none');
   cols.classList.toggle('one', vis.length <= 1);
-  if (window.innerWidth < 1000 || vis.length <= 1) { cols.classList.remove('even'); return; }
+  if (window.innerWidth < 1000 || vis.length <= 1) { if(cols.classList.contains('even'))orig.forEach((list,i)=>list.forEach(b=>parts[i].appendChild(b))); cols.classList.remove('even'); return; }
   cols.classList.add('even');
   const h = [0, 0]; const order = [[], []];
   for (const b of vis) { const k = h[0] <= h[1] ? 0 : 1; order[k].push(b); h[k] += b.getBoundingClientRect().height + 16; }
@@ -111,5 +114,5 @@ function layoutSheet() {
   for (let i = 0; i < 2; i++) for (const b of order[i]) parts[i].appendChild(b);
   blocks.filter((b) => !vis.includes(b)).forEach((b) => parts[1].appendChild(b));
 }
-let layoutTm = null;
-window.addEventListener('resize', () => { clearTimeout(layoutTm); layoutTm = setTimeout(() => { if (S.view === 'sheet') render(); }, 250); });
+let layoutTm = null, layoutWidth=window.innerWidth;
+window.addEventListener('resize', () => { if(window.innerWidth===layoutWidth)return;layoutWidth=window.innerWidth;clearTimeout(layoutTm); layoutTm = setTimeout(() => { if (S.view === 'sheet') {const a=document.activeElement;const start=a?.selectionStart,end=a?.selectionEnd;layoutSheet();if(a?.isConnected&&a!==document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)){a.focus({preventScroll:true});if(start!=null&&end!=null)try{a.setSelectionRange(start,end);}catch(e){}}} }, 250); });

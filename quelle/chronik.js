@@ -6,32 +6,50 @@
 const CHR_KEY = 'hb_chronik', CHR_MAX = 400;
 const CHR_ICON = { abend: '📅', szene: '📖', handout: '📜', kampf: '⚔', kende: '🏁', beute: '💰', wahl: '⚖', rast: '☾', ansage: '💬', notiz: '✎', stufe: '⬆', boden: '✚', tod: '✝', person: '☺', ort: '⌂', auftrag: '❖' };
 function chrDb() { try { const d = JSON.parse(localStorage.getItem(CHR_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
-function chrSaveDb(d) { try { localStorage.setItem(CHR_KEY, JSON.stringify(d)); } catch (e) {} }
+function chrSaveDb(d) { try { const old=localStorage.getItem(CHR_KEY);localStorage.setItem(CHR_KEY, JSON.stringify(d));if(typeof vaultBookChanged==='function')vaultBookChanged('j',old,d);return true; } catch (e) {if(typeof bannerToast==='function')bannerToast('Chronik nicht gespeichert','Speicher prüfen und eine Sicherung erstellen.');return false;} }
 /* Wohin gehört ein Eintrag? Zum zuletzt geöffneten Abenteuer, sonst zum Tisch */
-function chrWhere() { if (S.kbKey && S.modal === 'chronik' && typeof kbKeyName === 'function') return { key: S.kbKey, name: kbKeyName(S.kbKey) }; let a = ''; try { a = typeof advDb === 'function' ? advDb().last : ''; } catch (e) {} if (a && typeof advGet === 'function' && advGet(a)) return { key: 'adv:' + a, name: advGet(a).title }; if (S.camp) return { key: 'tisch:' + S.camp, name: 'Tisch ' + S.camp }; return { key: 'frei', name: 'Ohne Abenteuer' }; }
+function chrWhere(activeOnly) { if (!activeOnly && S.kbKey && S.modal === 'chronik' && typeof kbKeyName === 'function') return { key: S.kbKey, name: kbKeyName(S.kbKey) }; let a = ''; try { a = typeof advDb === 'function' ? advDb().last : ''; } catch (e) {} if (a && typeof advGet === 'function' && advGet(a)) return { key: 'adv:' + a, name: advGet(a).title }; if (S.camp) return { key: 'tisch:' + S.camp, name: 'Tisch ' + S.camp }; return { key: 'frei', name: 'Ohne Abenteuer' }; }
 function chrList(key) { const d = chrDb(); return Array.isArray(d[key || chrWhere().key]) ? d[key || chrWhere().key] : []; }
 const chrMine = () => !S.camp || (typeof isDM === 'function' && isDM()); /* nur die Spielleitung (oder ohne Tisch) schreibt mit */
-function chrAdd(k, x, force) {
-  if (!x || (!force && !chrMine())) return; const w = chrWhere(); const d = chrDb(); const L = Array.isArray(d[w.key]) ? d[w.key] : []; const now = Date.now();
+function chrAdd(k, x, force, bookKey) {
+  if (!x || (!force && !chrMine())) return; const w = bookKey ? {key:bookKey} : chrWhere(!force); const d = chrDb(); const L = Array.isArray(d[w.key]) ? d[w.key] : []; const now = Date.now();
   const last = L[L.length - 1];
-  if (last && last.k === k && last.x === x && now - last.t < 15 * 60000) return; /* doppelt */
+  if (k !== 'notiz' && last && last.k === k && last.x === x && now - last.t < 15 * 60000) return; /* doppelt */
   if (k === 'szene') { const ls = [...L].reverse().find((e) => e.k === 'szene'); if (ls && ls.x === x && !L.slice(L.indexOf(ls) + 1).some((e) => e.k === 'abend')) return; }
   if (k !== 'abend' && (!last || now - last.t > 6 * 3600000)) L.push({ id: uidX(), t: now, k: 'abend', x: 'Spielabend · ' + new Date(now).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) });
   L.push({ id: uidX(), t: now, k, x: String(x).slice(0, 400) }); if (L.length > CHR_MAX) L.splice(0, L.length - CHR_MAX);
-  d[w.key] = L; chrSaveDb(d); if (S.modal === 'chronik') chrOpen(true);
+  d[w.key] = L; if (!chrSaveDb(d)) return false; if (S.modal === 'chronik' && (!S.kbTab || S.kbTab === 'chr')) chrRefreshRows(w.key); return true;
 }
 /* Text für Claude und zum Kopieren */
 function chrText(n, key) { const L = chrList(key).slice(-(n || 999)); return L.map((e) => (e.k === 'abend' ? '\n' + e.x : '- ' + new Date(e.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' ' + e.x)).join('\n').trim(); }
+function chrRows(L) { return L.map((e) => e.k === 'abend' ? '<li class="cabend">' + esc(e.x) + '</li>' : '<li class="ce" data-chr-entry="' + esc(e.id) + '"><time>' + new Date(e.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + '</time><span class="ci" aria-hidden="true">' + (CHR_ICON[e.k] || '•') + '</span><span class="cx">' + esc(e.x) + '</span><button class="x" data-act="chrDel" data-arg="' + esc(e.id) + '" aria-label="Eintrag löschen">×</button></li>').join(''); }
+function chrSearchHtml(id, title) { return '<div class="booksearch"><input type="search" id="' + id + '" aria-label="' + title + '" placeholder="' + title + '" autocomplete="off"><span id="' + id + 'Count" role="status" aria-live="polite"></span></div>'; }
+function chrFilter() {
+  const q = $('#chrQ'), list = $('#chrList'), count = $('#chrQCount'); if (!q || !list || !count) return;
+  const words = fold(q.value).split(/\s+/).filter(Boolean); let n=0, total=0;
+  let head=null, group=0;
+  function finish(){if(head)head.hidden=!!words.length&&!group;}
+  for(const row of list.children){if(row.classList.contains('cabend')){finish();head=row;group=0;continue;}
+    total++; const hay=fold(row.textContent);row.hidden=!words.every(w=>hay.includes(w));if(!row.hidden){n++;group++;}}
+  finish();count.textContent=n+' von '+total+' Einträgen'+(n||!words.length?'':' – keine Treffer');
+}
+function chrRefreshRows(key) {
+  const list=$('#chrList'); if(!list || list.dataset.book!==key) return;
+  const bottom=list.scrollHeight-list.clientHeight-list.scrollTop<=24, top=list.scrollTop;
+  list.innerHTML=chrRows(chrList(key)); const hint=$('#chrEmpty');if(hint)hint.hidden=!!list.children.length;
+  for(const b of document.querySelectorAll('#modal [data-act="chrCopy"],#modal [data-act="chrRecap"]')) b.disabled=!list.children.length;
+  chrFilter(); list.scrollTop=bottom&&!$('#chrQ').value?list.scrollHeight:top;
+}
 function chrOpen(keep) {
   const w = chrWhere(); const L = chrList(w.key); const m = $('#modal'); S.modal = 'chronik'; S.more = false; document.querySelectorAll('details.mnu[open]').forEach((d) => { d.open = false; });
-  const rows = L.map((e) => e.k === 'abend' ? '<li class="cabend">' + esc(e.x) + '</li>' : '<li class="ce"><time>' + new Date(e.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + '</time><span class="ci" aria-hidden="true">' + (CHR_ICON[e.k] || '•') + '</span><span class="cx">' + esc(e.x) + '</span><button class="x" data-act="chrDel" data-arg="' + esc(e.id) + '" aria-label="Eintrag löschen">×</button></li>').join('');
   m.innerHTML = '<div class="dlg chrdlg" role="dialog" aria-modal="true" aria-label="Chronik"><div class="dph"><b>Chronik · ' + esc(w.name) + '</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' + (typeof kbTabs === 'function' ? kbTabs() : '') +
-    (L.length ? '<ul class="chr" id="chrList">' + rows + '</ul>' : '<p class="hint">Noch nichts aufgeschrieben. Die Chronik füllt sich von selbst: Szenen, Handouts, Kämpfe, Beute, Entscheidungen, Rasten, Stufenaufstiege und erledigte Ansagen. Eigene Notizen kannst du unten ergänzen.</p>') +
-    '<div class="chradd"><input id="chrN" type="text" placeholder="Notiz, z. B. «Die Helden haben Prunella die Wahrheit gesagt»" enterkeyhint="done">' + micBtn('chrN') + '<button class="btn sm" data-act="chrNote">Eintragen</button></div>' +
+    chrSearchHtml('chrQ','Chronik durchsuchen') + '<ul class="chr" id="chrList" data-book="' + esc(w.key) + '">' + chrRows(L) + '</ul>' + '<p id="chrEmpty" class="hint"' + (L.length?' hidden':'') + '>Noch nichts aufgeschrieben. Die Chronik füllt sich von selbst: Szenen, Handouts, Kämpfe, Beute, Entscheidungen, Rasten, Stufenaufstiege und erledigte Ansagen. Eigene Notizen kannst du unten ergänzen.</p>' +
+    '<div class="chradd"><input id="chrN" type="text" maxlength="400" aria-label="Eigene Notiz" placeholder="Notiz, z. B. «Die Helden haben Prunella die Wahrheit gesagt»" enterkeyhint="done">' + micBtn('chrN') + '<button class="btn sm" data-act="chrNote">Eintragen</button></div>' +
     '<div class="chips end"><button class="btn ghost sm" data-act="chrAbend">Neuer Spielabend</button><button class="btn ghost sm" data-act="chrCopy"' + (L.length ? '' : ' disabled') + '>Kopieren</button><button class="btn sm" data-act="chrRecap"' + (L.length ? '' : ' disabled') + '>✦ Was bisher geschah</button></div></div>';
-  m.hidden = false; const l = $('#chrList'); if (l) l.scrollTop = l.scrollHeight;
+  m.hidden = false; const l = $('#chrList'); if (l) l.scrollTop = l.scrollHeight; chrFilter();
 }
 
+document.addEventListener('input',ev=>{if(ev.target.id==='chrQ')chrFilter();});
 /* ---------- Ansagen der Spieler ---------- */
 function ansStoreKey() { return 'hb_ans_' + (S.camp || ''); }
 function ansMine() { if (!S.camp) return []; if (!S.myAns) { try { S.myAns = JSON.parse(localStorage.getItem(ansStoreKey()) || '[]'); } catch (e) { S.myAns = []; } if (!Array.isArray(S.myAns)) S.myAns = []; } return S.myAns.slice(-5); }
@@ -74,9 +92,9 @@ setTimeout(() => { try { if (typeof isApp === 'function' && isApp()) return; if 
 /* ---------- Aktionen ---------- */
 Object.assign(XA, {
   chrOpen: () => chrOpen(),
-  chrDel: (t, a) => { const w = chrWhere(); const d = chrDb(); d[w.key] = (d[w.key] || []).filter((e) => e.id !== a); chrSaveDb(d); chrOpen(true); },
-  chrNote: () => { const el = $('#chrN'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } chrAdd('notiz', v, true); chrOpen(true); const n = $('#chrN'); if (n) n.focus(); },
-  chrAbend: () => { const w = chrWhere(); const d = chrDb(); const L = d[w.key] || []; L.push({ id: uidX(), t: Date.now(), k: 'abend', x: 'Spielabend · ' + new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) }); d[w.key] = L; chrSaveDb(d); chrOpen(true); },
+  chrDel: (t, a) => { const w = chrWhere(); const d = chrDb(); d[w.key] = (d[w.key] || []).filter((e) => e.id !== a); if(chrSaveDb(d))chrRefreshRows(w.key); },
+  chrNote: () => { const el = $('#chrN'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } if(chrAdd('notiz', v, true)){el.value='';el.focus();} },
+  chrAbend: () => { const w = chrWhere(); const d = chrDb(); const L = d[w.key] || []; L.push({ id: uidX(), t: Date.now(), k: 'abend', x: 'Spielabend · ' + new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) }); d[w.key] = L.slice(-CHR_MAX); if(chrSaveDb(d))chrRefreshRows(w.key); },
   chrCopy: async () => { const ok = typeof slCopy === 'function' && await slCopy('Chronik · ' + chrWhere().name + '\n' + chrText()); bannerToast(ok ? 'Chronik kopiert' : 'Kopieren nicht möglich', ''); },
   chrRecap: () => { S.slQ = 'Schreibe einen Rückblick «Was bisher geschah» zum Vorlesen am Anfang des Spielabends: 6–8 Sätze, lebendig erzählt, nur was die Helden selbst wissen (keine Geheimnisse der Spielleitung), mit einem Satz am Schluss, wo sie jetzt stehen. Grundlage ist die Chronik.'; if (typeof slOpen === 'function') slOpen(); },
   ansSend: () => { const el = $('#ansX'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } ansMine(); S.myAns.push({ id: uidX(), t: Date.now(), x: v.slice(0, 400) }); S.myAns = S.myAns.slice(-10); try { localStorage.setItem(ansStoreKey(), JSON.stringify(S.myAns)); } catch (e) {}

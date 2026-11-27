@@ -2,7 +2,7 @@
 const SKILL_DESC = {
   acr: 'Auf den Beinen bleiben, wo es schwierig wird: auf Glatteis, einem schwankenden Deck oder einem Seil balancieren, Saltos, Abrollen, dich aus einem Griff winden.',
   arc: 'Wissen über Magie: Zauber, magische Gegenstände, Runen, die Ebenen und ihre Bewohner erkennen und einordnen.',
-  ath: 'Körperkraft im Einsatz: klettern, springen, schwimmen, jemanden packen oder dich gegen einen Stoss stemmen.',
+  ath: 'Körperkraft im Einsatz: klettern, springen, schwimmen, dich aus einem Griff befreien oder dich bei körperlichen Herausforderungen behaupten.',
   prf: 'Menschen mit Musik, Tanz, Schauspiel oder einer Rede fesseln und unterhalten.',
   itm: 'Mit Drohungen, Auftreten oder Gewalt beeindrucken: jemanden zum Reden bringen oder zum Zurückweichen.',
   slt: 'Geschickte Finger: Taschendiebstahl, etwas unbemerkt verstecken oder vertauschen, Taschenspielertricks.',
@@ -10,7 +10,7 @@ const SKILL_DESC = {
   med: 'Verletzte versorgen und Sterbende stabilisieren, Krankheiten und Todesursachen erkennen.',
   ste: 'Unbemerkt bleiben: schleichen, dich verstecken, an Wachen vorbeischlüpfen.',
   ani: 'Mit Tieren umgehen: ein Tier beruhigen, ein Reittier lenken, die Stimmung eines Tiers einschätzen.',
-  ins: 'Durchschauen, was jemand wirklich meint oder vorhat: Lügen bemerken, Nervosität erkennen.',
+  ins: 'Durchschauen, was jemand wirklich meint oder vorhat: Anzeichen von Unsicherheit, Täuschung oder verborgenen Absichten einschätzen.',
   inv: 'Gezielt suchen und kombinieren: Hinweise auswerten, eine Falle untersuchen, Schriften durchsehen.',
   nat: 'Wissen über Gelände, Pflanzen, Tiere und Wetter.',
   rel: 'Wissen über Götter, Riten, heilige Symbole, Kulte und Untote.',
@@ -59,8 +59,8 @@ const PROP_DESC = {
   two: 'Zweihändig: braucht beide Hände.',
   versatile: 'Vielseitig: mit zwei Händen geführt höherer Schaden.',
   heavy: 'Schwer: Nachteil auf Angriffe, wenn STÄ (Nahkampf) bzw. GES (Fernkampf) unter 13 liegt.',
-  reach: 'Reichweite: trifft Ziele bis 3 m statt 1,5 m.',
-  ammo: 'Munition: braucht Pfeile oder Bolzen; nach dem Kampf lässt sich die Hälfte wieder einsammeln.',
+  reach: 'Reichweite: Erhöht die Reichweite deiner Angriffe und Gelegenheitsangriffe mit dieser Waffe um 1,5 m.',
+  ammo: 'Munition: benötigt passende Munition, etwa Pfeile, Bolzen oder Schleudersteine; nach dem Kampf lässt sich die Hälfte wieder einsammeln.',
   loading: 'Laden: pro Aktion, Bonusaktion oder Reaktion nur ein Schuss.'
 };
 const ARMOR_DE = { light: 'leichte', medium: 'mittelschwere', heavy: 'schwere', shield: 'Schilde' };

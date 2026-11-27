@@ -67,7 +67,7 @@ const path = require('path');
     /* 20. Trefferwürfel nach Würfelart */
     { const ch = mk({ cls: 'fig', level: 3, multi: [{ cls: 'wiz', level: 2 }] }); const c = D(ch); ch.play.hp = 5; T('Trefferwürfel-Pools', c.hdPool.map((x) => [x.d, x.n]), [[10, 3], [6, 2]]); spendHdDie(ch, 6); T('W6 gezielt ausgegeben', [ch.play.hdBy[6], ch.play.hdBy[10] || 0, ch.play.hdUsed], [1, 0, 1]); XA_t('spendHd'); T('Bogen-Knopf öffnet kurze Rast', S.modal, 'srest'); S.modal = null; document.getElementById('modal').hidden = true; }
     /* 21. Meisterschaft Streifen */
-    { const ch = mk({ cls: 'fig', level: 1, weapons: [{ w: 'greatsword', mastery: true }], base: { str: 16, dex: 10, con: 14, int: 8, wis: 12, cha: 10 }, bgPlus: { str: 2, con: 1 } }); seq(2); weaponAttack(ch, 1); await sleep(700); S.log = []; XA_t('dpMiss'); T('Streifen bei Fehlschlag', S.log[0] && S.log[0].total, 4); }
+    { const ch = mk({ cls: 'fig', level: 1, weapons: [{ w: 'greatsword', mastery: true }], base: { str: 16, dex: 10, con: 14, int: 8, wis: 12, cha: 10 }, bgPlus: { str: 2, con: 1 } }); seq(2); weaponAttack(ch, 1); await sleep(700); S.log = []; document.querySelector('#prompt [data-act="dpMiss"]').click(); T('Streifen bei Fehlschlag', S.log[0] && S.log[0].total, 4); }
     /* 23. Shillelagh */
     { const ch = mk({ cls: 'dru', level: 1, cantrips: ['shillelagh', 'druidcraft'], weapons: [{ w: 'club' }], base: { str: 8, dex: 12, con: 14, int: 10, wis: 15, cha: 10 }, bgPlus: { wis: 2, con: 1 } }); castSpell(ch, 'shillelagh', 0, 'slot'); const a = D(ch).attacks.find((x) => x.idx === 0); T('Shillelagh: WEI und W8', [a.ab, a.die], ['wis', '1W8']); }
     /* 24. Tiergestalt */

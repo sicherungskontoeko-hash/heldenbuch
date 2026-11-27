@@ -2,10 +2,10 @@
 const HELP = {
   zug: ['Zugleiste', [
     'Oben siehst du, was dir in diesem Zug noch bleibt: Aktion (A), Bonusaktion (B), Reaktion (R) und Bewegung.',
-    'Tippe auf eine Pille, um alle passenden Möglichkeiten zu sehen – Angriffe, Zauber, Klassenmerkmale, Tränke und Standardaktionen. Mit dem Stern ★ legst du Favoriten an, die immer direkt sichtbar sind.',
+    'Tippe auf eine Aktionsschaltfläche, um alle passenden Möglichkeiten zu sehen – Angriffe, Zauber, Klassenmerkmale, Tränke und Standardaktionen. Mit dem Stern ★ legst du Favoriten an, die immer direkt sichtbar sind.',
     'Angriffe und Zauber zählen automatisch mit. Im Kampf (am Tisch oder mit „⚔ Kampfmodus“) gelten die Zugregeln: Ist etwas verbraucht, blockiert die App die Aktion. Ausserhalb eines Kampfes zählt sie nur mit. Unter Hausregeln → Regeloptionen kannst du „Regeln streng durchsetzen“ ausschalten, dann warnt sie nur.',
-    'D&D 2024: Pro Zug darfst du nur einen Zauberplatz verbrauchen (Zaubertricks und Gratiswirkungen zählen nicht). Fähigkeiten „1× pro Zug“ wie Hinterhältiger Angriff oder Kolossjäger lassen sich nur einmal anwählen.',
-    'Im Kampf am Tisch kannst du oben ein Ziel wählen. Dann wirken seine Zustände automatisch: z. B. Vorteil gegen ein liegendes Ziel im Nahkampf, kritischer Treffer gegen ein bewusstloses Ziel, Mal des Jägers nur gegen das markierte Ziel.',
+    'D&D 2024: Pro Zug darfst du nur einen Zauberplatz zum Wirken eines Zaubers verbrauchen (Zaubertricks und Gratiswirkungen zählen nicht). Fähigkeiten „1× pro Zug“ wie Hinterhältiger Angriff oder Kolossjäger lassen sich nur einmal anwählen.',
+    'Im Kampf am Tisch kannst du oben ein Ziel wählen. Dann wirken seine Zustände automatisch: z. B. Vorteil auf Angriffe aus höchstens 1,5 m gegen ein liegendes Ziel; Treffer aus höchstens 1,5 m gegen ein bewusstloses Ziel sind kritisch, Mal des Jägers nur gegen das markierte Ziel.',
     '„Neuer Zug“ setzt alles zurück. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.',
     'Vorbereiten: Du legst einen Auslöser in eigenen Worten fest. Tritt er ein, tippst du „Auslösen (R)“; das kostet deine Reaktion. Die Vorbereitung verfällt zu Beginn deines nächsten Zugs.',
     'Du willst deinen Zug lieber selbst führen? Unter Mehr → Hilfen die Stufe „Erfahren“ wählen oder nur die Zugleiste ausschalten. Dann zählt und sperrt die App nichts. Umgekehrt lässt sich die Zugleiste auch bei „Erfahren“ einschalten.',
@@ -66,7 +66,7 @@ const HELP = {
     'Mit dem Schalter oben bestimmst du, wer deine Würfe sieht: alle, nur die Spielleitung oder niemand (verdeckt).',
     'Beute würfeln (Spielleitung): nimmt die besiegten Gegner des Kampfs – oder die des zuletzt beendeten – und würfelt Münzen, Wertsachen und mit etwas Glück einen magischen Gegenstand passend zum Herausforderungsgrad. „Hort“ gibt deutlich mehr. „Ins Formular übernehmen“ teilt EP und Gold durch die Zahl der Helden.']],
   boost: ['Nachbessern', [
-    'Nach einem Wurf zeigt die App, was du noch draufpacken darfst: Heldeninspiration, Glückskind, Taktischer Verstand und ähnliche Fähigkeiten.',
+    'Bei offenen Attributs- und Rettungswürfen sowie Waffenangriffen kannst du passende Würfelhilfen verwenden. Automatisch ausgewertete Würfe und Initiative werden nicht nachträglich geändert. Die Spielleitung bestätigt erforderliche Fehlschläge und zusätzliche Würfel.',
     'Bekommst du von anderen einen Bonus (z. B. Segnen +1W4 oder Bardische Inspiration), wählst du den Würfel unter „Von Verbündeten“.']],
   build: ['Helden erstellen', [
     'Gehe die Schritte oben der Reihe nach durch: Klasse, Spezies, Hintergrund, Attribute, Zauber, Abschluss. Du kannst jederzeit zurückspringen.',

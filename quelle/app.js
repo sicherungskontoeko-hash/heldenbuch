@@ -165,9 +165,8 @@ function sampleChar() {
 
 /* ---------- Würfeln ---------- */
 function parseKind(k) { const p = String(k || 'check').split(':'); return { type: p[0], ab: p[1] || null, skill: p[2] || null, prof: +(p[3] || 0) }; }
-function rollState(kind) {
-  const k = typeof kind === 'object' ? kind : parseKind(kind);
-  const ch = cur(); const cond = (ch?.play?.cond || []).filter((x) => COND[x]);
+function rollState(kind, ch = cur()) {
+  const k = typeof kind === 'object' ? kind : parseKind(kind); const cond = (ch?.play?.cond || []).filter((x) => COND[x]);
   const adv = [], dis = []; let fail = null;
   for (const x of cond) {
     const e = COND[x].fx || {}; const n = COND[x].name;
@@ -181,22 +180,23 @@ function rollState(kind) {
     const L = c.level, P = ch.play;
     if (k.type === 'init' && c.initAdv) adv.push('Klassenmerkmal');
     if (k.type === 'init' && S.combat && S.combat.active && (S.combat.surp || []).includes(UID)) dis.push('Überrascht');
+    if(k.type==='check'&&k.skill==='ins'&&itemList(ch).some(x=>x.id==='fc-hidden-intent-eye'&&itemActive(x,ch,c)))adv.push('Auge der verborgenen Absichten');
     if (k.type === 'check' && k.skill === 'ste' && c.armorStealthDis) dis.push('Rüstung');
     const ab = k.type === 'init' ? 'dex' : k.ab;
     if (c.armorNonProf && (ab === 'str' || ab === 'dex')) dis.push('Rüstung ohne Übung');
     if (c.lv('bar') && P.raging && !c.heavyArmor && ab === 'str' && (k.type === 'check' || k.type === 'save')) adv.push('Kampfrausch');
-    if (c.lv('bar') >= 2 && k.type === 'save' && k.ab === 'dex') adv.push('Gefahrengespür');
+    if (c.lv('bar') >= 2 && k.type === 'save' && k.ab === 'dex' && !cond.some((x) => INCAP.includes(x)) && !P.dead && !(P.hp != null && +P.hp <= 0)) adv.push('Gefahrengespür');
     if (P.fx && P.fx.dodge && k.type === 'save' && k.ab === 'dex' && !cond.some((x) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified'].includes(x))) adv.push('Ausweichen');
     if (ch.species === 'gnome' && k.type === 'save' && ['int', 'wis', 'cha'].includes(k.ab)) adv.push('Gnomische Gerissenheit');
     if (c.lv('fig') >= 3 && c.subOf('fig') === 'champion' && k.type === 'check' && k.skill === 'ath') adv.push('Bemerkenswerter Athlet');
     if (k.type === 'save' && k.skill === 'conc' && c.lv('wlk') && (ch.invocations || []).includes('mind')) adv.push('Schauerlicher Geist');
     const fx = P.fx || {};
-    if (k.type === 'attack' && fx.aim) adv.push('Ruhiges Zielen');
-    if (k.type === 'attack' && fx.reckless && k.ab === 'str' && k.skill === 'melee') adv.push('Tollkühner Angriff');
+    if (k.type === 'attack' && fx.aim && !offTurn()) adv.push('Ruhiges Zielen');
+    if (k.type === 'attack' && c.lv('bar') >= 2 && fx.reckless && k.ab === 'str') adv.push('Tollkühner Angriff');
     if (k.type === 'attack' && fx.innate && k.ab === 'spell') adv.push('Angeborene Zauberei');
   }
   if (typeof tgtMods === 'function') { const tm = tgtMods(k); adv.push(...tm.adv); dis.push(...tm.dis); }
-  if (S.mode === 'adv') adv.unshift('gewählt'); if (S.mode === 'dis') dis.unshift('gewählt');
+  if (ch === cur() && S.mode === 'adv') adv.unshift('gewählt'); if (ch === cur() && S.mode === 'dis') dis.unshift('gewählt');
   const mode = adv.length && dis.length ? 'normal' : adv.length ? 'adv' : dis.length ? 'dis' : 'normal';
   return { mode, adv, dis, fail, k, c };
 }
@@ -217,16 +217,30 @@ function echtField() {
   return '<label class="echtf" title="Eigene Würfel: Zeigt dein W20 z. B. 17, trage 17 ein und tippe dann den Wurf an. Bei Vorteil oder Nachteil beide Werte (17 9). Beim Schaden die Augensumme aller Würfel. Leer: Die App würfelt."><span>Wurf</span><input id="echtIn" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="W20" aria-label="Echter Würfelwert" value="' + esc(S.echtV || '') + '"></label>';
 }
 document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'echtIn') { ev.target.value = ev.target.value.replace(/[^0-9 /,]/g, ''); S.echtV = ev.target.value; } });
+let fcRollSeq = 0;
 function d20(mod, label, opts = {}) {
-  const ch = cur();
-  if (ch?.play?.dead) { pushLog({ label, total: '✗', detail: 'Dein Held ist gefallen.' }); return null; }
-  const st = rollState(opts.kind); const k = st.k, c = st.c;
-  if (st.fail) { pushLog({ label, total: '✗', detail: 'Misslingt automatisch (' + st.fail + ')', fumble: true, share: true }); return null; }
+  const ch = opts.saveChar || cur(); const boundSave = !!opts.saveChar;
+  if (boundSave && (S.chars[ch.id] !== ch || parseKind(opts.kind).type !== 'save')) return null;
+  if (ch === cur()) { if (S.lastRoll) S.lastRoll.boostClosed = true; S.lastRoll = null; if (typeof boostHide === 'function') boostHide(); }
+  if (ch?.play?.dead) { pushLog({ label, total: '✗', detail: 'Dein Held ist gefallen.', ...(boundSave ? { cid: ch.id } : {}) }); return null; }
+  /* MA68-18: Die Wahl gilt erst beim ersten tatsächlichen Angriffswurf im eigenen Zug. Vorschauen ändern nichts. */
+  const kind = typeof opts.kind === 'object' ? opts.kind : parseKind(opts.kind);
+  if (!opts.preview && ch && kind.type === 'attack' && !offTurn() && !canAct(ch) && derive(ch, S.hb).lv('bar') >= 2) {
+    const t = turnSt(ch);
+    if (!t.attackRolled && t.recklessArmed) {
+      ch.play.fx = ch.play.fx || {}; ch.play.fx.reckless = true;
+      bannerToast('Tollkühner Angriff', 'Bis zum Beginn deines nächsten Zuges: Vorteil auf deine Stärke-Angriffswürfe; Angriffe gegen dich haben ebenfalls Vorteil.');
+    }
+    t.attackRolled = true; delete t.recklessArmed;
+  }
+  const st = rollState(opts.kind, ch); const k = st.k, c = st.c;
+  if(!opts.preview&&k.type==='attack'&&opts.hxAdv){st.adv.push(opts.hxAdv);st.mode=st.dis.length?'normal':'adv';}
+  if (st.fail) { pushLog({ label, total: '✗', detail: 'Misslingt automatisch (' + st.fail + ')', fumble: true, share: true, ...(boundSave ? { cid: ch.id } : {}) }); return null; }
   const ex = +(ch?.play?.exh || 0) * 2;
   let r1 = 1 + Math.floor(rnd() * 20), r2 = 1 + Math.floor(rnd() * 20);
   const notes = [];
   /* Eigene Würfel: eingegebene Werte statt der App-Würfel (bei Vorteil/Nachteil zwei; fehlt der zweite, würfelt die App ihn) */
-  const ev = opts.preview ? null : echtTake(20); let real = '';
+  const ev = opts.preview || ch !== cur() ? null : echtTake(20); let real = '';
   if (ev) { r1 = ev[0]; if (ev.length > 1) r2 = ev[1]; real = st.mode === 'normal' || ev.length > 1 ? 'echter Würfel' : 'echter Würfel, zweiter W20 von der App'; }
   if (ch && ch.species === 'halfling') {
     const keepIdx = st.mode === 'adv' ? (r1 >= r2 ? 1 : 2) : st.mode === 'dis' ? (r1 <= r2 ? 1 : 2) : 1;
@@ -246,21 +260,24 @@ function d20(mod, label, opts = {}) {
   if (st.mode === 'dis' && cd.length) notes.push('Nachteil durch ' + cd.join(', '));
   if (st.mode === 'normal' && st.adv.length && st.dis.length) notes.push('Vor- und Nachteil heben sich auf (' + st.adv.concat(st.dis).map((x) => (x === 'gewählt' ? 'Auswahl' : x)).join(', ') + ')');
   const total = eff + mod - ex + bonus;
-  const crit = k.type === 'attack' && use >= (opts.crit || 20), fumble = use === 1;
+  const crit = k.type === 'attack' && use >= (opts.crit || 20), fumble = k.type === 'attack' && use === 1;
   if (k.type === 'attack' && ch && st.adv.includes('Bedrängen')) fxSet(ch.play, 'vex', false);
+  if(k.type==='attack'&&ch?.play.fx?.aim&&!opts.preview&&!offTurn()){turnSt(ch).aimLocked=true;fxSet(ch.play,'aim',false);}
   if (k.type === 'attack') S.lastAttack = { crit, fumble, total, nat: use, mode: st.mode };
-  if (k.type === 'init' && S.combat && S.combat.active) setMyInit(total);
+  if (k.type === 'init' && !opts.preview && S.combat && S.combat.active) setMyInit(total);
   /* Ohne Online-Tisch: Initiative würfeln heisst «der Kampf beginnt» – Kampfmodus an, damit die Zugregeln gelten */
   if (k.type === 'init' && ch && !onlineFight() && !ch.play.localFight && typeof turnTrack === 'function' && turnTrack() && !opts.preview) {
     ch.play.localFight = true; if (typeof turnReset === 'function') turnReset(ch); setTimeout(() => commit(), 0);
     bannerToast('Kampfmodus an', 'Die App zählt jetzt deinen Zug: Aktion, Bonusaktion, Reaktion und nur ein Zauberplatz pro Zug. Ausschalten über «⚔ Kampfmodus».');
   }
   const prts = opts.parts || (c && typeof partsFor === 'function' ? partsFor(c, opts.kind) : null);
-  S.lastRoll = { label, mod: mod + bonus - ex, total, type: k.type, nat: use };
+  if (ch && ch === cur()) S.lastRoll = { label, mod: mod + bonus - ex, total, type: k.type, ab:k.ab, nat: use, cid: ch?.id, token: ++fcRollSeq, actualNat: use, critRange: opts.crit || 20, preview: !!opts.preview, noBoost: !!opts.noBoost || k.type === 'init', floor: c && c.lv('rog') >= 7 && k.type === 'check' && k.prof ? 10 : 1, boostUntil: Date.now()+30000, turnRef: turnSt(ch), turnKey: turnKeyNow(ch), combatId: S.combat?.active?S.combat.id:null, boostRev:0 };
+  if(k.type==='init'&&!opts.preview&&ch===cur()&&c?.lv('hxblight')>=15)hxFastInit(ch,c);
+  if(k.type==='init'&&!opts.preview&&ch===cur()&&c?.lv('hxform')>=13&&!canAct(ch)){S.lastRoll.hxInit={...resolutionRef(ch)};tRefresh(ch);}
   let boost = 0;
   if (k.type === 'attack') S.lastAtkRoll = S.lastRoll;
-  else if (ch && !opts.noBoost && typeof showBoost === 'function' && c) { if (typeof boostAuto !== 'function' || boostAuto(c, k.type)) setTimeout(() => showBoost(c, S.lastRoll), 900); else boost = 1; }
-  pushLog({ label, total, detail: (how || 'W20 ' + use) + ' ' + sgn(mod) + (prts && prts.length > 1 ? ' (' + prts.join(', ') + ')' : '') + (ex ? ' −' + ex + ' Erschöpfung' : '') + (notes.length ? ' · ' + notes.join(' · ') : ''), crit, fumble, sides: 20, nat: use, pair: st.mode !== 'normal' ? [r1, r2] : null, keep: use === r1 ? 0 : 1, adv: st.mode === 'adv', boost, kt: k.type });
+  else if (ch === cur() && ch && !S.lastRoll.noBoost && !opts.preview && typeof showBoost === 'function' && c) { const roll = S.lastRoll; if (typeof boostAuto !== 'function' || boostAuto(c, k.type)) setTimeout(() => { if (cur()?.id === roll.cid && S.lastRoll === roll) showBoost(c, roll); }, 900); else boost = 1; }
+  pushLog({ label, total, detail: (how || 'W20 ' + use) + ' ' + sgn(mod) + (prts && prts.length > 1 ? ' (' + prts.join(', ') + ')' : '') + (ex ? ' −' + ex + ' Erschöpfung' : '') + (notes.length ? ' · ' + notes.join(' · ') : ''), crit, fumble, sides: 20, nat: use, pair: st.mode !== 'normal' ? [r1, r2] : null, keep: use === r1 ? 0 : 1, adv: st.mode === 'adv', boost, boostToken: ch===cur()?S.lastRoll?.token:null, kt: k.type, ...(boundSave ? { cid: ch.id } : {}) });
   return total;
 }
 /* Würfel aus Teilen rollen (Schaden mit Krit, Kampfstilen usw.) */
@@ -278,7 +295,7 @@ function rollParts(parts, flat) {
     if(p.hxFloor2){eff=eff.map(v=>Math.max(2,v));note+=' (Letzter Widerstand: 1 zählt als 2)';}
     if (p.gwf) { eff = r.map((v) => (v <= 2 ? 3 : v)); if (eff.some((v, i) => v !== r[i])) note += ' (grosse Waffen: 1–2 zählen als 3)'; }
     total += eff.reduce((x, y) => x + y, 0);
-    groups.push({ sides: p.s, rolls: eff, sign: 1 });
+    groups.push({ sides: p.s, rolls: eff, sign: 1, ...(p.dtype?{dtype:p.dtype}:{}) });
     det.push(p.n + 'W' + p.s + '[' + eff.join(',') + '] ' + p.tag + note);
   }
   if (flat) { total += flat; det.push(sgn(flat)); }
@@ -288,9 +305,15 @@ const dieOf = (d) => { const m = /^(\d+)W(\d+)$/.exec(d || ''); return m ? { n: 
 
 /* ---------- Waffenangriff: Angriff → Treffer? → Schaden ---------- */
 function weaponAttack(ch, i, o = {}) {
+  if (!ch || ch!==cur()) return;
+  if(outgoingResolutionOpen()||specialSpellLive()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return;}
   const c = derive(ch, S.hb); let a = c.attacks[i]; if (!a) return;
-  if (o.trueStrike) a = Object.assign({}, a, { atk: a.atk - c.mod[a.ab] + o.trueStrike.mod, dmod: a.dmod - c.mod[a.ab] + o.trueStrike.mod, atkParts: ['Wahrer Schlag: ' + AB_K[o.trueStrike.ab] + ' ' + sgn(o.trueStrike.mod)].concat((a.atkParts || []).slice(1)) });
+  if (a.magicAttack==='blood-lance') { if(o.how || o.off || o.bonusPaid || o.trueStrike || o.cleave) return; return bloodLance(ch,false); }
+  if(S.sa)saStale(); if(S.dp)damagePendingOK(S.dp,S.chars[S.dp.cid]); if(S.applyPend&&(!promptOpen()||!document.querySelector('#prompt [data-act=applyDmg]')||S.applyPend.fightId!==(S.combat?.id||'')))S.applyPend=null; if(S.sa||S.dp||S.applyPend){bannerToast('Angriff läuft','Schliesse zuerst den laufenden Angriffs- oder Schadensdialog ab.');return;}
+  if(o.trueStrike&&o.trueStrike.weapons&&!o.trueStrike.weapons.some(w=>w.i===i&&w.idx===a.idx&&ch.weapons[w.idx]===w.ref&&a.prof&&!a.ws))return;
+  if (o.trueStrike) a = Object.assign({}, a, { atk: a.atk - c.mod[a.ab] + o.trueStrike.mod, dmod: a.dmod - c.mod[a.ab] + o.trueStrike.mod, atkParts: ['Treffsicherheit: ' + AB_K[o.trueStrike.ab] + ' ' + sgn(o.trueStrike.mod)].concat((a.atkParts || []).slice(1)) });
   if (o.dist === undefined) { const nd = needDist(ch); if (nd === 'ask') return distPrompt(i, o); if (nd) o = Object.assign({}, o, { dist: nd }); }
+  if(o.flurry&&(!a.unarmed||c.lv('mon')<2||!(turnSt(ch).bonusAtk>0)||canAct(ch)&&!ruleGate(ch,'Schlaghagel: '+canAct(ch),null,true)||!offTurnGate('Schlaghagel')))return;
   S.atkDist = o.dist || null;
   let how = o.how; if (o.off && a.mastery === 'nick' && !onceUsed(ch, 'nick')) how = 'nick';
   if (o.off && !o.bonusPaid) { const t0 = turnSt(ch); const okOff = !turnTrack() || (t0.lightIdx != null && t0.lightIdx !== a.idx); if (!okOff && !ruleGate(ch, 'Der Zusatzangriff mit einer leichten Waffe setzt voraus, dass du in diesem Zug mit der Angriffsaktion schon mit einer anderen leichten Waffe angegriffen hast.', 'Zweitwaffe nicht möglich')) return; }
@@ -301,25 +324,53 @@ function weaponAttack(ch, i, o = {}) {
   S.lastAttack = null;
   const fx = ch.play.fx || {}; const holy = fx.sacred && a.melee && a.idx !== undefined ? Math.max(1, c.mod.cha) : 0;
   const tg = typeof tgtEntry === 'function' ? tgtEntry() : null;
-  const total = d20(a.atk + holy, a.name + ': Angriff' + (o.cleave ? ' (Durchspalten)' : '') + (holy ? ' (Heilige Waffe +' + holy + ')' : '') + (tg ? ' gegen ' + tg.name : ''), { kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''), crit: c.critRange, parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : []) }); if (fx.aim) { delete fx.aim; } if (total === null) return;
+  const hxAdv=a.idx!==undefined&&!a.ws&&!canAct(ch)&&hxOptional(ch,c,'hxe_precise','Präziser Schnitt: Ist das Ziel dieses Waffenangriffs angeschlagen (höchstens 50 % TP), und möchtest du Vorteil nutzen?')?'Präziser Schnitt':null;
+  const total = d20(a.atk + holy, a.name + ': Angriff' + (o.cleave ? ' (Durchspalten)' : '') + (holy ? ' (Heilige Waffe +' + holy + ')' : '') + (tg ? ' gegen ' + tg.name : ''), { kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''), crit: c.critRange, hxAdv, parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : []) }); if (total === null) return;
+  if(o.flurry){turnSt(ch).bonusAtk--;tRefresh(ch);}
   const la = S.lastAttack || {};
   const sneakOk = !!c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !onceUsed(ch, 'sneak') && la.mode !== 'dis';
-  const auto = !la.fumble && typeof tgtAutoCrit === 'function' && tgtAutoCrit(a); S.atkDist = null;
-  S.dp = { i, a, crit: !!la.crit || auto, crit0: !!la.crit, autoCrit: auto, nat: la.nat || 0, xd: [], fumble: !!la.fumble, total, mode: la.mode, two: !!a.twoOnly, sneak: sneakOk && la.mode === 'adv', smite: 0, fiend: false, off: !!o.off, cleave: !!o.cleave, savage: !onceUsed(ch, 'savage'), ts: o.trueStrike || null, tgt: tg ? tg.key : '' };
-  setTimeout(renderDmgPrompt, 650);
+  const auto = typeof tgtAutoCrit === 'function' && tgtAutoCrit(a); S.atkDist = null;
+  S.dp = { promptRev:orbPrompt.rev||0,attackRoll:S.lastAtkRoll,cid: ch.id, camp:S.camp, turnRef:turnSt(ch),turnKey:turnKeyNow(ch),combatId:S.combat?.active?S.combat.id:null,i, a, hxAttackAction:!o.bonusPaid&&!o.trueStrike&&!o.cleave&&(!how||how==='action'||how==='nick'), crit: !!la.crit || (!la.fumble && auto), crit0: !!la.crit, autoCrit: auto, nat: la.nat || 0, xd: [], fumble: !!la.fumble, total, mode: la.mode, two: !!a.twoOnly, sneak: sneakOk && la.mode === 'adv', smite: 0, fiend: false, off: !!o.off, cleave: !!o.cleave, savage: !onceUsed(ch, 'savage'), ts: o.trueStrike || null, tgt: tg ? tg.key : '' };
+  const pending=S.dp;setTimeout(()=>{if(S.dp===pending&&damagePendingOK(pending,ch)){if(pending.ui===undefined)renderDmgPrompt();}},650);
 }
+/* Waffenangriffe besitzen wie Strahlen eigene UI-Identität. Veraltete oder verdrängte Dialoge
+   dürfen weder eine neue Aktion blockieren noch einen anderen Dialog schliessen. */
+let dpUiSeq=0;
+function dpVisible(d){return !!d&&d.ui!==undefined&&promptOpen()&&!!$('#prompt [data-dp="'+d.ui+'"]');}
+function dpDiscard(d,notify=false){if(!d||S.dp!==d)return false;const shown=dpVisible(d);S.dp=null;if(shown)orbPrompt('');else if(!promptOpen()){clearTimeout(orbPrompt.idle);orbPrompt.idle=setTimeout(promptIdle,300);}if(notify)bannerToast('Angriff abgebrochen','Held, Raum, Kampf, Zug oder Dialog wurde gewechselt. Verbrauchte Aktionen bleiben verbraucht.');return false;}
+function damagePendingOK(d,ch){if(!d||S.dp!==d)return false;if(!ch||ch!==cur()||(d.cid&&d.cid!==ch.id)||S.chars[ch.id]!==ch||(d.turnRef&&(d.turnRef!==turnSt(ch)||d.turnKey!==turnKeyNow(ch)||d.combatId!==(S.combat?.active?S.combat.id:null)||(d.camp!==undefined&&d.camp!==S.camp)))||(d.ui!==undefined&&!dpVisible(d))||(d.ui===undefined&&d.promptRev!==undefined&&d.promptRev!==(orbPrompt.rev||0)))return dpDiscard(d,true);return true;}
+function dpAwaiting(){const d=S.dp;return !!d&&d.ui===undefined&&damagePendingOK(d,S.chars[d.cid]);}
+function dpStamp(d){d.ui=++dpUiSeq;document.querySelectorAll('#prompt [data-act^="dp"],#prompt [data-act="hxEdge"],#prompt #hxJudgment,#prompt #hxBlightHit,#prompt #hxBlightMode,#prompt #hxFastMode').forEach(b=>b.dataset.dp=String(d.ui));}
+function dpButtonOK(t,ch){const d=S.dp;return !!d&&t?.dataset?.dp===String(d.ui)&&$('#prompt').contains(t)&&dpVisible(d)&&damagePendingOK(d,ch);}
+/* Scharfe Kante: additiver Bonus, keine Änderung des natürlichen W20. */
+function hxEdgeOK(ch,c,d){return !!(d&&d.cid===ch.id&&d.hxAttackAction&&d.a?.idx!==undefined&&c.lv('hxexec')>=10&&c.subOf('hxexec')==='headsman'&&!offTurn()&&!canAct(ch)&&!turnSt(ch).hxEdgeUsed&&!d.fumble&&!d.crit&&d.attackRoll?.token&&Number.isInteger(d.total));}
+function hxEdgeApply(ch,token){const d=S.dp;if(!ch||ch!==cur()||!d||!damagePendingOK(d,ch)||!promptOpen()||String(d.attackRoll?.token)!==String(token)||!hxEdgeOK(ch,derive(ch,S.hb),d))return false;
+ if(!window.confirm('SL: Dieser Waffenangriff hat ein angeschlagenes Ziel verfehlt? Scharfe Kante erhöht das Ergebnis um 1, nicht die natürliche Zahl.'))return false;
+ turnSt(ch).hxEdgeUsed=true;d.total++;d.attackRoll.total++;d.attackRoll.mod++;tLog('Scharfe Kante','Angriff '+(d.total-1)+' → '+d.total+'; natürlicher W20 unverändert.');commitChar(ch,false);renderDmgPrompt();return true;
+}
+function hxJudgmentChoices(ch,c,a,d){
+ const l=c.lv('hxexec'),sub=c.subOf('hxexec'),x=(c.dmgExtras||[]).find(y=>['hx_exec_blood','hx_exec_quarter'].includes(y.k)&&(d.xd||[]).includes(y.k));
+ if(!x||!hxExtraEligible(x,a,ch,d)||onceUsed(ch,'xd_hxexec')||d.fumble)return [];
+ const out=[];const r=c.res.find(y=>y.k==='hxe_swing'),u=r?validResUsed(ch.play,r.k,r.max):null;
+ if(sub==='reaper'&&l>=10&&u!==null&&u<r.max)out.push(['swing','Schwung ('+(l>=14?2:1)+'W'+x.s+')']);
+ if(sub==='tormentor'&&l>=3){const r=c.res.find(y=>y.k==='hxe_free'),u=r?validResUsed(ch.play,r.k,r.max):null;const modes=l>=14?[['both','Reaktionen, Bewegung und Heilung']]:l>=10?[['react','Reaktionen'],['move','Bewegung']]:[['react','Reaktionen']];
+ for(const [k,n] of modes){out.push(['pressure_'+k,l>=18?'Druckpunkt · '+n:'Druckpunkt (−1 Würfel) · '+n]);if(l<18&&u!==null&&u<r.max)out.push(['free_'+k,'Druckpunkt (freie Nutzung) · '+n]);}}
+ return out;
+}
+function hxJudgmentHtml(ch,c,a,d){const opts=hxJudgmentChoices(ch,c,a,d);return opts.length?'<label class="burst-type">Urteil – optionaler Folgeeffekt <select id="hxJudgment"><option value="">Keiner</option>'+opts.map(([k,n])=>'<option value="'+k+'"'+(d.hxJudgment===k?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>':'';}
 function renderDmgPrompt() {
-  const ch = cur(); const d = S.dp; if (!d) return orbPrompt(''); const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const inF = inFight(ch);
+  const d = S.dp; if (!d) return orbPrompt(''); const ch = S.chars[d.cid] || (!d.cid ? cur() : null); if(!damagePendingOK(d,ch))return;const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const inF = inFight(ch);
   const opts = [];
+  const tooth=hungryToothStage(ch,c,a);if(tooth>=2){const used=onceUsed(ch,'fc_tooth');opts.push(chip(d.tooth!==false&&!used,'Hungriger Zahn +'+(tooth===2?'1W6':tooth===3?'1W8':'2W8')+' nekrotisch'+(used?' – schon genutzt':''),'data-act="dpT" data-arg="tooth"',used));if(d.tooth===undefined)d.tooth=true;}
   if (a.vers) { if (ch.shield) d.two = false; opts.push(chip(d.two, 'Zweihändig geführt (' + a.vers + ')' + (ch.shield ? ' – nicht mit Schild' : ''), 'data-act="dpT" data-arg="two"', !!ch.shield)); }
   if (c.lv('rog') && (a.finesse || (a.ranged && !a.thrown))) { const used = onceUsed(ch, 'sneak'); const dis = d.mode === 'dis'; opts.push(chip(d.sneak, 'Hinterhältiger Angriff ' + c.sneak + (used ? ' – in diesem Zug schon genutzt' : dis ? ' – nicht mit Nachteil' : d.mode === 'adv' ? '' : ' (nur mit Verbündetem neben dem Ziel)'), 'data-act="dpT" data-arg="sneak"', used || dis)); }
-  if (d.autoCrit) opts.push(chip(d.crit, 'Ziel gelähmt/bewusstlos: Nahkampftreffer aus 1,5 m ist kritisch', 'data-act="dpT" data-arg="crit"'));
+  if (d.autoCrit && !d.fumble) opts.push(chip(d.crit, 'Ziel gelähmt/bewusstlos: Nahkampftreffer aus 1,5 m ist kritisch', 'data-act="dpT" data-arg="crit"'));
   if (a.light && !d.cleave) opts.push(chip(d.off, 'Zusatzangriff mit Zweitwaffe', 'data-act="dpT" data-arg="off" title="Ohne Attributsmodifikator, ausser mit Kampf mit zwei Waffen"'));
   if (a.idx !== undefined && c.feats.some((x) => x.id === 'savage')) { const used = onceUsed(ch, 'savage'); opts.push(chip(d.savage && !used, 'Wilder Angreifer (1× pro Zug)' + (used ? ' – schon genutzt' : ''), 'data-act="dpT" data-arg="savage"', used)); }
-  if (c.critMark && !d.fumble && (d.crit0 === undefined ? !d.crit : !d.crit0) && d.nat >= c.critMark) opts.push(chip(d.crit, 'Gegen ' + c.critMarkLabel + ': kritisch (' + c.critMark + '+)', 'data-act="dpT" data-arg="crit"'));
-  if(c.lv('hxexec')>=14&&c.subOf('hxexec')==='headsman'&&a.idx!==undefined&&!d.fumble&&!d.crit0&&d.nat===19)opts.push(chip(d.crit,'Scharfrichter: Ziel angeschlagen (kritisch)','data-act="dpT" data-arg="crit"'));
-  const bo = typeof boostOpts === 'function' ? boostOpts(c, 'attack') : []; const bown = bo.filter((x) => !x.ext);
-  if (!d.fumble || bown.some((x) => x.how !== 'add')) opts.push('<span class="bsep">Nachbessern:</span>' + bown.map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k) + '">' + esc(x.label) + '</button>').join('') + bo.filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k)).map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k) + '">' + x.label + '</button>').join(''));
+  if (c.critMark && !d.attackRoll?.artificial && !d.fumble && (d.crit0 === undefined ? !d.crit : !d.crit0) && d.nat >= c.critMark) opts.push(chip(d.crit, 'Gegen ' + c.critMarkLabel + ': kritisch (' + c.critMark + '+)', 'data-act="dpT" data-arg="crit"'));
+  if(c.lv('hxexec')>=14&&c.subOf('hxexec')==='headsman'&&a.idx!==undefined&&!d.attackRoll?.artificial&&!d.fumble&&!d.crit0&&d.nat===19)opts.push(chip(d.crit,'Scharfrichter: Ziel angeschlagen (kritisch)','data-act="dpT" data-arg="crit"'));
+  const bo = typeof boostOpts === 'function' ? boostOpts(c, 'attack').filter(x=>boostOptionOK(d.attackRoll,x,d.fumble)) : []; const bown = bo.filter((x) => !x.ext);
+  if (!d.fumble || bown.some((x) => x.how !== 'add')) opts.push('<span class="bsep">Nachbessern:</span>' + bown.map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + esc(x.label) + '</button>').join('') + bo.filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k)).map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + x.label + '</button>').join(''));
   (c.dmgExtras || []).filter(x=>hxExtraEligible(x,a,ch,d)).forEach((x) => { const r = x.res && c.res.find((y) => y.k === x.res); const left = r ? r.max - (+P.res[x.res] || 0) : 1; const used = !XD_MULTI.has(x.k) && onceUsed(ch, 'xd_' + hxExtraKey(x)); opts.push(chip((d.xd || []).includes(x.k) && !used, esc(x.label) + (x.n ? ' +' + x.n + 'W' + x.s : '') + (x.flat ? ' +' + x.flat : '') + (used ? ' – schon genutzt' : ''), 'data-act="dpX" data-arg="' + esc(x.k) + '"', !left || used)); });
   for (const [k, R] of Object.entries(RIDERS)) if (P.fx && P.fx[k] && (k !== 'ewpn' || a.idx !== undefined)) { const on = d['r_' + k] !== false; opts.push(chip(on, R.tag + ' +' + R.n(+P.fx[k + '_L'] || 1) + 'W' + R.s + (R.ask ? ' (' + R.ask + '?)' : ''), 'data-act="dpR" data-arg="' + esc(k) + '"')); }
   if (P.fx && P.fx.hm) { const ok = markOk(P, 'hm', d.tgt); const on = ok && d.hm !== false; d.hm = on; opts.push(chip(on, 'Mal des Jägers +1W' + (c.lv('ran') >= 20 ? 10 : 6) + (P.fx.hmTgt ? ' (auf ' + partName(P.fx.hmTgt) + ')' : ' (gegen das markierte Ziel)') + (ok ? '' : ' – nicht das markierte Ziel'), 'data-act="dpT" data-arg="hm"', !ok)); }
@@ -341,25 +392,32 @@ function renderDmgPrompt() {
   if (P.fx && P.fx.df && a.idx !== undefined) fx.push('Göttliche Gunst');
   if (P.raging && a.rage) fx.push('Kampfrausch +' + c.rageDmg);
   if (a.mastery && MASTERY[a.mastery]) fx.push('Meisterschaft ' + MASTERY[a.mastery][0]);
-  if (d.ts) fx.push('Wahrer Schlag');
+  if (d.ts) fx.push('Treffsicherheit');
   if (c.lv('pal') >= 11 && !a.ranged) fx.push('Strahlende Schläge');
-  orbPrompt('<div class="pr' + (d.crit ? ' crit' : '') + '"><b>' + esc(a.name) + ': ' + (d.crit ? 'Kritischer Treffer! ' : '') + 'Angriff ' + d.total + '</b><p>' + (d.crit ? 'Alle Schadenswürfel werden verdoppelt.' : d.fumble ? 'Eine natürliche 1 verfehlt immer.' : 'Trifft das die RK des Ziels? ' + slTag() + '') + (fx.length ? ' Automatisch dabei: ' + fx.join(', ') + '.' : '') + '</p>' +
-    (opts.length ? '<div class="chips">' + opts.join('') + '</div>' : '') + smite +
-    '<div class="chips end"><button class="btn ghost" data-act="dpMiss">Verfehlt</button><button class="btn" data-act="dpRoll"' + (d.fumble ? ' disabled' : '') + '>' + (d.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') + '</button></div></div>');
+  orbPrompt('<div class="pr resolution-card dp-card' + (d.crit ? ' crit' : '') + '"><b>' + esc(a.name) + ': ' + (d.crit ? 'Kritischer Treffer! ' : '') + 'Angriff ' + d.total + '</b><p>' + (d.crit ? 'Alle Schadenswürfel werden verdoppelt.' : d.fumble ? 'Eine natürliche 1 verfehlt immer.' : 'Trifft das die RK des Ziels? ' + slTag() + '') + (fx.length ? ' Automatisch dabei: ' + fx.join(', ') + '.' : '') + '</p>' +
+    (opts.length ? '<div class="chips">' + opts.join('') + '</div>' : '') + fcAttackItemHtml(ch,d.attackRoll,'weapon') + (hxEdgeOK(ch,c,d)?'<button class="btn sm ghost" data-act="hxEdge" data-arg="'+d.attackRoll.token+'">Scharfe Kante: +1 bei Fehlschlag (SL)</button>':'') + smite + hxJudgmentHtml(ch,c,a,d) + hxBlightHtml(ch,c,a,d) +
+    '<div class="chips end"><button class="btn" data-act="dpRoll"' + (d.fumble ? ' disabled' : '') + '>' + (d.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') + '</button><button class="btn ghost" data-act="dpMiss">Verfehlt</button><button class="btn ghost" data-act="dpCancel">Verwerfen</button></div></div>');dpStamp(d);
 }
 function dmgRoll(ch) {
-  const d = S.dp; if (!d) return; const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play;
+  const d = S.dp; if (!pendingOwnerOK(d, 'Schadenswurf') || !ch || ch !== cur() || d.fumble || !damagePendingOK(d,ch)) return; const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play;
   if (d.tgt && onlineFight() && !order().some((x) => x.key === d.tgt)) { d.tgt = ''; bannerToast('Ziel nicht mehr im Kampf', 'Zielgebundene Boni entfallen.'); }
+  const fast=$('#hxFastMode')?.value||'',fastEligible=hxFastOK(ch,c,a,d);if(fast&&(!fastEligible||!['spread','burst'].includes(fast)||!hxBlightHitOK(ch,c,a,d)))return;
+  const blightMode=$('#hxBlightMode')?.value||'';if(fast&&blightMode){bannerToast('Schneller Befall','Wähle entweder Schneller Befall oder die andere Folgefähigkeit.');return;}if(blightMode&&(!hxBlightModes(ch,c,a,d).some(x=>x[0]===blightMode)||!window.confirm('SL: Bereits von dir befallenes, lebendes Ziel – Folgefähigkeit anwenden?')))return;const blight=!['decay','sticky','weak_move','weak_react','weak_both'].includes(blightMode)&&(!!$('#hxBlightHit')?.checked||!!fast)&&hxBlightHitOK(ch,c,a,d)&&window.confirm('SL: Feindlicher, lebender Gegner – Befall nach diesem Treffer anwenden, sofern das Ziel überlebt?');
+  const judgment=$('#hxJudgment')?.value||'';
+  if(judgment&&!hxJudgmentChoices(ch,c,a,d).some(x=>x[0]===judgment)){bannerToast('Urteil','Folgeeffekt nicht mehr verfügbar.');renderDmgPrompt();return;}
+  if(judgment==='swing'&&!window.confirm('SL: Zweite, andere feindliche Kreatur innerhalb '+(c.lv('hxexec')>=14?'3':'1,5')+' m des angeschlagenen Ziels bestätigt?'))return;
+  if(judgment&&judgment!=='swing'&&!window.confirm('SL: Urteil gegen ein angeschlagenes, nicht bewusstloses feindliches Ziel bestätigt?'))return;
   const parts = []; let flat = a.dmod; const once = [];
   if (d.cleave && flat > 0) flat = 0;
   const base = dieOf(d.two && a.vers && !ch.shield ? a.vers : a.die);
   const gwf = c.feats.some((x) => x.id === 'fs-gwf') && a.gwf && (a.twoOnly || d.two);
   const sav = a.idx !== undefined && d.savage && c.feats.some((x) => x.id === 'savage') && !onceUsed(ch, 'savage'); if (sav) once.push('savage');
   if (base) parts.push({ n: base.n, s: base.s, tag: a.name.replace(/ \+\d$/, ''), gwf, savage: sav });
-  if (d.ts) { const tsd = spellDice(getSpell('true-strike'), 0, c, d.ts.mod); const m2 = tsd && /^(\d+)W(\d+)/.exec(tsd); if (m2) parts.push({ n: +m2[1], s: +m2[2], tag: 'Wahrer Schlag (gleissend)' }); }
+  if (d.ts) { const tsd = spellDice(getSpell('true-strike'), 0, c, d.ts.mod); const m2 = tsd && /^(\d+)W(\d+)/.exec(tsd); if (m2) parts.push({ n: +m2[1], s: +m2[2], tag: 'Treffsicherheit (gleissend)' }); }
   if (a.duel && (d.two || d.off)) flat -= a.duel;
   /* Zusatzangriff mit leichter Waffe: nur ein positiver Attributsmodifikator entfällt, magische Boni bleiben */
   if (d.off && !c.feats.some((x) => x.id === 'fs-twf')) flat -= Math.max(0, +c.mod[a.ab] || 0);
+  const tooth=hungryToothStage(ch,c,a);if(tooth>=2&&d.tooth!==false&&!onceUsed(ch,'fc_tooth')){parts.push({n:tooth===4?2:1,s:tooth===2?6:8,tag:'Hungriger Zahn (nekrotisch)',dtype:'Nekrotisch'});once.push('fc_tooth');}
   if (P.raging && a.rage) flat += c.rageDmg;
   if (d.sneak && c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !onceUsed(ch, 'sneak') && d.mode !== 'dis') { parts.push({ n: Math.ceil(c.lv('rog') / 2), s: 6, tag: 'Hinterhältig' }); once.push('sneak'); }
   if (P.fx && P.fx.hm && d.hm !== false && markOk(P, 'hm', d.tgt)) parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
@@ -368,12 +426,13 @@ function dmgRoll(ch) {
   if (P.fx && P.fx.hex && d.hex !== false && markOk(P, 'hex', d.tgt)) parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)' });
   if (c.lv('pal') >= 11 && !a.ranged) parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge' });
   let smiteNote = '';
-  const hxGroups=new Set();
-  for (const x of (c.dmgExtras || []).filter((y) => (d.xd || []).includes(y.k)&&hxExtraEligible(y,a,ch,d))) { if(x.hxGroup){if(hxGroups.has(x.hxGroup))continue;hxGroups.add(x.hxGroup);} if (!XD_MULTI.has(x.k)) { if (onceUsed(ch, 'xd_' + hxExtraKey(x))) continue; once.push('xd_' + hxExtraKey(x)); } if (x.res) { const r = c.res.find((y) => y.k === x.res); const used = +P.res[x.res] || 0; if (!r || used >= r.max) continue; P.res[x.res] = used + 1; smiteNote += ' · ' + r.n + ' verbraucht'; } if (x.n) parts.push({ n: x.n, s: x.s, hxFloor2:x.hxGroup==='hxexec'&&c.lv('hxexec')>=15&&x.k!=='hx_exec_full', tag: x.label.replace(/ \(.*\)$/, '') + (x.note ? ' (' + x.note + ')' : '') }); if (x.flat) flat += x.flat; }
+  const hxGroups=new Set();let hxJudged=null;
+  for (const x of (c.dmgExtras || []).filter((y) => (d.xd || []).includes(y.k)&&hxExtraEligible(y,a,ch,d))) { if(x.hxGroup){if(hxGroups.has(x.hxGroup))continue;hxGroups.add(x.hxGroup);} if (!XD_MULTI.has(x.k)) { if (onceUsed(ch, 'xd_' + hxExtraKey(x))) continue; once.push('xd_' + hxExtraKey(x)); } if (x.res) { const r = c.res.find((y) => y.k === x.res); const used = +P.res[x.res] || 0; if (!r || used >= r.max) continue; P.res[x.res] = used + 1; smiteNote += ' · ' + r.n + ' verbraucht'; } if(x.hxGroup==='hxexec')hxJudged=x.k; if (x.n) parts.push({ n: x.n-(x.hxGroup==='hxexec'&&judgment.startsWith('pressure_')&&c.lv('hxexec')<18?1:0), s: x.s, hxFloor2:x.hxGroup==='hxexec'&&c.lv('hxexec')>=15&&x.k!=='hx_exec_full', tag: x.label.replace(/ \(.*\)$/, '') + (x.note ? ' (' + x.note + ')' : '') }); if (x.flat) flat += x.flat; }
   if (d.smite) {
     const inF = inFight(ch); const so = inF && rule('strict') && offTurn(); const sb = inF && rule('strict') && (tLeft(ch, 'b') <= 0 || canAct(ch)); const sl = inF && rule('strict') && turnTrack() && d.smite !== 'free' && turnSt(ch).slotSpell && !offTurn();
     if (so || sb || sl) { smiteNote += ' · Niederstrecken nicht möglich (' + (so ? 'nicht dein Zug – Bonusaktion nur im eigenen Zug' : sb ? 'keine Bonusaktion' : 'schon ein Zauberplatz in diesem Zug') + ')'; d.smite = 0; }
   }
+  if(d.smite){const sp=getSpell('divine-smite'),free=c.res.find(r=>r.k==='smite');const valid=c.lv('pal')>=2&&!a.ranged&&sp&&(d.smite==='free'?free&&(+P.res.smite||0)<free.max:d.smite==='pact'?pactAvail(c,sp)>0:slotLevels(c,sp).includes(+d.smite));if(!valid){smiteNote+=' · Niederstrecken nicht möglich (kein gültiger Zauberplatz oder keine freie Anwendung)';d.smite=0;}}
   if (d.smite) {
     let lvl = 1;
     if (d.smite === 'free') { P.res.smite = (+P.res.smite || 0) + 1; smiteNote = ' · freies Niederstrecken verbraucht'; }
@@ -383,47 +442,160 @@ function dmgRoll(ch) {
     if (typeof tSpend === 'function') tSpend(ch, 'b', 'Göttliches Niederstrecken', true); if (d.smite !== 'free' && !offTurn()) turnSt(ch).slotSpell = true;
   }
   if (d.crit) parts.forEach((p) => { p.n *= 2; });
-  const r = rollParts(parts, flat);
+  const r = rollParts(parts, flat);const toothRolled=parts.some(p=>p.dtype==='Nekrotisch');const toothAmount=(r.groups||[]).filter(g=>g.dtype==='Nekrotisch').reduce((sum,g)=>sum+g.rolls.reduce((a,b)=>a+b,0),0);r.total=Math.max(r.real?0:toothAmount,r.total);
   once.forEach((k) => onceMark(ch, k));
+  if(['hx_exec_blood','hx_exec_quarter'].includes(hxJudged)&&c.lv('hxexec')>=6&&c.subOf('hxexec')==='headsman'&&!onceUsed(ch,'hx_steadfast')){onceMark(ch,'hx_steadfast');P.temp=Math.max(+P.temp||0,c.pb);tLog('Unnachgiebig','Temporäre TP in Höhe des ÜB ('+c.pb+'); höherer vorhandener Wert bleibt erhalten.');}
+  if(judgment==='swing'){P.res.hxe_swing=(+P.res.hxe_swing||0)+1;const n=c.lv('hxexec')>=14?2:1;rollDmg(n+'W'+HX_DIE(c.lv('hxexec')),'Schwung – zweites Ziel ('+a.dtype+', kein kritischer Schaden; SL wendet an)');}
+  if(judgment.startsWith('pressure_')||judgment.startsWith('free_')){if(judgment.startsWith('free_'))P.res.hxe_free=(+P.res.hxe_free||0)+1;const l=c.lv('hxexec'),m=judgment.split('_')[1],dc=8+c.pb+c.mod[a.ab==='dex'?'dex':'str'];tLog('Druckpunkt','KON-Rettungswurf SG '+dc+'; bei Misserfolg bis zu deinem nächsten Zug: '+(m==='move'?'Bewegungsrate −4,5 m (mindestens 0)':m==='both'?'keine Reaktionen und Bewegungsrate −4,5 m (mindestens 0)':'keine Reaktionen')+(l>=6?', Heilung halbiert (abgerundet)':'')+'. SL verwaltet den Zielzustand.');}
   const mast = masteryHit(ch, c, a, d);
   pushLog({ label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''), groups: r.groups, total: r.total, detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + smiteNote + (mast.note ? ' · ' + mast.note : ''), sides: base ? base.s : 0, nat: r.total, crit: d.crit });
-  S.dp = null; commit(); if (d.tgt && d.tgt.startsWith('n:') && onlineFight()) applyPrompt(d.tgt, r.total, a.name, mast.prompt || ''); else orbPrompt(mast.prompt || '');
+  const split=toothRolled?(r.real?{manual:true}:{tooth:toothAmount,other:Math.max(0,r.total-toothAmount)}):null;
+  if(fastEligible)ch.play.hxFast.ready=false;S.dp = null; commit(); const follow=blight||blightMode?()=>{const ok=hxBlightFollow(ch,d.tgt,d,blightMode,blight);if(ok&&fast)hxFastFinish(ch,d.tgt,d,fast);}:null; if (d.tgt && d.tgt.startsWith('n:') && onlineFight()) applyPrompt(d.tgt, r.total, a.name, mast.prompt || '',follow,split); else {if(follow)follow();orbPrompt(mast.prompt || '');}
 }
 
-/* ---------- Angriffszauber: Angriff → Treffer? → Schaden, auch mehrere Strahlen ---------- */
-function spellAttack(ch, s, count, expr, tail, note, atk) { S.sa = { name: s.name, sid: s.id, k: 1, count, expr, tail, note: note || '', atk, tgt: S.tgt || '', cid: ch && ch.id }; saAttack(); }
+/* ---------- Angriffszauber und eigene Magieangriffe: getrennte Treffer je Strahl ---------- */
+function bloodLance(ch, single) {
+  if(!ch || ch!==cur()) return false;
+  if(outgoingResolutionOpen()||specialSpellLive()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return false;}
+  const c=derive(ch,S.hb), a=c.attacks.find(x=>x.magicAttack==='blood-lance');
+  if(!a || !c.lv('bw')) return false;
+  if(S.sa)saStale(); if(S.sa || S.dp) { bannerToast('Angriff läuft','Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.'); return false; }
+  const t=turnSt(ch);
+  if(single) {
+    if(c.lv('bw')<6 || c.subOf('bw')!=='battle')return false;
+    if(t.atk>0 && t.atk<c.attacksPer && t.bloodSub && inFight(ch) && turnTrack() && rule('strict')) { bannerToast('Blutlanze','Nur ein Strahl darf einen Angriff derselben Angriffsaktion ersetzen.'); return false; }
+    if(!tCountAttack(ch,c,'','Blutlanze')) return false;
+    t.bloodSub=true;
+  } else {
+    if(!tMagicOk(ch) && inFight(ch)) { if(rule('strict')&&turnTrack()) { bannerToast('Keine Magieaktion','Blutlanze benötigt eine freie normale Aktion (nicht Tatendrang).'); return false; } bannerToast('Keine Magieaktion','Blutlanze trotzdem ausgeführt (Regeln locker).'); }
+    if(!tSpend(ch,'a','Blutlanze'))return false;
+    t.atk=0; tMagicUse(ch);
+  }
+  if(ch.play.raging) ch.play.rageKeep=true; /* Klassenmerkmal, kein Zauber */
+  const rit=c.optSets.find(o=>o.cls==='bw');
+  const tail=(rit?.use.includes('ausbluten')?'Ausbluten: Bewegungsrate −3 m bis zu deinem nächsten Zug (SL). ':'')+(c.lv('bw')>=2?'Roter Faden und weitere bedingte Blutmerkmale: SL berücksichtigt.':'');
+  commitChar(ch); spellAttack(ch,{name:'Blutlanze',id:'blood-lance'},single?1:a.rays,a.dmg.replace('−','-'),tail,'Nekrotisch',a.atk,{kind:'attack:con:ranged',dtype:'Nekrotisch'});return true;
+}
+function spellAttack(ch, s, count, expr, tail, note, atk, options={}) {
+  if(!ch || ch!==cur() || S.sa || S.dp) return false;
+  S.sa = { name:s.name,sid:s.id,k:1,count,expr,tail,note:note||'',atk,tgt:S.tgt||'',cid:ch.id,turnRef:turnSt(ch),turnKey:turnKeyNow(ch),fightId:S.combat?.id||'',camp:S.camp,concRef:s.conc&&ch.play.conc?.id===s.id?ch.play.conc:null,phase:'next',kind:options.kind||'attack:spell',dtype:options.dtype||'',ice:s.id==='ice-knife'?S.iceKnife:null };
+  S.iceKnife=null; saStartNext(S.sa);return true;
+}
 /* Angriffsdialog gehört zum auslösenden Helden: nach einem Heldenwechsel abbrechen */
-function saStale() { const o = S.sa; if (!o || !o.cid || (cur() && cur().id === o.cid)) return false; S.sa = null; if (typeof orbPrompt === 'function') orbPrompt(''); bannerToast('Angriff abgebrochen', 'Der Held wurde gewechselt.'); return true; }
+function saStale() { const o=S.sa; if(!o)return false; const ch=cur();
+  if(ch && (!o.cid || ch.id===o.cid) && (!o.turnRef || (turnSt(ch)===o.turnRef && turnKeyNow(ch)===o.turnKey && (S.combat?.id||'')===o.fightId && (o.camp===undefined||o.camp===S.camp) && (!o.concRef||ch.play.conc===o.concRef)))) return false;
+  S.sa=null; S.iceKnife=null; orbPrompt(''); bannerToast('Angriff abgebrochen','Held, Raum, Kampf, Zug oder Konzentration wurde gewechselt.');return true;
+}
+function saStartNext(o){
+ if(!o||S.sa!==o||saStale()||o.phase!=='next')return false;
+ if(!['hx_thread','hx_thread_force'].includes(o.sid))return saAttack();
+ const ch=cur(),c=derive(ch,S.hb);o.origin='self';if(!hxThreadLive(ch,c)){if(!window.confirm('SL: Sichtbares Ziel innerhalb 9 m vom Helden, ohne vollständige Deckung?')){o.phase='origin';orbPrompt('<div class="pr resolution-card hx-cell"><b>'+esc(o.name)+'</b><p>Bestätige ein gültiges Ziel oder verwirf den Rest.</p><div class="chips"><button class="btn" data-act="saOrigin" data-arg="self">Vom Helden</button><button class="btn ghost" data-act="saCancel">Rest verwerfen</button></div></div>');saStamp(o);return false;}return saAttack();}
+ o.phase='origin';const rr=c.res.find(r=>r.k==='hxt_snare'),u=rr?validResUsed(ch.play,rr.k,rr.max):null;
+ const snare=rr&&u!==null&&u<rr.max?'<button class="btn ghost" data-act="saOrigin" data-arg="snare">Fadenschlinge statt Angriff (1 Nutzung)</button>':'';
+ orbPrompt('<div class="pr resolution-card hx-cell"><b>'+esc(o.name)+' · '+o.k+' von '+o.count+'</b><p>Ursprung für diesen Angriff wählen. Ziel muss sichtbar und innerhalb 9 m vom Ursprung sein; vollständige Deckung verhindert den Angriff. SL prüft Position.</p><div class="chips"><button class="btn" data-act="saOrigin" data-arg="self">Vom Helden</button><button class="btn" data-act="saOrigin" data-arg="carrier">Vom Fadenträger</button>'+snare+'<button class="btn ghost" data-act="saCancel">Rest verwerfen</button></div></div>');saStamp(o);return true;
+}
+function saOrigin(t,arg){
+ const o=S.sa;if(!saButtonOK(t,'origin')||!['self','carrier','snare'].includes(arg))return false;
+ const ch=cur(),c=derive(ch,S.hb);if(canAct(ch))return false;if(arg!=='self'&&!hxThreadLive(ch,c)){bannerToast('Kein Träger','Der Fadenträger ist nicht mehr aktiv.');return false;}
+ if(arg==='snare'){
+  const r=c.res.find(r=>r.k==='hxt_snare'),u=r?validResUsed(ch.play,r.k,r.max):null;if(!r||u===null||u>=r.max||!window.confirm('SL: Sichtbares Ziel höchstens gross innerhalb 3 m vom Träger? Dieser Fadenschlag wird ersetzt, ohne Angriff oder Schaden.'))return false;
+  ch.play.res[r.k]=u+1;o.phase='resolved';pushLog({cid:ch.id,label:'Fadenschlinge',total:'✦',detail:'STÄ-Rettungswurf SG '+(8+c.pb+c.mod.int)+'; bei Misserfolg festgesetzt bis Ende des nächsten Zugs des Ziels. SL verwaltet Zustand und Dauer. Kein Angriff oder Schaden.',share:true});commitChar(ch,false);saAdvance(o);return true;
+ }
+ if(!window.confirm('SL: Gültiges sichtbares Ziel in 9 m vom gewählten Ursprung, ohne vollständige Deckung?'))return false;
+ o.origin=arg;o.phase='next';saAttack();return true;
+}
 function saAttack() {
-  const o = S.sa; if (!o || saStale()) return; const c = derive(cur(), S.hb);
-  if(String(o.sid||'').startsWith('hx_'))o.tgt=S.tgt||'';
-  S.lastAttack = null;
-  const lbl = o.name + (o.count > 1 ? ' · ' + o.k + '/' + o.count : '') + ': Angriff';
-  const total = d20(o.atk ?? c.spell.atk, lbl, { kind: 'attack:spell', crit: 20 }); if (total === null) { S.sa = null; return; }
-  const la = S.lastAttack || {}; o.crit = !!la.crit; const fumble = !!la.fumble;
-  setTimeout(() => orbPrompt('<div class="pr' + (o.crit ? ' crit' : '') + '"><b>' + esc(o.name) + (o.count > 1 ? ' · ' + o.k + ' von ' + o.count : '') + ': ' + (o.crit ? 'Kritischer Treffer! ' : '') + 'Angriff ' + total + '</b><p>' + (o.crit ? 'Die Schadenswürfel werden verdoppelt.' : fumble ? 'Eine natürliche 1 verfehlt immer.' : 'Trifft das die RK des Ziels? ' + slTag() + '') + (o.count > 1 && o.k === 1 ? ' Jeder Strahl darf ein anderes Ziel treffen.' : '') + '</p><div class="chips end"><button class="btn ghost" data-act="saMiss">Verfehlt</button><button class="btn" data-act="saHit"' + (fumble ? ' disabled' : '') + '>' + (o.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') + '</button></div></div>'), 650);
+  const o=S.sa; if(!o || saStale() || o.phase!=='next')return;
+  const ch=cur(),c=derive(ch,S.hb); if(canAct(ch)){saCancel();return false;} o.phase='rolling'; o.tgt=o.sid==='witch-bolt'&&o.concRef?.bolt?o.concRef.bolt.tgt:S.tgt||'';
+  S.lastAttack=null;
+  const lbl=o.name+(o.count>1?' · '+o.k+'/'+o.count:'')+': Angriff'+(o.origin?' ('+(o.origin==='carrier'?'Fadenträger':'Held')+')':'');
+  const focus=['hx_mind','hx_mind_force'].includes(o.sid)&&o.k>1&&o.hxPulseTargets?.some(t=>t===o.tgt)&&hxOptional(ch,c,'hxm_focus','Fokussierter Schlag: Richtest du diesen Impuls gegen dasselbe Ziel wie mindestens einen früheren Impuls dieser Aktion und möchtest du Vorteil nutzen?');
+  const total=d20(o.atk??c.spell.atk,lbl,{kind:o.kind||'attack:spell',crit:20,hxAdv:focus?'Fokussierter Schlag':null});if(total===null){S.sa=null;return;}
+  if(focus)commitChar(ch,false);
+  if(['hx_mind','hx_mind_force'].includes(o.sid))(o.hxPulseTargets ||= []).push(o.tgt);
+  const la=S.lastAttack||{};o.crit=!!la.crit;o.fumble=!!la.fumble;o.phase='result';o.total=total;o.attackRoll=S.lastAtkRoll;
+  const k=o.k;
+  setTimeout(()=>{if(S.sa===o && o.k===k && o.phase==='result' && !saStale())renderSaResult(o);},650);
 }
-function saNext() { const o = S.sa; if (!o) return; orbPrompt(''); if (o.k < o.count) { o.k++; setTimeout(saAttack, 350); } else { S.sa = null; iceKnifeBurst(); } }
-/* Eismesser: nach dem Angriff (Treffer oder nicht) explodiert er – GES-Rettungswurf, kein halber Schaden */
-function iceKnifeBurst() { const k = S.iceKnife; S.iceKnife = null; if (!k) return; setTimeout(() => (typeof saveDmg === 'function' ? saveDmg({ label: 'Eismesser: Explosion (1,5 m um das Ziel)', expr: k.expr, ab: 'GES', dc: k.dc, half: false, type: 'Kälte', tgt: k.tgt }) : rollDmg(k.expr, 'Eismesser: Explosion')), 400); }
+const ORB_TYPES=['Säure','Kälte','Feuer','Blitz','Gift','Schall'];
+const BURST_TYPES=[...ORB_TYPES,'psychisch'];
+let saUiSeq=0;
+function saStamp(o){o.ui=++saUiSeq;document.querySelectorAll('#prompt [data-act="saHit"],#prompt [data-act="saMiss"],#prompt [data-act="saCancel"],#prompt [data-act="saRollNext"],#prompt [data-act="saOrigin"]').forEach(b=>b.dataset.sa=String(o.ui));}
+function saButtonOK(t,phase){const o=S.sa;return !!o&&o.phase===phase&&t?.dataset?.sa===String(o.ui)&&!!document.getElementById("prompt")?.contains(t)&&promptOpen()&&!saStale();}
+function hxMindHitChoices(ch,o){
+ if(!ch||!o||!['hx_mind','hx_mind_force'].includes(o.sid)||o.fumble||canAct(ch)||offTurn())return [];
+ const c=derive(ch,S.hb),l=c.lv('hxmind'),sub=l>=3?c.subOf('hxmind'):null;if(!l)return [];
+ const dc=8+c.pb+c.mod.int, opts=[], r=c.res.find(x=>x.k==='hxm_psi'),u=r?validResUsed(ch.play,r.k,r.max):null;
+ const add=(id,n,text,cost=0)=>opts.push({id,n,text,cost});
+ const pushFree=!o.hxBaseUsed;
+ if(pushFree)add('push','Gedankenstoss','Ziel höchstens gross; STÄ-RW SG '+dc+'; Misserfolg: '+(sub==='kinetic'?(l>=10?'6':'3')+' m stossen oder ziehen':'1,5 m wegstossen')+'.');
+ if(sub==='dominion'&&(pushFree||(l>=18&&o.hxBaseUsed==='distract'&&o.hxDistractTargets?.length===1&&o.tgt&&o.hxDistractTargets[0]&&o.tgt!==o.hxDistractTargets[0])))add('distract','Ablenkung','WEI-RW SG '+dc+'; bei Misserfolg keine Gelegenheitsangriffe'+(l>=10?' und Nachteil auf den nächsten Angriff':'')+' bis zum Beginn deines nächsten Zuges.');
+ if(sub==='fracture'&&pushFree&&!onceUsed(ch,'hx_mentalbreak'))add('fracture','Mentalbruch','Zusatzschaden '+(l>=18?'2W6':l>=10?'1W8':'1W6')+' psychisch.'+(l>=18?' Nachteil auf den ersten Konzentrationsrettungswurf durch diesen Treffer (SL).':''));
+ if(r&&u!==null&&!onceUsed(ch,'hx_psi')){
+  if(l>=2&&pushFree&&u+1<=r.max)add('tele','Telekinetischer Stoss (1 Psionikpunkt)','Ziel höchstens gross; STÄ-RW SG '+dc+'; bei Misserfolg bis 6 m wegstossen (keine Hindernisse).',1);
+  if(l>=5&&u+1<=r.max)add('bind','Mentale Fessel (1 Psionikpunkt)','WEI-RW SG '+dc+'; bei Misserfolg Bewegungsrate 0 bis zum Beginn deines nächsten Zuges (kein Zustand).',1);
+  if(l>=9&&u+2<=r.max)add('break','Gedankenbruch (2 Psionikpunkte)','WEI-RW SG '+dc+'; bei Misserfolg Nachteil auf Angriffe bis zum Beginn deines nächsten Zuges.',2);
+ }
+ return opts;
+}
+function hxMindHitHtml(o){const opts=hxMindHitChoices(cur(),o);if(!opts.length)return '';
+ const select=(id,label,rows)=>rows.length?'<label class="burst-type">'+label+' <select id="'+id+'"><option value="">Keiner</option>'+rows.map(x=>'<option value="'+x.id+'">'+esc(x.n)+'</option>').join('')+'</select></label>':'';
+ return select('hxMindHit','Optionaler Treffer-Effekt',opts.filter(x=>['push','distract','fracture','tele'].includes(x.id)))+select('hxMindPsi','Zusätzlicher Psionik-Effekt',opts.filter(x=>['bind','break'].includes(x.id)))+'<p>Telekinetischer Stoss, Mentale Fessel und Gedankenbruch: zusammen höchstens eine Psionikenergie-Fähigkeit pro Zug. SL bestätigt Ziel und Wirkung.</p>';}
+function hxMindApplyHit(ch,o,ids){if(!ids.length)return [];if(o.phase!=='result')return false;
+ const choices=hxMindHitChoices(ch,o),xs=ids.map(id=>choices.find(x=>x.id===id));
+ if(xs.some(x=>!x)||new Set(ids).size!==ids.length||xs.filter(x=>x.cost).length>1||xs.filter(x=>['push','distract','fracture','tele'].includes(x.id)).length>1){bannerToast('Effekt nicht möglich','Wähle zulässige Treffer-Effekte und höchstens eine Psionikenergie-Fähigkeit.');return false;}
+ if(!window.confirm('SL: '+xs.map(x=>x.n+' – '+x.text).join('\n')+'\nZulässige Ziele und Auslöser bestätigt?'))return false;
+ for(const x of xs){const id=x.id;
+  if(x.cost){ch.play.res.hxm_psi=(+ch.play.res.hxm_psi||0)+x.cost;onceMark(ch,'hx_psi');}
+  if(['push','tele','distract','fracture'].includes(id))o.hxBaseUsed=id;
+  if(id==='distract')(o.hxDistractTargets||=[]).push(o.tgt);
+  if(id==='fracture')onceMark(ch,'hx_mentalbreak');
+  pushLog({cid:ch.id,label:x.n,total:'✦',detail:x.text+' · SL verwaltet Fremdeffekte.',share:true});
+ }commitChar(ch,false);return xs;
+}
+function renderSaResult(o) {
+  if(S.sa!==o || o.phase!=='result' || saStale())return;
+  orbPrompt('<div class="pr resolution-card'+(o.crit?' crit':'')+'"><b>'+esc(o.name)+(o.count>1?' · '+o.k+' von '+o.count:'')+': '+(o.crit?'Kritischer Treffer! ':'')+'Angriff '+o.total+'</b><p>'+(o.crit?'Die Schadenswürfel werden verdoppelt.':o.fumble?'Eine natürliche 1 verfehlt immer.':'Trifft das die RK des Ziels? '+slTag())+(o.count>1?(['hx_mind','hx_mind_force'].includes(o.sid)?' Jeder Impuls darf ein anderes Ziel treffen.':['hx_thread','hx_thread_force'].includes(o.sid)?' Jeder Fadenschlag darf ein anderes Ziel treffen.':' Jeder Strahl darf ein anderes Ziel treffen.'):'')+'</p>'+(o.sid==='sorcerous-burst'?'<label class="burst-type">Schadensart <select id="burstType"><option value="">Bitte wählen</option>'+BURST_TYPES.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>':'')+hxMindHitHtml(o)+fcAttackItemHtml(cur(),o.attackRoll,'spell')+'<div class="chips end"><button class="btn ghost" data-act="saCancel">Abbrechen</button><button class="btn ghost" data-act="saMiss">Verfehlt</button><button class="btn" data-act="saHit"'+(o.fumble?' disabled':'')+'>'+(o.crit?'Kritischen Schaden würfeln':'Treffer – Schaden würfeln')+'</button></div></div>');saStamp(o);
+}
+function saAdvance(o) { if(S.sa!==o || saStale() || o.phase!=='resolved')return;orbPrompt(''); if(o.k<o.count){o.k++;o.phase='next';orbPrompt('<div class="pr"><b>'+esc(o.name)+' · '+o.k+' von '+o.count+'</b><p>Wähle bei Bedarf ein anderes Ziel, dann würfle den nächsten Angriff.</p><div class="chips end"><button class="btn ghost" data-act="saCancel">Rest verwerfen</button><button class="btn" data-act="saRollNext">Nächster Angriff</button></div></div>');saStamp(o);}else{S.sa=null;iceKnifeBurst(o.ice,o.cid);} }
+function saCancel() { const o=S.sa; if(!o||saStale())return; S.sa=null; S.iceKnife=null; orbPrompt(''); if(o.ice)iceKnifeBurst(o.ice,o.cid); pushLog({label:o.name,total:'–',detail:'Restliche Angriffe verworfen; verbrauchte Ressourcen bleiben verbraucht.'}); }
+function saNext() { const o=S.sa;if(!o || saStale() || o.phase!=='result')return;o.phase='resolved';saAdvance(o); }
+/* Eismesser: Explosion gehört zur ursprünglichen Sequenz, nicht zum nächsten beliebigen Zauber. */
+function iceKnifeBurst(k,cid) { if(!k || cur()?.id!==cid)return;{if(typeof saveDmg==='function')saveDmg({label:'Eismesser: Explosion (1,5 m um das Ziel)',expr:k.expr,ab:'GES',dc:k.dc,half:false,type:'Kälte',tgt:k.tgt});else rollDmg(k.expr,'Eismesser: Explosion');} }
 function saHit() {
-  const o = S.sa; if (!o || saStale()) return;
-  const P = cur().play; const c = derive(cur(), S.hb); let base = o.expr; const add = [];
-  if (P.fx && P.fx.hm && markOk(P, 'hm', o.tgt || '')) { base += '+1W' + (c.lv('ran') >= 20 ? 10 : 6); add.push('Mal des Jägers'); }
-  if (P.fx && P.fx.hex && markOk(P, 'hex', o.tgt || '')) { base += '+1W6'; add.push('Verhexen'); }
-  const expr = o.crit ? base.replace(/(\d+)W(\d+)/g, (m, n, d) => 2 * n + 'W' + d) : base;
-  const r = rollExpr(expr); const mm = /W(\d+)/.exec(expr);
-  if (o.sid === 'sorcerous-burst') burstExplode(r, Math.max(0, spellCtx(c, 'sorcerous-burst').mod));
-  pushLog({ label: o.name + (o.count > 1 ? ' · ' + o.k + '/' + o.count : '') + ': Schaden' + (o.crit ? ' (kritisch)' : ''), groups: r.groups, total: r.total, detail: r.detail + (o.note ? ' · ' + o.note : '') + (add.length ? ' · inkl. ' + add.join(', ') : '') + (o.tail ? ' · ' + o.tail : ''), sides: mm ? +mm[1] : 0, nat: r.total, crit: o.crit });
-  if (o.tgt && o.tgt.startsWith('n:') && typeof onlineFight === 'function' && onlineFight()) return applyPrompt(o.tgt, r.total, o.name, '', () => saNext());
-  saNext();
+  const o=S.sa;if(!o || saStale() || o.phase!=='result' || o.fumble)return;if(o.sid==='sorcerous-burst'){const dtype=$('#burstType')?.value;if(!BURST_TYPES.includes(dtype)){bannerToast('Schadensart wählen','Wähle die Schadensart des Zauberausbruchs.');return;}o.dtype=dtype;}
+  const ch=cur(),P=ch.play,c=derive(ch,S.hb);if(canAct(ch))return;
+  const choices=[$('#hxMindHit')?.value,$('#hxMindPsi')?.value].filter(Boolean);const hx=hxMindApplyHit(ch,o,choices);if(hx===false)return;o.phase='resolved';
+  let base=o.expr;const add=[],extraTypes=[];
+  if(hx.some(x=>x.id==='fracture')){const l=c.lv('hxmind');base+='+'+(l>=18?'2W6':l>=10?'1W8':'1W6');add.push('Mentalbruch');extraTypes.push('Psychisch');}
+  if(P.fx&&P.fx.hm&&markOk(P,'hm',o.tgt||'')){base+='+1W'+(c.lv('ran')>=20?10:6);add.push('Mal des Jägers');extraTypes.push('Energie');}
+  if(P.fx&&P.fx.hex&&markOk(P,'hex',o.tgt||'')){base+='+1W6';add.push('Verhexen');extraTypes.push('nekrotisch');}
+  const expr=o.crit?base.replace(/(\d+)W(\d+)/g,(m,n,d)=>2*n+'W'+d):base;
+  const r=rollExpr(expr),mm=/W(\d+)/.exec(expr);if(r.invalid){pushLog({label:o.name,total:'✦',detail:'Kein gültiger Schadensausdruck hinterlegt – Wirkung durch SL prüfen.'});saAdvance(o);return;}r.total=Math.max(0,r.total);
+  const extraRolls=!r.real&&add.length?r.groups.slice(-add.length):[];
+  if(o.sid==='sorcerous-burst'&&!r.real)burstExplode(r,Math.max(0,spellCtx(c,'sorcerous-burst').mod));
+  pushLog({label:o.name+(o.count>1?' · '+o.k+'/'+o.count:'')+': Schaden'+(o.crit?' (kritisch)':''),groups:r.groups,total:r.total,detail:r.detail+(o.dtype?' · '+o.dtype:'')+(o.sid==='sorcerous-burst'&&r.real?' · Physische W8: zusätzliche W8 bei gewürfelten Achten manuell ermitteln. Gesamtwirkung durch SL.':'')+(o.note?' · '+o.note:'')+(add.length?' · inkl. '+add.join(', '):'')+(o.tail?' · '+o.tail:''),sides:mm?+mm[1]:0,nat:r.total,crit:o.crit});
+  const dtype=o.dtype||SPELL_DATA[o.sid]?.type||'';let split=null,baseDamage=r.total;
+  if(add.length){if(!r.real&&r.groups.length>add.length&&dtype){const extras=extraRolls.map((g,i)=>({type:extraTypes[i],amount:g.rolls.reduce((a,b)=>a+b,0)}));baseDamage=Math.max(0,r.total-extras.reduce((a,p)=>a+p.amount,0));if(baseDamage+extras.reduce((a,p)=>a+p.amount,0)===r.total)split={parts:[{type:dtype,amount:baseDamage},...extras]};else split={manual:true};}else split={manual:true};}
+  const after=()=>{if(S.sa!==o)return; if(o.sid==='vampiric-touch'){const max=Math.min(r.total,baseDamage)*2;saAdvance(o);if(cur()===ch&&max>0)vampHealPrompt(ch,max,r.real&&add.length?null:baseDamage); }else saAdvance(o);};
+  if(o.tgt&&o.tgt.startsWith('n:')&&typeof onlineFight==='function'&&onlineFight()&&!(o.sid==='sorcerous-burst'&&r.real))return applyPrompt(o.tgt,r.total,o.name,'',after,split,add.length?'':dtype);
+  after();
 }
-function rollDmg(expr, label) { const r = rollExpr(expr); const m = /W(\d+)/.exec(String(expr)); const g = /\[([\d,]+)\]/.exec(r.detail); pushLog({ label, groups: r.groups, total: r.total, detail: r.detail, sides: m ? +m[1] : 0, nat: g ? g[1].split(',').reduce((a, b) => a + +b, 0) : r.total }); }
+/* Vampirgriff: SL bestätigt den tatsächlich durch den Zauber verursachten nekrotischen Schaden.
+   Andere Schadensquellen (auch Verhexen) sind keine Heilungsgrundlage. */
+function vampHealPrompt(ch,max,base){
+ if(!ch||cur()!==ch||ch.play.dead||!Number.isSafeInteger(max)||max<1||outgoingResolutionOpen())return false;
+ S.vampPend={...resolutionRef(ch),max};
+ orbPrompt('<div class="pr resolution-card loh-card"><b>Vampirgriff: Heilung</b><p>SL bestätigt nur den tatsächlich durch Vampirgriff verursachten nekrotischen Schaden nach Resistenz, Immunität oder Verwundbarkeit. Zusatzschaden anderer Quellen zählt nicht.</p><label>Tatsächlicher Schaden <input id="vampDamage" type="number" min="0" max="'+max+'" step="1" inputmode="numeric" value="'+(base===null?'':base)+'"></label><div class="chips"><button class="btn" data-act="vampHeal" data-arg="ok">Hälfte heilen</button><button class="btn ghost" data-act="vampHeal" data-arg="x">Keine Heilung</button></div></div>');resolutionStamp(S.vampPend,'vampHeal');return true;
+}
+XA.vampHeal=(t,a)=>{const o=S.vampPend;if(!o||!['ok','x'].includes(a)||!resolutionButtonOK(t,o,'vampHeal')||!resolutionLive('vampPend','vampHeal')||!pendingOwnerOK(o,'Vampirgriff'))return;const ch=S.chars[o.cid];if(a==='x'){resolutionDiscard('vampPend','vampHeal');return;}const raw=$('#vampDamage')?.value,n=Number(raw);if(raw==null||raw===''||!Number.isSafeInteger(n)||n<0||n>o.max)return;resolutionDiscard('vampPend','vampHeal');const old=ch.play.hp??derive(ch,S.hb).hpMax;if(n>=2)hpChange(ch,'heal',Math.floor(n/2));pushLog({label:'Vampirgriff: Heilung',total:Math.max(0,(ch.play.hp??old)-old),detail:'Bestätigter nekrotischer Schaden '+n+' · Heilung höchstens '+Math.floor(n/2)+' TP',cid:ch.id,share:true});};
+function rollDmg(expr, label) { const r = rollExpr(expr); if(r.invalid){pushLog({label,total:'✗',detail:r.detail});return false;} const m = /W(\d+)/.exec(String(expr)); const g = /\[([\d,]+)\]/.exec(r.detail); pushLog({ label, groups: r.groups, total: r.total, detail: r.detail, sides: m ? +m[1] : 0, nat: g ? g[1].split(',').reduce((a, b) => a + +b, 0) : r.total }); }
 /* Veröffentlichung eines eigenen Eintrags wird beim Entstehen festgehalten und nie umklassifiziert (GK-02): Raum, Modus, Held.
    Die Angaben liegen nur hier (WeakMap), nicht im Eintrag selbst: Kopien, Importe und fremde Würfe haben keine und gelten als privat. */
 const LOG_PUB = new WeakMap();
 function pushLog(e) { if (S.echtSum && Date.now() - S.echtSum < 3000 && e.sides !== 20) { e.sides = 0; e.groups = null; e.pair = null; e.real = true; } S.echtSum = 0; e.t = Date.now(); if (S.secret) e.secret = true;
-  LOG_PUB.set(e, S.camp && S.share ? { room: S.camp, mode: S.secret ? 'secret' : 'public', ch: S.cur } : { room: '', mode: 'private', ch: S.cur }); if (e.sides && !e.dset && typeof d3setOf === 'function') e.dset = d3setOf(cur()); const d3on = typeof d3ok === 'function' && d3ok(e.sides); if (!d3on && e.sides === 20 && (e.nat === 20 || e.nat === 1) && typeof themeBurst === 'function') { const k = e.nat === 1 ? 'fumble' : 'crit'; setTimeout(() => themeBurst(k), 820); } /* nur ohne 3D-Würfel; themeBurst prüft selbst die Einstellung */ S.log.unshift(e); S.log = S.log.slice(0, 30); if (typeof histAdd === 'function') histAdd(e); showToast(e); const l = $('#log'); if (l) l.innerHTML = logHtml(); if ((e.sides || e.share) && !e.preview) shareRoll(e); }
+  const owner = e.cid ? S.chars[e.cid] : cur(); const activeOwner = !e.cid || e.cid === S.cur;
+  LOG_PUB.set(e, activeOwner && S.camp && S.share ? { room: S.camp, mode: S.secret ? 'secret' : 'public', ch: S.cur } : { room: '', mode: 'private', ch: e.cid || S.cur }); if (e.sides && !e.dset && typeof d3setOf === 'function') e.dset = d3setOf(owner); const d3on = typeof d3ok === 'function' && d3ok(e.sides); if (!d3on && e.sides === 20 && (e.nat === 20 || e.nat === 1) && typeof themeBurst === 'function') { const k = e.nat === 1 ? 'fumble' : 'crit'; setTimeout(() => themeBurst(k), 820); } /* nur ohne 3D-Würfel; themeBurst prüft selbst die Einstellung */ S.log.unshift(e); S.log = S.log.slice(0, 30); if (typeof histAdd === 'function') histAdd(e, e.cid && owner ? owner.name : undefined); showToast(e); const l = $('#log'); if (l) l.innerHTML = logHtml(); if ((e.sides || e.share) && !e.preview) shareRoll(e); }
 /* ---------- Würfelschale: viele Würfel über den Bildschirm ---------- */
 function showMulti(e, flat, seq) {
   const t = $('#toast'); const tray = $('#tray'); if (seq === undefined) seq = showToast.seq = (showToast.seq || 0) + 1; showToast.hs = showToast.hs || [];
@@ -526,7 +698,7 @@ function showToast(e) {
     if (seq !== showToast.seq) return; clearInterval(showToast.iv); t.onclick = (ev) => { if (ev.target.closest('[data-act]')) return; t.hidden = true; if (typeof histOpen === 'function') XA.histOpen(); };
     const dice = vals.map((v, i) => dieH(v, 'land' + (i === keep ? hl : ' drop'))).join('');
     const tip = typeof rollTip === 'function' ? rollTip(e) : '';
-    t.innerHTML = '<div class="trow"><div class="dice' + wide + '">' + dice + '</div><div class="tt">' + head + '<div class="tv' + hl + '">' + esc(e.total) + '</div><div class="td">' + esc(e.detail) + (e.crit ? ' · Kritischer Treffer' + (nat && nat < 20 ? ' (erweiterter Bereich)' : '') + '!' : '') + '</div></div>' + (e.boost && !e.preview ? '<button class="tplus" data-act="boostOpen" aria-label="Nachbessern: Inspiration, Glückskind, Würfel von Verbündeten" title="Nachbessern">＋</button>' : '') + '</div>' + (tip ? '<div class="ttip">' + tip + '</div>' : '');
+    t.innerHTML = '<div class="trow"><div class="dice' + wide + '">' + dice + '</div><div class="tt">' + head + '<div class="tv' + hl + '">' + esc(e.total) + '</div><div class="td">' + esc(e.detail) + (e.crit ? ' · Kritischer Treffer' + (nat && nat < 20 ? ' (erweiterter Bereich)' : '') + '!' : '') + '</div></div>' + (e.boost && !e.preview ? '<button class="tplus" data-act="boostOpen" data-arg="'+esc(String(e.boostToken||''))+'" aria-label="Nachbessern: Inspiration, Glückskind, Würfel von Verbündeten" title="Nachbessern">＋</button>' : '') + '</div>' + (tip ? '<div class="ttip">' + tip + '</div>' : '');
     if (art) t.querySelectorAll('.die.d3').forEach((el, i) => { const svg = el.innerHTML; if (!W3D.still(el, sides, vals[i], set, { gold: i === keep && nat === 20, dim: i !== keep || nat === 1 })) el.innerHTML = svg;
       else if (i === keep && nat === 1 && typeof d3cracks === 'function') el.insertAdjacentHTML('beforeend', '<svg class="d3s d3crkov" viewBox="0 0 100 100" aria-hidden="true">' + d3cracks(D3_SETS[set]) + '</svg>'); /* Risse im Würfel wie bisher */ });
     if (use3) { d3snd('land', 1, set); if (nat !== 20 && nat !== 1 && typeof vfxVibrate === 'function') vfxVibrate('land'); if (nat === 20 || nat === 1) { const el = t.querySelectorAll('.die')[keep]; d3effect(el, set, nat === 20 ? 'n20' : 'n1', crl); d3snd(nat === 20 ? 'n20' : 'n1'); if (typeof vfxVibrate === 'function') vfxVibrate(nat === 20 ? 'n20' : 'n1'); } }
@@ -561,6 +733,7 @@ const abOpts = (list) => (list || AB).map((k) => [k, AB_DE[k]]);
 function featOptions(cat, hb, cls, lv) {
   const o = [];
   for (const [id, f] of Object.entries(FEATS)) {
+    if(f.minLevel&&lv<f.minLevel)continue;
     if (cat === 'origin' && f.cat !== 'origin') continue;
     if (cat === 'asi' && !(f.cat === 'general' || f.cat === 'origin' || (f.cat === 'epic' && lv >= 19) || (f.cat === 'style' && cls.fightingStyle))) continue;
     if (cat === 'style' && f.cat !== 'style') continue;
@@ -587,30 +760,37 @@ function sigil(ch, extra) {
 const psig = (p) => sigil({ name: p.char, cls: p.cls, portrait: p.portrait, portraitImg: p.pimg });
 /* Bildmarke Fablecrown (Krone mit Feder), aus marke/Fablecrown_Logo_Original.png abgeleitet: marke/icons.py → marke/header-96.webp */
 const LOGO = '<img class="mark" src="data:image/webp;base64,UklGRjQMAABXRUJQVlA4WAoAAAAQAAAAXwAAXwAAQUxQSDICAAABoATJtmnbGgvPtm2bPdu2rZ5t+9tu2rZt2zb3WmuOz6s9I37zR8QEoODWAbbftpveC8xh/OjWdX0AOIsiNw5ovfOZxBzHJzY2B5wpIge0u+RXkjFJPiRFkj+f3wKwReJR4dAvZEjMdQrkDztLwxeBR78XySjMvQTy8W7whTEOS35jEKoogT9NhyuYcdhNRqoZyXXwBfLYzyBUVCI3wxfAYyczoaoSuBb+XxzmMgiVlcgxcP9g0f6XJFQ3ydeNjQVgrH+ckQpH3gYHwGEtA1UOnA4HY2p8mZJOSd6tYIzHdgYqHbka3lT6VJJWSd4sbTCLkWonjgRuEsWCXI4631D0En5UeToTFRcOP4NRs8h9DzJplnjX5xTNhO9S+9/V+9///4Hla4puP7/IpJnwnasZNYu8ZZV2m7pkVD329i8y6ZX4WmkcYdAr8BTQWUSvxP6weECiVlGestZjPPXiLHhY+zijTkleLm0MHAZoFTgRDoDDVQwaRd4BBwDW1v5Mkj4Sf2xp7N/gMIpB1Mm4CA7/7LGDmTYZL4THvxqPy5jpkvEO78y/wVh7IzNNMj5WyVgU1JqyVzOIGhkfqgqLghuYs8moQ0q8tgIsCmsslv/MIPmTQO4GLApvHLrcTwbJlwTy5cGwBkXqYVZ9RMYoeZEYyW93V4RDUVuDmts/ICkxSUmTFBPJz483BRyK0QGVpl/7BXP67a2LawLOoFiNB1Bv8pE73vm9ZKX37zs9vTEAb1FYVlA4INwJAAAwLACdASpgAGAAPj0YiUMiIaEWrVZ4IAPEtQBa5/RgF+5/Iz2WeYesb4BGEfePs/7L/O+0blqvWJ5h/2f9cP0Rf5D1AP6h/l+sV9AD9ZvTg/cb4Pv2+/cH2h///diumD8mex+Ty++boz+3eoF+K/xP+3flV/R+PgAB+Tfy7/Kfmr/hOeTuX/+DxotAD85/8j2Wf4//n/5T8yvaz+b/3P/h/5P4Bf5N/Qv9p/eP3k/x3gU/aP2bf2vKnw44Kd8t5lRDnWu3yfOw47WlCleGyd6NuApOTE+kkij5jY2blyNNvHMl7iriLc66B1bL2LUSyIAB9bfnPXINVXqscSqtjMgDFrg7k1ls27b+DZ22osXZrMWrpY+jTkfWlVXv3NBH2fYXaGx3MRMU59clOdtny2wayYpO4V24jWzkGsDcALZlAgukes1YLeRFnLXc9JsVsoa2zujjp9MtuGOCVAy3aZTbylVsR7sb2oYv2AD+/3yBtscBfP95H3qLPqU2KmQO+hxV86bLmK8r9TNHQ6Jc8NqBn/SjUtwMRL7z4+xfz2lPHaotxi8S3f7My0b+bqb+Vvu2jsVnxJe64j7hezW550H/s8nukKzvjLGWNp7BZ3ORkP/v8bjRLLleiJl+KPnePXyyYr0yFFmNwF4fHClmSHHjpckzKgU1I/MyNY/s7qfTeQFVxvSrVirkfNT3tGztjn82IlUT2qpQo2JUjGmOpS6ZPUVaXXTmJgCkmGXEmm4K79Y4y8PKUMlYpBQv1xJt+VSYQhAqJWA/sFoQRXPwpS0R1eZZqCwrB2zlEYumOb57Q29bF1AVsdYDWcqqUiH5v3OPpD/T8RDIbzEIVEb5bsb7o8b60ke+D6az0uEqeMoe7O013bdUsb7LoboKuXwzGE/2MwqOm0wHyTZvrIs+B4lYmpfpDdAOFI8c9CtfdDb77+eV0IOu50Gd8KuG4UL+cv63oEID39FB7F7ixA+67U/fLU/7/++mKegSkfWcygxf1CJD0tR3CY7rCk/pSlNiXu43GTT8HWtzdx/9ZXgTKnTzFbcG1liJ7/8p5iNhU+AOOAvBV/nYz3pvjjAOrhJbRw4Tme1hHphzvZMMDpbeMjPCy6OoCvwH0cYdUiiaJaXFtqIqBdIMpI20ZVpLmf8kb32OUMMhCwXHk7pKzxW7/sH8VgquTapyK/8E6ch1p7jbD0fTLQl3bPOdgm9+w6f6G21+n1gcntYNSdzvPea6CUL8zWsogx0KuWfVFL3zMZF8uYRWy59/CDj5F4mMnszCrZCxMuR+IpQ62scKiEdAIQnFP5eimcKB4WUks5LMIp/+DIrwlPyKFvycLIC2Y7TRuZuSWUW9hyGW3huPhqg1lE1vH42tUaWdfzef58WqXlWWjGUFS5EAG569n0S4lHEXIonIBSontEuuH3IxYVlxIjnB3iZ24gN7bOAZl4g6DjSn+3EM6e+xwBdiqawHTdARpHw/WGauYjs7911FeHpCjCOP2mghe1N3iC5ttv/o73s+WfPQPiqzwOGvluTP4dOxVrucCNMZb9UW3Yit9lBr5bzFa93Y2jErh+AiwQb9mQsVOdT24L7x9u3KqffwCeEoESjtOytQv8ZyaQbxijlKm1s/OFRZ0PHfwJdMOUCQJBsuP4aw5LNNT3dJPS3fHctmQUHGBU+N7NNX8jpvAkbxzppbpiuP3OnSozluVdlLRyachUrg4dBzwwgDXbsAfGHss2voPoSs52tUdkK1zbHzX6oUv8g+rsAQ4SmvJnCxnXo+D+tQcHf9KIZch1MEj/8AiCy9tv9wTTC4EC4Y1T6DqGanMGUnoC8/waVHz2XItwB5Eg//+Bnl7tYSan9pKsu+Py1SsDkxqqdTLyEXuC/Gey7qCs23et3en9rnr6o5bwBqkS/c+48ufzw3U3d50OtzOQ7Zq3RTL+OaLh2DcSs0dGiDDtzdnVWA8DDZ4tkeVFOLjrXBlbCp2Ookk3/n2OVPv5dxSj3Lj2WG4sQY0I87OUN1JKOjKNqG8PsXcKF9d7RD79vL1glw9ViwQ8BIddxWK/SbJdrz2Q/AK4k5IkWmHIBwh5Reha+AYZ33BUS85VWdQi4q5ufUcjOKfBpNZx/YXZgH5MSfcj/RHpKDKdGXf3PCrLkp1WL8b4cswNi+FP9TcGznzyRRrDeP8l6cQ639emFUqvys/8AVr4BQ4n4MtmAOMK7rc1EBO+JvIHeEHa1+FIkpAS8BtWbFVUbFK9i3AWnlIy01NpCj239FoKQorkbSHgeyzRVndGha2vOaKbIP0APlRYjZCkxv/IdzOVZQXfgq30SlR7UQjwc8F1HkP4DqasI0EtJfXDFPV7NeVNb/5uZ6VGPv6iRQD1TYpBcEAsDPQsboP5sVZHdLJyMRmpGScHc3xV25bCfg8I8zN24jLFnXjXHLNAFwVLf/Im+5ln3riADTsq/tgl/Skqr35QG+w0nuiUFVR6gdqjvtNGjEUQStsBG9nKy4Xj46s943iGIFlatSPyXpXpvg27ld7dJgOpSIqg//XtrzAi5hbbk10xbYS4TvSERh9gyi7DesmrdswOIyvJo/SYcFuyN6kIfOEnyCYDNclvfxnemnGKfBt0Z8K8zEy7iQbpA53jMiMcYkTNCH/I2LnVfUStRqyCX4oi+QsNcxyl9omUmMfkIRWip++XB0BPtpg4AsW1AQa/sAF5Qsys6jYtSZbSf9nKD/607bvdn5OAoMC2IXuQg29kwaqVCXy7F+JTog+Uwdf+4ICXmJtOSAehvjcBZIFm3KcgO3Al6L7ubYQNhC5/FWsSsd5Inh5BB1ER48IcOeYcZHs/vpBSf1Zmr25Kp//nqdBvPet1Et2c+pXiCxb3mBZMEQydVrjRSaLSM3ebuEA8N42NPBjys2sY62zh9xBUr91VFkEXN5L4efJhkmwDg2UX9F9MjXdtPaEQ75BMyqOUWz9lgQFpuurLJAwH3ZQw317NfqU2K+2RMhMLV99aE0GNfUS9c5cQOo+7KdUODnb51WmGQOrfIXKqz9lv3KIavb3UJ7iDRc/2LmagF6Idu+eoBv34oFX0W/HSkxxdsDpBL4+dkJmrKJD7GbxU6/BYsRlz090Ylap6tb6ALLJ1JL/rsVCjnqFtJyuvgH5xiqtGz7NyFLMCRTAtNPA/B/9gMB/WFTppGY9lZu2zh3kGwu4hhvj54ORTHUr7k4Jnb/uLDOboYl6bpSvPJTkszbwJYViDZFVfHFXHZNSYBkLaTwAr/BETk5EIjfSGeF3ZFNJjkQW1cyNF9oreD5OsrrAXcmBadjgpoZvEEpMPcbka39kkfQYZ00CJ2Isr9K36eNzi6wWgxgUB1+1Qa7fvnJr2Pz0AP3FeCU58X1AAAA" alt="" width="30" height="30" decoding="async">';
+/* Keep unchanged navigation DOM (focus, open menus, decoded images). Dynamic status is painted separately. */
+const NAV_MARKUP = new WeakMap();
+function navPaint(el, html) { if (!el) return; if (NAV_MARKUP.get(el) === html && el.firstElementChild) return; el.innerHTML = html; NAV_MARKUP.set(el, html); }
 function renderTop() {
   const ch = cur();
   const tabs = [['heroes', 'Helden'], ['sheet', 'Bogen'], ['build', 'Erschaffen'], ['camp', 'Tisch'], ['spells', 'Zauberbuch']];
   const more = [['adv', 'Abenteuer'], ['mobs', 'Bestiarium'], ['hb', 'Hausregeln'], ['help', 'Hilfe']]; const moreOn = more.some(([k]) => S.view === k);
-  $('#top').innerHTML = '<div class="wrap"><div class="bar"><button class="brand" data-act="view" data-arg="heroes">' + LOGO + 'Fablecrown</button>' +
+  navPaint($('#top'), '<div class="wrap"><div class="bar"><button class="brand" data-act="view" data-arg="heroes">' + LOGO + 'Fablecrown</button>' +
     '<nav class="tabs" role="tablist">' + tabs.map(([k, l]) => '<button role="tab" aria-selected="' + (S.view === k) + '" class="' + (S.view === k ? 'on' : '') + '" data-act="view" data-arg="' + esc(k) + '">' + l + '</button>').join('') +
       '<details class="mnu tmore"><summary class="' + (moreOn ? 'on' : '') + '">' + (moreOn ? more.find(([k]) => S.view === k)[1] : 'Mehr') + ' <span aria-hidden="true">▾</span></summary><div class="mnul">' + more.map(([k, l]) => '<button class="' + (S.view === k ? 'on' : '') + '" data-act="view" data-arg="' + esc(k) + '">' + l + '</button>').join('') + '<hr><button data-act="histOpen">Würfelverlauf</button><button data-act="chrOpen">📜 Chronik und Personen</button><button data-act="slOpen">✦ Claude fragen</button><button data-act="hlOpen">Hilfen: ' + hlLabel() + '</button><button data-act="stOpen">Stolperstein melden</button></div></details></nav>' +
     '<button class="mbtn mwarn" data-act="warnOpen" hidden aria-label="Offene Punkte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><b></b></button><button class="mbtn mdice" data-act="drOpen" aria-label="Würfelbecher"><svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 56,46 32,60 8,46 8,18"/><polygon points="32,18 46,42 18,42"/></svg></button>' +
     '<button class="tbtn tsearch" data-act="search" title="Suchen (Strg+K oder /)" aria-label="Suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>' +
     '<button class="tbtn" data-act="themeOpen" title="Stimmung wählen" aria-label="Stimmung wählen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11" r="1.3"/><circle cx="10.5" cy="7" r="1.3"/><circle cx="15" cy="7.5" r="1.3"/></svg></button>' + (ch ? '<button class="curhero" data-act="view" data-arg="heroes" title="Helden wechseln">' + sigil(ch) + '<span>' + esc(ch.name.replace(/^Beispiel:\s*/, '')) + '</span></button>' : '') +
-    '</div><span id="saveState" class="savest"></span></div><div id="turnbar"></div>';
+    '</div><span id="saveState" class="savest"></span></div><div id="turnbar"></div>');
   paintSave(); paintTurn();
-  const bn = $('#bnav'); if (bn) bn.innerHTML = bnavHtml();
+  navPaint($('#bnav'), bnavHtml());
 }
 
 /* ---------- Heldenauswahl ---------- */
+let heroFilterDraft='';
+function heroFilterPaint(){const input=$('#heroFilterQ'), count=$('#heroFilterCount');if(!input||!count||S.view!=='heroes')return;let n=0;const rows=[...document.querySelectorAll('#view .heroes article[data-hero-search]')];for(const row of rows){row.hidden=!sheetSearchMatch(row.dataset.heroSearch,input.value);if(!row.hidden)n++;}count.textContent=n+' von '+rows.length+' Helden'+(n?'':' – keine Treffer');}
+function heroFilterRestore(){const input=$('#heroFilterQ');if(!input)return;input.value=heroFilterDraft;heroFilterPaint();}
+document.addEventListener('input',e=>{if(e.target.id==='heroFilterQ'&&S.view==='heroes'&&e.target.isConnected){heroFilterDraft=e.target.value;heroFilterPaint();}});
 function renderHeroes() {
   const ids = Object.keys(S.chars).sort((a, b) => (S.chars[b].updated || 0) - (S.chars[a].updated || 0)); const failed = [];
-  let h = '<div class="hero-intro banner' + (ids.length ? ' hintro' : '') + '" style="' + bannerStyle('paladin') + '"><h1>Deine Helden</h1><p>Wähle einen Helden zum Spielen, erschaffe einen neuen oder lade einen gesicherten Helden aus einer Datei.</p></div>' + backupLine(ids.length) + '<div class="heroes">';
+  let h = '<div class="hero-intro banner' + (ids.length ? ' hintro' : '') + '" style="' + bannerStyle('paladin') + '"><h1>Deine Helden</h1><p>Wähle einen Helden zum Spielen, erschaffe einen neuen oder lade einen gesicherten Helden aus einer Datei.</p></div>' + backupLine(ids.length) + (typeof advResumeHtml === 'function' ? advResumeHtml() : '') + (ids.length>1?'<div class="sheetfilter"><label for="heroFilterQ">Helden suchen</label><input type="search" id="heroFilterQ" placeholder="Name, Klasse, Volk …" autocomplete="off"><small id="heroFilterCount" aria-live="polite"></small></div>':'') + '<div class="heroes">';
   h += '<button class="newhero" data-act="newChar"><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
   for (const id of ids) {
     const ch = S.chars[id]; let c; try { c = derive(ch, S.hb); } catch (e) { failed.push({ id, name: typeof ch.name === 'string' ? ch.name : 'Held', why: String(e && e.message || e).slice(0, 80) }); continue; }
     const conf = S.confirm === 'del:' + id;
-    h += '<article class="hero' + (id === S.cur ? ' cur' : '') + '">' + (id === S.cur ? '<span class="curlbl">Aktiv</span>' : '') + sigil(ch) +
+    h += '<article class="hero' + (id === S.cur ? ' cur' : '') + '" data-hero-search="' + esc([ch.name,c.classLabel,c.subName,c.sp.name,c.bg.name].filter(Boolean).join(' ')) + '">' + (id === S.cur ? '<span class="curlbl">Aktiv</span>' : '') + sigil(ch) +
       '<div><h3>' + esc(ch.name) + '</h3><p>' + c.classLabel + (c.hasSub && !c.multi && c.subName ? ' · ' + esc(c.subName) : '') + '<br class="hbr"><span class="hdot"> · </span>' + c.sp.name + ' · ' + esc(c.bg.name) + '</p></div>' +
       '<div class="mini"><span><b>' + c.ac + '</b>RK</span><span><b>' + c.hpMax + '</b>TP</span><span><b>' + sgn(c.init) + '</b>Init</span></div>' +
       (c.warn.length ? '<p class="warnline">' + c.warn.length + ' Auswahl(en) offen</p>' : '') +
@@ -618,7 +798,7 @@ function renderHeroes() {
       '<div class="acts2"><button data-act="exportOne" data-arg="' + esc(id) + '">Exportieren</button><button data-act="dupChar" data-arg="' + esc(id) + '">Duplizieren</button>' +
       (conf ? '<button class="del" data-act="delChar" data-arg="' + esc(id) + '">Wirklich löschen?</button><button data-act="noDel">Nein</button>' : '<button class="del" data-act="askDel" data-arg="' + esc(id) + '">Löschen</button>') + '</div></article>';
   }
-  h += '</div>' + brokenHtml(failed) + (isApp() ? transferHtml() : '') + '<div class="herobar"><label class="btn ghost filebtn" title="Fablecrown- oder Heldenbuch-Datei (.json) oder Charakterbogen-PDF aus D&amp;D Beyond">Helden aus Datei laden<input type="file" id="importFile" accept=".json,application/json,.pdf,application/pdf"></label><button class="btn ghost" data-act="importText">Text einfügen</button>' + (typeof vaultBtn === 'function' ? vaultBtn() : '') + (ids.length ? '<button class="btn ghost" data-act="exportAll" title="Helden, Hausregeln, eigene Monster, Begegnungen und SL-Notizen in einer Datei">Alles sichern</button>' : '') + '</div>';
+  h += '</div>' + brokenHtml(failed) + (isApp() ? transferHtml() : '') + '<div class="herobar"><label class="btn ghost filebtn" title="Fablecrown- oder Heldenbuch-Datei (.json) oder Charakterbogen-PDF aus D&amp;D Beyond">Sicherung oder Held laden<input type="file" id="importFile" accept=".json,application/json,.pdf,application/pdf"></label><button class="btn ghost" data-act="importText">Text einfügen</button>' + (typeof vaultBtn === 'function' ? vaultBtn() : '') + '<button class="btn ghost" data-act="exportAll" title="Helden, Hausregeln, Abenteuerfortschritt, Chronik und weitere lokale Spieldaten in einer Datei">Alles sichern</button></div>' + (!vaultOn() ? '<p class="hint">Deine Spieldaten liegen auf diesem Gerät. Für einen Gerätewechsel «Alles sichern» wählen und die Sicherung auf dem anderen Gerät laden. Automatische Synchronisation ist derzeit nicht verbunden.</p>' : '');
   return h;
 }
 
@@ -627,7 +807,7 @@ function exportData(list, full) { const d = { heldenbuch: 1, exportiert: new Dat
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
 function backupExtras() { const notes = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('heldenbuch_dm_') === 0 && localStorage.getItem(k)) notes[k.slice(14)] = localStorage.getItem(k); } } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {} }; }
+  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {} }; }
 function restoreExtras(x) {
   if (!x || typeof x !== 'object') return []; const done = [];
   if (typeof x.player === 'string' && x.player.trim() && typeof myName === 'function' && !myName()) { setMyName(x.player.trim().slice(0, 24)); done.push('dein Name'); }
@@ -646,26 +826,26 @@ function restoreExtras(x) {
       const g = v.gesamt && typeof v.gesamt.x === 'string' && (!cur0.gesamt || (+v.gesamt.t || 0) > (+cur0.gesamt.t || 0)) ? v.gesamt : cur0.gesamt; if (add.length || g !== cur0.gesamt) { d[k] = { gesamt: g || null, abende: (cur0.abende || []).concat(add).sort((a, b) => a.t - b.t) }; n += add.length || 1; } });
     if (n) { standSaveDb(d); done.push('Spielstand (' + n + ')'); } }
   if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · ')); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
-  if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[a-z0-9-]{1,40}$/.test(id)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (n) { advSave(d); done.push('Abenteuer-Fortschritt'); } }
+  if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n && advSave(d)) done.push('Abenteuer-Fortschritt'); }
   return done;
 }
 function backupLine(n) {
   if (!n) return ''; let t = 0; try { t = +localStorage.getItem('hb_lastExport') || 0; } catch (e) {}
   const days = t ? Math.floor((Date.now() - t) / 864e5) : null;
   const warn = days === null || days >= 14;
-  return '<p class="backupline' + (warn ? ' warn' : '') + '">' + (days === null ? 'Noch keine Sicherung exportiert.' : 'Letzte Sicherung: ' + (days === 0 ? 'heute' : 'vor ' + days + ' Tag' + (days === 1 ? '' : 'en')) + '.') + (warn ? ' Der Browser-Speicher ist kein Archiv – <button class="link" data-act="exportAll">jetzt alles sichern</button>.' : '') + '</p>';
+  return '<p class="backupline' + (warn ? ' warn' : '') + '">' + (days === null ? 'Noch keine Sicherung exportiert.' : 'Letzter Sicherungsexport: ' + (days === 0 ? 'heute' : 'vor ' + days + ' Tag' + (days === 1 ? '' : 'en')) + '.') + (warn ? ' Der Browser-Speicher ist kein Archiv – <button class="link" data-act="exportAll">jetzt alles sichern</button>.' : '') + '</p>';
 }
 function markExported() { try { localStorage.setItem('hb_lastExport', String(Date.now())); } catch (e) {} }
 async function doExport(list, fname, full) {
-  const data = exportData(list, full); markExported();
-  try { const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null); if (!d) throw new Error('none'); await d.save({ filename: fname, data }); pushLog({ label: 'Exportiert', total: '✓', detail: fname + ' gespeichert' }); }
+  const data = exportData(list, full);
+  try { const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null); if (!d) throw new Error('none'); await d.save({ filename: fname, data }); if (full) markExported(); pushLog({ label: 'Exportiert', total: '✓', detail: fname + ' gespeichert' }); }
   catch (e) { if (e && e.code === 'declined') return; openModal('export', data); }
 }
 function fileName(ch) { return (ch.name || 'held').replace(/^Beispiel:\s*/, '').replace(/[^\wäöüÄÖÜss -]/g, '').trim().replace(/\s+/g, '_') + '_Fablecrown.json'; }
 /* Import in zwei Schritten (GK-03): erst den ganzen Plan prüfen, ohne etwas zu verändern, dann übernehmen.
    Kein Teilimport: ein ungültiger Held, eine ungültige Hausregel oder ein ungültiger Zusatzteil verhindert alles. */
 const IMPORT_MAX = 60e6, IMPORT_CHARS = 500;
-const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj' };
+const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string' };
 function extraErrors(x) {
   if (x === undefined || x === null) return []; if (!nvPlain(x)) return ['extra: erwartet ein Objekt'];
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
@@ -736,7 +916,7 @@ function renderBuild(c) {
   const st = S.step;
   if (st === 0) {
     body += '<div class="row hname">' + field('Name deines Helden', txt('name', ch.name === 'Neuer Held' ? '' : ch.name, 'z. B. Brakk Eisenfaust', 'autocomplete="off"')) + '</div>';
-    body += '<h2>Klasse wählen</h2><div class="cards pics">' + Object.entries(CLASSES).filter(([k, C]) => homeOk(C, ch.cls === k)).map(([k, C]) =>
+    body += '<h2>Klasse wählen</h2>'+buildFilterHtml('buildClassQ','Klassen durchsuchen')+'<div class="cards pics">' + Object.entries(CLASSES).filter(([k, C]) => homeOk(C, ch.cls === k)).map(([k, C]) =>
       '<button class="card haspic' + (ch.cls === k ? ' on' : '') + '" data-act="setCls" data-arg="' + esc(k) + '">' + picOf('cls', k) + '<b>' + C.name + '</b><small>W' + C.hd + ' · ' + C.prim.map((a) => AB_K[a]).join('/') + (C.caster ? ' · Zauber' : '') + '</small><small class="sub">' + (C.subs ? C.subs.length + ' Unterklassen' : C.sub.name) + (C.home ? ' · ✦ Fablecrown' : '') + '</small>' + ii('cls', k, C.name) + '</button>').join('') + '</div>' + homeToggle() + flavBox(c.cls.name, c.cls.flavor, 'cls', ch.cls);
     body += '<div class="row">' + field('Stufe', '<div class="stepper"><button data-act="lvl" data-arg="-1" aria-label="Stufe senken">−</button><b>' + ch.level + '</b><button data-act="lvl" data-arg="1" aria-label="Stufe erhöhen">+</button></div>', 'Übungsbonus ' + sgn(c.pb)) +
       field('Trefferpunkte pro Stufe', sel('hpMode', ch.hpMode, [['avg', 'Durchschnitt (' + (c.hd / 2 + 1) + ')'], ['roll', 'Selbst gewürfelt']])) + '</div>';
@@ -751,14 +931,14 @@ function renderBuild(c) {
     body += mcSection(c);
   }
   if (st === 1) {
-    body += '<h2>Spezies</h2><div class="cards pics sp">' + Object.entries(SPECIES).filter(([k, s]) => homeOk(s, ch.species === k)).map(([k, s]) => '<button class="card haspic' + (ch.species === k ? ' on' : '') + '" data-act="setSpecies" data-arg="' + esc(k) + '">' + picOf('sp', k) + '<b>' + s.name + '</b><small>' + s.size + ' · ' + fmtM(s.speed) + (s.dv ? ' · Dunkelsicht' : '') + '</small>' + ii('sp', k, s.name) + '</button>').join('') + '</div>' + homeToggle() + flavBox(SPECIES[ch.species] && SPECIES[ch.species].name, SPECIES[ch.species] && SPECIES[ch.species].flavor, 'sp', ch.species);
+    body += '<h2>Spezies</h2>'+buildFilterHtml('buildSpeciesQ','Völker durchsuchen')+'<div class="cards pics sp">' + Object.entries(SPECIES).filter(([k, s]) => homeOk(s, ch.species === k)).map(([k, s]) => '<button class="card haspic' + (ch.species === k ? ' on' : '') + '" data-act="setSpecies" data-arg="' + esc(k) + '">' + picOf('sp', k) + '<b>' + s.name + '</b><small>' + s.size + ' · ' + fmtM(s.speed) + (s.dv ? ' · Dunkelsicht' : '') + '</small>' + ii('sp', k, s.name) + '</button>').join('') + '</div>' + homeToggle() + flavBox(SPECIES[ch.species] && SPECIES[ch.species].name, SPECIES[ch.species] && SPECIES[ch.species].flavor, 'sp', ch.species);
     const sp = c.sp;
     if (sp.choice) body += '<h3>' + sp.choice.label + '</h3><div class="chips">' + Object.entries(sp.choice.opts).map(([k, l]) => chip(ch.speciesChoice === k, l, 'data-act="pick" data-path="speciesChoice" data-val="' + esc(k) + '"')).join('') + '</div>';
     if (sp.skillPick) body += '<h3 id="a-spskill">Fertigkeit (' + sp.name + ')</h3><div class="chips">' + sp.skillPick.map((s) => chipI(ch.speciesSkill === s, SKILLS[s][0], 'data-act="pick" data-path="speciesSkill" data-val="' + esc(s) + '"', false, 'sk', s, SKILLS[s][0])).join('') + '</div>';
     if (sp.spellAbility) body += '<div class="row">' + field('Zauberattribut für Spezies-Zauber', sel('speciesSpellAbility', ch.speciesSpellAbility, abOpts(['int', 'wis', 'cha']))) + '</div>';
     if (sp.bonusFeat) body += '<div class="row">' + field('Herkunftstalent (Vielseitig)', sel('humanFeat', ch.humanFeat, featOptions('origin', hb))) + '</div>' + (featById(ch.humanFeat, hb) ? '<p class="hint">' + esc(featById(ch.humanFeat, hb).text) + '</p>' : '') + miPicker(c, 'human');
     body += featList(c.features.filter((f) => f.src === sp.name));
-    body += '<h2>Hintergrund</h2><div class="cards pics sp bgs">' + Object.entries(BACKGROUNDS).map(([k, b]) => '<button class="card haspic' + (ch.bg === k ? ' on' : '') + '" data-act="setBg" data-arg="' + esc(k) + '">' + (picOf('bg', k) || '<span class="cpic nopic" aria-hidden="true">✎</span>') + '<b>' + b.name + '</b><small>' + (b.abil ? b.abil.map((a) => AB_K[a]).join(', ') + ' · ' + FEATS[b.feat].name : 'Selbst zusammenstellen') + '</small>' + ii('bg', k, b.name) + '</button>').join('') + '</div>' + flavBox(bgOf(ch).name, (BACKGROUNDS[ch.bg] || {}).flavor, 'bg', ch.bg);
+    body += '<h2>Hintergrund</h2>'+buildFilterHtml('buildBgQ','Hintergründe durchsuchen')+'<div class="cards pics sp bgs">' + Object.entries(BACKGROUNDS).map(([k, b]) => '<button class="card haspic' + (ch.bg === k ? ' on' : '') + '" data-act="setBg" data-arg="' + esc(k) + '">' + (picOf('bg', k) || '<span class="cpic nopic" aria-hidden="true">✎</span>') + '<b>' + b.name + '</b><small>' + (b.abil ? b.abil.map((a) => AB_K[a]).join(', ') + ' · ' + FEATS[b.feat].name : 'Selbst zusammenstellen') + '</small>' + ii('bg', k, b.name) + '</button>').join('') + '</div>' + flavBox(bgOf(ch).name, (BACKGROUNDS[ch.bg] || {}).flavor, 'bg', ch.bg);
     if (ch.bg === 'custom') {
       const bc = ch.bgCustom;
       body += '<div class="box"><div class="row">' + field('Name', txt('bgCustom.name', bc.name, 'z. B. Schmied')) + field('Herkunftstalent', sel('bgCustom.feat', bc.feat, featOptions('origin', hb))) + '</div>' +
@@ -979,14 +1159,14 @@ function renderSheet(c) {
   /* Am Handy rücken ruhige Zeilen (nichts aktiv) hinter die Angriffe – siehe CSS «M01». Aktives bleibt oben. */
   const fxOn = Object.entries(P.fx || {}).some(([k, v]) => v && !k.endsWith('_L') && !k.endsWith('Tgt'));
   const quiet = !P.insp && !P.raging && !c.lv('bar') && !P.conc && !fxOn;
-  h += '<div class="strow' + (quiet ? ' quiet' : '') + '" data-grp="kampf"><div class="chips">' + chip(P.insp, 'Heldeninspiration', 'data-act="flip" data-path="play.insp"') + (c.lv('bar') ? chip(P.raging, P.raging ? 'Kampfrausch aktiv (+' + c.rageDmg + ' Schaden)' : 'Kampfrausch beginnen', 'data-act="rage"') : '') + fxChips(c) + (P.conc ? '<span class="concchip">Konzentration: <b>' + esc(P.conc.name) + '</b><button class="x" data-act="concEnd" aria-label="Konzentration beenden">×</button></span>' : '') + '</div>' +
+  h += '<div class="strow' + (quiet ? ' quiet' : '') + '" data-grp="kampf"><div class="chips">' + chip(P.insp, 'Heldeninspiration', 'data-act="flip" data-path="play.insp"') + (c.lv('bar') ? chip(P.raging, P.raging ? 'Kampfrausch aktiv (+' + c.rageDmg + ' Schaden)' : 'Kampfrausch beginnen', 'data-act="rage"') : '') + fxChips(c) + (P.conc ? '<span class="concchip">Konzentration: <b>' + esc(P.conc.name) + (Number.isSafeInteger(P.conc.left)&&P.conc.left>0?' · '+P.conc.left+' Rd.':['hxm_read','hxm_field'].includes(P.conc.id)&&Number.isFinite(P.fxDur?.[P.conc.id])?' · '+P.fxDur[P.conc.id]+' Rd.':'') + '</b><button class="x" data-act="concEnd" aria-label="Konzentration beenden">×</button></span>' : '') + '</div>' +
     '</div>';
   h += condBlock(P);
   h += '<div class="cols"><div class="col">';
   h += statsBlock(c);
-  h += '<section class="blk" data-grp="werte"><h2>Attribute und Rettungswürfe</h2>' + hlTip('Oben antippen: Attributswurf. «RW» antippen: Rettungswurf, wenn du etwas abwehren musst. Hervorgehoben = geübt.', 'p') + '<div class="abil">' + AB.map((a) => '<div class="ab"><button class="abm" data-act="d20" data-kind="check:' + a + '" data-mod="' + c.mod[a] + '" data-label="' + AB_DE[a] + '-Wurf"><span>' + AB_K[a] + '</span><b>' + sgn(c.mod[a]) + '</b><small>' + c.abil[a] + '</small></button><button class="sv' + (c.saves[a].prof ? ' p' : '') + '" data-act="d20" data-kind="save:' + a + '" data-mod="' + c.saves[a].val + '" data-label="' + AB_DE[a] + '-Rettungswurf" title="' + esc(c.saves[a].parts.join(' + ')) + '">RW ' + sgn(c.saves[a].val) + '</button>' + xpl(c.breakdown[a]) + xpl(c.saves[a].parts) + '</div>').join('') + '</div></section>';
+  h += '<section class="blk" data-grp="werte"><h2>Attribute und Rettungswürfe</h2>' + hlTip('Oben antippen: Attributswurf. «RW» antippen: Rettungswurf, wenn du etwas abwehren musst. Hervorgehoben = geübt.', 'p') + '<div class="abil">' + AB.map((a) => '<div class="ab"><button class="abm" data-act="d20" data-kind="check:' + a + '" data-mod="' + c.checkVal[a] + '" data-label="' + AB_DE[a] + '-Wurf" title="Attributsprobe ' + sgn(c.checkVal[a]) + '" aria-label="' + AB_DE[a] + '-Probe ' + sgn(c.checkVal[a]) + '"><span>' + AB_K[a] + '</span><b>' + sgn(c.mod[a]) + '</b><small>' + c.abil[a] + '</small></button><button class="sv' + (c.saves[a].prof ? ' p' : '') + '" data-act="d20" data-kind="save:' + a + '" data-mod="' + c.saves[a].val + '" data-label="' + AB_DE[a] + '-Rettungswurf" title="' + esc(c.saves[a].parts.join(' + ')) + '">RW ' + sgn(c.saves[a].val) + '</button>' + xpl(c.breakdown[a]) + xpl(c.saves[a].parts) + '</div>').join('') + '</div></section>';
   h += '<section class="blk" data-grp="werte"><h2>Fertigkeiten</h2>' + hlTip('Die Spielleitung sagt, welche Fertigkeit gefragt ist. Antippen würfelt. Gefüllter Kreis = geübt.', 'p') + '<ul class="skills">' + ALL_SKILLS.map((s) => '<li><button data-act="d20" data-kind="check:' + SKILLS[s][1] + ':' + s + ':' + c.skills[s].prof + '" data-mod="' + c.skills[s].val + '" data-label="' + SKILLS[s][0] + '"><i class="pp p' + c.skills[s].prof + '" aria-label="' + (['ungeübt', 'geübt', 'Expertise'][c.skills[s].prof]) + '"></i><span>' + SKILLS[s][0] + ' <small>' + AB_K[SKILLS[s][1]] + '</small>' + xpl(c.skills[s].parts) + '</span><b>' + sgn(c.skills[s].val) + '</b></button></li>').join('') + '</ul></section>';
-  h += '<section class="blk" data-grp="werte"><h2>Übungen</h2><dl class="dl"><dt>Rüstung</dt><dd>' + c.profText.armor + '</dd><dt>Waffen</dt><dd>' + c.profText.weapons + '</dd><dt>Werkzeuge</dt><dd>' + esc(c.profText.tools) + '</dd><dt>Sprachen</dt><dd>' + esc(ch.languages) + '</dd>' + (c.dv ? '<dt>Sinne</dt><dd>Dunkelsicht ' + fmtM(c.dv) + '</dd>' : '') + '</dl></section>';
+  h += '<section class="blk" data-grp="werte"><h2>Übungen</h2><dl class="dl"><dt>Rüstung</dt><dd>' + c.profText.armor + '</dd><dt>Waffen</dt><dd>' + c.profText.weapons + '</dd><dt>Werkzeuge</dt><dd>' + esc(c.profText.tools) + '</dd><dt>Sprachen</dt><dd>' + esc(ch.languages) + '</dd>' + (c.dv || c.truesight ? '<dt>Sinne</dt><dd>' + [c.dv ? 'Dunkelsicht ' + fmtM(c.dv) : '', c.truesight ? 'Wahrsicht ' + fmtM(c.truesight) : ''].filter(Boolean).join(' · ') + '</dd>' : '') + '</dl></section>';
   h += '</div><div class="col wide">';
   const order = atkOrder(c);
   h += '<section class="blk" data-grp="kampf"><h2>Angriffe <small>' + c.attacksPer + ' pro Angriffsaktion' + (c.sneak ? ' · Hinterhältig ' + c.sneak : '') + (c.critRange < 20 ? ' · krit. ab ' + c.critRange : '') + '</small></h2>' + hlTip('Erst den Angriffsbonus antippen. Sagt die Spielleitung «Treffer», würfelst du im Fenster den Schaden.', 'p') + '<div class="atks">' + order.map((ai) => { const a = c.attacks[ai];
@@ -1002,13 +1182,13 @@ function renderSheet(c) {
   if (c.spell.has || c.extraSpells.length) h += spellBlock(c);
   if (c.res.length) h += '<section class="blk" data-grp="kampf faehig"><h2>Ressourcen' + (c.classDC && c.classDC.length ? ' <small>' + c.classDC.map(([l, v]) => l + ' ' + v).join(' · ') + '</small>' : '') + '</h2>' + hlTip('Fähigkeiten mit begrenzten Nutzungen. Gefüllt = noch verfügbar; antippen verbraucht eine. Rasten füllen sie wieder auf.', 'p') + slotsRows(c) + '<div class="res">' + c.res.map((r) => {
     const used = +P.res[r.k] || 0;
-    if (r.pool) return '<div class="rs rpool"><div><b>' + resName(c, r) + '</b><small>' + (r.max - used) + ' von ' + r.max + ' · ' + RESET_DE[r.reset] + '</small></div><div class="pool"><input type="number" id="pool_' + r.k + '" min="1" placeholder="TP" aria-label="Punkte"><button class="btn sm" data-act="pool" data-arg="' + esc(r.k) + '" data-max="' + esc(r.max) + '">Ausgeben</button></div>' + resWhy(c, r) + '</div>';
+    if (r.pool) return '<div class="rs rpool"><div><b>' + resName(c, r) + '</b><small>' + (r.max - used) + ' von ' + r.max + ' · ' + RESET_DE[r.reset] + '</small></div><div class="pool"><input type="number" id="pool_' + r.k + '" min="1" placeholder="TP" aria-label="Punkte"><button class="btn sm" data-act="pool" data-owner="'+esc(c.char.id)+'" data-arg="' + esc(r.k) + '" data-max="' + esc(r.max) + '">Ausgeben</button></div>' + resWhy(c, r) + '</div>';
     return '<div class="rs"><div><b>' + resName(c, r) + '</b><small>' + RESET_DE[r.reset] + (r.note ? ' · ' + r.note : '') + '</small></div>' + (r.max > 8 ? '<div class="stepper sm"><button data-act="resUse" data-arg="' + esc(r.k) + '" data-max="' + esc(r.max) + '" data-d="1" aria-label="verbrauchen">−</button><b>' + (r.max - used) + '/' + r.max + '</b><button data-act="resUse" data-arg="' + esc(r.k) + '" data-max="' + esc(r.max) + '" data-d="-1" aria-label="zurück">+</button></div>' : pips('res.' + r.k, r.max, used)) + resWhy(c, r) + '</div>';
   }).join('') + '</div></section>';
   h += optBlock(c);
   h += compBlock(c);
   h += '<section class="blk" data-grp="faehig"><h2>Merkmale und Talente</h2>' + featList(c.features) + '</section>';
-  h += '<section class="blk gear" data-grp="gear">' + gearBlock(c) + '</section>';
+  if (['gear','alle'].includes(mgOf(c))) h += '<section class="blk gear" data-grp="gear">' + gearBlock(c) + '</section>';
   h += '<section class="blk" data-grp="notiz"><h2>Notizen</h2>' + area('notes', ch.notes, 'Notizen, Hintergrund, Kampagne …', 6) + '</section>';
   h += '</div></div><div class="logs" data-grp="notiz kampf">' + (S.camp ? '<section class="blk logblk"><h2>Am Tisch <small>' + esc(S.camp) + '</small></h2><div id="tableBox">' + tableBox(6) + '</div></section>' : '') + '<section class="blk logblk"><h2>Dein Verlauf <button class="link" data-act="histOpen">alle Würfe</button></h2><ul id="log" class="log">' + logHtml() + '</ul></section></div></div>';
   return h;
@@ -1024,15 +1204,15 @@ function fxChips(c) {
   if (fx.shield) out.push(chip(true, 'Schild (+5 RK) beenden ×', 'data-act="fx" data-arg="shield"'));
   return out.join('');
 }
-function endConc(P) { if (!P.conc) return; const map = { bless: 'bless', 'hunters-mark': 'hm', hex: 'hex', 'divine-favor': 'df' }; const f = map[P.conc.id]; if (f && P.fx) { delete P.fx[f]; if (P.fxDur) delete P.fxDur[f]; } if (P.fxSrc) for (const [k, v] of Object.entries(P.fxSrc)) if (v === P.conc.id) { if (P.fx) delete P.fx[k]; if (P.fxDur) delete P.fxDur[k]; delete P.fxSrc[k]; } const old = P.conc.id; P.conc = null; P.concEff = null; if (typeof effConcEnd === 'function') effConcEnd(old); }
+function endConc(P) { if (!P.conc) return; const map = { bless: 'bless', 'hunters-mark': 'hm', hex: 'hex', 'divine-favor': 'df' }; const f = map[P.conc.id]; if (f && P.fx && (!P.fxSrc || P.fxSrc[f]===P.conc.id || (!Object.hasOwn(P.fxSrc,f)&&f!=='bless'))) { delete P.fx[f]; if (P.fxDur) delete P.fxDur[f]; } if (P.fxSrc) for (const [k, v] of Object.entries(P.fxSrc)) if (v === P.conc.id) { if (P.fx) delete P.fx[k]; if (P.fxDur) delete P.fxDur[k]; delete P.fxSrc[k]; } const old = P.conc.id, eff=P.concEff; P.conc = null; P.concEff = null; if (typeof effConcEnd === 'function'&&(eff||cur()?.play===P)) effConcEnd(old,eff); }
 function condBlock(P) {
-  const on = (P.cond || []).filter((k) => COND[k]);
+  const on = condKeys(P.cond);const manual=Array.isArray(P.condManual)?condKeys(P.condManual):on.filter(k=>!condKeys(P.effOwn).includes(k)&&(!on.some(parent=>parent!==k&&(COND[parent].adds||[]).includes(k))||k==='prone'));
   const head = '<h2>Zustände <small>' + (on.length ? on.length + ' aktiv · wirken automatisch auf deine Würfe' : 'keine') + '</small></h2>';
-  const tip = hlTip('Die Spielleitung sagt dir, wenn du einen Zustand bekommst, z. B. «liegend» oder «vergiftet». Hier eintragen – er wirkt dann automatisch auf deine Würfe.', 'p');
+  const tip = hlTip('Zustände manuell eintragen oder über einen Spieltisch-Effekt setzen. «+ manuell» fügt eine unabhängige Ursache hinzu. «×» entfernt nur diese Ursache.', 'p');
   const exh = '<label class="exh">Erschöpfung ' + sel('play.exh', P.exh, [0, 1, 2, 3, 4, 5, 6].map((v) => [v, v ? 'Stufe ' + v + ' (−' + 2 * v + ' auf W20)' : 'keine'])) + '</label>';
-  const chips = '<div class="chips">' + on.map((k) => chip(true, COND[k].name + ' ×', 'data-act="cond" data-arg="' + esc(k) + '" title="' + esc(COND[k].text) + ' – antippen zum Entfernen"')).join('') +
+  const chips = '<div class="chips">' + on.map(k=>chip(true,COND[k].name+(manual.includes(k)?' ×':' · + manuell'),'data-act="cond" data-arg="'+esc(k)+'" title="'+esc(COND[k].text+(manual.includes(k)?' – manuelle Ursache entfernen':' – durch andere Ursache aktiv; antippen für unabhängige manuelle Ursache'))+'"')).join('') +
     '<details class="condpick"' + (S.condOpen ? ' open' : '') + '><summary>+ Zustand</summary><div class="chips">' + Object.entries(COND).filter(([k]) => !on.includes(k)).map(([k, c]) => chip(false, c.name, 'data-act="cond" data-arg="' + esc(k) + '" title="' + esc(c.text) + '"')).join('') + '</div></details>' +
-    (on.length > 1 ? '<button class="link" data-act="condClear">alle entfernen</button>' : '') + exh + '</div>';
+    (manual.length > 1 ? '<button class="link" data-act="condClear">manuelle Zustände entfernen</button>' : '') + exh + '</div>';
   /* ohne Zustände nur eine Zeile */
   let h = '<section class="blk conds' + (on.length ? '' : ' none') + (on.length || +P.exh ? '' : ' quiet') + '" id="conds" data-grp="kampf">' + (on.length ? head + tip + chips : '<div class="cline">' + head + chips + '</div>' + tip);
   if (on.length) h += '<details class="condlist"><summary>Was bewirken sie?</summary>' + on.map((k) => '<div class="cd"><b>' + COND[k].name + '</b><p>' + esc(COND[k].text) + '</p>' + (COND[k].auto ? '<small>Automatisch: ' + COND[k].auto + '</small>' : '') + '</div>').join('') + '</details>';
@@ -1046,10 +1226,11 @@ function slotsRows(c) {
     resDet('slots', 'Zauberplätze sind deine Zauberkraft. Ein Zauber ab Grad 1 verbraucht beim Wirken einen Platz seines Grades oder höher; ein höherer Platz verstärkt viele Zauber. Zaubertricks und Rituale brauchen keinen Platz. Pro Zug darfst du nur einen Zauberplatz verbrauchen, egal ob mit Aktion, Bonusaktion oder Reaktion – auch Göttliches Niederstrecken zählt dazu. Zauber ohne Platz (z. B. von deinem Volk oder einem Talent) gehen zusätzlich, solange du Aktionen hast. Eine lange Rast füllt alle Plätze wieder auf.' + (sc.pact ? ' Paktplätze (Hexenmeister) haben immer den höchsten Paktgrad und kehren schon nach einer kurzen Rast zurück.' : ''), 'Regel (D&D 2024)') + '</div>';
 }
 /* ---------- Ressourcen: aufklappbare Erklärung (Merkmal, Talent, Zauber oder Hausregel) ---------- */
-const RES_ALIAS = { hxm_psi: 'Geistesenergie', hxt_swap: 'Wechselnde Gestalt', hxe_free: 'Druckpunkt', smite: 'Niederstrecken des Paladins', fe: 'Bevorzugter Feind', sp: 'Quelle der Magie', nrs: 'Natürliche Erholung', focus: 'Mönchsfokus', steed: 'Treues Reittier', rune: 'Runenprägung', cells: 'Gerätemodule', swa: 'Gnomische Abstammung', takt: 'Taktgefühl', tide17: 'Herr der Gezeiten', arkan: 'Klingenzeichen', gift: 'Giftkunde', trug: 'Täuschungsbild', faden: 'Fadenlesen', drohnen: 'Drohnenschwarm' };
+const RES_ALIAS = { hxm_psi: 'Psionikenergie', hxt_swap: 'Wechselnde Gestalt', hxe_free: 'Druckpunkt', smite: 'Niederstrecken des Paladins', fe: 'Bevorzugter Feind', sp: 'Quelle der Magie', nrs: 'Natürliche Erholung', focus: 'Mönchsfokus', steed: 'Treues Reittier', rune: 'Runenprägung', cells: 'Gerätemodule', swa: 'Gnomische Abstammung', takt: 'Taktgefühl', tide17: 'Herr der Gezeiten', arkan: 'Klingenzeichen', gift: 'Giftkunde', trug: 'Täuschungsbild', faden: 'Fadenlesen', drohnen: 'Drohnenschwarm' };
 const resNorm = (s) => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9äöüß]+/g, ' ').trim();
 function resInfo(c, r) {
   if (/^sp_/.test(r.k)) { const s = getSpell(r.k.slice(3), S.hb); if (s) return { t: s.text, src: 'Zauber, ' + s.time + ' · einmal ohne Zauberplatz, wieder nach einer ' + (r.reset === 'short' ? 'kurzen' : 'langen') + ' Rast' }; }
+  if(r.k.startsWith('hb_it_')){const it=itemList(c.char).find(x=>x.uid===r.k.slice(6));if(it)return {t:itemDef(it).text,src:'Magischer Gegenstand · manueller Nutzungszähler'};}
   if (/^hb_/.test(r.k)) { const h = (S.hb || {})[r.k.slice(3)]; if (h && h.text) return { t: h.text, src: 'Hausregel' }; }
   const want = resNorm(RES_ALIAS[r.k] || r.n); const fl = c.features || []; if (!want) return null;
   const f = fl.find((x) => resNorm(x.n) === want) || fl.find((x) => { const n = resNorm(x.n); return n.length > 3 && (n.startsWith(want + ' ') || want.startsWith(n + ' ')); });
@@ -1090,7 +1271,7 @@ function spellBlock(c) {
   for (let k = all.length - 1; k >= 0; k--) if (!all[k].s) all.splice(k, 1);
   all.sort((a, b) => a.s.lvl - b.s.lvl || cmpDe(a.s.name, b.s.name));
   let lv = -1;
-  h += '<div class="splist">';
+  h += '<div class="sheetfilter"><label for="sheetSpellQ">Deine Zauber durchsuchen</label><input type="search" id="sheetSpellQ" placeholder="Name oder Grad …" autocomplete="off"><small id="sheetSpellCount" aria-live="polite"></small></div><div class="splist">';
   for (const x of all) {
     if (x.s.lvl !== lv) { lv = x.s.lvl; h += '<h4>' + (lv ? 'Grad ' + lv : 'Zaubertricks') + '</h4>'; }
     h += castCard(x, c);
@@ -1106,7 +1287,12 @@ function slotLevels(c, s) {
 }
 function pactAvail(c, s) { const sc = c.spell, P = c.char.play; return sc.pact && s.lvl && s.lvl <= sc.pact.lvl && (+P.pact || 0) < sc.pact.n ? sc.pact.lvl : 0; }
 function spellCtx(c, id) { const ex = c.extraSpells.find((e) => e.id === id) ; const info = c.spell.byId && c.spell.byId[id]; if (info) return { mod: info.mod, dc: info.dc, atk: info.atk, ability: info.ability, cls: info.id }; if (ex) return { mod: c.mod[ex.ab], dc: ex.dc, atk: ex.atk, ability: ex.ab, cls: null, extra: true }; return { mod: c.spell.mod || 0, dc: c.spell.dc, atk: c.spell.atk, ability: c.spell.ability, cls: null }; }
-function freeRes(c, s) { return c.res.find((r) => r.k === 'sp_' + s.id) || (() => { const P = c.char.play; const l = c.res.filter((r) => r.k.startsWith('mi_') && r.n.startsWith(s.name + ' ')); return l.find((r) => (+P.res[r.k] || 0) < r.max) || l[0]; })() || (s.id === 'divine-smite' && c.res.find((r) => r.k === 'smite')) || (s.id === 'find-steed' && c.res.find((r) => r.k === 'steed')) || (s.id === 'hunters-mark' && c.res.find((r) => r.k === 'fe')) || null; }
+/* Nur die konkret zu diesem Zauber gehörenden Ressourcen zulassen. Gleichnamige Zauber sind nicht austauschbar. */
+function freeSpellResources(c, s) {
+  const special = { 'divine-smite': 'smite', 'find-steed': 'steed', 'hunters-mark': 'fe' };
+  return c.res.filter(r => r.spellId === s.id || (special[s.id] && r.k === special[s.id]));
+}
+function freeRes(c, s) { const l = freeSpellResources(c, s), P = c.char.play; return l.find(r => (+P.res[r.k] || 0) < r.max) || l[0] || null; }
 const HEAL_SPELLS = new Set(['cure-wounds', 'healing-word', 'mass-cure-wounds', 'mass-healing-word', 'prayer-of-healing', 'heal', 'regenerate', 'aura-of-vitality']);
 /* Strukturierte Schadenswerte für Zauber mit mehreren Schadensanteilen (statt Textauswertung) */
 const SPELL_DMG = {
@@ -1114,7 +1300,6 @@ const SPELL_DMG = {
   'flame-strike': (L) => (5 + Math.max(0, L - 5)) + 'W6+' + (5 + Math.max(0, L - 5)) + 'W6',
   'meteor-swarm': () => '20W6+20W6',
   'ice-knife': () => '1W10',
-  'toll-the-dead': (L, c) => (c.level >= 17 ? 4 : c.level >= 11 ? 3 : c.level >= 5 ? 2 : 1) + 'W8',
   'summon-beast': (L) => '1W8+' + (4 + L), 'summon-fey': (L) => '2W6+' + (3 + L), 'summon-undead': (L) => '1W8+' + (3 + L), 'summon-aberration': (L) => '1W8+' + (3 + L), 'summon-construct': (L) => '1W8+' + (4 + L), 'summon-elemental': (L) => '1W10+' + (4 + L), 'summon-celestial': (L) => '2W6+' + (2 + L), 'summon-fiend': (L) => '1W12+' + (3 + L)
 };
 function spellDice(s, lvl, c, abMod, opt) {
@@ -1130,6 +1315,7 @@ function spellDice(s, lvl, c, abMod, opt) {
   const healer = c.lv('cle') >= 3 && c.subOf('cle') === 'life' && s.lvl > 0 && HEAL_SPELLS.has(s.id) && !(opt && opt.noSlot) ? 2 + lvl : 0;
   return n + 'W' + e.s + (bonus + healer ? sgn(bonus + healer) : '');
 }
+const MIXED_SPELL_TYPES={'ice-storm':['Wucht','Kälte'],'flame-strike':['Feuer','gleissend'],'meteor-swarm':['Feuer','Wucht']};
 /* Nur noch für eigene Hausregel-Zauber: Würfel aus dem eigenen Beschreibungstext */
 function spellDiceText(s, lvl, c, abMod, opt) {
   const m = /(\d+)W(\d+)(\s*\+\s*Zaubermod|\s*\+\s*(\d+))?/.exec(s.text); if (!m) return null;
@@ -1161,43 +1347,54 @@ function castCard(x, c) {
   const dice = spellDice(s, s.lvl, c, abMod);
   const upOpts = (preferPact ? lv : lv.slice(1)).map((g) => ['slot', g]).concat(pa && !preferPact ? [['pact', pa]] : []);
   const isConc = P.conc && P.conc.id === s.id;
-  return '<details class="spell' + (isConc ? ' concon' : '') + '"><summary><b>' + esc(s.name) + '</b>' + (s.conc ? '<i title="Konzentration">K</i>' : '') + (s.ritual ? '<i title="Ritual">R</i>' : '') + (s.matCost ? '<i class="gm" title="' + esc(s.mat) + '">GM</i>' : '') + (x.tag ? '<em>' + esc(x.tag) + '</em>' : '') + (isConc ? '<em class="cc">aktiv</em>' : '') + '<small>' + esc(s.time) + ' · ' + esc(s.range) + '</small><span class="castbtns">' + btns + '</span></summary>' +
+  return '<details class="spell' + (isConc ? ' concon' : '') + '" data-sheet-spell="'+esc(s.name+' '+(s.en||'')+' '+(s.lvl?'Grad '+s.lvl:'Zaubertrick'))+'"><summary><b>' + esc(s.name) + '</b>' + (s.conc ? '<i title="Konzentration">K</i>' : '') + (s.ritual ? '<i title="Ritual">R</i>' : '') + (s.matCost ? '<i class="gm" title="' + esc(s.mat) + '">GM</i>' : '') + (x.tag ? '<em>' + esc(x.tag) + '</em>' : '') + (isConc ? '<em class="cc">aktiv</em>' : '') + '<small>' + esc(s.time) + ' · ' + esc(s.range) + '</small><span class="castbtns">' + btns + '</span></summary>' +
     '<div class="sbody">' + (typeof SPELL_FLAV !== 'undefined' && SPELL_FLAV[s.id] ? '<p class="sflav">' + esc(SPELL_FLAV[s.id]) + '</p>' : '') + '<p class="meta">' + (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') + ', ' + SCHOOL[s.school] + ' · ' + esc(s.comp) + ' · ' + esc(s.dur) + (s.conc ? ' (Konzentration)' : '') + ' · <span lang="en">' + esc(s.en) + '</span></p><p>' + esc(s.text) + '</p>' + (s.mat ? '<p class="mat' + (s.matCost ? ' cost' : '') + '"><b>Material:</b> ' + esc(s.mat) + (s.matUsed ? ' <span class="used">wird verbraucht</span>' : '') + (s.matCost ? '' : ' <small>(oder Zauberfokus / Komponentenbeutel)</small>') + '</p>' : '') +
     (upOpts.length ? '<div class="chips upc"><span>Anders wirken:</span>' + upOpts.map(([m, g]) => '<button class="btn sm ghost" data-act="castSp" data-id="' + esc(s.id) + '" data-lvl="' + esc(g) + '"' + (m === 'pact' ? ' data-mode="pact"' : '') + '>' + (m === 'pact' ? 'Paktplatz (Grad ' + g + ')' : 'Grad ' + g) + (spellDice(s, g, c, abMod) && spellDice(s, g, c, abMod) !== dice ? ' · ' + spellDice(s, g, c, abMod) : '') + '</button>').join('') + '</div>' : '') +
-    (dice ? '<div class="chips"><button class="btn sm ghost" data-act="dmg" data-expr="' + esc(dice) + '" data-label="' + esc(s.name) + '">Nur würfeln: ' + esc(dice) + '</button></div>' : '') + (String(s.text || '').length > 240 ? '<button type="button" class="link dclose" data-act="dClose">▲ zuklappen</button>' : '') + '</div></details>';
+    (s.id==='conjure-elemental' && isConc ? elementalCard(P.conc) : '') + (s.id==='flaming-sphere'&&isConc?sphereCard(P.conc):'') + (isConc&&(ONGOING_AREA[s.id]||s.id==='aura-of-vitality')?ongoingCard(c.char,s):'') + (dice ? '<div class="chips"><button class="btn sm ghost" data-act="dmg" data-expr="' + esc(dice) + '" data-label="' + esc(s.name) + '">Nur würfeln: ' + esc(dice) + '</button></div>' : '') + (String(s.text || '').length > 240 ? '<button type="button" class="link dclose" data-act="dClose">▲ zuklappen</button>' : '') + '</div></details>';
 }
 const NO_ROLL = new Set(['shield', 'conjure-minor-elementals', 'bless', 'bane', 'guidance', 'resistance', 'blade-ward', 'hex', 'hunters-mark', 'divine-favor', 'crusaders-mantle', 'elemental-weapon', 'alter-self', 'enlarge-reduce', 'ray-of-enfeeblement', 'bestow-curse', 'contact-other-plane', 'dream', 'shillelagh', 'symbol', 'glyph-of-warding', 'forbiddance', 'geas', 'faithful-hound', 'giant-insect', 'armor-of-agathys', 'magic-weapon', 'heroism']);
 function castSpell(ch, id, lvl, mode, resKey) {
   const c = derive(ch, S.hb); const P = ch.play; const s = getSpell(id, S.hb); if (!s) return;
-  if (!spellGate(ch, c, s, lvl, mode)) return;
+  if (ch !== cur() || !spellGate(ch, c, s, lvl, mode)) return;
+  if (specialSpellLive() || outgoingResolutionOpen()) { bannerToast('Offene Zauberwirkung','Schliesse die aktuelle Auswertung zuerst ab.'); return; }
+  if(S.sa)saStale(); if(S.dp){const owner=S.dp.cid?S.chars[S.dp.cid]:ch;if(!owner)S.dp=null;else damagePendingOK(S.dp,owner);} if((S.sa||S.dp) && id!=='shield') { pushLog({label:s.name,total:'✗',detail:'Laufenden Angriffs-/Schadensdialog zuerst abschliessen.'}); return; }
+  if(id==='true-strike'&&!c.attacks.some(x=>x.idx!==undefined&&x.prof&&!x.ws)){bannerToast('Treffsicherheit','Keine geeignete Waffe mit Übung.');return;}
   let used = ''; let slotUsed = false;
-  if (s.lvl > 0 && mode === 'free') { const r = c.res.find((x) => x.k === resKey); if (!r || (+P.res[r.k] || 0) >= r.max) { pushLog({ label: s.name, total: '✗', detail: 'Keine freie Nutzung mehr' }); return; } P.res[r.k] = (+P.res[r.k] || 0) + 1; used = 'gratis (' + r.n + ')'; }
+  if (s.lvl > 0 && mode === 'free') { const r = freeSpellResources(c, s).find((x) => x.k === resKey); if (!r || (+P.res[r.k] || 0) >= r.max) { pushLog({ label: s.name, total: '✗', detail: 'Keine passende freie Nutzung verfügbar' }); return; } P.res[r.k] = (+P.res[r.k] || 0) + 1; used = 'gratis (' + r.n + ')'; }
   else if (s.lvl > 0 && mode !== 'ritual') {
     if (mode === 'pact') { if ((+P.pact || 0) >= c.spell.pact.n) { pushLog({ label: s.name, total: '✗', detail: 'Kein Paktplatz frei' }); return; } P.pact = (+P.pact || 0) + 1; lvl = c.spell.pact.lvl; used = 'Paktplatz Grad ' + lvl; slotUsed = true; }
     else { if ((+P.slots[lvl] || 0) >= (c.spell.slots[lvl - 1] || 0)) { pushLog({ label: s.name, total: '✗', detail: 'Kein Platz von Grad ' + lvl + ' frei' }); return; } P.slots[lvl] = (+P.slots[lvl] || 0) + 1; used = 'Platz Grad ' + lvl; slotUsed = true; }
   } else if (mode === 'ritual') used = 'als Ritual';
   if (mode !== 'ritual' && typeof tCountSpell === 'function') tCountSpell(ch, s, lvl, slotUsed);
   let concNote = '';
-  if (s.conc) { if (P.conc && P.conc.id !== id) { concNote = ' · Konzentration auf ' + P.conc.name + ' endet'; endConc(P); } P.conc = { id, name: s.name }; }
+  if (s.conc) { if (P.conc) { concNote = ' · Konzentration auf ' + P.conc.name + ' endet'; endConc(P); } P.conc = { id, name: s.name };const rounds=durRounds(s.dur);if(Number.isSafeInteger(rounds)&&rounds>0)P.conc.left=rounds; }
   if (typeof effAddFromSpell === 'function') effAddFromSpell(ch, s);
   P.fx = P.fx || {}; if (FX_SPELL[id]) fxSet(P, FX_SPELL[id], true, s.conc ? id : null);
-  if (FOLLOW[id]) P.fx['fo_' + id + '_L'] = lvl || s.lvl;
+  if (FOLLOW[id]) { P.fx['fo_' + id + '_L'] = lvl || s.lvl; if(s.conc&&P.conc) { const fc=spellCtx(c,id); P.conc.follow={id,grade:lvl||s.lvl,mod:fc.mod,atk:fc.atk,dc:fc.dc}; } }
+  if(id==='heat-metal'&&P.conc)P.conc.heatTarget={tgt:S.tgt||'',camp:S.camp,fightId:S.combat?.active?S.combat.id:null};
+  if(id==='witch-bolt'&&P.conc){P.conc.bolt={tgt:S.tgt||'',camp:S.camp,fightId:S.combat?.active?S.combat.id:null};turnSt(ch).witchCast=true;}
   if (RIDERS[FX_SPELL[id]]) P.fx[FX_SPELL[id] + '_L'] = lvl || s.lvl;
   if (id === 'shield') { commit(); pushLog({ label: s.name, total: '+5 RK', detail: (used ? used + ' verbraucht · ' : '') + 'RK +5 bis zum Beginn deines nächsten Zuges, auch gegen den auslösenden Angriff. Magisches Geschoss trifft dich nicht.', share: true }); return; }
   if (id === 'hunters-mark') P.fx.hmTgt = S.tgt || null; if (id === 'hex') P.fx.hexTgt = S.tgt || null;
   if (id === 'produce-flame') { fxSet(P, 'flame', true); pushLog({ label: s.name, total: '✦', detail: 'Eine Flamme in deiner Hand (10 Minuten). Werfen: „Flamme werfen“ in der Zugleiste (Magieaktion, Zauberangriff).', share: true }); commit(); return; }
-  if (id === 'true-strike') { const ctxT = spellCtx(c, id); const ws = c.attacks.filter((x) => x.idx !== undefined && x.prof && !x.ws); commit(); if (!ws.length) { pushLog({ label: s.name, total: '✗', detail: 'Keine Waffe mit Übung ausgerüstet.' }); return; } S.tsPend = { ab: ctxT.ability, mod: ctxT.mod, cid: ch.id }; orbPrompt('<div class="pr"><b>Wahrer Schlag: Waffe wählen</b><p>Angriff und Schaden mit ' + AB_K[ctxT.ability] + ' ' + sgn(ctxT.mod) + '; der Schaden darf gleissend sein.' + (c.level >= 5 ? ' Zusätzlich ' + spellDice(s, 0, c, ctxT.mod) + ' gleissend.' : '') + '</p><div class="chips">' + c.attacks.map((x, i) => (x.idx !== undefined && x.prof && !x.ws ? '<button class="btn sm" data-act="tsGo" data-arg="' + esc(i) + '">' + esc(x.name) + '</button>' : '')).join('') + '<button class="btn sm ghost" data-act="mastNo">Abbrechen</button></div></div>'); return; }
+  if(id==='true-strike'){const ctxT=spellCtx(c,id);commitChar(ch);const o=S.tsPend={...resolutionRef(ch),ab:ctxT.ability,mod:ctxT.mod,weapons:c.attacks.map((x,i)=>x.idx!==undefined&&x.prof&&!x.ws?{i,ref:ch.weapons[x.idx],idx:x.idx}:null).filter(Boolean)};orbPrompt('<div class="pr resolution-card ws-card"><b>Treffsicherheit: Waffe wählen</b><p>Angriff und Schaden mit '+AB_K[ctxT.ability]+' '+sgn(ctxT.mod)+'. Schaden darf gleissend sein (SL).'+(c.level>=5?' Zusätzlicher gleissender Schaden: '+spellDice(s,0,c,ctxT.mod)+'.':'')+'</p><div class="chips">'+o.weapons.map(w=>'<button class="btn" data-act="tsGo" data-arg="'+w.i+'">'+esc(c.attacks[w.i].name)+'</button>').join('')+'<button class="btn ghost" data-act="tsGo" data-arg="x">Abbrechen (Aktion verbraucht)</button></div></div>',{noRoll:true});resolutionStamp(o,'tsGo');return;}
   const ctxS = spellCtx(c, id); const ex = ctxS.extra ? c.extraSpells.find((e) => e.id === id) : null;
   const abMod = ctxS.mod;
+  ongoingSnapshot(ch,s,lvl||s.lvl,ctxS);
+  if(id==='aura-of-vitality'){commit();return auraPulse(ch);}
+  if(id==='flame-blade'||id==='spirit-guardians'){commit();pushLog({label:s.name,total:'✦',detail:used+' · Wirkung aktiv. '+(id==='flame-blade'?'Angriff als separate Magieaktion.':'Schaden nur bei bestätigtem Auslöser.'),cid:ch.id,share:true});return;}
   const dice = spellDice(s, lvl || s.lvl, c, abMod, { noSlot: s.lvl > 0 && !slotUsed });
   const label = s.name + (s.lvl && lvl > s.lvl ? ' (Grad ' + lvl + ')' : '');
   if (id === 'chromatic-orb') { commit(); return chromaticOrb(ch, lvl || 1, used, concNote); }
+  if (id === 'prismatic-spray' || id === 'power-word-kill' || id === 'toll-the-dead') { commit(); return specialSpellStart(ch,id,ctxS.dc,used); }
+  if (id === 'flaming-sphere') { P.conc.sphereGrade=lvl||s.lvl; P.conc.sphereDC=ctxS.dc; commit();pushLog({label,total:'✦',detail:used+' · Feuerkugel erscheint in freiem Feld. Noch kein Schaden. Bewegung und Auslöser in der Zauberkarte verwalten.'+concNote,share:true});return; }
+  if (id === 'conjure-elemental') { P.conc.elementalGrade=lvl; P.conc.elementalDC=ctxS.dc; commit(); pushLog({label,total:'✦',detail:used+' · Geist erscheint; noch kein Schaden. Element wählen und Auslöser in der Zauberkarte auswerten. '+concNote,share:true}); return; }
   const scd = typeof SPELL_COND !== 'undefined' && SPELL_COND[id]; const scAb = scd && (((typeof SPELL_DATA !== 'undefined' && SPELL_DATA[id]) || {}).save ? AB_K[SPELL_DATA[id].save] : (/(STÄ|GES|KON|INT|WEI|CHA)-Rettungswurf/.exec(s.text) || [])[1]);
-  if (scAb && typeof saveCond === 'function') { commit(); return saveCond({ label, ab: scAb, dc: ctxS.dc, conds: scd[0], fx: scd[1], spell: id, tail: [used ? used + ' verbraucht' : '', concNote.replace(/^ · /, ''), s.matUsed ? 'Material verbraucht: ' + s.mat : ''].filter(Boolean).join(' · ') }); }
+  if (scAb && typeof saveCond === 'function') { commit(); return saveCond({ label, ab: scAb, dc: ctxS.dc, conds: scd[0], fx: scd[1], spell: id, areaMax:condSpellLimit(id,lvl||s.lvl), tail: [used ? used + ' verbraucht' : '', concNote.replace(/^ · /, ''), s.matUsed ? 'Material verbraucht: ' + s.mat : ''].filter(Boolean).join(' · ') }); }
   if (NO_ROLL.has(id) || id.startsWith('summon-')) { const svN = /(STÄ|GES|KON|INT|WEI|CHA)-Rettungswurf/.exec(s.text); pushLog({ label, total: '✦', detail: (used ? used + ' verbraucht' : (s.lvl ? 'gewirkt' : 'Zaubertrick')) + concNote + (svN ? ' · ' + svN[1] + '-Rettungswurf gegen SG ' + spellCtx(c, id).dc : '') + (s.matUsed ? ' · Material verbraucht: ' + s.mat : '') + ' · Würfel bei Bedarf über „Nur würfeln“ in der Zauberkarte', share: true }); commit(); return; }
   const L2 = lvl || s.lvl;
   const tailX = (used ? used + ' verbraucht' : (s.lvl ? '' : 'Zaubertrick')) + concNote + (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
-  if (id === 'magic-missile') { const n = 3 + Math.max(0, L2 - 1); const r = rollExpr(n + 'W4+' + n); commit(); pushLog({ label: s.name + ' · ' + n + ' Pfeile', groups: r.groups, total: r.total, detail: r.detail + ' · je Pfeil 1W4+1 Energieschaden, treffen automatisch' + (tailX ? ' · ' + tailX : ''), sides: 4, nat: r.total }); return; }
+  if (id === 'magic-missile') { const n=3+Math.max(0,L2-1);commit();if(!missileAsk(ch,n,s.name,tailX))missileRoll(n,s.name,tailX);return; }
   const sdat = (typeof SPELL_DATA !== 'undefined' && SPELL_DATA[id]) || null;
   if ((sdat ? !!sdat.atk : /Zauberangriff/.test(s.text)) && id !== 'true-strike') {
     let count = 1, expr = (spellDice(s, L2, c, abMod) || '').replace('−', '-'), note = '';
@@ -1212,18 +1409,21 @@ function castSpell(ch, id, lvl, mode, resKey) {
 
   const tail = (used ? used + ' verbraucht' : 'Zaubertrick') + concNote + saveNote + (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
   /* MA68-15: Heilung (Heal) – feste 70 TP, +10 je Grad über 6, Jünger des Lebens dazu; beendet blind, taub, vergiftet */
-  if (id === 'heal') { const life = c.lv('cle') >= 3 && c.subOf('cle') === 'life' && slotUsed ? 2 + L2 : 0; const amt = 70 + 10 * Math.max(0, L2 - 6) + life; pushLog({ label, total: amt, detail: amt + ' TP Heilung' + (life ? ' (inkl. Jünger des Lebens +' + life + ')' : '') + ' · beendet beim Ziel blind, taub und vergiftet · ' + tail, share: true }); commit(); return healPrompt(ch, amt, s.name, false); }
+  if (id === 'heal') { const life = c.lv('cle') >= 3 && c.subOf('cle') === 'life' && slotUsed ? 2 + L2 : 0; const amt = 70 + 10 * Math.max(0, L2 - 6) + life; pushLog({ label, total: amt, detail: amt + ' TP Heilung' + (life ? ' (inkl. Jünger des Lebens +' + life + ')' : '') + ' · beendet beim Ziel blind, taub und vergiftet · ' + tail, share: true }); commit(); return healPrompt(ch, amt, s.name, false,{cures:['blinded','deafened','poisoned']}); }
+  if(id==='mass-heal'||id==='power-word-heal'){commit();return id==='mass-heal'?healPrompt(ch,700,s.name,true,{pool:true,cures:['blinded','deafened','poisoned']}):healPrompt(ch,1,s.name,false,{full:true,cures:['charmed','frightened','paralyzed','poisoned','stunned']});}
   /* MA68-16: Falsches Leben – temporäre TP (2W4 + 4, +5 je höherem Grad), ersetzen nur geringere temporäre TP */
   if (id === 'false-life') { const r = rollExpr('2W4+' + (4 + 5 * Math.max(0, L2 - 1))); const old = +P.temp || 0; if (r.total > old) P.temp = r.total; pushLog({ label, groups: r.groups, total: r.total, detail: r.detail + ' · ' + (r.total > old ? 'temporäre TP jetzt ' + r.total : 'du behältst deine ' + old + ' temporären TP (temporäre TP addieren sich nicht)') + ' · ' + tail, sides: 4, nat: r.total, share: true }); commit(); return; }
-  if (dice && sv && !HEAL_SPELLS.has(id) && typeof saveDmg === 'function') { commit(); return saveDmg({ label, expr: dice, ab: sv[1], dc: ctxS.dc, half: sdat ? !!sdat.half : /Hälfte|halbe[nr]? Schaden/.test(s.text), type: (sdat && sdat.type) || '', tail: (used ? used + ' verbraucht' : (s.lvl ? '' : 'Zaubertrick')) + concNote + (s.matUsed ? ' · Material verbraucht: ' + s.mat : '') }); }
-  if (dice) { const r = rollExpr(dice); const mm = /W(\d+)/.exec(dice); const g = /\[([\d,]+)\]/.exec(r.detail); pushLog({ label, groups: r.groups, total: r.total, detail: r.detail + ' · ' + tail, sides: mm ? +mm[1] : 0, nat: g ? g[1].split(',').reduce((a, b) => a + +b, 0) : r.total }); if (HEAL_SPELLS.has(id)) { commit(); return healPrompt(ch, r.total, s.name, id === 'prayer-of-healing' ? 5 : /mass/.test(id) ? 6 : false); } }
+  if(id==='heat-metal'){commit();return heatMetalDamage(ch,dice,s.name);}
+  if (dice && sv && !HEAL_SPELLS.has(id) && typeof saveDmg === 'function') { commit(); return saveDmg({ label, expr: dice, ab: sv[1], dc: ctxS.dc, half: sdat ? !!sdat.half : /Hälfte|halbe[nr]? Schaden/.test(s.text), type: (sdat && sdat.type) || '', types:MIXED_SPELL_TYPES[id], areaMax:id==='chain-lightning'?4+Math.max(0,L2-6):SAVE_AREA_LIMIT[id],concRef:s.conc?P.conc:null,ongoingId:ONGOING_AREA[id]?.once?id:null,failConds:SPELL_FAIL_EFFECT[id]?.conds,failEffect:id, tail: (used ? used + ' verbraucht' : (s.lvl ? '' : 'Zaubertrick')) + concNote + (s.matUsed ? ' · Material verbraucht: ' + s.mat : '') }); }
+  if (dice) { const r = rollExpr(dice); const mm = /W(\d+)/.exec(dice); const g = /\[([\d,]+)\]/.exec(r.detail); pushLog({ label, groups: r.groups, total: r.total, detail: r.detail + ' · ' + tail, sides: mm ? +mm[1] : 0, nat: g ? g[1].split(',').reduce((a, b) => a + +b, 0) : r.total }); if (HEAL_SPELLS.has(id)) { commit(); return healPrompt(ch, r.total, s.name, id === 'prayer-of-healing' ? 5 : /mass/.test(id) ? 6 : false,{prayer:id==='prayer-of-healing'}); } }
   else pushLog({ label, total: '✦', detail: tail, share: true });
   commit();
 }
 /* Chromatische Kugel: Schritt für Schritt, Sprünge löst der Spieler aus */
 /* Abfrage am unteren Rand (nur eine zugleich). Eingehende Abfragen (Treffer, Rettungswurf-Anforderung) warten, solange etwas offen ist;
    verdrängt eine eigene Aktion eine offene eingehende Abfrage, kommt diese danach wieder. */
-function orbPrompt(html) {
+function orbPrompt(html,options={}) {
+  orbPrompt.rev=(orbPrompt.rev||0)+1;
   const p = $('#prompt');
   if (!html) { p.hidden = true; p.innerHTML = ''; clearTimeout(orbPrompt.idle); orbPrompt.idle = setTimeout(promptIdle, 300); return; }
   if (!p.hidden) {
@@ -1231,6 +1431,7 @@ function orbPrompt(html) {
     if (S.reqPend && html.indexOf('data-act="reqRoll"') < 0) S.reqPend = null;
   }
   if (p.hidden) { const e = S.log[0]; orbPrompt.roll = e && e.sides && !e.preview && Date.now() - e.t < 4000 ? e : null; }
+  if(options.noRoll)orbPrompt.roll=null;
   const r = orbPrompt.roll;
   /* Steht Wurf und Ergebnis schon in der Rückfrage, zeigt der Streifen nur noch die Würfeldetails (eine Zeile statt Doppelung) */
   const ptxt = r ? html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase() : '';
@@ -1238,62 +1439,95 @@ function orbPrompt(html) {
   p.innerHTML = (r ? (dup ? '<div class="prroll mini" data-act="histOpen" title="Würfelverlauf öffnen"><small>' + esc(r.detail || '') + '</small><i>Verlauf ›</i></div>'
     : '<div class="prroll" data-act="histOpen" title="Würfelverlauf öffnen"><span>' + esc(r.label) + '</span><b' + (r.crit ? ' class="crit"' : r.fumble ? ' class="fum"' : '') + '>' + esc(String(r.total)) + '</b><small>' + esc(r.detail || '') + '</small></div>') : '') + html; p.hidden = false;
 }
+/* Eine begonnene Handlung bleibt an den ursprünglichen Helden gebunden. */
+function pendingOwnerOK(p, label) {
+  if (!p) return false;
+  if (!p.cid || p.cid === cur()?.id) return true;
+  const owner = S.chars[p.cid];
+  if (!owner) { orbPrompt(''); bannerToast(label + ' abgebrochen', 'Der ursprüngliche Held ist nicht mehr vorhanden.'); }
+  else bannerToast(label + ': Held gewechselt', 'Wechsle zu ' + owner.name + ' zurück, um diese Handlung abzuschliessen.');
+  return false;
+}
 const promptOpen = () => { const p = $('#prompt'); return !!(p && !p.hidden); };
-function promptIdle() { if (promptOpen()) return; if (typeof hitFlush === 'function') hitFlush(); if (!promptOpen() && typeof reqCheck === 'function') reqCheck(); }
-function chromaticOrb(ch, lvl, used, concNote) {
-  S.orb = { lvl, n: 3 + Math.max(0, lvl - 1), max: Math.max(1, lvl), i: 0, used, conc: concNote || '' };
-  orbAttack();
+let resolutionSeq=0;
+function resolutionRef(ch) { return {tx:++resolutionSeq,cid:ch?.id,camp:S.camp,fightId:S.combat?.active?S.combat.id:null,turnRef:ch?turnSt(ch):null,turnKey:ch?turnKeyNow(ch):null}; }
+function resolutionCurrent(o) { const ch=o?.cid?S.chars[o.cid]:null;return !!o&&(!o.cid||!!ch)&&o.camp===S.camp&&o.fightId===(S.combat?.active?S.combat.id:null)&&(!ch||(o.turnRef===turnSt(ch)&&o.turnKey===turnKeyNow(ch)&&(!o.concRef||ch.play.conc===o.concRef))); }
+function resolutionStamp(o,act) { document.querySelectorAll('#prompt [data-act="'+act+'"]').forEach(b=>b.dataset.resolve=String(o.tx)); }
+function resolutionVisible(o,act) {return !!o&&promptOpen()&&!!document.querySelector('#prompt [data-act="'+act+'"][data-resolve="'+o.tx+'"]');}
+function resolutionButtonOK(t,o,act) {return !t||(t.dataset?.resolve===String(o.tx)&&t.dataset?.act===act&&document.getElementById('prompt').contains(t));}
+function resolutionDiscard(key,act) {const o=S[key];if(resolutionVisible(o,act))orbPrompt('');S[key]=null;}
+function resolutionLive(key,act) {const o=S[key];if(!o)return false;if(!resolutionCurrent(o)||!resolutionVisible(o,act)){resolutionDiscard(key,act);return false;}return true;}
+function outgoingResolutionOpen() {return resolutionLive('hxGuardPend','hxGuardGo')||resolutionLive('hxCellPend','hxCellGo')||resolutionLive('wsPend','wsGo')||resolutionLive('wsRecoverPend','wsRecoverGo')||resolutionLive('tsPend','tsGo')||resolutionLive('distPend','atkDist')||resolutionLive('readyCtx','readyGo')||resolutionLive('arcanePend','arcaneGo')||resolutionLive('sv','svRes')||resolutionLive('applyPend','applyDmg')||resolutionLive('healPend','healGo')||resolutionLive('sc','scRes')||resolutionLive('lohPend','tLoh')||resolutionLive('vampPend','vampHeal')||orbLive();}
+function promptIdle() { if (promptOpen()||dpAwaiting()) return; if (typeof hitFlush === 'function') hitFlush(); if (!promptOpen() && typeof reqCheck === 'function') reqCheck(); }
+/* Chromatische Kugel: Wahl der Schadensart, einmalige Ziele und endliche Sequenz. */
+let orbUiSeq=0;
+function orbStamp(o){o.ui=++orbUiSeq;document.querySelectorAll('#prompt [data-act^="orb"]').forEach(b=>b.dataset.orb=String(o.ui));}
+function orbButtonOK(t,o){return !t||!!o&&t.dataset?.orb===String(o.ui)&&$('#prompt').contains(t);}
+function orbLive(){const o=S.orb;if(!o)return false;if(o.phase==='applying'){if(o.turnRef&&!resolutionCurrent(o))S.orb=null;return false;}if(!o.phase||!o.turnRef)return false;if(!resolutionCurrent(o)||!promptOpen()||!$('#prompt [data-orb="'+o.ui+'"]')){if($('#prompt [data-orb="'+o.ui+'"]'))orbPrompt('');S.orb=null;return false;}return true;}
+function orbOwner(o){if(!o||!pendingOwnerOK(o,'Chromatische Kugel'))return false;if(o.turnRef&&!resolutionCurrent(o)){S.orb=null;orbPrompt('');return false;}return true;}
+function chromaticOrb(ch,lvl,used,concNote){
+ if(!ch||cur()!==ch||!Number.isSafeInteger(lvl)||lvl<1||lvl>9)return false;
+ const o=S.orb={...resolutionRef(ch),lvl,n:3+Math.max(0,lvl-1),max:lvl,i:0,used,conc:concNote||'',phase:'choose',seen:[],atk:spellCtx(derive(ch,S.hb),'chromatic-orb').atk};
+ orbPrompt('<div class="pr resolution-card"><b>Chromatische Kugel: Schadensart</b><p>Die Wahl gilt für sämtliche Sprünge.</p><div class="chips">'+ORB_TYPES.map(x=>'<button class="btn ghost" data-act="orbType" data-arg="'+esc(x)+'">'+esc(x)+'</button>').join('')+'<button class="btn ghost" data-act="orbStop">Abbrechen</button></div></div>',{noRoll:true});orbStamp(o);return true;
 }
-function orbAttack() {
-  const o = S.orb; if (!o) return; const c = derive(cur(), S.hb);
-  const who = o.i === 0 ? 'Ziel 1' : 'Ziel ' + (o.i + 1) + ' (Sprung ' + o.i + ' von ' + o.max + ')';
-  S.lastAttack = null;
-  const total = d20(spellCtx(c, 'chromatic-orb').atk, 'Chromatische Kugel · ' + who + ': Angriff', { kind: 'attack', crit: 20 }); if (total === null) { S.orb = null; return; }
-  /* Kritisch und Patzer gelten je Sprung bis zum zugehörigen Schadenswurf */
-  const la = S.lastAttack || {}; o.crit = !!la.crit; const fumble = !!la.fumble;
-  orbPrompt('<div class="pr' + (o.crit ? ' crit' : '') + '"><b>Chromatische Kugel · ' + esc(who) + (o.crit ? ': Kritischer Treffer!' : '') + '</b><p>Angriffswurf: <strong>' + esc(total) + '</strong>. ' + (o.crit ? 'Die Schadenswürfel werden verdoppelt.' : fumble ? 'Eine natürliche 1 verfehlt immer.' : 'Trifft das die RK des Ziels? ' + slTag()) + '</p><div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"' + (fumble ? ' disabled' : '') + '>' + (o.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') + '</button></div></div>');
+function orbType(t,a){const o=S.orb;if(!orbOwner(o)||!orbButtonOK(t,o)||o.phase!=='choose'||!ORB_TYPES.includes(a))return;o.dtype=a;o.phase='next';orbAttack();}
+function orbAttack(){
+ const o=S.orb;if(!orbOwner(o)||o.phase&&o.phase!=='next')return false;
+ const ch=cur(),c=derive(ch,S.hb),who=o.i===0?'Ziel 1':'Ziel '+(o.i+1)+' (Sprung '+o.i+' von '+o.max+')';
+ o.tgt=S.tgt||'';o.seen=o.seen||[];if(o.tgt&&o.seen.includes(o.tgt))return false;if(o.tgt)o.seen.push(o.tgt);o.phase='rolling';
+ S.lastAttack=null;const total=d20(o.atk??spellCtx(c,'chromatic-orb').atk,'Chromatische Kugel · '+who+': Angriff',{kind:'attack:spell',crit:20});if(total===null){S.orb=null;orbPrompt('');return false;}
+ const la=S.lastAttack||{};o.crit=!!la.crit;o.fumble=!!la.fumble;o.phase='result';
+ orbPrompt('<div class="pr resolution-card'+(o.crit?' crit':'')+'"><b>Chromatische Kugel · '+esc(who)+(o.dtype?' · '+esc(o.dtype):'')+(o.crit?': Kritischer Treffer!':'')+'</b><p>Angriffswurf: <strong>'+esc(total)+'</strong>. '+(o.crit?'Die Schadenswürfel werden verdoppelt.':o.fumble?'Eine natürliche 1 verfehlt immer.':'Trifft das die RK des Ziels? '+slTag())+'</p><div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"'+(o.fumble?' disabled':'')+'>'+(o.crit?'Kritischen Schaden würfeln':'Treffer – Schaden würfeln')+'</button></div></div>');orbStamp(o);return true;
 }
-function orbHit() {
-  const o = S.orb; if (!o) return;
-  const crit = !!o.crit; o.crit = false; const r = rollExpr((crit ? o.n * 2 : o.n) + 'W8'); const rolls = r.groups[0].rolls;
-  const cnt = {}; rolls.forEach((v) => { cnt[v] = (cnt[v] || 0) + 1; });
-  const pairs = Object.keys(cnt).filter((v) => cnt[v] > 1).map(Number);
-  const left = o.max - o.i;
-  const who = o.i === 0 ? 'Ziel 1' : 'Ziel ' + (o.i + 1);
-  const tail = (o.i === 0 && o.used ? o.used + ' verbraucht' : '') + (o.i === 0 ? o.conc : '') + (pairs.length ? ' · Pasch (' + pairs.join(', ') + ')' : '');
-  pushLog({ label: 'Chromatische Kugel · ' + who + ': ' + (crit ? 'kritischer ' : '') + 'Schaden', crit, groups: r.groups, total: r.total, detail: r.detail + (tail ? ' · ' + tail.replace(/^ · /, '') : ''), sides: 8, nat: r.total, pairVals: pairs });
-  if (pairs.length && left > 0) {
-    orbPrompt('<div class="pr pair"><b>Pasch (' + pairs.join(', ') + ')! Die Kugel kann springen.</b><p>Wähle ein neues Ziel in höchstens 9 m vom letzten Ziel. Jede Kreatur kann nur einmal getroffen werden. Noch ' + left + (left > 1 ? ' Sprünge' : ' Sprung') + ' möglich.</p><div class="chips"><button class="btn ghost" data-act="orbStop">Nicht springen</button><button class="btn" data-act="orbLeap">Ziel gewählt – Angriff würfeln</button></div></div>');
-  } else {
-    orbPrompt(pairs.length ? '<div class="pr"><b>Pasch – aber keine Sprünge mehr übrig.</b><p>Mit Grad ' + o.lvl + ' ' + (o.max > 1 ? 'sind höchstens ' + o.max + ' Sprünge' : 'ist höchstens 1 Sprung') + ' möglich.</p><div class="chips"><button class="btn" data-act="orbStop">Fertig</button></div></div>' : '');
-    if (!pairs.length) S.orb = null;
-  }
+function orbAfterDamage(o,pairs,physical){
+ if(S.orb!==o||!orbOwner(o))return;
+ if(o.i>=o.max||!physical&&!pairs.length){S.orb=null;orbPrompt('');return;}
+ if(physical){o.phase='physical';orbPrompt('<div class="pr resolution-card"><b>Physische Würfel: Pasch?</b><p>Die Augensumme verrät keine Einzelwerte. Bestätige, ob mindestens zwei W8 dieselbe Augenzahl zeigen.</p><div class="chips"><button class="btn ghost" data-act="orbStop">Kein Pasch</button><button class="btn" data-act="orbPair">Pasch bestätigt</button></div></div>');orbStamp(o);return;}
+ orbLeapPrompt(o,pairs);
 }
+function orbLeapPrompt(o,pairs){o.phase='leap';const left=o.max-o.i;orbPrompt('<div class="pr pair resolution-card"><b>Pasch'+(pairs.length?' ('+pairs.join(', ')+')':'')+'! Die Kugel kann springen.</b><p>Wähle ein bisher nicht angegriffenes Ziel in höchstens 9 m vom letzten Ziel. Noch '+left+' '+(left===1?'Sprung':'Sprünge')+' möglich. Entfernung und nicht digital erfasste Ziele bestätigt die SL.</p><div class="chips"><button class="btn ghost" data-act="orbStop">Nicht springen</button><button class="btn" data-act="orbLeap">Neues Ziel bestätigt – Angriff</button></div></div>');orbStamp(o);}
+function orbHit(t){
+ const o=S.orb;if(!orbOwner(o)||!orbButtonOK(t,o)||o.phase!=='result'||o.fumble)return;
+ o.phase='applying';const crit=!!o.crit,r=rollExpr((crit?o.n*2:o.n)+'W8');if(r.invalid){S.orb=null;orbPrompt('');return;}
+ const rolls=r.groups?.[0]?.rolls||[],cnt={};rolls.forEach(v=>cnt[v]=(cnt[v]||0)+1);const pairs=Object.keys(cnt).filter(v=>cnt[v]>1).map(Number);
+ const who='Ziel '+(o.i+1),tail=(o.i===0&&o.used?' · '+o.used+' verbraucht':'')+(o.i===0?o.conc:'')+(pairs.length?' · Pasch ('+pairs.join(', ')+')':'');
+ pushLog({label:'Chromatische Kugel · '+who+': '+(crit?'kritischer ':'')+'Schaden',crit,groups:r.groups,total:r.total,detail:r.detail+(o.dtype?' · '+o.dtype:'')+tail+(r.real?' · Pasch manuell bestätigen.':''),sides:8,nat:r.total,pairVals:pairs,cid:o.cid});
+ const after=()=>orbAfterDamage(o,pairs,!!r.real);if(o.tgt?.startsWith('n:')&&onlineFight())return applyPrompt(o.tgt,r.total,'Chromatische Kugel','',after,null,o.dtype);after();
+}
+function orbPair(t){const o=S.orb;if(!orbOwner(o)||!orbButtonOK(t,o)||o.phase!=='physical'||o.i>=o.max)return;orbLeapPrompt(o,[]);}
+function orbLeap(t){const o=S.orb;if(!orbOwner(o)||!orbButtonOK(t,o)||o.phase!=='leap'||o.i>=o.max)return;if(S.tgt&&o.seen.includes(S.tgt)){bannerToast('Ziel bereits angegriffen','Wähle eine andere Kreatur.');return;}o.i++;o.phase='next';orbAttack();}
+function orbStop(t,miss){const o=S.orb;if(!orbOwner(o)||!orbButtonOK(t,o)||!(miss?o.phase==='result':['choose','leap','physical'].includes(o.phase)))return;S.orb=null;orbPrompt('');}
 function concCheck(ch, dmg) {
   const P = ch.play; if (!P.conc || dmg <= 0) return;
   const c = derive(ch, S.hb); const dc = Math.min(30, Math.max(10, Math.floor(dmg / 2)));
-  const total = d20(c.saves.con.val, 'Konzentration ' + P.conc.name + ' (SG ' + dc + ')', { kind: 'save:con:conc' });
+  const total = d20(c.saves.con.val, (ch === cur() ? '' : ch.name + ': ') + 'Konzentration ' + P.conc.name + ' (SG ' + dc + ')', { kind: 'save:con:conc', saveChar: ch, noBoost: true });
   if (typeof total === 'number' && total < dc) { const nm = P.conc.name; setTimeout(() => bannerToast('Konzentration verloren', nm + ' endet.'), 900); endConc(P); }
   else if (total === null) endConc(P);
 }
-function spellCard(s, tag, cast) {
-  const dice = (s.text.match(/\d+W\d+(?:\s?\+\s?\d+)?/) || [])[0];
-  return '<details class="spell"><summary><b>' + esc(s.name) + '</b>' + (s.conc ? '<i title="Konzentration">K</i>' : '') + (s.ritual ? '<i title="Ritual">R</i>' : '') + (s.matCost ? '<i class="gm" title="' + esc(s.mat) + '">GM</i>' : '') + (tag ? '<em>' + esc(tag) + '</em>' : '') + '<small>' + esc(s.time) + ' · ' + esc(s.range) + '</small></summary>' +
+function spellCard(s, tag, cast, lazy=false) {
+  const dice = lazy ? null : (s.text.match(/\d+W\d+(?:\s?\+\s?\d+)?/) || [])[0];
+  return '<details class="spell"'+(lazy?' data-bookspell="'+esc(s.id)+'"':'')+'><summary><b>' + esc(s.name) + '</b>' + (s.conc ? '<i title="Konzentration">K</i>' : '') + (s.ritual ? '<i title="Ritual">R</i>' : '') + (s.matCost ? '<i class="gm" title="' + esc(s.mat) + '">GM</i>' : '') + (tag ? '<em>' + esc(tag) + '</em>' : '') + '<small>' + esc(s.time) + ' · ' + esc(s.range) + '</small></summary>' + (lazy?'</details>':
     '<div class="sbody">' + (typeof SPELL_FLAV !== 'undefined' && SPELL_FLAV[s.id] ? '<p class="sflav">' + esc(SPELL_FLAV[s.id]) + '</p>' : '') + '<p class="meta">' + (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') + ', ' + SCHOOL[s.school] + ' · ' + esc(s.comp) + ' · ' + esc(s.dur) + (s.conc ? ' (Konzentration)' : '') + ' · <span lang="en">' + esc(s.en) + '</span></p><p>' + esc(s.text) + '</p>' + (s.mat ? '<p class="mat' + (s.matCost ? ' cost' : '') + '"><b>Material:</b> ' + esc(s.mat) + (s.matUsed ? ' <span class="used">wird verbraucht</span>' : '') + (s.matCost ? '' : ' <small>(oder Zauberfokus / Komponentenbeutel)</small>') + '</p>' : '') +
-    '<div class="chips">' + (cast ? '<button class="btn sm" data-act="cast" data-arg="' + esc(s.lvl) + '" data-label="' + esc(s.name) + '">Wirken (Platz verbrauchen)</button>' : '') + (dice ? '<button class="btn sm ghost" data-act="dmg" data-expr="' + esc(dice.replace(/\s/g, '')) + '" data-label="' + esc(s.name) + '">' + esc(dice) + ' würfeln</button>' : '') + '</div></div></details>';
+    '<div class="chips">' + (cast ? '<button class="btn sm" data-act="cast" data-arg="' + esc(s.lvl) + '" data-label="' + esc(s.name) + '">Wirken (Platz verbrauchen)</button>' : '') + (dice ? '<button class="btn sm ghost" data-act="dmg" data-expr="' + esc(dice.replace(/\s/g, '')) + '" data-label="' + esc(s.name) + '">' + esc(dice) + ' würfeln</button>' : '') + '</div></div></details>');
 }
 
 /* ---------- Zauber-Nachschlagewerk ---------- */
 /* Umschalter direkt an der Klassen- und Spezieswahl: Standard (SRD) oder erweitert (mit eigenen Klassen und Völkern) */
 function homeToggle() { const on = rule('homeview'); return '<div class="homeview"><span>Auswahl</span><div class="seg"><button class="' + (on ? '' : 'on') + '" data-act="homeView" data-arg="0">Standard</button><button class="' + (on ? 'on' : '') + '" data-act="homeView" data-arg="1">Erweitert</button></div><small>' + (on ? 'mit eigenen Klassen und Völkern (Hausregeln)' : 'nur Klassen und Völker aus dem SRD') + '</small></div>'; }
 XA.homeView = (t, a) => { rule('homeview'); S.rules.homeview = a === '1'; try { localStorage.setItem('hb_rules', JSON.stringify(S.rules)); } catch (e) {} SRCH_HOME = null; render(); };
-function renderSpellBook() {
+document.addEventListener('toggle',ev=>{const d=ev.target;if(!d?.matches?.('details[data-bookspell]')||!d.open||d.querySelector('.sbody'))return;const s=getSpell(d.dataset.bookspell,S.hb);if(!s)return;const temp=document.createElement('template');temp.innerHTML=spellCard(s,'',false);const body=temp.content.querySelector('.sbody');if(body)d.appendChild(body);},true);
+function spellBookResults() {
   const f = S.sf; const q = f.q.trim().toLowerCase();
   const list = allSpells(S.hb).filter((s) => (f.lvl === 'all' || s.lvl === +f.lvl) && (f.cls === 'all' || s.classes.includes(f.cls)) && (!q || (s.name + ' ' + s.en + ' ' + s.text).toLowerCase().includes(q)));
+  return '<p class="hint" role="status">' + list.length + ' Zauber · SRD 5.2.1 und gekennzeichnete Fablecrown-Eigeninhalte. Weitere eigene Zauber über „Hausregeln“.</p><div class="splist cvl">' + list.map((s) => spellCard(s, s.home ? 'Hausregel' : s.orig ? '✦ Fablecrown · '+s.classes.map(k=>(CLASSES[k]||{}).name).filter(Boolean).join(', ') : s.classes.map((k) => (CLASSES[k] || {}).name).filter(Boolean).join(', '), false,true)).join('') + '</div>';
+}
+function paintSpellBookResults(){const el=$('#spellBookResults');if(!el||S.view!=='spells')return;cvStop();el.innerHTML=spellBookResults();}
+function renderSpellBook() {
+  const f=S.sf;
   return '<div class="book"><div class="filters"><input type="search" id="sq" value="' + esc(f.q) + '" placeholder="Zauber suchen (deutsch oder englisch) …" aria-label="Suche">' +
     '<select id="sl" aria-label="Grad">' + [['all', 'Alle Grade'], ['0', 'Zaubertricks']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => [String(g), 'Grad ' + g])).map(([v, l]) => '<option value="' + v + '"' + (f.lvl === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '<select id="sc" aria-label="Klasse"><option value="all">Alle Klassen</option>' + Object.entries(CLASSES).filter(([k, C]) => C.caster && homeOk(C, f.cls === k)).map(([k, C]) => '<option value="' + k + '"' + (f.cls === k ? ' selected' : '') + '>' + C.name + '</option>').join('') + '</select></div>' +
-    '<p class="hint">' + list.length + ' Zauber · Auswahl aus dem SRD 5.2.1, eigene Zauber über „Hausregeln“.</p><div class="splist cvl">' + list.map((s) => spellCard(s, s.home ? 'Hausregel' : s.classes.map((k) => (CLASSES[k] || {}).name).filter(Boolean).join(', '), false)).join('') + '</div></div>';
+    '<div id="spellBookResults">' + spellBookResults() + '</div></div>';
 }
 
 /* ---------- Eigene Unterklasse (z. B. aus D&D Beyond) ---------- */
@@ -1445,7 +1679,7 @@ function miniToast(p, r) {
   const el = document.createElement('div'); el.className = 'mt';
   const md = r.sides && typeof d3ok === 'function' && d3ok(r.sides) && d3fx() !== 'aus' ? '<span class="mdie" style="--dg:' + (D3_SETS[r.dset] || D3_SETS.klassik).glow + '">' + d3svg(r.sides, r.nat || (typeof r.total === 'number' ? r.total : 1), r.dset || 'klassik', { gold: r.crit && r.sides === 20, cracks: r.fumble && r.sides === 20, dead: r.fumble && r.sides === 20, thin: true }) + '</span>' : '';
   el.innerHTML = psig(p) + '<div><small>' + esc(p.char) + ' · ' + esc(r.label) + '</small><b class="' + (r.crit ? 'crit' : r.fumble ? 'fum' : '') + '">' + esc(r.total) + '</b></div>' + md;
-  m.prepend(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 7000);
+  m.prepend(el); while(m.children.length>3)m.lastElementChild.remove(); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 7000);
   while (m.children.length > 3) m.lastChild.remove();
 }
 function campStatus() {
@@ -1515,9 +1749,9 @@ const isDM = () => !!(S.camp && UID && S.meta.dm === UID);
 /* Die Spielleitung kämpft nicht mit – ausser sie schaltet „Ich spiele selbst mit“ ein */
 const dmOut = (uid) => !!(S.meta && S.meta.dm && String(uid) === String(S.meta.dm) && !S.meta.dmPlays);
 const players = () => Object.entries(S.table || {}).filter(([u]) => !dmOut(u));
-function knockOut(P) { delete P.hxForms; P.cond = (P.cond || []).filter((k) => COND[k]); ['unconscious', 'incapacitated', 'prone'].forEach((x) => { if (!P.cond.includes(x)) P.cond.push(x); }); if (P.conc) endConc(P); P.raging = false; P.rageKeep = false; P.ws = null; P.stable = false; pushLog({ label: '0 Trefferpunkte', total: '0', detail: 'Du bist bewusstlos und liegst am Boden. Ab jetzt: Todesrettungswürfe.' }); }
-function wakeUp(P) { P.stable = false; P.cond = (P.cond || []).filter((k) => k !== 'unconscious'); const still = P.cond.some((k) => ['paralyzed', 'petrified', 'stunned'].includes(k)); if (!still) P.cond = P.cond.filter((k) => k !== 'incapacitated'); }
-function fall(P) { if (P.dead) return; if (P.conc) endConc(P); P.dead = true; P.deadAt = Date.now(); P.deathFinal = false; setTimeout(() => { render(); window.scrollTo(0, 0); }, 900); }
+function knockOut(P) { delete P.hxForms;delete P.hxThread;fxSet(P,'hxSwarmView',false);fxSet(P,'hxSwarmCloud',false);condEnsure(P);P.condDown=true;P.condManual=condKeys(P.condManual.concat('prone'));condRebuild(P);if(P.conc)endConc(P);P.raging=false;P.rageKeep=false;P.ws=null;delete P.wsLeft;P.stable=false;pushLog({label:'0 Trefferpunkte',total:'0',detail:'Du bist bewusstlos und liegst am Boden. Ab jetzt: Todesrettungswürfe.'}); }
+function wakeUp(P) { P.stable=false;const legacy=!Array.isArray(P.condManual);condEnsure(P);if(legacy)P.condManual=P.condManual.filter(k=>k!=='unconscious');P.condDown=false;condRebuild(P); }
+function fall(P) { if (P.dead) return;delete P.hxForms;delete P.hxThread;fxSet(P,'hxSwarmView',false);fxSet(P,'hxSwarmCloud',false); if (P.conc) endConc(P); P.ws=null;delete P.wsLeft; P.dead = true; P.deadAt = Date.now(); P.deathFinal = false; setTimeout(() => { render(); window.scrollTo(0, 0); }, 900); }
 function subMeta() {
   if (metaUnsub) { try { metaUnsub(); } catch (e) {} metaUnsub = null; }
   if (!DB || !S.camp) return;
@@ -1534,7 +1768,7 @@ async function saveMeta(patch) {
 function applyMercy() {
   const ch = cur(); if (!ch || !UID) return; const P = ch.play; const m = S.meta.mercy[UID];
   if (!P.dead || !m || m.deadAt !== P.deadAt || m.applied === P.deadAt) return;
-  if (m.d === 'mercy') { P.dead = false; P.deathFinal = false; P.hp = Math.max(1, P.hp || 0); P.ds = [0, 0]; P.cond = (P.cond || []).filter((k) => k !== 'unconscious'); bannerToast('Die Spielleitung zeigt Gnade', ch.name + ' kehrt mit 1 TP zurück.'); }
+  if (m.d === 'mercy') { P.dead = false; P.deathFinal = false; P.hp = Math.max(1, P.hp || 0); P.ds = [0, 0]; wakeUp(P); bannerToast('Die Spielleitung zeigt Gnade', ch.name + ' kehrt mit 1 TP zurück.'); }
   if (m.d === 'death') { P.deathFinal = true; bannerToast('Der Tod ist endgültig', ch.name + ' ist gefallen.'); }
   m.applied = P.deadAt; commit();
 }
@@ -1597,8 +1831,8 @@ function pcBits(x) {
 function order() {
   const c = S.combat; if (!c || !c.active) return [];
   const list = [];
-  for (const [uid, p] of players()) if (p.init && p.init.cid === c.id && !p.init.away) list.push({ key: 'p:' + uid, name: p.char, cls: p.cls, portrait: p.portrait, pimg: p.pimg, v: +p.init.v, dex: +p.dex || 0, me: uid === UID, hp: p.hp, hpMax: p.hpMax, dead: !!p.dead });
-  for (const n of c.npcs || []) if (!n.reserve) list.push({ key: 'n:' + n.id, id: n.id, name: n.name, cls: 'npc', v: +n.v, dex: +n.dex || 0, npc: true, ally: !!n.ally, hp: n.hp, hpMax: n.hpMax, ac: n.ac, mid: n.mid, cond: n.cond || [], note: n.note || '' });
+  for (const [uid, p] of players()) if (p.init && p.init.cid === c.id && !p.init.away) list.push({ key: 'p:' + uid, name: p.char, cls: p.cls, portrait: p.portrait, pimg: p.pimg, v: +p.init.v, dex: +p.dex || 0, me: uid === UID, hp: p.hp, hpMax: p.hpMax, dead: !!p.dead, cond: condExpanded((Array.isArray(p.cond)?p.cond.map(k=>ownKey(COND,k)?k:condKeyOf(k)):[]).concat(effList().filter(e=>e.tgt==='p:'+uid).flatMap(effConds))) });
+  for (const n of c.npcs || []) if (!n.reserve) list.push({ key: 'n:' + n.id, id: n.id, name: n.name, cls: 'npc', v: +n.v, dex: +n.dex || 0, npc: true, ally: !!n.ally, hp: n.hp, hpMax: n.hpMax, ac: n.ac, mid: n.mid, cond: npcConds(n), note: n.note || '' });
   return list.sort((a, b) => b.v - a.v || b.dex - a.dex || cmpDe(a.name, b.name));
 }
 const notIn = (uid, p) => { const c = S.combat; return !!(c && c.inv && !c.inv.includes(uid) && !(p && p.init && p.init.cid === c.id && !p.init.away)); }; /* nicht ausgewählt: wie „noch nicht dabei“, bis er eingreift */
@@ -1615,7 +1849,7 @@ function nextTurn() {
   else if (i < 0) i = -1;
   let ni = i; for (let tries = 0; tries < o.length; tries++) { ni++; if (ni >= o.length) { ni = 0; round++; } if (!skipTurn(o[ni])) break; } /* besiegte Gegner überspringen */
   if (skipTurn(o[ni])) return;
-  const tk = typeof effTick === 'function' ? effTick(c, c.turn, o[ni].key) : { effects: c.effects, rem: c.rem, log: [] };
+  const tk = typeof effTick === 'function' ? effTick(c, c.turn, o[ni].key, round) : { effects: c.effects, rem: c.rem, log: [] };
   let lg = clog(c, 'Runde ' + round + ': ' + o[ni].name + ' ist am Zug'); tk.log.forEach((x) => { lg = clog({ log: lg }, x); });
   const mf = typeof mobTurnStart === 'function' ? mobTurnStart(c, o[ni].key) : null; /* Aufladung würfeln, legendäre Aktionen auffrischen */
   const nk = o[ni].key; const npcs0 = (mf || c.npcs || []).map((x) => ('n:' + x.id === nk && x.atkN ? Object.assign({}, x, { atkN: 0 }) : x)); /* neuer Zug: Angriffe wieder bei 0 */
@@ -1676,7 +1910,7 @@ function turnPill(mine) {
 }
 function turnPillVis() { const p = $('#turnpill'); if (!p) return; const tb = $('#turnbar'); const r = tb && tb.getBoundingClientRect(); p.classList.toggle('on', !r || !r.height || r.bottom < 70 || r.top > innerHeight); }
 addEventListener('scroll', () => { if ($('#turnpill')) turnPillVis(); }, { passive: true });
-function bannerToast(title, text) { const m = $('#mini'); if (!m) return; const el = document.createElement('div'); el.className = 'mt big'; el.innerHTML = '<div><b>' + esc(title) + '</b><small>' + esc(text) + '</small></div>'; m.prepend(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 5000); }
+function bannerToast(title, text) { const m = $('#mini'); if (!m) return; const el = document.createElement('div'); el.className = 'mt big'; el.innerHTML = '<div><b>' + esc(title) + '</b><small>' + esc(text) + '</small></div>'; m.prepend(el); while(m.children.length>3)m.lastElementChild.remove(); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 5000); }
 setInterval(() => { if (S.camp) paintCamp(); }, 30000);
 
 /* ---------- Hinweis -> Feld ---------- */
@@ -1757,40 +1991,47 @@ function cvHold(v, a) {
 function render0() {
   applyTheme();
   if (!cur()) { let first = false; try { first = !localStorage.getItem('hb_sample_done') && !Object.keys(S.chars).length; } catch (e) {} if (first) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; try { localStorage.setItem('hb_sample_done', '1'); } catch (e) {} } else { S.cur = Object.keys(S.chars)[0] || null; } }
+  if(S.dp)damagePendingOK(S.dp,S.chars[S.dp.cid]);
   renderTop();
   const v = $('#view'); const y = window.scrollY;
-  if (!cur() && (S.view === 'sheet' || S.view === 'build')) { v.innerHTML = noHeroView(); window.scrollTo(0, y); return; }
-  const c = cur() ? derive(cur(), S.hb) : null; cvStop(); const keep = y > 0 ? cvKeep(v) : null; const anc = keep ? cvAnchor(v) : null;
-  v.innerHTML = S.view === 'camp' ? renderCamp() : S.view === 'heroes' ? renderHeroes() : S.view === 'build' ? slimBanner('erschaffen', 'Held erschaffen<small class="bstep">Schritt ' + ((+S.step || 0) + 1) + ' von ' + STEPS.length + ' · ' + esc(STEPS[+S.step || 0]) + '</small>', 'Schritt für Schritt von der Klasse bis zur Ausrüstung – die App rechnet alles mit.') + renderBuild(c) : S.view === 'spells' ? slimBanner('zauberbuch', 'Zauberbuch', 'Alle Zauber des SRD 5.2.1 – deutsch und englisch durchsuchbar.') + renderSpellBook() : S.view === 'hb' ? slimBanner('hausregeln', 'Hausregeln', 'Eigene Inhalte und Regeloptionen für deinen Tisch.') + renderHB() : S.view === 'mobs' ? '<div class="camp">' + bestiaryView() + '</div>' : S.view === 'adv' && typeof renderAdv === 'function' ? renderAdv() : S.view === 'help' ? helpView() : renderSheet(c);
+  if (!cur() && (S.view === 'sheet' || S.view === 'build')) { sheetSearchReset(); v.innerHTML = noHeroView(); window.scrollTo(0, y); return; }
+  const c = cur() && ['sheet', 'build'].includes(S.view) ? derive(cur(), S.hb) : null; cvStop(); const keep = y > 0 ? cvKeep(v) : null; const anc = keep ? cvAnchor(v) : null;
+  v.innerHTML = S.view === 'camp' ? renderCamp() : S.view === 'heroes' ? renderHeroes() : S.view === 'build' ? slimBanner('erschaffen', 'Held erschaffen<small class="bstep">Schritt ' + ((+S.step || 0) + 1) + ' von ' + STEPS.length + ' · ' + esc(STEPS[+S.step || 0]) + '</small>', 'Schritt für Schritt von der Klasse bis zur Ausrüstung – die App rechnet alles mit.') + renderBuild(c) : S.view === 'spells' ? slimBanner('zauberbuch', 'Zauberbuch', 'Zauber des SRD 5.2.1 und Fablecrown-Eigeninhalte – nach Namen und Eigenschaften durchsuchbar.') + renderSpellBook() : S.view === 'hb' ? slimBanner('hausregeln', 'Hausregeln', 'Eigene Inhalte und Regeloptionen für deinen Tisch.') + renderHB() : S.view === 'mobs' ? '<div class="camp">' + bestiaryView() + '</div>' : S.view === 'adv' && typeof renderAdv === 'function' ? renderAdv() : S.view === 'help' ? helpView() : renderSheet(c);
+  if (typeof sheetSearchRestore === 'function') sheetSearchRestore();
+  if(S.view==='heroes')heroFilterRestore();
   if (keep) cvApply(v, keep); window.scrollTo(0, y); if (anc) cvHold(v, anc);
 }
 /* TP nie über dem Maximum speichern: Stufe senken oder Klasse/Spezies wechseln im Erschaffen kann das Maximum verkleinern.
    Sonst sähen andere am Tisch z. B. «44/38», bis der Bogen einmal geöffnet wird. */
 function hpClamp(ch) { try { const P = ch.play; if (!P || P.hp == null) return; const m = derive(ch, S.hb).hpMax; if (P.hp > m) P.hp = m; } catch (e) {} }
-function commit(rerender = true) { const ch = cur(); if (ch) { ch.updated = Date.now(); hpClamp(ch); if (typeof vfxObserve === 'function') vfxObserve(ch); persist('c', ch.id); } queueMe(); if (rerender) render(); }
+/* Zielbezogene Änderungen immer mit der ID des tatsächlich betroffenen Helden speichern (Vault-Markierung inklusive). */
+function commitChar(ch, rerender = true) { if (ch) { ch.updated = Date.now(); hpClamp(ch); if (ch === cur() && typeof vfxObserve === 'function') vfxObserve(ch); persist('c', ch.id); } queueMe(); if (rerender) render(); }
+function commit(rerender = true) { commitChar(cur(), rerender); }
 function noHeroView() { return '<div class="camp"><div class="hero-intro banner" style="' + bannerStyle('paladin') + '"><h1>Noch kein Held</h1><p>Du hast im Moment keinen Helden. Erschaffe einen neuen oder lade einen gesicherten Helden.</p><div class="chips"><button class="btn big" data-act="newChar">Neuen Helden erschaffen</button><button class="btn ghost" data-act="loadSample">Beispielheld ansehen</button><button class="btn ghost" data-act="view" data-arg="heroes">Zu den Helden</button></div></div></div>'; }
 
 /* TP ändern (Schaden mit Temp-TP, 0 TP, Todesrettung, Massiver Schaden, Konzentration; Heilung; Temp-TP) */
-function hpChange(ch, arg, n, crit) { const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax;
+function eternityRescue(ch,c){const P=ch.play,r=c.res.find(x=>x.k==='rkewig');if(P.dead||P.hp!==0||!r||(+P.res.rkewig||0)>=r.max||!c.optSets.some(o=>o.key==='runes'&&o.active.includes('ewig')))return false;if(!window.confirm('Ewigkeitsrune aktivieren? Statt auf 0 TP zu fallen, bleibst du bei 1 TP und erhältst temporäre TP.'))return false;const roll=rollExpr('2'+RW_DIE(c.lv('rk'))+sgn(c.mod.int));if(roll.invalid)return false;P.res.rkewig=(+P.res.rkewig||0)+1;P.hp=1;P.temp=Math.max(+P.temp||0,roll.total,0);P.ds=[0,0];wakeUp(P);pushLog({cid:ch.id,label:'Ewigkeitsrune',total:1,detail:roll.detail+' · '+P.temp+' temporäre TP',share:true});return true;}
+function hpChange(ch, arg, n, crit, source) { if(!ch||S.chars[ch.id]!==ch||!['dmg','heal','temp'].includes(arg)||!Number.isSafeInteger(n)||n<=0||ch.play.dead)return false;const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax;
       if (arg === 'dmg') { let d = n; const ab = Math.min(P.temp, d); P.temp -= ab; d -= ab; const before = P.hp;
-        if (before <= 0 && d > 0) {
-          if (d >= c.hpMax) { pushLog({ label: 'Massiver Schaden', total: '†', detail: d + ' Schaden bei 0 TP ist mindestens so hoch wie dein TP-Maximum – sofortiger Tod.' }); fall(P); }
+        if (before <= 0 && n > 0) {
+          if (n >= c.hpMax) { pushLog({ label: 'Massiver Schaden', total: '†', detail: n + ' Schaden bei 0 TP ist mindestens so hoch wie dein TP-Maximum – sofortiger Tod.' }); fall(P); }
           else { const wasStable = P.stable; P.stable = false; P.ds[1] = Math.min(3, (P.ds[1] || 0) + (crit ? 2 : 1)); pushLog({ label: 'Schaden bei 0 TP', total: P.ds[1] + '/3', detail: (wasStable ? 'Du bist nicht mehr stabil. ' : '') + (crit ? '2 Fehlschläge (kritischer Treffer).' : '1 Fehlschlag beim Todesrettungswurf. War es ein kritischer Treffer, hake einen zweiten ab.') }); if (P.ds[1] >= 3) fall(P); }
         } else {
           P.hp = Math.max(0, before - d);
-          if (P.hp <= 0) { const over = d - before; const relR = c.res.find((r) => r.k === 'rel'); if (over >= c.hpMax) { pushLog({ label: 'Massiver Schaden', total: '†', detail: 'Der Restschaden (' + over + ') ist mindestens so hoch wie dein TP-Maximum – sofortiger Tod.' }); fall(P); } else if (relR && (+P.res.rel || 0) < relR.max) { P.res.rel = (+P.res.rel || 0) + 1; P.hp = 1; pushLog({ label: 'Unerbittliche Ausdauer', total: '1', detail: 'Statt auf 0 fällst du auf 1 TP (1× pro langer Rast).' }); if (P.conc) concCheck(ch, n); } else if (P.raging && c.lv('bar') >= 11) { const dc = 10 + 5 * (+P.relRage || 0); const rr = 1 + Math.floor(rnd() * 20); const tot = rr + c.saves.con.val; P.relRage = (+P.relRage || 0) + 1; if (tot >= dc) { P.hp = 2 * c.lv('bar'); pushLog({ label: 'Unerbittlicher Kampfrausch', total: tot, detail: 'KON-Rettungswurf SG ' + dc + ' geschafft (W20 ' + rr + ' ' + sgn(c.saves.con.val) + '): Du hast ' + P.hp + ' TP.', sides: 20, nat: rr }); } else { pushLog({ label: 'Unerbittlicher Kampfrausch', total: tot, detail: 'KON-Rettungswurf SG ' + dc + ' misslungen.', sides: 20, nat: rr }); knockOut(P); } } else { knockOut(P); } }
+          if (P.hp <= 0) { const over = d - before; const relR = c.res.find((r) => r.k === 'rel'); if (over >= c.hpMax) { pushLog({ label: 'Massiver Schaden', total: '†', detail: 'Der Restschaden (' + over + ') ist mindestens so hoch wie dein TP-Maximum – sofortiger Tod.' }); fall(P); } else if(source==='hx_intercept'&&c.lv('hxguard')>=15&&c.res.some(r=>r.k==='hxg_hold'&&validResUsed(P,r.k,r.max)!==null&&validResUsed(P,r.k,r.max)<r.max)){P.res.hxg_hold=(+P.res.hxg_hold||0)+1;P.hp=1;pushLog({cid:ch.id,label:'Letzter Halt',total:1,detail:'Abfangschaden: statt 0 TP verbleibt 1 TP (1× pro langer Rast).'});if(P.conc)concCheck(ch,n);} else if (relR && (+P.res.rel || 0) < relR.max) { P.res.rel = (+P.res.rel || 0) + 1; P.hp = 1; pushLog({ label: 'Unerbittliche Ausdauer', total: '1', detail: 'Statt auf 0 fällst du auf 1 TP (1× pro langer Rast).' }); if (P.conc) concCheck(ch, n); } else if (P.raging && c.lv('bar') >= 11) { const dc = 10 + 5 * (+P.relRage || 0); const rr = 1 + Math.floor(rnd() * 20); const tot = rr + c.saves.con.val; P.relRage = (+P.relRage || 0) + 1; if (tot >= dc) { P.hp = 2 * c.lv('bar'); pushLog({ label: 'Unbändiger Kampfrausch', total: tot, detail: 'KON-Rettungswurf SG ' + dc + ' geschafft (W20 ' + rr + ' ' + sgn(c.saves.con.val) + '): Du hast ' + P.hp + ' TP.', sides: 20, nat: rr }); if(P.conc)concCheck(ch,n); } else { pushLog({ label: 'Unbändiger Kampfrausch', total: tot, detail: 'KON-Rettungswurf SG ' + dc + ' misslungen.', sides: 20, nat: rr }); if(eternityRescue(ch,c)||phoenixRescue(ch,c)){if(P.conc)concCheck(ch,n);}else knockOut(P); } } else { if(eternityRescue(ch,c)||phoenixRescue(ch,c)){if(P.conc)concCheck(ch,n);}else knockOut(P); } }
           else if (P.conc) concCheck(ch, n);
         } }
       if (arg === 'heal') { if (P.dead) return false; if (P.hp <= 0) { P.ds = [0, 0]; P.stable = false; wakeUp(P); } P.hp = Math.min(c.hpMax, P.hp + n); }
-      if (arg === 'temp') P.temp = Math.max(P.temp, n);   commit(); return true; }
+      if (arg === 'temp') P.temp = Math.max(P.temp, n);   commitChar(ch); return true; }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, arg = t.dataset.arg, path = t.dataset.path, ch = cur();
+  if(/^lu(?:[A-Z]|$)/.test(act)&&!t.isConnected)return;
   const A = {
     view: () => { S.view = arg; S.confirm = null; S.more = false; render(); window.scrollTo(0, 0); },
-    step: () => { S.step = +arg; render(); window.scrollTo(0, 0); },
+    step: () => { if(!t.isConnected||!/^\d+$/.test(arg)||+arg>=STEPS.length)return; S.step = +arg; render(); window.scrollTo(0, 0); },
     gowarn: () => { const c = derive(ch, S.hb); if (window.innerWidth < 1100) S.warnOpen = false; goWarn(c, c.warn[+arg]); },
     gostep: () => { S.view = 'build'; S.step = +arg; render(); window.scrollTo(0, 0); },
     newChar: () => { const n = newChar({ name: 'Neuer Held' }); S.chars[n.id] = n; S.cur = n.id; S.view = 'build'; S.step = 0; S.confirm = null; persist('c', n.id); render(); window.scrollTo(0, 0); },
@@ -1806,7 +2047,7 @@ document.addEventListener('click', (ev) => {
     exportOne: () => { const c = S.chars[arg] || ch; doExport([c], fileName(c)); },
     exportAll: () => doExport(Object.values(S.chars), 'Fablecrown_Sicherung.json', true),
     importText: () => openModal('import'),
-    closeModal: () => { S.modal = null; $('#modal').hidden = true; },
+    closeModal: () => { if(S.modal==='lvl')S.lu=null; S.modal = null; $('#modal').hidden = true; },
     copyEx: async () => { const ta = $('#exText'); try { await navigator.clipboard.writeText(ta.value); t.textContent = 'Kopiert ✓'; } catch (e) { ta.focus(); ta.select(); t.textContent = 'Markiert – jetzt kopieren'; } },
     doImport: () => { try { importJson($('#imText').value); $('#modal').hidden = true; } catch (e) { const er = $('#imErr'); er.hidden = false; er.textContent = (e && e.message ? e.message : 'Das sieht nicht nach einem exportierten Helden aus.') + ' Bitte den ganzen Text einfügen.'; } },
     setCls: () => { if (ch.cls !== arg) { ch.multi = (ch.multi || []).filter((m) => m.cls !== arg); ch.sub = ''; ch.opts = []; ch.cls = arg; ch.classSkills = []; ch.expertise = []; ch.order = ''; ch.cantrips = []; ch.spells = []; ch.styles = []; ch.invocations = []; } commit(); },
@@ -1826,20 +2067,20 @@ document.addEventListener('click', (ev) => {
     pick: () => { setP(ch, path, t.dataset.val); commit(); },
     flip: () => { setP(ch, path, !getP(ch, path)); commit(); },
     toggle: () => { let a = getP(ch, path); if (!Array.isArray(a)) { a = []; setP(ch, path, a); } const v = t.dataset.val, i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { const mx = +t.dataset.max || 99; if (a.length >= mx) a.shift(); a.push(v); } commit(); },
-    rmW: () => { ch.weapons.splice(+arg, 1); commit(); },
+    rmW: () => removeWeapon(ch, +arg),
     mode: () => { S.mode = arg; render(); },
     d20: () => { const c = derive(ch, S.hb); d20(+t.dataset.mod, t.dataset.label, { kind: t.dataset.kind || 'check', crit: c.critRange }); },
     dmg: () => rollDmg(t.dataset.expr, t.dataset.label),
     hp: () => { const n = Math.max(0, +$('#hpAmt').value || 0); if (!n) { $('#hpAmt').focus(); return; } S.hpOpen = false; hpChange(ch, arg, n); },
     spendHd: () => { const c = derive(ch, S.hb); if (rule('hdrest') || c.hdPool.length > 1) return shortRestOpen(ch); const pools = hdPools(c, ch.play); const p = pools.find((x) => x.used < x.n); if (p && spendHdDie(ch, p.d)) commit(); },
-    deathRoll: () => { const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax; if (P.stable) { pushLog({ label: 'Todesrettungswurf', total: '✓', detail: 'Du bist stabil – keine Todesrettungswürfe mehr, bis du Schaden nimmst.' }); return; } if (P.hp > 0 || P.dead) return; const notes = []; const ev = echtTake(20); let r = ev ? ev[0] : 1 + Math.floor(rnd() * 20); if (ev) notes.push('echter Würfel');
+    deathRoll: () => { if(!ch||(arg&&arg!==ch.id))return;const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax; if (P.stable) { pushLog({ label: 'Todesrettungswurf', total: '✓', detail: 'Du bist stabil – keine Todesrettungswürfe mehr, bis du Schaden nimmst.' }); return; } if (P.hp > 0 || P.dead) return; const notes = []; const ev = echtTake(20); let r = ev ? ev[0] : 1 + Math.floor(rnd() * 20); if (ev) notes.push('echter Würfel');
       if (ch.species === 'halfling' && r === 1) { r = 1 + Math.floor(rnd() * 20); notes.push('Glück: 1 neu gewürfelt'); }
-      if (c.lv('fig') >= 18 && c.subOf('fig') === 'champion') { const r2 = ev && ev[1] ? ev[1] : 1 + Math.floor(rnd() * 20); notes.push('Überlebender: Vorteil ' + r + '/' + r2 + (Math.max(r, r2) >= 18 ? ', 18–20 zählt als 20' : '')); r = Math.max(r, r2); if (r >= 18) r = 20; }
+      const survivor=c.lv('fig')>=18&&c.subOf('fig')==='champion',lifeRune=c.optSets?.find(o=>o.key==='runes')?.active.includes('leben'); if(survivor||lifeRune){let r2=ev&&ev[1]?ev[1]:1+Math.floor(rnd()*20);if(ch.species==='halfling'&&r2===1)r2=1+Math.floor(rnd()*20);notes.push((survivor?'Überlebender':'Lebensrune')+': Vorteil '+r+'/'+r2);r=Math.max(r,r2);if(survivor&&r>=18){r=20;notes.push('18–20 zählt als 20');}}
       const ex = 2 * (+P.exh || 0); const eff = r === 20 || r === 1 ? r : r - ex; if (ex && r !== 20 && r !== 1) notes.push('Erschöpfung −' + ex); let msg = '';
-      if (r === 20) { P.hp = 1; P.ds = [0, 0]; P.stable = false; wakeUp(P); msg = 'Natürliche 20: Du kommst mit 1 TP zurück und bist wieder bei Bewusstsein!'; } else if (r === 1) { P.ds[1] = Math.min(3, P.ds[1] + 2); msg = 'Natürliche 1: zwei Fehlschläge'; } else if (eff >= 10) { P.ds[0] = Math.min(3, P.ds[0] + 1); msg = 'Erfolg'; } else { P.ds[1] = Math.min(3, P.ds[1] + 1); msg = 'Fehlschlag'; }
+      if (r === 20) { P.hp = 1; P.ds = [0, 0]; P.stable = false; wakeUp(P); msg = 'Natürliche 20: Du erhältst 1 TP zurück.'+(P.cond.includes('unconscious')?' Ein anderer Effekt hält dich weiterhin bewusstlos.':' Du bist wieder bei Bewusstsein.'); } else if (r === 1) { P.ds[1] = Math.min(3, P.ds[1] + 2); msg = 'Natürliche 1: zwei Fehlschläge'; } else if (eff >= 10) { P.ds[0] = Math.min(3, P.ds[0] + 1); msg = 'Erfolg'; } else { P.ds[1] = Math.min(3, P.ds[1] + 1); msg = 'Fehlschlag'; }
       if (P.ds[0] >= 3 && P.hp <= 0) { msg += ' – stabil (bewusstlos, 0 TP, keine weiteren Würfe)'; P.stable = true; P.ds = [0, 0]; } if (P.ds[1] >= 3) { msg += ' – gefallen'; fall(P); } pushLog({ label: 'Todesrettungswurf', total: eff, detail: msg + (notes.length ? ' · ' + notes.join(' · ') : ''), sides: 20, nat: r, crit: r === 20, fumble: r === 1 }); commit(); },
-    pip: () => { const P = ch.play; const v = +arg;
-      if (path === 'ds0') P.ds[0] = v; else if (path === 'ds1') { P.ds[1] = v; if (v >= 3) fall(P); } else if (path === 'pact') P.pact = v; else if (path.startsWith('slots.')) P.slots[path.slice(6)] = v; else if (path.startsWith('res.')) P.res[path.slice(4)] = v; commit(); },
+    pip: () => { const P = ch.play; const v = +arg;if(!Number.isInteger(v)||v<0)return;const c=derive(ch,S.hb);
+      if (path === 'ds0'&&v<=3) P.ds[0] = v; else if (path === 'ds1'&&v<=3) { P.ds[1] = v; if (v >= 3) fall(P); } else if (path === 'pact'&&c.spell.pact&&v<=c.spell.pact.n) P.pact = v; else if (/^slots\.[1-9]$/.test(path)&&v<=(c.spell.slots[+path.slice(6)-1]||0)) P.slots[path.slice(6)] = v; else if (path.startsWith('res.')&&c.res.some(r=>r.k===path.slice(4)&&v<=r.max)) P.res[path.slice(4)] = v;else return; commitChar(ch); },
     campJoin: () => { const v = ($('#campCode').value || '').trim(); if (!v) { $('#campCode').focus(); return; } joinCamp(v); },
     campLeave: () => { leaveCamp(); render(); },
     campShare: () => { if (S.share && !S.secret) S.secret = true; else if (S.share) { S.share = false; S.secret = false; } else S.share = true; saveCampPref(); queueMe(); render(); },
@@ -1847,7 +2088,7 @@ document.addEventListener('click', (ev) => {
     doom: () => decide(arg, 'death'),
     dmTake: () => saveMeta({ dm: UID }),
     dmDrop: () => saveMeta({ dm: null }),
-    selfMercy: () => { const P = ch.play; P.dead = false; P.deathFinal = false; P.hp = 1; P.ds = [0, 0]; pushLog({ label: 'Gnade', total: '✓', detail: ch.name + ' kehrt mit 1 TP zurück' }); commit(); },
+    selfMercy: () => { const P = ch.play; P.dead = false; P.deathFinal = false; P.hp = 1; P.ds = [0, 0]; wakeUp(P); pushLog({ label: 'Gnade', total: '✓', detail: ch.name + ' kehrt mit 1 TP zurück' }); commit(); },
     logOpen: () => { S.logOpen = !S.logOpen; paintCamp(); },
     logFilter: () => { S.logFilter = arg; paintCamp(); },
     fightStart: () => { S.myInit = null; const inv = S.modal === 'fightpick' && Array.isArray(S.fightInv) ? S.fightInv.slice() : null; if (S.modal === 'fightpick') { S.modal = null; $('#modal').hidden = true; } saveCombat(Object.assign({ id: 'k' + Date.now().toString(36), active: true, round: 1, turn: null, npcs: [], t: Date.now() }, inv ? { inv } : {})); setTimeout(() => { if (typeof initCall === 'function') initCall(); }, 300); },
@@ -1860,13 +2101,13 @@ document.addEventListener('click', (ev) => {
     surpTog: () => { const c = S.combat; if (!c) return; const sp = (c.surp || []).slice(); const i = sp.indexOf(arg); if (i >= 0) sp.splice(i, 1); else sp.push(arg); saveCombat(Object.assign({}, c, { surp: sp, t: Date.now() })); },
     initAway: () => { if (!S.combat || !S.combat.active) return; if (S.modal === 'initcall') { S.modal = null; $('#modal').hidden = true; } S.myInit = { cid: S.combat.id, away: true }; queueMe(); pushLog({ label: 'Noch nicht im Kampf', total: '…', detail: ch.name + ' ist noch zu weit weg und greift später ein.', share: true }); setTimeout(paintCamp, 50); },
     initSet: () => { const v = $('#initMan').value; if (v === '' || !S.combat) { $('#initMan').focus(); return; } setMyInit(+v); pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true }); },
-    npcAdd: () => { const n = ($('#npcName').value || '').trim() || 'Gegner'; const b = +$('#npcBonus').value || 0; const r = 1 + Math.floor(rnd() * 20); const c = S.combat; if (!c) return;
-      saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: Math.random().toString(36).slice(2, 8), name: n, v: r + b, dex: b }]), t: Date.now(), log: clog(c, n + ' tritt dem Kampf bei (Initiative ' + (r + b) + ')') })); pushLog({ label: n + ': Initiative', total: r + b, detail: 'W20 ' + r + ' ' + sgn(b), sides: 20, nat: r }); },
-    npcDel: () => { if (S.modal === 'npc') { S.modal = null; $('#modal').hidden = true; } const c = S.combat; saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).filter((x) => x.id !== arg), effects: (c.effects || []).filter((e) => e.tgt !== 'n:' + arg && e.src !== 'n:' + arg), rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg), turn: c.turn === 'n:' + arg ? null : c.turn })); },
-    cond: () => { const P = ch.play; const had = (P.cond || []).includes('incapacitated'); P.cond = (P.cond || []).filter((k) => COND[k]); const i = P.cond.indexOf(arg); if (i >= 0) P.cond.splice(i, 1); else { P.cond.push(arg); (COND[arg].adds || []).forEach((x) => { if (!P.cond.includes(x)) P.cond.push(x); }); } if (!had && P.cond.includes('incapacitated')) { delete P.hxForms; if (P.conc) { pushLog({ label: 'Konzentration endet', total: '✗', detail: P.conc.name + ' endet, weil du kampfunfähig bist.' }); endConc(P); } if (P.raging) rageEnd(P, 'kampfunfähig'); if (P.ws) wsEnd(ch, 'kampfunfähig'); } commit(); },
-    condClear: () => { ch.play.cond = []; commit(); },
-    resUse: () => { const P = ch.play; P.res[arg] = Math.max(0, Math.min(+t.dataset.max, (+P.res[arg] || 0) + +t.dataset.d)); commit(); },
-    pool: () => { const n = +$('#pool_' + arg).value || 0; const P = ch.play; const left = +t.dataset.max - (+P.res[arg] || 0); const use = Math.min(n, left); if (!use) return; P.res[arg] = (+P.res[arg] || 0) + use; pushLog({ label: 'Pool ausgegeben', total: use, detail: 'Noch ' + (left - use) + ' übrig' }); commit(); },
+    npcAdd:()=>{const c=S.combat;if(!npcCtxOK(t)||(c.npcs||[]).length>=ENC_LIMIT)return;const n=($('#npcName')?.value||'').trim().slice(0,200)||'Gegner',b=encInt($('#npcBonus')?.value||'0',-100,100);if(b===null)return;const r=1+Math.floor(rnd()*20);
+      saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: encNewId(), name: n, v: r + b, dex: b }]), t: Date.now(), log: clog(c, n + ' tritt dem Kampf bei (Initiative ' + (r + b) + ')') })); pushLog({ label: n + ': Initiative', total: r + b, detail: 'W20 ' + r + ' ' + sgn(b), sides: 20, nat: r }); },
+    npcDel: () => { if(!npcModalOK(t,arg))return;S.npcEdit=null;if (S.modal === 'npc') { S.modal = null; $('#modal').hidden = true; } const c = S.combat; saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).filter((x) => x.id !== arg), effects: (c.effects || []).filter((e) => e.tgt !== 'n:' + arg && e.src !== 'n:' + arg), rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg), turn: c.turn === 'n:' + arg ? null : c.turn })); },
+    cond: () => {if(condToggleManual(ch,arg))commitChar(ch);},
+    condClear: () => {condClearManual(ch);commitChar(ch);},
+    resUse: () => { const P = ch.play,r=derive(ch,S.hb).res.find(x=>x.k===arg),d=+t.dataset.d;if(!r||![1,-1].includes(d))return;P.res[arg] = Math.max(0, Math.min(r.max, (+P.res[arg] || 0) + d)); commitChar(ch); },
+    pool:()=>{const r=derive(ch,S.hb).res.find(x=>x.k===arg),n=encInt(document.getElementById('pool_'+arg)?.value,1,1e6),P=ch.play;if(!r?.pool||n===null||(t.dataset.owner!==undefined&&t.dataset.owner!==ch.id))return;const used=Number(P.res[arg]??0);if(!Number.isSafeInteger(used)||used<0||used>r.max)return;const left=r.max-used,use=Math.min(n,left);if(use<=0)return;P.res[arg]=used+use; pushLog({ label: 'Pool ausgegeben', total: use, detail: 'Noch ' + (left - use) + ' übrig' }); commit(); },
     cast: () => { const c = derive(ch, S.hb); const P = ch.play; const lv = +arg; let ok = false;
       const wantPact = t.dataset.mode === 'pact';
       if (!wantPact) for (let g = lv; g <= c.spell.slots.length; g++) { if ((+P.slots[g] || 0) < c.spell.slots[g - 1]) { P.slots[g] = (+P.slots[g] || 0) + 1; ok = 'Platz Grad ' + g; break; } }
@@ -1880,22 +2121,29 @@ document.addEventListener('click', (ev) => {
     drM: () => { S.dr.mod = Math.max(-20, Math.min(30, S.dr.mod + +arg)); renderDicePanel(); },
     drRoll: () => { const d = S.dr; $('#dicePanel').hidden = true; rollDmg(d.n + 'W' + d.d + (d.mod ? (d.mod > 0 ? '+' : '-') + Math.abs(d.mod) : ''), 'Würfelbecher ' + d.n + 'W' + d.d + (d.mod ? sgn(d.mod) : '')); },
     atk: () => weaponAttack(ch, +arg),
-    dpT: () => { if (S.dp) { S.dp[arg] = !S.dp[arg]; renderDmgPrompt(); } },
-    dpR: () => { if (S.dp) { S.dp['r_' + arg] = S.dp['r_' + arg] === false; renderDmgPrompt(); } },
-    dpX: () => { if (S.dp) { const x = S.dp.xd || (S.dp.xd = []); const i = x.indexOf(arg); if (i >= 0) x.splice(i, 1); else {const z=derive(ch,S.hb).dmgExtras.find(y=>y.k===arg);if(z&&z.hxGroup){const group=derive(ch,S.hb).dmgExtras.filter(y=>y.hxGroup===z.hxGroup).map(y=>y.k);for(let j=x.length-1;j>=0;j--)if(group.includes(x[j]))x.splice(j,1);}x.push(arg);} renderDmgPrompt(); } },
-    dpSmite: () => { if (S.dp) { S.dp.smite = arg === '0' ? 0 : arg; renderDmgPrompt(); } },
-    dpMiss: () => { grazeMiss(ch); S.dp = null; orbPrompt(''); },
+    dpT: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp[arg] = !S.dp[arg]; renderDmgPrompt(); } },
+    dpR: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp['r_' + arg] = S.dp['r_' + arg] === false; renderDmgPrompt(); } },
+    dpX: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { const x = S.dp.xd || (S.dp.xd = []); const i = x.indexOf(arg); if (i >= 0) x.splice(i, 1); else {const z=derive(ch,S.hb).dmgExtras.find(y=>y.k===arg);if(z&&z.hxGroup){const group=derive(ch,S.hb).dmgExtras.filter(y=>y.hxGroup===z.hxGroup).map(y=>y.k);for(let j=x.length-1;j>=0;j--)if(group.includes(x[j]))x.splice(j,1);}x.push(arg);} renderDmgPrompt(); } },
+    dpSmite: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp.smite = arg === '0' ? 0 : arg; renderDmgPrompt(); } },
+    dpMiss: () => { if (!pendingOwnerOK(S.dp, 'Schadenswurf')||!damagePendingOK(S.dp,ch)) return; grazeMiss(ch); S.dp = null; orbPrompt(''); },
+    dpCancel: () => { dpDiscard(S.dp);bannerToast('Angriff verworfen','Die verbrauchte Aktion bleibt verbraucht. Kein Schaden oder Fehlschlagseffekt.'); },
+    hxEdge: () => hxEdgeApply(ch,arg),
     dpRoll: () => dmgRoll(ch),
-    saHit: () => saHit(),
-    saMiss: () => saNext(),
+    saHit: () => {if(saButtonOK(t,'result'))saHit();},
+    saMiss: () => {if(saButtonOK(t,'result'))saNext();},
+    saCancel: () => {if(saButtonOK(t,'result')||saButtonOK(t,'next')||saButtonOK(t,'origin'))saCancel();},
+    saOrigin: () => saOrigin(t,arg),
+    saRollNext: () => {if(saButtonOK(t,'next'))saStartNext(S.sa);},
     fx: () => { const P = ch.play; P.fx = P.fx || {}; const on = !!P.fx[arg];
       if (on) { if (P.conc && P.fxSrc && P.fxSrc[arg] === P.conc.id) endConc(P); else fxSet(P, arg, false); pushLog({ label: 'Wirkung beendet', total: '✦', detail: arg }); return commit(); }
       if (arg !== 'bless') return; fxSet(P, 'bless', true, 'ally'); pushLog({ label: 'Gesegnet', total: '✦', detail: 'Von einem Verbündeten erhalten (manuell eingetragen, ohne eigene Kosten) · 1 Minute', share: true }); commit(); },
     rage: () => { const P = ch.play; if (P.raging) { rageEnd(P, 'freiwillig beendet'); return commit(); } turnRun(ch, 'f:rage'); },
-    orbHit: () => orbHit(),
-    orbMiss: () => { orbPrompt(''); S.orb = null; },
-    orbStop: () => { orbPrompt(''); S.orb = null; },
-    orbLeap: () => { if (!S.orb) return; S.orb.i++; orbAttack(); },
+    orbHit: () => orbHit(t),
+    orbMiss: () => orbStop(t,true),
+    orbStop: () => orbStop(t,false),
+    orbType: () => orbType(t,arg),
+    orbPair: () => orbPair(t),
+    orbLeap: () => orbLeap(t),
     castSp: () => castSpell(ch, t.dataset.id, +t.dataset.lvl, t.dataset.mode || 'slot', t.dataset.res),
     concEnd: () => { endConc(ch.play); commit(); },
     rest: () => { if (arg === 'short') { shortRestOpen(ch); return; } doRest(ch, arg); },
@@ -1908,15 +2156,16 @@ document.addEventListener('click', (ev) => {
     hbAskDel: () => { S.confirm = 'hb'; render(); },
     hbDel: () => { const id = S.hbEdit.id; delete S.hb[id]; persist('h', id); Object.values(S.chars).forEach((c) => { if (c.homebrew.includes(id)) { c.homebrew = c.homebrew.filter((x) => x !== id); persist('c', c.id); } }); S.hbEdit = null; S.confirm = null; render(); }
   };
+  if ((act.startsWith('dp')||act==='hxEdge')&&!dpButtonOK(t,ch)) { ev.preventDefault(); return; }
   if (A[act]) { ev.preventDefault(); A[act](); }
   else if (XA[act]) { ev.preventDefault(); XA[act](t, arg, path, ch); }
 });
 function onBind(ev) {
-  const t = ev.target; if (!t.dataset || !t.dataset.bind) return;
+  const t = ev.target; if (!t.dataset || !t.dataset.bind || !t.isConnected) return;
   let v = t.value; if (t.dataset.type === 'num') v = v === '' ? 0 : +v;
   const p = t.dataset.bind;
   if (p.startsWith('hbe.')) { S.hbEdit[p.slice(4)] = v; if (ev.type === 'change' && t.tagName === 'SELECT') render(); return; }
-  const ch = cur(); setP(ch, p, v);
+  const ch = cur(); if (!ch) return; setP(ch, p, v);
   if (p === 'name' && !String(v).trim()) ch.name = 'Neuer Held';
   if (p === 'name') document.querySelectorAll('.summary h3').forEach((h) => { h.textContent = ch.name; });
   const fm = /^asi\.(\d+)\.feat$/.exec(p); if (fm) { ch.asi[fm[1]].plus = {}; delete ch.asi[fm[1]].save; }
@@ -1924,14 +2173,18 @@ function onBind(ev) {
   const norender = t.hasAttribute('data-norender') || (ev.type === 'input');
   commit(!norender);
 }
-document.addEventListener('input', (ev) => { const t = ev.target; if (t.dataset && t.dataset.bind && (t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev); if (t.id === 'sq') { S.sf.q = t.value; const pos = t.selectionStart; render(); const n = $('#sq'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('input', (ev) => { const t = ev.target; if (t.dataset && t.dataset.bind && (t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev); if (t.id === 'sq') { S.sf.q = t.value; paintSpellBookResults(); } });
 document.addEventListener('change', (ev) => {
   const t = ev.target;
+  if(t.id==='hxJudgment'){if(dpButtonOK(t,cur()))S.dp.hxJudgment=t.value;return;}
+  if(t.id==='hxFastMode'){if(dpButtonOK(t,cur()))S.dp.hxFastMode=t.value;return;}
+ if(t.id==='hxBlightMode'){if(dpButtonOK(t,cur()))S.dp.hxBlightMode=t.value;return;}
+ if(t.id==='hxBlightHit'){if(dpButtonOK(t,cur()))S.dp.hxBlight=t.checked;return;}
   if (xChange(t)) return;
   if (t.id === 'addMc' && t.value) { const ch = cur(); ch.multi = ch.multi || []; { const why = mcBlock(ch, t.value); if (why) { bannerToast('Multiclassing nicht möglich', CLASSES[t.value].name + ': ' + why + '.'); t.value = ''; return; } } const total = ch.level + ch.multi.reduce((a, m) => a + (+m.level || 0), 0); if (total < 20) ch.multi.push({ cls: t.value, level: 1, order: '', land: 'temperate', cantrips: [], spells: [], arcanum: {} }); commit(); return; }
   if (t.id === 'addW' && t.value) { cur().weapons.push({ w: t.value, bonus: 0, mastery: false, ab: 'auto' }); commit(); return; }
-  if (t.id === 'sl') { S.sf.lvl = t.value; render(); return; }
-  if (t.id === 'sc') { S.sf.cls = t.value; render(); return; }
+  if (t.id === 'sl') { S.sf.lvl = t.value; paintSpellBookResults(); return; }
+  if (t.id === 'sc') { S.sf.cls = t.value; paintSpellBookResults(); return; }
   if (t.id === 'importFile' && t.files[0] && typeof ddbImportFile === 'function' && (/\.pdf$/i.test(t.files[0].name || '') || t.files[0].type === 'application/pdf')) { ddbImportFile(t.files[0]); t.value = ''; return; }
   if (t.id === 'importFile' && t.files[0]) { const r = new FileReader(); r.onload = () => { try { importJson(r.result); } catch (e) { pushLog({ label: 'Datei laden', total: '✗', detail: (e && e.message) || 'Die Datei ist keine Fablecrown-Datei.' }); } }; r.readAsText(t.files[0]); t.value = ''; return; }
   if (t.dataset && t.dataset.bind && !(t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev);

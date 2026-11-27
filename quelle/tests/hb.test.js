@@ -31,8 +31,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     { const ch = mk({ cls: 'fig', level: 5 }); ch.play.hp = 5; click('rest', 'short'); click('srHd', '10', { d: '1' }); click('srCancel'); T('HB-04', 'Abbruch: keine Heilung, kein Trefferwürfel', [ch.play.hp, +ch.play.hdUsed || 0], [5, 0]);
       click('rest', 'short'); click('srHd', '10', { d: '1' }); click('srDone'); T('HB-04', 'Abschluss: 1 Trefferwürfel verbucht, TP gestiegen', [+ch.play.hdUsed, ch.play.hp > 5], [1, true]); closeAll(); }
     /* HB-05 Tiergestalt erst nach Auswahl verbuchen */
-    { const ch = mk({ cls: 'dru', level: 2, sub: '' }); turnRun(ch, 'f:wshape'); const r1 = [+ch.play.res.ws || 0, turnSt(ch).b]; click('mastNo'); T('HB-05', 'Öffnen + Abbrechen: 0 Verbrauch', r1, [0, 0]);
-      XA.wsGo(null, 'giant-eagle', '', ch); T('HB-05', 'Unerlaubte Form (Stufe 2): 0 Verbrauch', [+ch.play.res.ws || 0, !!ch.play.ws], [0, false]);
+    { const ch = mk({ cls: 'dru', level: 2, sub: '' }); turnRun(ch, 'f:wshape'); const r1 = [+ch.play.res.ws || 0, turnSt(ch).b]; document.querySelector('#prompt [data-act=wsGo][data-arg=x]').click(); T('HB-05', 'Öffnen + Abbrechen: 0 Verbrauch', [r1,+ch.play.res.ws||0,turnSt(ch).b,!!S.wsPend], [[0,0],0,0,false]);
+      turnRun(ch,'f:wshape'); XA.wsGo(null, 'giant-eagle', '', ch); T('HB-05', 'Unerlaubte Form (Stufe 2): 0 Verbrauch', [+ch.play.res.ws || 0, !!ch.play.ws], [0, false]);
       XA.wsGo(null, 'wolf', '', ch); T('HB-05', 'Gültige Form: 1 Nutzung + Bonusaktion', [+ch.play.res.ws, turnSt(ch).b, ch.play.ws], [1, 1, 'wolf']); closeAll(); }
     /* HB-06/07 Zielbindung Mal des Jägers / Verhexen */
     { const ch = mk({ cls: 'ran', level: 5, weapons: [{ w: 'longbow' }] }); ch.play.fx = { hm: true, hmTgt: 'n:A' }; S.dp = { i: 1, a: derive(ch, S.hb).attacks[1], tgt: '', xd: [], hm: true }; dmgRoll(ch); T('HB-06', 'Mal des Jägers ohne Ziel: kein Zusatzschaden', /Mal des Jägers/.test(S.log[0].detail), false); closeAll(); }

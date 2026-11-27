@@ -94,7 +94,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Wandelgestalt hält bis zum Beginn des nächsten eigenen Zuges, endet mit langer Rast', form.keepEnd === 'Klinge' && form.gone && form.longGone, form);
   T('Ab Stufe 11 zwei Formen gleichzeitig; Sehne +3 m', form.two.join() === '2' && form.sehne === 3, form);
   const strict = await p.evaluate(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'G', cls: 'hxguard', level: 5, sub: 'bastion', armor: 'chainmail', weapons: [{ w: 'longsword' }] })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
-    turnRun(ch, 'f:hx_intercept'); const r1 = turnSt(ch).r; const n = (S.log || []).length; turnRun(ch, 'f:hx_intercept'); const t = turnSt(ch); turnRun(ch, 'f:hx_fortify'); const used = +ch.play.res.hxg_bastion || 0; turnRun(ch, 'f:hx_challenge'); const b2 = turnSt(ch).b;
+    window.confirm=()=>true; orbPrompt(''); turnRun(ch, 'f:hx_intercept'); $('#hxGuardN').value='2'; XA.hxGuardGo($('#prompt [data-act=hxGuardGo][data-arg=ok]'),'ok'); const r1 = turnSt(ch).r; const n = (S.log || []).length; turnRun(ch, 'f:hx_intercept'); const t = turnSt(ch); turnRun(ch, 'f:hx_fortify'); const used = +ch.play.res.hxg_bastion || 0; turnRun(ch, 'f:hx_challenge'); const b2 = turnSt(ch).b;
     return { r1, used, b2, fort: derive(ch, S.hb).res.find((r) => r.k === 'hxg_bastion') }; });
   T('Strenge Regeln: zweite Reaktion bzw. Bonusaktion wird blockiert', strict.r1 === 1 && strict.used === 1 && strict.b2 === 1, strict);
 
