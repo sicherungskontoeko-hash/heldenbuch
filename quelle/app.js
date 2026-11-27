@@ -25,7 +25,7 @@ function atomicNormalizeState(d){
   if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
   const out=atomicClone(d);
   for(const [id,c] of Object.entries(out.chars)){
-    if(nvProto(id)||!nvPlain(c)||charShapeErrors(c).length)continue;
+    if(nvProto(id)||!nvPlain(c)||c.id!==undefined&&c.id!==id||charShapeErrors(c).length)continue;
     try{const copy=atomicClone(c);if(copy.id===undefined)copy.id=id;if(copy.updated===undefined)copy.updated=0;out.chars[id]=normChar(copy);}catch(e){/* original retained for recovery */}
   }
   return out;
@@ -2643,7 +2643,8 @@ S.broken = new Map();
 function charSafe(id, c, src) {
   if (typeof id !== 'string' || nvProto(id)) return null;
   const e = nvPlain(c) ? charShapeErrors(c) : ['Held: kein Heldenobjekt'];
-  if (!e.length) { try { return normChar(c); } catch (x) { e.push('Held: lässt sich nicht einlesen (' + String(x.message).slice(0, 80) + ')'); } }
+  if (nvPlain(c) && c.id !== undefined && c.id !== id) e.push('Held: Kennung widerspricht dem Speicherschlüssel');
+  if (!e.length) { try { return normChar(c.id===undefined?{...c,id}:c); } catch (x) { e.push('Held: lässt sich nicht einlesen (' + String(x.message).slice(0, 80) + ')'); } }
   S.broken.set(id, { c, err: e, src }); return null;
 }
 function charsSafe(map, src) { const out = {}; if (!nvPlain(map)) return out; for (const [id, c] of Object.entries(map)) { const n = charSafe(id, c, src); if (n) out[id] = n; } return out; }
