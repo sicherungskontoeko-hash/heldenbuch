@@ -1931,7 +1931,7 @@ function hpRemember(scope,ops,confirmed=true){
 function hpConfirmClosed(c){
   if(!DB?.hpTransactions||!c?.hpClosed||c.active&&c.id===c.hpClosed)return;
   const scope=hpScopeOf(S.camp,c.hpClosed);if(!scope||hpClosedSeen.has(scope))return;
-  try{const k=hpClosedDiskKey(scope);localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')throw new NvErr('Kampfabschluss-Speicher');}catch(e){hpWarn();}
+  try{const k=hpClosedDiskKey(scope);localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')throw new NvErr('Kampfabschluss-Speicher');}catch(e){hpWarn();return;} // ohne dauerhaft bestätigten Abschluss keine Journalbereinigung
   try{const prefix=hpDiskPrefix(scope),keys=[];let pending=false;
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix))keys.push(k);}
     for(const k of keys){try{const e=JSON.parse(localStorage.getItem(k));if(e.ack===true&&k===prefix+hpTxValidate(e.op).id)localStorage.removeItem(k);else pending=true;}catch(e){pending=true;}}
