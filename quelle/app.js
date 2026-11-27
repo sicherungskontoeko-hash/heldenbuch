@@ -2001,6 +2001,15 @@ function hpSaveCombat(c,changes){
     hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);saveCombat(next);S.lastHpTx={fight:c.id,id:op.id};return true;
   }catch(e){hpWarn();return false;}
 }
+// Within one fight an already removed target must never be added with
+// the same ID. Reserve/ally changes keep the existing target in the list.
+// Historical snapshots without a known prior removal cannot be disambiguated.
+function hpReusesTarget(previous,next){
+  if(!previous?.active||!next?.active||previous.id!==next.id)return false;
+  const present=new Set((previous.npcs||[]).map(n=>n.id));
+  const past=new Set((previous.hpOps||[]).flatMap(op=>op.effectTargets||[]));
+  return (next.npcs||[]).some(n=>!present.has(n.id)&&past.has(n.id));
+}
 function hpAcceptCombat(incoming){
     // Missing/cleared retained data is not a fight-end command. Only an
     // explicit validated inactive snapshot can end a known fight.
@@ -2034,6 +2043,7 @@ function hpAcceptCombat(incoming){
         }catch(e){hpWarn();}return;
       }
     }
+    if(hpReusesTarget(prev,incoming)){nvWarn('Kampfstand');return;}
     let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
@@ -2067,6 +2077,7 @@ function hpPrepareEffects(previous,c,cause=null,turn=null){
 }
 async function saveCombat(c) {
   if(hpAwaitSnapshot){hpWarn();return;}
+  if(hpReusesTarget(S.combat,c)){hpWarn();return;}
   const base = S.combatRemote || S.combat;
   if(S.combat?.active&&S.combat.id&&(!c.active||c.id!==S.combat.id)){const old=S.combat,scope=hpScopeOf(S.camp,old.id);c={...c,hpClosed:old.id};if(scope&&DB?.hpTransactions){hpClosing.set(scope,new Set((old.hpOps||[]).map(x=>x.id)));if(hpClosing.size>20)hpClosing.delete(hpClosing.keys().next().value);}}
   try{c=hpPrepareEffects(S.combat,c);}catch(e){hpWarn();return;}
