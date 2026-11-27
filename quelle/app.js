@@ -873,7 +873,8 @@ function importPlan(text) {
   if (d.chars !== undefined && !Array.isArray(d.chars)) throw new Error('Nicht geladen – chars: erwartet eine Liste.');
   let list = Array.isArray(d.chars) ? d.chars : (d.id && d.cls ? [d] : []);
   /* FC68-07: Hausregel mit vorhandener ID: gleich → nicht nochmals, abweichend → als Kopie mit neuer ID, Verweise der mitgelieferten Helden umgestellt */
-  const hbMap = {}, hbNotes = [];
+  const hbMap = Object.create(null), hbNotes = [];
+  if(Array.isArray(d.hb)){const seen=new Set();for(const h of d.hb){const err=validHb(h);if(err)throw new Error('Nicht geladen – Hausregel: '+err);if(seen.has(h.id))throw new Error('Nicht geladen – doppelte Hausregel-ID: '+h.id);seen.add(h.id);}}
   if (Array.isArray(d.hb)) d.hb = d.hb.map((h) => { if (!nvPlain(h) || typeof h.id !== 'string' || !Object.prototype.hasOwnProperty.call(S.hb, h.id)) return h; if (JSON.stringify(S.hb[h.id]) === JSON.stringify(h)) return null;
     let nid; do { nid = h.id.slice(0, 50) + '_' + Math.random().toString(36).slice(2, 7); } while (nvOwn(S.hb,nid) || Object.values(hbMap).includes(nid) || d.hb.some(x=>x?.id===nid)); hbMap[h.id] = nid; const nm = String(h.name || 'Hausregel').slice(0, 45) + ' (importiert)'; hbNotes.push('Hausregel „' + String(h.name || h.id).slice(0, 40) + '“ gab es schon anders – als „' + nm + '“ übernommen');
     return Object.assign({}, h, { id: nid, name: nm }); }).filter(Boolean);
