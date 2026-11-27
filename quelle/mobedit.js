@@ -3,14 +3,15 @@
    Format im BESTIARY wie gewohnt + Feld 9 { la, lr } für legendäre Aktionen/Widerstände; Aufladung wird aus dem Merkmalstext gelesen. */
 const MOB_KEY = 'hb_mobs';
 function ownMobs() { try { const l = JSON.parse(localStorage.getItem(MOB_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function ownMobsStore(l) { try { localStorage.setItem(MOB_KEY, JSON.stringify(l)); } catch (e) { bannerToast('Nicht gespeichert', 'Der Speicher dieses Browsers ist nicht verfügbar.'); } }
+function ownMobValid(o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(o.id) && typeof o.name === 'string' && !!o.name.trim() && Object.prototype.hasOwnProperty.call(CR_XP, o.cr) && (!Object.prototype.hasOwnProperty.call(o, 'atks') || Array.isArray(o.atks) && o.atks.every(a => Array.isArray(a) && typeof a[0] === 'string')) && (o.hab === undefined || Array.isArray(o.hab) && o.hab.every(h => typeof h === 'string')) && (o.hd === undefined || typeof o.hd === 'string' && (!o.hd || mobHpDiceValid(o.hd))) && ['hp','ac','ini','la','lr'].every(k => o[k] === undefined || (typeof o[k] === 'number' || typeof o[k] === 'string' && o[k].trim()) && Number.isSafeInteger(+o[k]) && Math.abs(+o[k]) <= 1e6) && (o.hp === undefined || +o.hp > 0) && ['spd','txt'].every(k => o[k] === undefined || typeof o[k] === 'string'); }
+function ownMobsStore(l) { try { const raw=JSON.stringify(l); localStorage.setItem(MOB_KEY, raw); if(localStorage.getItem(MOB_KEY)!==raw)throw Error('verify'); return true; } catch (e) { bannerToast('Nicht gespeichert', 'Der Speicher dieses Browsers ist nicht verfügbar.'); return false; } }
 const isOwnMob = (k) => /^u-/.test(k);
 function ownMobInstall(o) {
   const k = 'u-' + o.id; BESTIARY[k] = [o.name, o.cr, +o.ac || 10, +o.hp || 1, o.hd || '', o.spd || '9 m', +o.ini || 0, (o.atks || []).filter((a) => a[0]).map((a) => [a[0], +a[1] || 0, a[2] || '1', a[3] || '']), o.txt || '', { la: +o.la || 0, lr: +o.lr || 0 }];
   MOB_HAB[k] = (o.hab && o.hab.length ? o.hab : ['wald']).join(' ');
   if (typeof _mfCache !== 'undefined') delete _mfCache[k]; SRCH_IDX = null;
 }
-function ownMobsLoad() { Object.keys(BESTIARY).filter(isOwnMob).forEach((k) => { delete BESTIARY[k]; delete MOB_HAB[k]; }); ownMobs().forEach(ownMobInstall); SRCH_IDX = null; }
+function ownMobsLoad() { Object.keys(BESTIARY).filter(isOwnMob).forEach((k) => { delete BESTIARY[k]; delete MOB_HAB[k]; }); ownMobs().filter(ownMobValid).forEach(ownMobInstall); SRCH_IDX = null; }
 ownMobsLoad();
 
 const CR_LIST = () => Object.keys(CR_XP).sort((a, b) => crNum(a) - crNum(b));
@@ -49,7 +50,7 @@ function meModal() {
 }
 Object.assign(XA, {
   meNew: () => { S.me = ME_BLANK(); meModal(); },
-  meEdit: (t, a) => { const o = ownMobs().find((x) => 'u-' + x.id === a); if (!o) return; S.me = JSON.parse(JSON.stringify(o)); if (!S.me.atks || !S.me.atks.length) S.me.atks = [['', 0, '', '']]; meModal(); },
+  meEdit: (t, a) => { const o = ownMobs().find((x) => ownMobValid(x) && 'u-' + x.id === a); if (!o) return; S.me = JSON.parse(JSON.stringify(o)); if (!S.me.atks || !S.me.atks.length) S.me.atks = [['', 0, '', '']]; meModal(); },
   meCopy: (t, a) => { const M = BESTIARY[a]; if (!M) return; const F = M[9] || (typeof mobFeats === 'function' && mobFeats(a)) || {};
     S.me = { id: '', name: M[0].replace(/^✦\s*/, '') + ' (Variante)', cr: M[1], ac: M[2], hp: M[3], hd: /W/i.test(String(M[4] || "")) ? M[4] : "", spd: M[5], ini: M[6], atks: M[7].map((x) => x.slice()), txt: M[8], hab: mobHab(a).slice(), la: F.la || 0, lr: F.lr || 0 }; meModal(); },
   meAtkAdd: () => { meGrab(); S.me.atks.push(['', 0, '', '']); meModal(); const i = S.me.atks.length - 1; const el = $('#meAn' + i); if (el) el.focus(); },
@@ -57,18 +58,18 @@ Object.assign(XA, {
   meHab: (t, a) => { meGrab(); const h = S.me.hab; const i = h.indexOf(a); if (i >= 0) { if (h.length > 1) h.splice(i, 1); } else h.push(a); meModal(); },
   meSave: () => { const D = meGrab(); if (!D.name) { bannerToast('Name fehlt', 'Gib dem Monster einen Namen.'); const n = $('#meName'); if (n) n.focus(); return; }
     if (D.hd && !mobHpDiceValid(D.hd)) { bannerToast('TP-Würfel', 'Bitte im Format „6W8+12“ – oder leer lassen.'); return; }
-    D.atks = D.atks.filter((a) => a[0]); if (!D.id) D.id = uidX(); const list = ownMobs(); const i = list.findIndex((x) => x.id === D.id); if (i >= 0) list[i] = D; else list.push(D);
-    ownMobsStore(list); ownMobInstall(D); S.me = null; S.modal = null; $('#modal').hidden = true; bannerToast('Gespeichert', D.name + ' steht jetzt im Bestiarium, im Planer und bei der Zufallsbegegnung.'); render(); },
-  meDel: () => { const D = S.me; if (!D || !D.id) return; ownMobsStore(ownMobs().filter((x) => x.id !== D.id)); delete BESTIARY['u-' + D.id]; delete MOB_HAB['u-' + D.id]; SRCH_IDX = null; S.me = null; S.modal = null; $('#modal').hidden = true; render(); },
+    D.atks = D.atks.filter((a) => a[0]); if (!D.id) D.id = uidX(); const list = ownMobs(); const i = list.findIndex((x) => x?.id === D.id); if (i >= 0) list[i] = D; else list.push(D);
+    if (!ownMobValid(D)) { bannerToast('Ungültiges Monster', 'Prüfe die Werte und Angriffe.'); return; } if (!ownMobsStore(list)) return; ownMobInstall(D); S.me = null; S.modal = null; $('#modal').hidden = true; bannerToast('Gespeichert', D.name + ' steht jetzt im Bestiarium, im Planer und bei der Zufallsbegegnung.'); render(); },
+  meDel: () => { const D = S.me; if (!D || !D.id) return; if (!ownMobsStore(ownMobs().filter((x) => x?.id !== D.id))) return; delete BESTIARY['u-' + D.id]; delete MOB_HAB['u-' + D.id]; SRCH_IDX = null; S.me = null; S.modal = null; $('#modal').hidden = true; render(); },
   meShare: () => { const m = $('#modal'); S.modal = 'mobshare'; const txt = JSON.stringify({ heldenbuchMonster: 1, mobs: ownMobs() });
     m.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-label="Eigene Monster teilen"><div class="dph"><h3>Eigene Monster teilen</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div><p class="hint">Kopiere den Text und schicke ihn weiter – oder füge hier Monster-Text von jemand anderem ein und tippe „Übernehmen“. Gleiche Monster werden aktualisiert, nichts wird gelöscht.</p><textarea id="meJson" rows="7" spellcheck="false">' + esc(ownMobs().length ? txt : '') + '</textarea><div class="chips end"><button class="btn ghost" data-act="meCopyTxt">Kopieren</button><button class="btn" data-act="meImport">Übernehmen</button></div></div>';
     m.hidden = false; },
   meCopyTxt: () => { const t = $('#meJson'); if (!t) return; t.select(); try { (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => bannerToast('Kopiert', 'Der Monster-Text liegt in der Zwischenablage.'), () => document.execCommand('copy')); } catch (e) { document.execCommand('copy'); } },
   meImport: () => { let d; try { d = JSON.parse(($('#meJson') || {}).value || ''); } catch (e) { bannerToast('Text unlesbar', 'Das ist kein Monster-Text aus Fablecrown.'); return; }
-    const inc = (d && Array.isArray(d.mobs) ? d.mobs : []).filter((o) => o && o.id && o.name && CR_XP[o.cr]); if (!inc.length) { bannerToast('Keine Monster gefunden', 'Im Text steht kein gültiges Monster.'); return; }
-    const list = ownMobs(); inc.forEach((o) => { const c = { id: String(o.id).slice(0, 20), name: String(o.name).slice(0, 60), cr: o.cr, ac: +o.ac || 10, hp: +o.hp || 1, hd: String(o.hd || ''), spd: String(o.spd || ''), ini: +o.ini || 0, atks: (o.atks || []).slice(0, 8).map((a) => [String(a[0] || ''), +a[1] || 0, String(a[2] || ''), String(a[3] || '')]), txt: String(o.txt || '').slice(0, 1500), hab: (o.hab || []).filter((h) => HABITATS[h]), la: +o.la || 0, lr: +o.lr || 0 };
-      const i = list.findIndex((x) => x.id === c.id); if (i >= 0) list[i] = c; else list.push(c); });
-    ownMobsStore(list); ownMobsLoad(); S.modal = null; $('#modal').hidden = true; bannerToast('Übernommen', inc.length + ' Monster im Bestiarium.'); render(); }
+    const inc = d && Array.isArray(d.mobs) ? d.mobs : []; if (inc.some(o => !ownMobValid(o))) { bannerToast('Ungültige Monsterdaten', 'Nichts übernommen. Prüfe die Monsterdatei.'); return; } if (!inc.length) { bannerToast('Keine Monster gefunden', 'Im Text steht kein gültiges Monster.'); return; }
+    const list = ownMobs(); inc.forEach((o) => { const c = { id: o.id, name: String(o.name).slice(0, 60), cr: o.cr, ac: +o.ac || 10, hp: +o.hp || 1, hd: String(o.hd || ''), spd: String(o.spd || ''), ini: +o.ini || 0, atks: (o.atks || []).slice(0, 8).map((a) => [String(a[0] || ''), +a[1] || 0, String(a[2] || ''), String(a[3] || '')]), txt: String(o.txt || '').slice(0, 1500), hab: (o.hab || []).filter((h) => HABITATS[h]), la: +o.la || 0, lr: +o.lr || 0 };
+      const i = list.findIndex((x) => x?.id === c.id); if (i >= 0) list[i] = c; else list.push(c); });
+    if (!ownMobsStore(list)) return; ownMobsLoad(); S.modal = null; $('#modal').hidden = true; bannerToast('Übernommen', inc.length + ' Monster im Bestiarium.'); render(); }
 });
 document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'meCr' && S.me) { meGrab(); meModal(); } });
 

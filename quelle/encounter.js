@@ -18,7 +18,7 @@ function npcCtxOK(t,id){const c=S.combat;return !!(c?.active&&encLead()&&(!id||(
 function npcModalOK(t,id){return npcCtxOK(t,id)&&S.modal==='npc'&&S.npcEdit?.id===id&&S.npcEdit.fight===S.combat.id&&S.npcEdit.room===S.camp&&(t?.dataset?.npcEdit===undefined||t.dataset.npcEdit===S.npcEdit.token);}
 let npcEditSeq=0,encIdSeq=0;
 function encNewId(){return 'n'+Date.now().toString(36)+'_'+(++encIdSeq).toString(36)+'_'+uidX();}
-function encStore(list) { try { localStorage.setItem(ENC_KEY, JSON.stringify(list)); } catch (e) {} }
+function encStore(list) { try { const raw=JSON.stringify(list); localStorage.setItem(ENC_KEY, raw); if(localStorage.getItem(ENC_KEY)!==raw)throw Error('verify'); return true; } catch (e) { bannerToast('Begegnung nicht gespeichert','Speicher prüfen und erneut versuchen.'); return false; } }
 function partyLevels() {
   return players().filter(([, p]) => p && p.level).map(([, p]) => encInt(p.level,1,20)||1); /* die Spielleitung zählt nur mit, wenn sie selbst mitspielt */
 }
@@ -116,9 +116,9 @@ Object.assign(XA, {
   encOpen: () => encPlanner(),
   encAddRow: () => { if(!S.enc||S.enc.mobs.length>=ENC_LIMIT)return false;S.enc.mobs.push({ mid: '', n: 1 }); encPlanner(); },
   encRm: (t,a)=>{const i=encInt(a,0,(S.enc?.mobs?.length||0)-1);if(i===null)return false;S.enc.mobs.splice(i,1); if (!S.enc.mobs.length) S.enc.mobs.push({ mid: '', n: 1 }); encPlanner(); },
-  encSave: () => { const E = S.enc;if(!E)return false;E.name = ($('#encName') || {}).value || E.name; const rows=encDraftRows(E.mobs);if(!rows?.length)return encWarn();const list=encLoad();list.unshift({id:uidX(),name:(E.name||'Begegnung').slice(0,200),mobs:rows,t:Date.now()}); encStore(list.slice(0, 40)); bannerToast('Gespeichert', E.name || 'Begegnung'); encPlanner(); },
+  encSave: () => { const E = S.enc;if(!E)return false;E.name = ($('#encName') || {}).value || E.name; const rows=encDraftRows(E.mobs);if(!rows?.length)return encWarn();const list=encLoad();list.unshift({id:uidX(),name:(E.name||'Begegnung').slice(0,200),mobs:rows,t:Date.now()}); if(!encStore(list.slice(0, 40)))return false; bannerToast('Gespeichert', E.name || 'Begegnung'); encPlanner(); },
   encLoadT: (t, a) => { const s = encLoad()[encInt(a,0,39)??-1]; if (!s) return; S.enc = { name: s.name, mobs: s.mobs.map((m) => Object.assign({}, m)), lv: (S.enc || {}).lv || '', np: (S.enc || {}).np || '' }; encPlanner(); },
-  encDelT: (t, a) => { const list=encLoad(),i=encInt(a,0,list.length-1);if(i===null)return false;list.splice(i,1); encStore(list); encPlanner(); },
+  encDelT: (t, a) => { const list=encLoad(),i=encInt(a,0,list.length-1);if(i===null)return false;list.splice(i,1); if(!encStore(list))return false; encPlanner(); },
   encGo:()=>{const E=S.enc;if(!E)return false;E.name=($('#encName')||{}).value||E.name;const rows=encDraftRows(E.mobs);if(!rows?.length)return encWarn();if(!encInsert(rows,E.name,encOpts()))return false;S.modal=null;$('#modal').hidden=true;return true;},
   encUse: (t, a) => { const s = encLoad()[encInt(a,0,39)??-1]; if (!s) return; if(!encInsert(s.mobs,s.name,encOpts()))return false;S.modal=null;$('#modal').hidden=true; },
   encFromFight: () => { const c = S.combat;if(!npcCtxOK(null))return false;const g=Object.create(null);(c.npcs||[]).forEach((x) => { if (x.mid) g[x.mid] = (g[x.mid] || 0) + 1; }); S.enc = { name: '', mobs: Object.entries(g).flatMap(([mid,n])=>Array.from({length:Math.ceil(n/ENC_ROW_LIMIT)},(_,i)=>({mid,n:Math.min(ENC_ROW_LIMIT,n-i*ENC_ROW_LIMIT)}))), lv: '', np: '' }; if (!S.enc.mobs.length) S.enc.mobs.push({ mid: '', n: 1 }); encPlanner(); }

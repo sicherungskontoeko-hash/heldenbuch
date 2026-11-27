@@ -4,9 +4,9 @@
    «lage» bringt danach zuerst «Bisher» und nur, was seit dem Abschluss neu ist. Ohne Claude: Entwurf aus der Chronik. */
 const ST_DB = 'hb_stand', ST_ABENDE = 30;
 function standDb() { try { const d = JSON.parse(localStorage.getItem(ST_DB) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
-function standSaveDb(d) { try { localStorage.setItem(ST_DB, JSON.stringify(d)); } catch (e) { if (typeof bannerToast === 'function') bannerToast('Speichern fehlgeschlagen', 'Der Speicher ist voll. Sichere jetzt über «Alles sichern».'); } }
+function standSaveDb(d) { try { const raw=JSON.stringify(d); localStorage.setItem(ST_DB, raw); if(localStorage.getItem(ST_DB)!==raw)throw Error('verify'); return true; } catch (e) { if (typeof bannerToast === 'function') bannerToast('Speichern fehlgeschlagen', 'Der Speicher ist voll. Sichere jetzt über «Alles sichern».'); return false; } }
 function standOf(key) { const d = standDb()[key || kbKey()] || {}; return { gesamt: d.gesamt && d.gesamt.x ? d.gesamt : null, abende: Array.isArray(d.abende) ? d.abende : [] }; }
-function standPut(key, st) { const d = standDb(); d[key] = { gesamt: st.gesamt || null, abende: (st.abende || []).slice(-ST_ABENDE) }; standSaveDb(d); }
+function standPut(key, st) { const d = standDb(); d[key] = { gesamt: st.gesamt || null, abende: (st.abende || []).slice(-ST_ABENDE) }; return standSaveDb(d); }
 function standLastT(key) { const s = standOf(key); const a = s.abende[s.abende.length - 1]; return a ? a.t : 0; }
 const stDate = (t) => new Date(t).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
 /* Text «Bisher» für Claude: Gesamtstand und letzter Abend, gekürzt */
@@ -18,7 +18,7 @@ function standText(key, max) {
 function standSave(key, { x, gesamt, titel }) {
   const st = standOf(key); const now = Date.now(); const ab = { id: uidX(), t: now, titel: String(titel || '').slice(0, 80), x: String(x || '').slice(0, 3000) };
   st.abende.push(ab); if (gesamt != null && String(gesamt).trim()) st.gesamt = { x: String(gesamt).slice(0, 4000), t: now };
-  standPut(key, st); try { chrAdd('abend', 'Abend abgeschlossen' + (ab.titel ? ': ' + ab.titel : '') + ' (Zusammenfassung gespeichert)', true); } catch (e) {}
+  if (!standPut(key, st)) return null; try { chrAdd('abend', 'Abend abgeschlossen' + (ab.titel ? ': ' + ab.titel : '') + ' (Zusammenfassung gespeichert)', true); } catch (e) {}
   return ab;
 }
 /* Entwurf ohne Claude: Chronik seit dem letzten Abschluss als Stichworte */
@@ -48,7 +48,7 @@ function standFileText(key) {
 Object.assign(XA, {
   spGesSave: () => { const key = kbKey(); const st = standOf(key); const v = ($('#stGes') || {}).value || ''; st.gesamt = v.trim() ? { x: v.slice(0, 4000), t: Date.now() } : null; standPut(key, st); bannerToast('Gespeichert', 'Gesamtzusammenfassung aktualisiert.'); },
   spDraft: () => { const d = standDraft(kbKey()); const el = $('#stNew'); if (el) el.value = d || '(Keine neuen Chronik-Einträge seit dem letzten Abschluss.)'; S.stNewOpen = true; },
-  spAdd: () => { const el = $('#stNew'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } standSave(kbKey(), { x: v, titel: ($('#stTit') || {}).value || '' }); S.stNewOpen = false; standRender(); },
+  spAdd: () => { const el = $('#stNew'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } if (!standSave(kbKey(), { x: v, titel: ($('#stTit') || {}).value || '' })) return; S.stNewOpen = false; standRender(); },
   spDel: (t, a) => { const key = kbKey(); const st = standOf(key); st.abende = st.abende.filter((x) => x.id !== a); standPut(key, st); standRender(true); },
   spHo: (t, a) => { const ab = standOf(kbKey()).abende.find((x) => x.id === a); if (!ab || !S.camp || !isDM()) return; saveMeta({ handouts: ((S.meta && S.meta.handouts) || []).concat([{ id: uidX(), title: 'Was bisher geschah' + (ab.titel ? ': ' + ab.titel : ''), text: ab.x, t: Date.now() }]).slice(-20) }); bannerToast('Handout geteilt', 'Die Zusammenfassung ist jetzt bei allen am Tisch.'); },
   spFile: async (t) => {
@@ -66,7 +66,7 @@ if (typeof BR_TOOLS === 'object') {
   BR_TOOLS.abend_abschliessen = (a) => {
     if (S.camp && !isDM()) throw new Error('Den Spielstand führt die Spielleitung.');
     const x = String(a.zusammenfassung || '').trim(); if (x.length < 40) throw new Error('zusammenfassung fehlt oder ist zu kurz.');
-    const key = kbKey(); const ab = standSave(key, { x, gesamt: a.gesamt, titel: a.titel });
+    const key = kbKey(); const ab = standSave(key, { x, gesamt: a.gesamt, titel: a.titel }); if (!ab) throw new Error('Spielstand nicht gespeichert. Bitte erneut versuchen.');
     let ho = ''; if (a.fuer_spieler && S.camp && isDM()) { saveMeta({ handouts: ((S.meta && S.meta.handouts) || []).concat([{ id: uidX(), title: 'Was bisher geschah' + (ab.titel ? ': ' + ab.titel : ''), text: String(a.fuer_spieler).slice(0, 2500), t: Date.now() }]).slice(-20) }); ho = ' Die Spielerfassung ging als Handout an alle.'; }
     if (S.modal === 'chronik') chrOpen(true);
     return 'Gespeichert im Buch «' + kbKeyName(key) + '» (' + standOf(key).abende.length + '. Abend' + (a.gesamt ? ', Gesamtstand nachgeführt' : '') + ').' + ho + ' Ein neuer Chat holt das mit lage.';

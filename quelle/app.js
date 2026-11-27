@@ -809,24 +809,24 @@ function backupExtras() { const notes = {}; try { for (let i = 0; i < localStora
   const ad = typeof advDb === 'function' ? advDb() : null;
   return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {} }; }
 function restoreExtras(x) {
-  if (!x || typeof x !== 'object') return []; const done = [];
-  if (typeof x.player === 'string' && x.player.trim() && typeof myName === 'function' && !myName()) { setMyName(x.player.trim().slice(0, 24)); done.push('dein Name'); }
-  if (Array.isArray(x.mobs) && x.mobs.length && typeof ownMobsStore === 'function') { const list = ownMobs(); let n = 0; x.mobs.forEach((o) => { if (!o || !o.id || !o.name || !CR_XP[o.cr]) return; const i = list.findIndex((y) => y.id === o.id); if (i >= 0) list[i] = o; else list.push(o); n++; }); ownMobsStore(list); ownMobsLoad(); if (n) done.push(n + ' eigene Monster'); }
-  if (Array.isArray(x.enc) && x.enc.length && typeof encStore === 'function') { const list = encLoad(); let n = 0; x.enc.forEach((e) => { if (!e || !e.id || !Array.isArray(e.mobs) || list.some((y) => y.id === e.id)) return; list.push(e); n++; }); encStore(list.slice(0, 60)); if (n) done.push(n + ' Begegnungen'); }
-  if (x.dmNotes && typeof x.dmNotes === 'object') { let n = 0; Object.entries(x.dmNotes).forEach(([room, txt]) => { if (typeof txt !== 'string' || !txt) return; try { const k = 'heldenbuch_dm_' + room; const cur0 = localStorage.getItem(k) || ''; if (cur0 === txt) return; localStorage.setItem(k, cur0 ? cur0 + '\n\n— aus der Sicherung —\n' + txt : txt); n++; } catch (e) {} }); if (n) done.push('SL-Notizen (' + n + ' Runde' + (n > 1 ? 'n' : '') + ')'); }
+  if (!x || typeof x !== 'object') return []; const done = []; done.failed = [];
+  if (typeof x.player === 'string' && x.player.trim() && typeof myName === 'function' && !myName()) { const name=x.player.trim().slice(0,24); setMyName(name); if(myName()===name)done.push('dein Name');else done.failed.push('Spielername'); }
+  if (Array.isArray(x.mobs) && x.mobs.length && typeof ownMobsStore === 'function') { const list = ownMobs(); let n = 0; x.mobs.forEach((o) => { if (!ownMobValid(o)) { done.failed.push('ungültiges Monster'); return; } const i = list.findIndex((y) => y?.id === o.id); if (i >= 0) list[i] = o; else list.push(o); n++; }); if(n && ownMobsStore(list)) { ownMobsLoad(); done.push(n + ' eigene Monster'); } else if(n) done.failed.push('eigene Monster'); }
+  if (Array.isArray(x.enc) && x.enc.length && typeof encStore === 'function') { const list = encLoad(); let n = 0; x.enc.forEach((e) => { if (!e || !e.id || list.some((y) => y.id === e.id)) return; if(!encRows(e.mobs)?.length || list.length >= 40) { done.failed.push('Begegnung ' + String(e.name || e.id)); return; } list.push(e); n++; }); if (n && encStore(list)) done.push(n + ' Begegnungen'); else if(n) done.failed.push('Begegnungen'); }
+  if (x.dmNotes && typeof x.dmNotes === 'object') { let n = 0; Object.entries(x.dmNotes).forEach(([room, txt]) => { if (typeof txt !== 'string' || !txt) return; try { const k = 'heldenbuch_dm_' + room; const cur0 = localStorage.getItem(k) || ''; const sep='\n\n— aus der Sicherung —\n'; if (cur0 === txt || cur0.split(sep).includes(txt)) return; const next=cur0 ? cur0 + sep + txt : txt; localStorage.setItem(k,next); if(localStorage.getItem(k)!==next)throw Error('verify'); n++; } catch (e) { done.failed.push('SL-Notiz'); } }); if (n) done.push('SL-Notizen (' + n + ' Runde' + (n > 1 ? 'n' : '') + ')'); }
   /* Chronik und Kampagnenbuch: Einträge je Buch zusammenführen (nach id), nichts Vorhandenes überschreiben */
   for (const [f, rd, wr, lab] of [['chr', 'chrDb', 'chrSaveDb', 'Chronik'], ['kb', 'kbDb', 'kbSaveDb', 'Personen, Orte, Aufträge']]) {
     if (!x[f] || typeof x[f] !== 'object' || typeof window[rd] !== 'function') continue; const d = window[rd](); let n = 0;
     Object.entries(x[f]).forEach(([k, L]) => { if (!Array.isArray(L) || !/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k)) return; const have = new Set((d[k] || []).map((e) => e && e.id)); const add = L.filter((e) => e && e.id && typeof e.t === 'number' && !have.has(e.id)); if (add.length) { d[k] = (d[k] || []).concat(add).sort((a, b) => a.t - b.t); n += add.length; } });
-    if (n) { window[wr](d); done.push(lab + ' (' + n + ')'); }
+    if (n) { if(window[wr](d))done.push(lab + ' (' + n + ')'); else done.failed.push(lab); }
   }
   /* Spielstand: Abende nach id zusammenführen, beim Gesamtstand gilt der neuere */
   if (x.stand && typeof x.stand === 'object' && typeof standDb === 'function') { const d = standDb(); let n = 0;
     Object.entries(x.stand).forEach(([k, v]) => { if (!v || typeof v !== 'object' || !/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k)) return; const cur0 = d[k] || {}; const have = new Set((cur0.abende || []).map((a) => a && a.id)); const add = (Array.isArray(v.abende) ? v.abende : []).filter((a) => a && a.id && typeof a.t === 'number' && typeof a.x === 'string' && !have.has(a.id));
       const g = v.gesamt && typeof v.gesamt.x === 'string' && (!cur0.gesamt || (+v.gesamt.t || 0) > (+cur0.gesamt.t || 0)) ? v.gesamt : cur0.gesamt; if (add.length || g !== cur0.gesamt) { d[k] = { gesamt: g || null, abende: (cur0.abende || []).concat(add).sort((a, b) => a.t - b.t) }; n += add.length || 1; } });
-    if (n) { standSaveDb(d); done.push('Spielstand (' + n + ')'); } }
-  if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · ')); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
-  if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n && advSave(d)) done.push('Abenteuer-Fortschritt'); }
+    if (n) { if(standSaveDb(d))done.push('Spielstand (' + n + ')'); else done.failed.push('Spielstand'); } }
+  if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · ')); if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
+  if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n) { if(advSave(d))done.push('Abenteuer-Fortschritt'); else done.failed.push('Abenteuer-Fortschritt'); } }
   return done;
 }
 function backupLine(n) {
@@ -850,6 +850,11 @@ function extraErrors(x) {
   if (x === undefined || x === null) return []; if (!nvPlain(x)) return ['extra: erwartet ein Objekt'];
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
+  if (!E.length) {
+    if(Array.isArray(x.mobs))x.mobs.forEach((m,i)=>{if(!ownMobValid(m))E.push('extra.mobs['+i+']: ungültiges Monster');});
+    if(Array.isArray(x.enc)) { const mids=new Set([...Object.keys(BESTIARY),...(x.mobs||[]).filter(ownMobValid).map(m=>'u-'+m.id)]); x.enc.forEach((e,i)=>{let total=0;if(!nvPlain(e)||typeof e.id!=='string'||!e.id||typeof e.name!=='string'||!Array.isArray(e.mobs)||!e.mobs.length||e.mobs.some(m=>!nvPlain(m)||!mids.has(m.mid)||encInt(m.n,1,ENC_ROW_LIMIT)===null||(total+=Number(m.n))>ENC_LIMIT))E.push('extra.enc['+i+']: ungültige Begegnung');}); }
+    if(Array.isArray(x.adv))x.adv.forEach((a,i)=>{const err=advCheck(a);if(err)E.push('extra.adv['+i+']: '+err);});
+  }
   return E;
 }
 function importPlan(text) {
@@ -894,6 +899,7 @@ function importJson(text) {
   if (last) S.cur = last; S.view = advOnly ? 'adv' : 'heroes'; if (advOnly) S.adv = d.extra.adv.find((a) => a && advGet(a.id)).id; S.modal = null; render();
   /* Speicherfehler nie als Erfolg melden */
   if (S.saveErr) { pushLog({ label: 'Geladen, aber nicht gespeichert', total: '⚠', detail: 'Der Browserspeicher ist voll oder gesperrt. Die Helden sind nur bis zum Schliessen geöffnet – jetzt über „Exportieren“ sichern.' }); return; }
+  if (ex.failed?.length) { pushLog({ label: 'Teilweise geladen', total: '⚠', detail: 'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; bereits gespeicherte Daten bleiben erhalten.' }); return; }
   pushLog({ label: 'Geladen', total: list.length || '✓', detail: !list.length ? 'Geladen: ' + (ex.join(', ') || 'nichts Neues') : (list.length === 1 ? '„' + list[0].name + '“ ist jetzt in deinen Helden' : list.length + ' Helden importiert') + (ex.length ? ' · dazu ' + ex.join(', ') : '') });
 }
 function openModal(kind, data) {
