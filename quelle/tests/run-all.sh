@@ -70,6 +70,8 @@ run "ChatGPT dev.49: Gedankenformer und Seuchenträger (Python Playwright)" pyth
 run "ChatGPT dev.50: Formwandler (Python Playwright)" python3 tests/dev50.test.py
 run "ChatGPT dev.51: Rechenkern, Monster und native Speicherung" python3 tests/dev51.test.py
 run "ChatGPT dev.52: Regelabgleich und Heilgebet" python3 tests/dev52.test.py
+run "ChatGPT dev.53: Vault-Zeitlimit und Speicherfehler (Offline-Fixture)" python3 tests/dev53.test.py
+run "ChatGPT dev.53: Quoten und SQLite-Snapshot" node tests/dev53-vault.test.js
 run "ChatGPT dev.45: Weitere Bestiarium-Motive" node tests/dev45.test.js
 run "ChatGPT dev.15: Vampirgriff, Hexenblitz und Zauberangriffsbindung" node tests/dev15.test.js
 run "ChatGPT dev.12: Sonderzauber und Göttlicher Funke (dev12.test.js)" node tests/dev12.test.js

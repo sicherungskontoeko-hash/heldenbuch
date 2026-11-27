@@ -31,3 +31,10 @@ Der Dienst bindet ausschliesslich an 127.0.0.1. Nur für eine isolierte lokale T
 ## Nachweise dev.41
 
 32/32 neuer Testfälle: echter lokaler HTTP-Adapter (Origin, Auth, Cache, Rate-Limit), SQLite-Datei schliessen/neu öffnen, Konflikte, Revisionen, Recovery, Kopplung, Gerätesperre, Löschung, Quoten und Client-Warteschlange. Simulierte Geräte mit echten kryptografischen Operationen, keine physische Mehrgeräte-Abnahme, kein Last- oder externer Sicherheitsnachweis. 42/42 Vault-Kern, 26/26 Buch-Vault und 22/22 UI/Lore (zusätzlich Standalone erneut) bestanden.
+
+## Ergänzung dev.53 – Quoten und Wiederherstellung
+
+- Zeitlimit von 20 Sekunden umfasst Kopfzeilen und Antwortkörper; lokale Wartezeit ist auch ohne AbortController begrenzt. Bei fehlender Abbruchunterstützung kann der Server die Anfrage trotzdem fertig verarbeiten. Der idempotente Revisionsmechanismus bleibt erforderlich.
+- HTTP 413 (Objektgrösse) und 507 (Vault-Quote) sind definitive Ablehnungen: abgelehnte Chiffrate werden aus der Sendewarteschlange entfernt, lokale Änderungen bleiben vorgemerkt. HTTP 507 hat einen eigenen verständlichen Status. Kein automatisches Löschen von Spielständen zur Quotenfreigabe.
+- Ein SQLite-Online-Snapshot mit `node:sqlite.backup()` wurde bei geöffneter Datenbank erstellt, in einer separaten Datei geöffnet und mit einem Recovery-Schlüssel entschlüsselt. Test: `node tests/dev53-vault.test.js`. Für den Produktivbetrieb fehlen noch ein automatisierter, geschützter Backup-Prozess, Aufbewahrungsregeln und Wiederherstellungsübungen. Niemals nur die laufende Hauptdatei ohne WAL konsistent voraussetzen.
+- Browser-Speicherfehler und hängende Netzwerkantworten per gezielter Fehlerinjektion geprüft (`python3 tests/dev53.test.py`); kein echter Geräte- oder Netzwerkabnahmetest.

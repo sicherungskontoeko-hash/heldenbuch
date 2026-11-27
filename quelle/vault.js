@@ -81,6 +81,7 @@
     stop() { clearTimeout(this.t); this.t = null; }
     fail(r) { if (r === 'offline') { this.set('offline'); this.wait = Math.min(300000, (this.wait || 2000) * 2); }
       else if (r.status === 401 || r.status === 403 || r.status === 404) { this.set('gesperrt'); this.wait = 0; this.stop(); return 'gesperrt'; }
+      else if (r.status === 507) { this.set('quota'); this.wait = 0; this.stop(); this.save(); return this.status; }
       else if (r.status === 429 || r.status >= 500) { this.set('später'); this.wait = Math.min(300000, Math.max(2000, (r.body && r.body.retryMs) || (this.wait || 2000) * 2)); }
       else this.set('fehler'); this.save(); if (this.debounce) this.schedule(); return this.status; }
     async req(m, p, body) { try { return await this.call(m, p, body); } catch (e) { return null; } }
@@ -141,12 +142,13 @@
           if (r.status === 409) { delete S.fly[oid]; let g = null; try { g = await this.remote(oid); } catch (e) {} if (!g) return this.fail('offline'); const theirs = g ? (g.d.del ? null : g.d.data) : null;
             if ((await sha(JSON.stringify(this.plain(kind, id, theirs)))) === h) { S.base[oid] = g.rev; S.hash[oid] = h; this.undirty(key); break; }
             this.conflict(key, oid, local, theirs, g.rev); break; }
-          if (r.status === 413) { delete S.fly[oid]; this.bad.push({ oid, kind, id, why: 'zu gross für den Vault' }); break; }
+          if (r.status === 413 || r.status === 507) { /* definitive Ablehnung: nächste Änderung darf eine neue Nutzlast erzeugen */
+            delete S.fly[oid]; this.bad.push({ oid, kind, id, why: r.status === 507 ? 'Vault-Speicherlimit erreicht' : 'zu gross für den Vault', quota: r.status === 507 }); this.save(); break; }
           return this.fail(r);
         }
       }
       this.save();
-      if (S.conf.length) this.set('konflikt'); else if (this.bad.length) this.set('fehler'); else if (S.dirty.length) this.set('wartet'); else { S.ok = this.now(); this.save(); this.set('gesichert'); }
+      if (S.conf.length) this.set('konflikt'); else if (this.bad.some(x => x.quota)) this.set('quota'); else if (this.bad.length) this.set('fehler'); else if (S.dirty.length) this.set('wartet'); else { S.ok = this.now(); this.save(); this.set('gesichert'); }
       return sent;
     }
     /* Konflikt entscheiden: 'mine' (dieses Gerät gilt), 'theirs' (anderes Gerät gilt), 'both' (fremder Stand als Kopie dazu) */

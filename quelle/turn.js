@@ -424,7 +424,7 @@ function openTurnPicker(k) {
   const left = tLeft(ch, k);
   const m = $('#modal'); S.modal = 'turn';
   m.innerHTML = '<div class="dlg turndlg" role="dialog" aria-modal="true" aria-label="' + COST_DE[k] + ' wählen"><div class="dph"><h3>' + COST_DE[k] + (k === 'a' && t.aMax > 1 ? ' (' + left + ' von ' + t.aMax + ' frei)' : left > 0 ? ' – frei' : ' – schon verbraucht') + '</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
-    
+
     keys.map((g) => '<h4>' + esc(g) + '</h4><div class="tlist">' + groups[g].map((o) => '<div class="trow' + (o.empty ? ' empty' : '') + '"><button class="tgo" data-act="tUse" data-arg="' + esc(o.id) + '"' + (o.empty ? ' disabled' : '') + '><i class="k' + o.cost + '">' + COST_K[o.cost] + '</i><b>' + esc(o.n) + '</b><small>' + esc([o.sub, o.left !== null && o.left !== undefined ? 'noch ' + o.left : ''].filter(Boolean).join(' · ')) + '</small></button><button class="tstar' + (favs.includes(o.id) ? ' on' : '') + '" data-act="tFav" data-arg="' + esc(o.id) + '" aria-label="Favorit">' + (favs.includes(o.id) ? '★' : '☆') + '</button></div>').join('') + '</div>').join('') +
     '<div class="chips end"><button class="btn ghost" data-act="tToggle" data-arg="' + esc(k) + '">' + (left > 0 ? 'Als verbraucht markieren' : 'Wieder freigeben') + '</button><button class="btn" data-act="closeModal">Fertig</button></div></div>';
   m.hidden = false;
@@ -526,7 +526,7 @@ function hxPulseTail(c,cid){const l=c.lv(cid),sub=l>=3?c.subOf(cid):null,dc=8+c.
  for(let mask=1;mask<32;mask++){
   const chosen=forms.filter((f,i)=>mask&(1<<i)); if(chosen.length>3)continue;
   for(const epic of [false,true]){
-   if(!epic&&chosen.length===3)continue; 
+   if(!epic&&chosen.length===3)continue;
    add({id:'hx_form_'+mask+(epic?'e':''),active:true,n:'Wandel: '+chosen.join(' + '),cost:epic?'f':'b',when:c=>{let l=c.lv('hxform');if(chosen.includes('Flügel')&&l<17)return false;return epic?l>=20&&!offTurn()&&!onceUsed(c.char,'hx_form') :l>0&&l<20&&chosen.length===(l>=11?2:1)&&!onceUsed(c.char,'hx_form');},run:(ch,c)=>{ch.play.hxForms=chosen.slice();onceMark(ch,'hx_form');tLog('Wandelgestalt',chosen.join(' + ')+(c.lv('hxform')>=7?' bleibt aktiv, bis du wechselst oder beendest, kampfunfähig wirst oder eine Rast endet.':' bis Beginn deines nächsten Zuges.')+' Greifer-Reichweite und bedingte Effekte: SL beachten.');if(!epic&&c.lv('hxform')>=14&&c.subOf('hxform')==='mimic'&&hxOptional(ch,c,'hxf_trug','Trugwechsel: Optische Verwandlung und Rückzug ohne weitere Aktion bis Zugende nutzen?'))stdRun(ch,c,'disengage');}});
   }
  }
