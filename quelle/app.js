@@ -875,9 +875,27 @@ function importPlan(text) {
   /* FC68-07: Hausregel mit vorhandener ID: gleich → nicht nochmals, abweichend → als Kopie mit neuer ID, Verweise der mitgelieferten Helden umgestellt */
   const hbMap = {}, hbNotes = [];
   if (Array.isArray(d.hb)) d.hb = d.hb.map((h) => { if (!nvPlain(h) || typeof h.id !== 'string' || !Object.prototype.hasOwnProperty.call(S.hb, h.id)) return h; if (JSON.stringify(S.hb[h.id]) === JSON.stringify(h)) return null;
-    let nid; do { nid = h.id.slice(0, 50) + '_' + Math.random().toString(36).slice(2, 7); } while (S.hb[nid] || hbMap[nid]); hbMap[h.id] = nid; const nm = String(h.name || 'Hausregel').slice(0, 45) + ' (importiert)'; hbNotes.push('Hausregel „' + String(h.name || h.id).slice(0, 40) + '“ gab es schon anders – als „' + nm + '“ übernommen');
+    let nid; do { nid = h.id.slice(0, 50) + '_' + Math.random().toString(36).slice(2, 7); } while (nvOwn(S.hb,nid) || Object.values(hbMap).includes(nid) || d.hb.some(x=>x?.id===nid)); hbMap[h.id] = nid; const nm = String(h.name || 'Hausregel').slice(0, 45) + ' (importiert)'; hbNotes.push('Hausregel „' + String(h.name || h.id).slice(0, 40) + '“ gab es schon anders – als „' + nm + '“ übernommen');
     return Object.assign({}, h, { id: nid, name: nm }); }).filter(Boolean);
-  if (Object.keys(hbMap).length) list = list.map((c) => { let t = JSON.stringify(c); for (const [o, n] of Object.entries(hbMap)) t = t.split(JSON.stringify(o)).join(JSON.stringify(n)); return JSON.parse(t); });
+  if (Object.keys(hbMap).length) list = list.map((c) => {
+    if(!nvPlain(c))return c;
+    const n=JSON.parse(JSON.stringify(c));
+    const raw=id=>typeof id==='string'&&nvOwn(hbMap,id)?hbMap[id]:id;
+    const ref=id=>typeof id==='string'&&id.startsWith('hb:')?'hb:'+raw(id.slice(3)):id;
+    const arr=(o,k,f=ref)=>{if(Array.isArray(o[k]))o[k]=o[k].map(f);};
+    arr(n,'homebrew',raw);
+    for(const k of ['bg','humanFeat','lessonsFeat','bgFeat'])if(k in n)n[k]=ref(n[k]);
+    if(nvPlain(n.bgCustom)&&'feat' in n.bgCustom)n.bgCustom.feat=ref(n.bgCustom.feat);
+    if(nvPlain(n.asi))for(const a of Object.values(n.asi))if(nvPlain(a)&&'feat' in a)a.feat=ref(a.feat);
+    for(const m of [n,...(Array.isArray(n.multi)?n.multi:[])])if(nvPlain(m)){
+      for(const k of ['spells','cantrips','book','subSpells','styles'])arr(m,k);
+      if(nvPlain(m.arcanum))for(const k of Object.keys(m.arcanum))m.arcanum[k]=ref(m.arcanum[k]);
+    }
+    if(nvPlain(n.mi))for(const m of Object.values(n.mi))if(nvPlain(m)){arr(m,'cantrips');if('spell' in m)m.spell=ref(m.spell);}
+    arr(n,'bonusSpells',v=>nvPlain(v)?{...v,id:ref(v.id)}:ref(v));
+    if(nvPlain(n.play?.res))for(const [old,id] of Object.entries(hbMap)){const k='hb_'+old;if(nvOwn(n.play.res,k)){n.play.res['hb_'+id]=n.play.res[k];delete n.play.res[k];}}
+    return n;
+  });
   if (!list.length && !d.extra) throw new Error('Im Text wurde kein Held gefunden.');
   if (list.length > IMPORT_CHARS) throw new Error('Nicht geladen – zu viele Helden in einer Datei (höchstens ' + IMPORT_CHARS + ').');
   const who = (c, i) => (c && typeof c.name === 'string' && c.name.trim() ? '„' + c.name.trim().slice(0, 40) + '“ ' : '') + '(chars[' + i + '])';
