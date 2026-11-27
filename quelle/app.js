@@ -2181,8 +2181,11 @@ function hpAcceptCombat(incoming){
     // Revision is a transport counter, not a proof of gameplay freshness.
     // A disconnected writer can accumulate higher revisions in an older round.
     // Round is monotone within the same fight; only a new lifecycle resets it.
-    const olderRound=!authority.changed&&incoming.active&&[prev,remote,hpAwaitSnapshot].some(x=>x?.active&&x.id===incoming.id&&x.round>incoming.round);
-    if(!authority.changed&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound)){
+    const sameRounds=[prev,remote,hpAwaitSnapshot].filter(x=>x?.active&&x.id===incoming.id).map(x=>x.round||0);
+    const knownRound=sameRounds.length?Math.max(...sameRounds):0;
+    const olderRound=!authority.changed&&incoming.active&&knownRound>incoming.round;
+    const newerRound=!authority.changed&&incoming.active&&knownRound>0&&knownRound<incoming.round;
+    if(!authority.changed&&!newerRound&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound)){
       if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
       // A still-pending local write may be reconciled with a concurrent remote
       // change, but never with a snapshot older than its confirmed merge base.
@@ -2205,7 +2208,7 @@ function hpAcceptCombat(incoming){
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
     if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
     S.combatRemote=d;
-    if(authority.changed)S.combatPend=null;
+    if(authority.changed||newerRound)S.combatPend=null;
     const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
     S.combat=d;hpSync(d);hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);

@@ -12,6 +12,8 @@ const doc=(id,seq,t,owner='sl',closed,rev=1)=>({...base(id,rev),hpProtocol:6,hpL
  let fails=0;function check(name,v){if(v)console.log('✔ '+name);else{fails++;console.log('✘ '+name);}n++;}
  check('Same fight, equal revision, lower round cannot win by arrival order',A.state().round===3&&B.state().round===3);
  C.push(initial);C.push(newer);C.push({...stale,rev:99});check('Offline higher revision cannot roll a fight back to an earlier round',C.state().round===3);
+ const D=device('p4');D.push(initial);D.push({...stale,rev:99});D.push(newer);check('Higher gameplay round wins even if the offline stale revision arrived first',D.state().round===3);
+ const E=device('p5');E.push(initial);E.push({...stale,rev:99});E.run('S.combatPend={base:S.combat,ours:S.combat,at:Date.now()}');E.push(newer);check('Pending older-round structural write cannot undo accepted round progress',E.state().round===3);
  const late=A.arg('hpTxMake($ARG,[{target:"n1",kind:"delta",value:-2}],"00000000000000000000000000000002")',stale);A.push({...stale,rev:100,hpOps:[late]});check('Valid independent HP operation from older round is still applied',A.state().round===3&&A.state().npcs[0].hp===8);
  console.log((n-fails)+'/'+n+' passed (isolated authorized protocol-6 clients)');process.exitCode=fails?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});
