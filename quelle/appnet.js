@@ -124,7 +124,7 @@ function hbDoc(path) {
     }
   };
 }
-function hbCollection(path) {
+function hbCollection(path, maxDocs=64, onOverflow=null, validateEntry=null) {
   const remote = path.startsWith('camp/');
   return {
     path,
@@ -136,12 +136,12 @@ function hbCollection(path) {
       const map = new Map(); let tm = null; const emit = () => { clearTimeout(tm); tm = setTimeout(() => fn({ docs: [...map.entries()].map(([k, v]) => hbSnapDoc(k, v)), empty: !map.size }), 60); };
       const t0 = setTimeout(emit, 1200);
       let off = null, dead = false, q = Promise.resolve();
-      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; const v = await hbOpen(t.key, msg); if (msg && v == null) return; if (v == null) { map.delete(k); HB_CACHE.delete(k); } else { if (!map.has(k) && map.size >= 64) return; map.set(k, v); HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
+      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; let v = await hbOpen(t.key, msg); if (msg && v == null) return; if (v == null) { map.delete(k); HB_CACHE.delete(k); } else { if(validateEntry){try{v=validateEntry(id,v);}catch(e){if(typeof nvWarn==='function')nvWarn('TP-Journal');return;}} if (!map.has(k) && map.size >= maxDocs) { if(onOverflow)onOverflow(); return; } map.set(k, v); HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
       return () => { dead = true; clearTimeout(t0); clearTimeout(tm); if (off) off(); };
     }
   };
 }
-const HBDB = { doc: hbDoc, collection: hbCollection };
+const HBDB = { doc: hbDoc, collection: hbCollection, hpTransactions: path => hbCollection(path, HP_TX_LIMIT, () => { if(typeof hpWarn==='function')hpWarn(); }, (id,v)=>{const op=hpTxValidate(v);if(op.id!==id)throw new NvErr('TP-Journal-ID');return op;}) };
 async function hbSaveFile({ filename, data }) {
   const blob = new Blob([data], { type: 'application/json' });
   try { const file = new File([blob], filename, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: filename }); return; } } catch (e) { if (e && e.name === 'AbortError') { const er = new Error('declined'); er.code = 'declined'; throw er; } }
