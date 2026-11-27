@@ -144,7 +144,12 @@ Object.assign(XA, {
   vHistBook: (t,arg)=>vRun(async()=>{const [k,id]=String(arg).split('|');if(!vaultBookKind(k)||!vaultBookKnown(id))return;VLT_HIST={kind:k,id,list:await VLT.history(k,id)};}),
   vRestoreBook: (t,arg)=>vRun(async()=>{const [k,id,rev]=String(arg).split('|');if(!vaultBookKind(k)||!vaultBookKnown(id)||!(await VLT.restore(k,id,+rev)))throw Error('Dieser Buchstand liess sich nicht zurückholen.');VLT_HIST=null;render();}),
   vDevs: () => vRun(async () => { VLT_DEVS = await VLT.devices(); if (!VLT_DEVS) throw new Error('Geräteliste nicht erreichbar.'); }),
-  vRevoke: (t, did) => vRun(async () => { if (!(await VLT.revoke(did))) throw new Error('Entfernen fehlgeschlagen.'); VLT_DEVS = await VLT.devices(); }),
+  vRevoke: (t, did) => {
+    // Der allgemeine Bestätigungsdialog hat das Vault-Fenster geschlossen. Nur bei bestätigtem Entfernen wieder öffnen,
+    // damit vRun die aktualisierte Geräteliste oder einen Fehler im ursprünglichen Fenster anzeigt.
+    if (t?.dataset.ok === '1' && S.modal === null) vaultModal();
+    return vRun(async () => { if (!(await VLT.revoke(did))) throw new Error('Entfernen fehlgeschlagen.'); VLT_DEVS = await VLT.devices(); });
+  },
   vLeave: () => vRun(async () => { await VLT.leave(); VLT_DEVS = null; render(); }),
   vDestroy: () => vRun(async () => { if ((($('#vDel') || {}).value || '').trim().toUpperCase() !== 'LÖSCHEN') throw new Error('Zum Löschen «LÖSCHEN» eintippen.'); if (!(await VLT.destroy())) throw new Error('Löschen beim Dienst fehlgeschlagen – nichts verändert.'); VLT_DEVS = null; render(); })
 });

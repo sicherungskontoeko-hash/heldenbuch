@@ -32,5 +32,15 @@ await t('Konflikt auflösen und frühere Buchversion zurückholen',()=>e(B,async
 await t('Keine privaten Buchinhalte im Serverprotokoll',()=>!M.log.some(l=>['Geheim39','GeheimeChronik39','Person39','Tablet39','Handy39'].some(x=>l.includes(x))));
 await t('Beschädigter Buchspeicher nicht als Löschung interpretiert',()=>e(A,()=>{const raw=localStorage.getItem(CHR_KEY);localStorage.setItem(CHR_KEY,'{');try{vaultList();return false}catch(e){return true}finally{localStorage.setItem(CHR_KEY,raw)}}));
 await t('Notizeingabe gegen Übernahme geschützt',()=>e(B,k=>{S.kbKey=k;S.kbTab='p';S.kbOpenId='k1';kbRender();const f=$('[data-kb="g"]');f.focus();return !vaultApply('k',k,[])&&kbList(k)[0]?.g==='Geheim39'},book));
+// Befund #9 / V-11: echter Klickpfad, nicht direkter XA-Aufruf; Transport und Speicher simuliert.
+await t('V-11 Geräteentfernung erhält den Vault-Dialog, sperrt das andere Profil und bewahrt lokale Daten',async()=>{
+  await e(A,()=>{S.modal=null;XA.vOpen();});
+  await A.click('[data-act="vDevs"]');await A.waitForSelector('[data-act="vRevoke"]');
+  await A.click('[data-act="vRevoke"]');await A.click('.cfdlg button[data-ok="1"]');
+  await A.waitForFunction(()=>!VLT_BUSY&&VLT_DEVS?.length===1);
+  const owner=await e(A,()=>({open:S.modal==='vault'&&!$('#modal').hidden&&!!$('.vdlg')&&!!$('#vDel'),remaining:VLT_DEVS.length,me:VLT_DEVS[0].me}));
+  const revoked=await e(B,async()=>{const ch=sampleChar();ch.name='Lokal nach Widerruf';S.chars[ch.id]=ch;persist('c',ch.id);await VLT.sync();return {status:VLT.status,local:S.chars[ch.id]?.name}});
+  return owner.open&&owner.remaining===1&&owner.me&&revoked.status==='gesperrt'&&revoked.local==='Lokal nach Widerruf' ? true : {owner,revoked};
+});
 await t('Keine Browserfehler',()=>errs.length===0?true:errs);
 }catch(e){console.log('ABBRUCH '+e.stack);fail++;}finally{await b.close()}console.log(`${pass} / ${pass+fail} bestanden`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
