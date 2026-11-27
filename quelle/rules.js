@@ -467,6 +467,8 @@ function mergeCombat(base, ours, theirs) {
   if (!theirs || !base) return ours;
   /* Die andere Seite hat inzwischen einen neuen Kampf begonnen oder ihn beendet: unsere Änderung gehörte zum alten Kampf und entfällt */
   if (ours.id !== theirs.id || theirs.active === false) return theirs;
+  // Eine Basis aus einem früheren Kampf ist niemals eine gemeinsame Historie.
+  if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
     if (k === 'hpOps' || k === 'hpProtocol') continue;
