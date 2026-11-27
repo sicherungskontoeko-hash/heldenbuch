@@ -111,6 +111,15 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Nachbessern-Leiste rückt nach Schliessen des Würfelfensters nach unten', await p.evaluate(() => !$('#boostBar').hidden && Math.abs(innerHeight - $('#boostBar').getBoundingClientRect().bottom - 94) <= 2));
   await ctx.close();
 
+  /* Desktop: Würfel- und Nachbesserungsdialog dürfen sich ebenfalls nicht überdecken. */
+  [ctx, p] = await page({width:1280,height:900});
+  await hero(p, 'neu'); await check(p);
+  T('Desktop: Würfelfenster und Nachbessern-Leiste sichtbar und getrennt', await p.evaluate(() => {
+    const t=$('#toast'), c=$('#boostBar'), a=t.getBoundingClientRect(), r=c.getBoundingClientRect();
+    return !t.hidden&&!c.hidden&&a.height>0&&r.height>0&&r.bottom<=a.top&&r.top>=0&&a.bottom<=innerHeight;
+  }));
+  await ctx.close();
+
   /* ---------- Willkommen: Stufe wählen; Übernahme des alten Rechenweg-Schalters ---------- */
   [ctx, p] = await page({ width: 390, height: 844 }, true, () => { window.__hbWelcomeTest = true; });
   T('Willkommen: Stufenwahl, Standard vorgewählt', await p.evaluate(() => S.modal === 'welcome' && document.querySelectorAll('.wlvl .seg button').length === 3 && document.querySelector('.wlvl .on').dataset.arg === 'std'));

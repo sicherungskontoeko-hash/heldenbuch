@@ -1578,6 +1578,10 @@ body{margin:0}
 #boostBar{max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
 #boostBar .chip,#boostBar .bbh .x{min-height:44px;white-space:normal;overflow-wrap:anywhere}
 #boostBar .bbh{flex-wrap:wrap} #boostBar .bbh b{min-width:0;overflow-wrap:anywhere}
+@media(min-width:821px){
+  #boostBar{bottom:calc(max(84px,26px + var(--boost-toast-h,0px)) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - max(100px,42px + var(--boost-toast-h,0px)) - env(safe-area-inset-bottom,0px))}
+  body:has(#boostBar:not([hidden])) #toast{max-height:40dvh;overflow:auto;box-sizing:border-box}
+}
 @media(max-width:820px){
   #boostBar,body:has(#toast:not([hidden]) .ttip) #boostBar{bottom:calc(94px + env(safe-area-inset-bottom,0px) + var(--boost-toast-h,0px));max-height:calc(100dvh - 110px - env(safe-area-inset-bottom,0px) - var(--boost-toast-h,0px))}
   body:has(#boostBar:not([hidden])) #toast{max-height:40dvh;overflow:auto;box-sizing:border-box}
