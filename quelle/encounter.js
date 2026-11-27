@@ -16,8 +16,12 @@ function npcHpDelta(x,n,mode){if(!npcKnownHp(x)||!Number.isSafeInteger(n)||n<0||
 function npcCtxAttrs(){return ' data-npc-room="'+esc(S.camp||'')+'" data-npc-fight="'+esc(S.combat?.id||'')+'"';}
 function npcCtxOK(t,id){const c=S.combat;return !!(c?.active&&encLead()&&(!id||(c.npcs||[]).some(x=>x.id===id))&&(t?.dataset?.npcFight===undefined||(t.dataset.npcFight===(c.id||'')&&t.dataset.npcRoom===(S.camp||''))));}
 function npcModalOK(t,id){return npcCtxOK(t,id)&&S.modal==='npc'&&S.npcEdit?.id===id&&S.npcEdit.fight===S.combat.id&&S.npcEdit.room===S.camp&&(t?.dataset?.npcEdit===undefined||t.dataset.npcEdit===S.npcEdit.token);}
-let npcEditSeq=0,encIdSeq=0;
-function encNewId(){return 'n'+Date.now().toString(36)+'_'+(++encIdSeq).toString(36)+'_'+uidX();}
+let npcEditSeq=0;
+function encNewId(){
+  const c=S.combat,used=new Set((c?.npcs||[]).map(x=>x.id));
+  for(const op of c?.hpOps||[]){for(const x of op.changes||[])used.add(x.target);for(const x of op.effectTargets||[])used.add(x);for(const x of op.retiredTargets||[])used.add(x);}
+  let id;do{id='n'+hpNewId();}while(used.has(id));return id;
+}
 function encStore(list) { try { const raw=JSON.stringify(list); localStorage.setItem(ENC_KEY, raw); if(localStorage.getItem(ENC_KEY)!==raw)throw Error('verify'); return true; } catch (e) { bannerToast('Begegnung nicht gespeichert','Speicher prüfen und erneut versuchen.'); return false; } }
 function partyLevels() {
   return players().filter(([, p]) => p && p.level).map(([, p]) => encInt(p.level,1,20)||1); /* die Spielleitung zählt nur mit, wenn sie selbst mitspielt */
