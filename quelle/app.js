@@ -859,6 +859,10 @@ function extraErrors(x) {
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
   if (!E.length) {
+    const dup=(L,path)=>{if(!Array.isArray(L))return;const seen=new Set();for(const e of L){if(!e||typeof e.id!=='string')continue;if(seen.has(e.id))E.push(path+': doppelte ID '+e.id);seen.add(e.id);}};
+    for(const f of ['chr','kb'])if(x[f])for(const [k,L] of Object.entries(x[f]))dup(L,'extra.'+f+'.'+k);
+    if(x.stand)for(const [k,v] of Object.entries(x.stand))dup(v?.abende,'extra.stand.'+k+'.abende');
+    for(const f of ['mobs','enc','adv'])dup(x[f],'extra.'+f);
     if(Array.isArray(x.mobs))x.mobs.forEach((m,i)=>{if(!ownMobValid(m))E.push('extra.mobs['+i+']: ungültiges Monster');});
     if(Array.isArray(x.enc)) { const mids=new Set([...Object.keys(BESTIARY),...(x.mobs||[]).filter(ownMobValid).map(m=>'u-'+m.id)]); x.enc.forEach((e,i)=>{let total=0;if(!nvPlain(e)||typeof e.id!=='string'||!e.id||typeof e.name!=='string'||!Array.isArray(e.mobs)||!e.mobs.length||e.mobs.some(m=>!nvPlain(m)||!mids.has(m.mid)||encInt(m.n,1,ENC_ROW_LIMIT)===null||(total+=Number(m.n))>ENC_LIMIT))E.push('extra.enc['+i+']: ungültige Begegnung');}); }
     if(Array.isArray(x.adv))x.adv.forEach((a,i)=>{const err=advCheck(a);if(err)E.push('extra.adv['+i+']: '+err);});
