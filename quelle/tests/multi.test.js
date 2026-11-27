@@ -55,7 +55,9 @@ const ROOT = path.resolve(__dirname, '..', 'app', 'www');
 
   /* P01c: Spieler trägt Schaden am Gegner ein, während die SL einen anderen Gegner ändert */
   const g = await SL.p.evaluate(() => S.combat.npcs.map((x) => x.id));
-  await Promise.all([B.p.evaluate((id) => { S.applyPend = { tgt: 'n:' + id, amount: 5 }; const t = document.createElement('button'); t.dataset.act = 'applyDmg'; t.dataset.arg = '1'; document.body.appendChild(t); t.click(); t.remove(); }, g[0]),
+  // dev.58 binds damage confirmation to a live prompt and transaction. Do not forge an unstamped button.
+  await B.p.evaluate((id) => { if (!applyPrompt('n:' + id, 5, 'Gleichzeitiger Prüfschaden', '')) throw new Error('Schadensdialog konnte nicht geöffnet werden'); }, g[0]);
+  await Promise.all([B.p.evaluate(() => { const t = document.querySelector('#prompt [data-act="applyDmg"][data-arg="1"]'); if (!t) throw new Error('Schadensbestätigung fehlt'); t.click(); }),
     SL.p.evaluate((id) => { const c = S.combat; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => (x.id === id ? Object.assign({}, x, { hp: x.hp - 3 }) : x)), t: Date.now() })); }, g[1])]);
   await w(2500);
   const hp = await Promise.all(all.map((x) => x.p.evaluate(() => S.combat.npcs.map((n) => n.hp).join('/'))));
