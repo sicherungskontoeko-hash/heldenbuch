@@ -179,7 +179,7 @@ story.forEach((n) => {
     case 'vorlese': return push({ t: 'vorlese', title: n.title, ps: n.ps });
     case 'dm': return push({ t: 'dm', title: n.title, items: n.items });
     case 'merke': { const fl = []; n.items.forEach((x) => MERKE_FLAGS.forEach(([re, ids]) => { if (re.test(x)) fl.push(...ids); })); return push({ t: 'merke', title: n.title, items: n.items, flags: fl.length ? fl : undefined }); }
-    case 'loot': { const fl = []; n.items.forEach((x) => LOOT_FLAGS.forEach(([re, ids]) => { if (re.test(x)) fl.push(...ids); })); const g = LOOT_GOLD[scTitle()] || {}; return push(Object.assign({ t: 'loot', title: n.title, items: n.items, flags: fl.length ? fl : undefined }, g)); }
+    case 'loot': { const fl = []; n.items.forEach((x) => LOOT_FLAGS.forEach(([re, ids]) => { if (re.test(x)) fl.push(...ids); })); const g = LOOT_GOLD[scTitle()] || {}; return push(Object.assign({ t: 'loot', title: n.title.replace(/^Loot\b/, 'Beute'), items: n.items, flags: fl.length ? fl : undefined }, g)); }
     case 'probe': return push({ t: 'probe', title: n.title, rows: n.rows });
     case 'kampf': { const e = KAMPF_ENC[n.title]; if (!e) throw new Error('Kampf ohne Begegnung: ' + n.title); return push({ t: 'kampf', title: n.title, enc: 'mach-e-' + e, gegner: n.gegner, gelaende: n.gelaende, taktik: n.taktik, ende: n.ende, allies: ALLIES[n.title] }); }
     case 'table': {

@@ -75,6 +75,7 @@ run "ChatGPT dev.53: Quoten und SQLite-Snapshot" node tests/dev53-vault.test.js
 run "ChatGPT dev.54: Navigation, Wiederaufnahme, Lore und Schadensbenchmark" python3 tests/dev54.test.py
 run "ChatGPT dev.55: Sichere Wiederherstellung von SL-Daten" python3 tests/dev55.test.py
 run "ChatGPT dev.56: Flavour- und Regeltext-Konsistenz" python3 tests/dev56.test.py
+run "ChatGPT dev.57: Stil-Lektorat und Abenteuer-Konsistenz" python3 tests/dev57.test.py
 run "ChatGPT dev.45: Weitere Bestiarium-Motive" node tests/dev45.test.js
 run "ChatGPT dev.15: Vampirgriff, Hexenblitz und Zauberangriffsbindung" node tests/dev15.test.js
 run "ChatGPT dev.12: Sonderzauber und Göttlicher Funke (dev12.test.js)" node tests/dev12.test.js

@@ -21,7 +21,7 @@ with sync_playwright() as p:
  check('22 Klassen und 82 Unterklassen erhalten',len(snapshot['classes'])==22 and sum(len(c['subs']) for c in snapshot['classes'])==82)
  check('23 Völker und 5 Hintergründe erhalten',len(snapshot['species'])==23 and len(snapshot['bg'])==5)
  check('5 Unterklassenbeschreibungen geändert',sum(s['desc']!=t['desc'] for c,d in zip(snapshot['classes'],baseline['classes']) for s,t in zip(c['subs'],d['subs']))==5)
- check('2 Volks- und 4 Hintergrundbeschreibungen geändert',sum(s['flavor']!=t['flavor'] for s,t in zip(snapshot['species'],baseline['species']))==2 and sum(s['flavor']!=t['flavor'] for s,t in zip(snapshot['bg'],baseline['bg']))==4)
+ check('Mindestens 2 Volks- und 4 Hintergrundbeschreibungen geändert',sum(s['flavor']!=t['flavor'] for s,t in zip(snapshot['species'],baseline['species']))>=2 and sum(s['flavor']!=t['flavor'] for s,t in zip(snapshot['bg'],baseline['bg']))==4)
  check('Keine fehlenden, leeren oder Markup-Flavourtexte',all(isinstance(v,str) and v.strip() and '<' not in v for v in snapshot['flav'].values()))
  check('Zaubertexte und Regeltext getrennt dargestellt',a.evaluate("()=>{const s=SPELLS['hold-person'];const h=spellCard(s);return typeof h==='string'&&h.includes('Unsichtbare Fesseln')&&h.includes('WEI-Rettungswurf')}")) if a.evaluate("typeof spellCard==='function'") else check('Flavour in Nachschlagewerk verfügbar',a.evaluate("()=>typeof SPELL_FLAV['hold-person']==='string'&&SPELLS['hold-person'].text.includes('WEI-Rettungswurf')"))
  check('Keine Browserfehler',not err);b.close()

@@ -694,7 +694,7 @@
             "Akt 2 und 3, Formular V gegen Basilisken-Versteinerung"
            ],
            [
-            "**Das Spanferkel an der Hochzeit**: geworfen nach dem Bräutigam, getroffen die Braut",
+            "**Das Spanferkel an der Hochzeit**: Ein geworfenes Spanferkel verfehlt sein Ziel und trifft die Braut",
             "Akt 4, Festsaal, und im Finale als Wurfwaffe"
            ],
            [
@@ -1097,7 +1097,7 @@
            [
             "Mitternacht",
             "Sternenleere",
-            "Das Portal zeigt die Leere, die Barnabas eingeschläfert hat. Wer hineinschaut: WEI SG 13 oder 1 Stunde lang schläfrig (Nachteil auf alles)."
+            "Das Portal zeigt die Leere, die Barnabas eingeschläfert hat. Wer hineinschaut: WEI SG 13 oder 1 Stunde lang schläfrig (Nachteil auf Angriffswürfe, Attributsproben und Rettungswürfe)."
            ]
           ],
           "bf": true
@@ -1521,7 +1521,7 @@
           "t": "vorlese",
           "title": "Vorlesetext · Die Hofkanzlei",
           "ps": [
-           "Die Hofkanzlei ist ein Saal voller Schalter, an denen niemand sitzt, und einem einzigen, an dem ein Schreiber mit Ärmelschonern auf euch wartet, als hätte er schon immer auf euch gewartet. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17."
+           "Die Hofkanzlei ist ein Saal voller leerer Schalter. Nur an einem sitzt ein Schreiber mit Ärmelschonern. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17."
           ]
          },
          {
@@ -1623,7 +1623,7 @@
           "t": "vorlese",
           "title": "Vorlesetext · Die Gaststube",
           "ps": [
-           "Die Gaststube ist gross, dunkel und voller Geschichten. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.",
+           "Die Gaststube ist gross und dunkel. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.",
            "An einem Tisch am Fenster sitzt Ui, der hagere Halbork mit der Strickmütze, älter geworden, vor einem leeren Glas. Er erkennt euch und strahlt: „Aa oo!“ An der Theke lehnt Rudi Rostbart mit Holzbein und rostiger Rüstung und starrt wie immer in den Garten.",
            "Aus der Küche dröhnt eine Stimme, tief wie ein Brunnen: „WER HAT DIE ERBSE BEWEGT?“"
           ]
@@ -1896,7 +1896,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Die Türglocke bimmelt. Herein schlurft ein Mann in einem schmutzigen Reisemantel, die Kapuze tief im Gesicht, ein Loch im linken Schuh. Er setzt sich an den Tisch mit dem wackligsten Stuhl, als hätte er ihn gesucht, und räuspert sich.",
+           "Die Türglocke bimmelt. Herein schlurft ein Mann in einem schmutzigen Reisemantel, die Kapuze tief im Gesicht, ein Loch im linken Schuh. Er setzt sich auf den wackligsten Stuhl im Raum und räuspert sich.",
            "„Ein Frühstück, bitte. Haferbrei. Nicht zu heiss, nicht zu kalt. Und eine zweite Decke, mir ist kalt.“ Er legt eine einzelne Kupfermünze auf den Tisch."
           ]
          },
@@ -2128,7 +2128,7 @@
           "t": "vorlese",
           "title": "Vorlesetext · Im Keller",
           "ps": [
-           "Der Keller ist lang, gewölbt und voller Fässer. Es ist still. Zu still. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.",
+           "Der Keller ist lang, gewölbt und voller Fässer. Ihr hört nichts. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.",
            "Aus der Dunkelheit kommt ein zufriedenes Schmatzen. Dann ein Gähnen, tief und hölzern. Irgendwo hüpft ein Bierkrug."
           ]
          },

@@ -1,19 +1,19 @@
 /* ==== Beschreibungen: Klassen, Unterklassen, Völker, Hintergründe (eigene Texte) ==== */
 const CLASS_FLAVOR = {
   bar: 'Im Kampfrausch bündelst du urtümliche Kraft. Du hältst körperlichen Angriffen stand, setzt entschlossene Schläge und kannst auch ohne Rüstung kämpfen.',
-  brd: 'Worte, Musik und Geschichten tragen deine Magie. Mit Inspiration stärkst du Verbündete, mit Zaubern und scharfem Verstand veränderst du den Verlauf einer Begegnung.',
+  brd: 'Du wirkst Magie durch Musik, Worte und Geschichten. Mit deiner Inspiration hilfst du Gefährten im richtigen Moment.',
   cle: 'Aus der Verbindung mit göttlichen Mächten schöpfst du Magie. Du kannst Verbündete heilen und schützen oder deine Überzeugungen im Kampf mit göttlicher Kraft verteidigen.',
   dru: 'Du schöpfst Magie aus der lebendigen Welt. Tiergestalten, Naturzauber und die Kräfte der Elemente geben dir vielfältige Wege, deine Umgebung zu gestalten.',
   fig: 'Disziplin, Übung und der richtige Augenblick bestimmen deinen Kampfstil. Du beherrschst zahlreiche Waffen und Rüstungen und entwickelst eigene Techniken für den Kampf.',
   mon: 'Durch die Schulung von Körper und Geist verwandelst du innere Konzentration in präzise Bewegungen. Deine Schnelligkeit und deine Kampftechniken machen dich auch ohne Rüstung gefährlich.',
-  pal: 'Ein Eid bestimmt deinen Weg. Du vereinst Waffenfertigkeit und göttliche Magie, stärkst Verbündete durch deine Nähe und lässt deine Überzeugungen im Kampf Gestalt annehmen.',
+  pal: 'Du hast einen Eid geschworen und verbindest Waffenkunst mit göttlicher Magie. Im Kampf schützt und stärkst du deine Gefährten.',
   ran: 'Du liest Spuren, kennst die Gefahren der Wildnis und verbindest Waffenfertigkeit mit Naturmagie. Ob im Nahkampf oder aus der Ferne: Du verfolgst deine Beute mit Geduld und Präzision.',
   rog: 'Du erkennst Gelegenheiten, die anderen entgehen. Präzise Angriffe, geübte Fertigkeiten und rasche Bewegungen erlauben dir, Gefahren auf eigene Weise zu überwinden.',
   sor: 'Deine Magie entspringt einer inneren oder ererbten Kraft. Mit Zaubereipunkten veränderst du die Art, wie deine Zauber wirken, und entwickelst einen persönlichen Umgang mit deiner Gabe.',
   wlk: 'Deine Magie erwächst aus einem Pakt oder der Verbindung mit einer ausserweltlichen Macht. Paktmagie und schauerliche Anrufungen lassen dich deine Fähigkeiten auf ungewöhnliche Weise formen.',
   wiz: 'Dein Zauberbuch bewahrt das Wissen, das du auf deinen Reisen und durch Studium erwirbst. Mit sorgfältig vorbereiteter Magie stellst du dich wechselnden Herausforderungen.',
-  rk: '✦ Du ritzt Zeichen der Macht in Stein, Stahl und Haut. Deine Runen verbinden Handwerk und Magie: Sie stärken deine Angriffe, schützen Gefährten und entfalten im richtigen Augenblick zusätzliche Kräfte.',
-  bw: '✦ Du verwandelst die Kraft deines eigenen Blutes in Magie. Mit Blutriten kannst du Gegner schwächen, Wunden versorgen und Lebenskraft gezielt einsetzen, bezahlst dafür aber mit deinen eigenen Ressourcen.',
+  rk: '✦ Du verbindest Handwerk und Magie. Mit Runen auf Stein, Stahl und Haut verstärkst du Angriffe und schützt Gefährten.',
+  bw: '✦ Du nutzt dein eigenes Blut für magische Riten. Damit kannst du Gegner schwächen oder Wunden versorgen, doch diese Magie hat einen Preis.',
   fk: '✦ Du bindest Flüche an deine Waffe und richtest sie gegen ausgewählte Gegner. Deine Stärke liegt darin, Beute zu markieren, ihre Schwächen auszunutzen und den entscheidenden Treffer zu setzen.',
   ma: '✦ Zahnräder, Mechanik und alchemistische Stoffe bilden dein Handwerkszeug. Mit selbst entwickelten Modulen und Geräten passt du deine Ausrüstung an die Herausforderungen des Augenblicks an.'
 };
@@ -21,23 +21,23 @@ const SPECIES_FLAVOR = {
   dragonborn: 'Drachenblütige tragen das Erbe der Drachen in ihren Schuppen und ihrer Atemwaffe. Die Abstammung prägt die Schadensart ihres Atems und ihre Widerstandskraft.',
   dwarf: 'Zwerge sind eng mit vielen Traditionen des Steinhandwerks verbunden. Ihre Dunkelsicht und Widerstandskraft gegen Gift helfen ihnen, auch in den Tiefen zu bestehen.',
   elf: 'Elfen sind langlebige Humanoide, deren Abstammung unterschiedliche magische Gaben prägt. Statt gewöhnlichen Schlafs können sie in einer tiefen Trance ruhen.',
-  gnome: 'Gnome sind klein und besitzen eine besondere Widerstandskraft gegen manche geistigen Einflüsse. In vielen ihrer Gemeinschaften werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt; ihre magischen Gaben unterscheiden sich nach Abstammung.',
+  gnome: 'Gnome sind klein und widerstandsfähig gegen manche geistigen Einflüsse. Ihre angeborenen magischen Gaben hängen von ihrer Abstammung ab.',
   goliath: 'Goliaths tragen übernatürliche Gaben ihrer Riesenahnen in sich. Mit wachsender Erfahrung können sie vorübergehend eine grössere Gestalt annehmen.',
   halfling: 'Halblinge sind klein und beweglich. Ihre besonderen Gaben helfen ihnen, sich zwischen grösseren Kreaturen zu bewegen, Furcht zu widerstehen und unglückliche Würfe zu wiederholen.',
-  human: 'Von den entlegensten Dörfern bis in die grossen Städte gehen Menschen ganz unterschiedliche Wege. Ihre Vielseitigkeit zeigt sich in den Fertigkeiten, Talenten und Geschichten, die sie auf ihren Reisen erwerben.',
+  human: 'Menschen leben in sehr unterschiedlichen Gemeinschaften. Ihre Vielseitigkeit zeigt sich in den Fertigkeiten und Talenten, die sie sich aneignen.',
   orc: 'Orks besitzen ausgeprägte Ausdauer, Dunkelsicht und einen übernatürlichen Adrenalinschub. Selbst eine schwere Verletzung kann ihre Entschlossenheit nicht sofort brechen.',
   tiefling: 'Tieflinge tragen das Erbe unholdhafter Mächte. Hörner, ein Schweif oder andere ungewöhnliche Merkmale können ihre Herkunft sichtbar machen; ihre angeborene Magie folgt ihrer Abstammung.',
   halfelf: 'Halbelfen vereinen verschiedene Abstammungen in sich. Ihre vielseitigen Fertigkeiten, Dunkelsicht und Feenahnen eröffnen unterschiedliche Lebenswege. (Ältere Spezies, SRD 5.1.)',
   halforc: 'Halborks tragen orkische und menschliche Abstammung in sich. Ihre unerbittliche Ausdauer hilft ihnen, einen schweren Treffer zu überstehen, und kritische Nahkampfwaffentreffer können besonders wuchtig ausfallen. (Ältere Spezies, SRD 5.1.)',
   mykori: '✦ Mykori sind Pilzwesen aus den feuchten Tiefen, wo kaum ein Sonnenstrahl den Boden berührt. Ein feines Sporennetz verbindet ihre Gemeinschaften, und ihre Sporen dienen ihnen auch zur Verteidigung. Wie ein Mykori ausserhalb seines Netzwerks lebt, ist Teil seiner persönlichen Geschichte.',
-  vesperkin: '✦ Als Kinder der Dämmerung tragen die Dämmerlinge Schatten in ihrer Gestalt. Wo das Licht schwindet, helfen ihnen ihre Gaben, sich zu verbergen und zwischen Schatten zu wechseln. Ob sie in der Nacht Zuflucht suchen oder unter anderen Völkern leben, entscheiden sie selbst.',
-  steinblut: '✦ In den Adern der Steinblütigen fliesst Mineral. Ihre schwere Gestalt erinnert an uralten Fels, und für kurze Zeit können sie ihre Haut verhärten. Ihre Herkunft bestimmt weder ein bestimmtes Temperament noch einen vorgegebenen Lebensweg.'
+  vesperkin: '✦ Dämmerlinge sind eng mit dem Schatten verbunden. Ihre Gaben helfen ihnen, sich bei schwachem Licht zu verbergen und zwischen Schatten zu wechseln.',
+  steinblut: '✦ Die Haut der Steinblütigen erinnert an Fels. Sie können sie für kurze Zeit verhärten, um sich zu schützen.'
 };
 const BG_FLAVOR = {
-  acolyte: 'Im Dienst einer Glaubensgemeinschaft hast du ihre Rituale und Gebete kennengelernt. Zwischen Alltag, Andacht und den Sorgen der Menschen hast du deinen eigenen Weg gefunden.',
-  criminal: 'Du hast gelernt, zwischen offiziellen Regeln und den ungeschriebenen Gesetzen der Strasse zu leben. Ein diskretes Wort oder ein geschickter Griff kann dir Türen öffnen.',
-  sage: 'Zwischen staubigen Regalen, alten Handschriften und geduldigen Lehrmeistern hast du gelernt, den richtigen Fragen nachzugehen.',
-  soldier: 'Marsch, Wache und gemeinsamer Drill haben dich geprägt. Du kennst das Gewicht von Verantwortung, die Stille vor dem Aufbruch und den Wert verlässlicher Gefährten.',
+  acolyte: 'Du hast in einer Glaubensgemeinschaft gedient und kennst ihre Gebete und Rituale.',
+  criminal: 'Du kennst das Leben auf der Strasse, zwielichtige Kontakte und den Umgang mit Schlössern.',
+  sage: 'Du hast viel Zeit mit Büchern und Nachforschungen verbracht und weisst, wo du Antworten suchen kannst.',
+  soldier: 'Du kennst den Alltag im Militär: Marsch, Wache, Drill und den Zusammenhalt in einer Truppe.',
   custom: 'Stelle deinen eigenen Hintergrund mit Fertigkeiten, Werkzeugübung und Herkunftstalent zusammen.'
 };
 const SUB_FLAVOR = {

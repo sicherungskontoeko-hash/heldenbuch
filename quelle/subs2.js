@@ -16,7 +16,7 @@ const MORE_SUBS = {
    [14,'Unverrückbarer Koloss','Im Kampfrausch kannst du nicht gegen deinen Willen verschoben oder umgeworfen werden, und Angriffe gegen Verbündete in 1,5 m von dir haben Nachteil.']],
    res:(l,c)=> l>=6?[{k:'felswurf',n:'Felswurf',max:Math.max(1,c.mod.con),reset:'long'}]:[] } ],
  brd:[
-  { id:'masken', name:'✦ Gilde der Hofmasken', desc:'Am Hof gewinnt, wer die richtige Maske trägt. Du nutzt drei Masken für unterschiedliche Wirkungen: Mut, Ablenkung und Autorität. Mit wachsender Erfahrung wird die Bühne zum Schauplatz deiner Magie.', feats:[
+  { id:'masken', name:'✦ Gilde der Hofmasken', desc:'Am Hof kommt es darauf an, die richtige Rolle zu spielen. Mit drei magischen Masken stärkst du den Mut, lenkst ab oder trittst mit Autorität auf.', feats:[
    [3,'Maskenwechsel','Bonusaktion: Setze eine von drei Masken auf (10 Minuten, beliebig oft): Heldin – Verbündete in 9 m +1 auf Rettungswürfe; Narr – Feinde in 9 m haben Nachteil auf Wahrnehmung; Herrscherin – Vorteil auf Überzeugen und Einschüchtern.'],
    [3,'Hofzunge','Übung in Täuschen und Auftreten.'],
    [6,'Bühnenwechsel','Reaktion, 1 Bardische Inspiration: Tausche den Platz mit einem Verbündeten in 9 m, den du sehen kannst. Trifft ein Verbündeter mit Hilfe deiner Inspiration, darf er sich 3 m bewegen, ohne Gelegenheitsangriffe auszulösen.'],
@@ -29,7 +29,7 @@ const MORE_SUBS = {
    [14,'Crescendo','Bonusaktion bei 3 Taktpunkten: Gib alle aus und mache einen Angriff gegen bis zu drei Kreaturen in Reichweite; jeder Treffer verursacht +3W6 Schallschaden.']],
    res:(l)=>[{k:'takt',n:'Taktpunkte (durch Treffer füllen)',max:3,reset:'short',build:true}] } ],
  cle:[
-  { id:'sturmkrone', name:'✦ Domäne der Sturmkrone', desc:'In den Gebeten deiner Domäne klingt der Donner. Wenn du göttliche Macht in einer Blitzkrone bündelst, wird der Sturm zu deiner Waffe. Später kannst du dich selbst in seine Lüfte erheben.', spells:{3:['thunderwave','fog-cloud','gust-of-wind','shatter'],5:['call-lightning','sleet-storm'],7:['ice-storm','fire-shield'],9:['cone-of-cold','flame-strike']}, feats:[
+  { id:'sturmkrone', name:'✦ Domäne der Sturmkrone', desc:'Du verehrst die Macht des Sturms. Mit deiner Blitzkrone setzt du sie im Kampf ein; später lernst du auch zu fliegen.', spells:{3:['thunderwave','fog-cloud','gust-of-wind','shatter'],5:['call-lightning','sleet-storm'],7:['ice-storm','fire-shield'],9:['cone-of-cold','flame-strike']}, feats:[
    [3,'Donnerkrone','Übung mit Kriegswaffen. Göttliche Macht fokussieren (Bonusaktion, 1 Minute): Eine Blitzkrone schwebt über dir; zu Beginn jedes deiner Züge macht eine Kreatur deiner Wahl in 9 m einen GES-Rettungswurf oder erleidet 2W6 Blitzschaden (3W6 ab Stufe 10).'],
    [3,'Domänenzauber','Immer vorbereitet: Donnerwoge, Nebelwolke, Windstoss, Zersplittern (ab 5: Blitze herbeirufen, Schneeregensturm; ab 7: Eissturm, Feuerschild; ab 9: Kältekegel, Flammenschlag).'],
    [6,'Sturmgeerdet','Resistenz gegen Blitz- und Schallschaden. Nimmst du solchen Schaden, verursacht dein nächster Zauber in diesem oder dem nächsten Zug zusätzlich Schaden in Höhe deines ÜB.'],
@@ -66,7 +66,7 @@ const MORE_SUBS = {
    [15,'Gegenzug','Reaktion, 1 Taktikpunkt: Verfehlt ein Angriff einen Verbündeten in 1,5 m von dir, greifst du den Angreifer an.'],
    [18,'Feldherr','Würfelst du Initiative und hast weniger als 2 Taktikpunkte, erhältst du 2 zurück.']],
    res:(l,c)=>[{k:'taktik',n:'Taktikpunkte',max:c.pb,reset:'short'}] },
-  { id:'arkanklinge', name:'✦ Orden der Arkanklinge', desc:'Du hast gelernt, Zeichen der Macht in Stahl zu schreiben. Deine Arkanladungen stärken die Schneide, schützen dich im entscheidenden Augenblick oder versetzen dich über kurze Strecken.', feats:[
+  { id:'arkanklinge', name:'✦ Orden der Arkanklinge', desc:'Du verbindest Schwertkampf und Magie. Mit Arkanladungen verstärkst du Angriffe, schützt dich oder überbrückst kurze Distanzen.', feats:[
    [3,'Klingenzeichen','Arkanladungen = INT-Mod + 1 (mindestens 2) pro kurzer Rast. Zeichen der Schneide (Bonusaktion, 1 Minute): Waffe +1W6 Energieschaden. Schildzeichen (Reaktion): +4 RK gegen einen Angriff. Sprungzeichen (Bonusaktion): Teleport bis 6 m.'],
    [7,'Gebundene Waffe','Nach einer kurzen Rast bindest du eine Waffe an dich: Du kannst sie nicht entwaffnet bekommen und rufst sie als Bonusaktion aus bis zu 30 m in die Hand.'],
    [10,'Zauberbrecher','Vorteil auf Rettungswürfe gegen Zauber. Gelingt er, erhältst du 1 Arkanladung zurück.'],
@@ -111,7 +111,7 @@ const MORE_SUBS = {
    [11,'Zweiter Schatten','Einmal pro Zug: Triffst du eine Kreatur, die dich nicht gesehen hat, +2W8 Schaden.'],
    [15,'Pfad im Nebel','Bonusaktion: Nebelschritt ohne Zauberplatz, WEI-Mod-mal pro langer Rast.']],
    res:(l,c)=>[{k:'falle',n:'Fallensteller',max:c.pb,reset:'long'}].concat(l>=15?[{k:'nebelpfad',n:'Pfad im Nebel',max:Math.max(1,c.mod.wis),reset:'long'}]:[]) },
-  { id:'wildbund', name:'✦ Wildbund-Hüter', desc:'Zwischen dir und deinem Tier wächst ein tiefes Vertrauen. Ein Blick, ein Ruf, ein Zeichen: Ihr lernt, eure Angriffe aufeinander abzustimmen und einander in Gefahr beizustehen.', feats:[
+  { id:'wildbund', name:'✦ Wildbund-Hüter', desc:'Du und dein Tier lernen, im Kampf aufeinander zu achten. Mit geübten Zeichen und Befehlen stimmt ihr eure Angriffe ab.', feats:[
    [3,'Wildbund','Ein Tiergefährte (Wolf, Falke oder Bär) begleitet dich (unter „Begleiter“ als „Wildgefährte“): RK 12 + ÜB, TP 8 + 4 × Waldläuferstufe; er handelt in deinem Zug, bewegt sich und nutzt ohne Befehl Ausweichen. Einen Angriff (mit deinem Zauberangriff, 1W6 + ÜB Schaden) macht er nur auf Befehl: als Bonusaktion oder indem du einen Angriff deiner Angriffsaktion ersetzt; höchstens ein Angriffsbefehl pro Zug.'],
    [3,'Zusammenspiel','Treffen du und dein Gefährte im selben Zug dieselbe Kreatur, erleidet sie einmal +1W6 Schaden.'],
    [7,'Bindung','Dein Gefährte addiert deinen ÜB auf Rettungswürfe und teilt deine Resistenzen.'],
@@ -133,7 +133,7 @@ const MORE_SUBS = {
    [17,'Meister des Trugs','Dein Hinterhältiger Angriff gegen eine Kreatur, die dein Trugbild in diesem Kampf angegriffen hat, verursacht +4W6, und sie ist bis zum Ende ihres nächsten Zuges benommen (keine Reaktionen).']],
    spells:{3:['minor-illusion']}, res:(l,c)=>[{k:'trug',n:'Trugladungen',max:Math.max(2,c.mod.int+1),reset:'short'}] } ],
  sor:[
-  { id:'chaos', name:'✦ Chaosgeborener', desc:'Deine Magie trägt den Funken des Chaos. Unberechenbarkeit ist Teil deiner Kunst: Du lernst, ihre überraschenden Wirkungen zu nutzen, statt dich vor ihnen zu fürchten.', spells:{3:['color-spray','magic-missile','blur','enlarge-reduce'],5:['blink','haste'],7:['confusion','polymorph'],9:['animate-objects','seeming']}, feats:[
+  { id:'chaos', name:'✦ Chaosgeborener', desc:'Deine Magie ist nicht immer berechenbar. Du lernst, mit ihren Überraschungen umzugehen und sie für dich zu nutzen.', spells:{3:['color-spray','magic-missile','blur','enlarge-reduce'],5:['blink','haste'],7:['confusion','polymorph'],9:['animate-objects','seeming']}, feats:[
    [3,'Chaoszauber','Immer vorbereitet: Farbenspiel, Magisches Geschoss, Verschwimmen, Vergrössern/Verkleinern (ab 5: Blinzeln, Hast; ab 7: Verwirrung, Verwandlung; ab 9: Objekte beleben, Anschein).'],
    [3,'Wankende Magie','Wirkst du einen Zauber Grad 1+, würfle W6. Bei einer 1 tritt ein Nebeneffekt ein (W6): 1 deine Haare leuchten 1 Minute, 2 Schmetterlinge umschwirren dich, 3 du schwebst 1 Runde 30 cm, 4 Teleport 3 m an einen zufälligen Ort, 5 Kreaturen in 3 m erhalten 1W6 temporäre TP, 6 dein nächster Zauber kostet keinen Platz unter Grad 2.'],
    [3,'Chaosfunke','Bonusaktion, 2 Zaubereipunkte: Dein nächster Schadenszauber wechselt die Schadensart zufällig (W8: Säure, Kälte, Feuer, Energie, Blitz, Gift, psychisch, Schall) und verursacht +1W8 Schaden.'],
