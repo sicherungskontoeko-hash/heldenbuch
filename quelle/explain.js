@@ -53,7 +53,7 @@ function showBoost(c, roll) {
 function applyBoost(ch, k, where, token, rev) {
   const r = where === 'atk' ? S.dp?.attackRoll : S.lastRoll;
   if (!ch || ch !== cur() || !pendingOwnerOK(r, 'Wurf verbessern')) return false;
-  if(where==='atk'){if(!S.dp||S.dp.cid!==ch.id||!damagePendingOK(S.dp,ch)||!promptOpen()||r.preview||(token!=null&&String(r.token)!==String(token)))return false;}
+  if(where==='atk'){if(!S.dp||S.dp.cid!==ch.id||!damagePendingOK(S.dp,ch)||!dpSameTurn(S.dp,ch)||!promptOpen()||r.preview||(token!=null&&String(r.token)!==String(token)))return false;}
   else if(!boostRollOK(ch,r)||String(token)!==String(r.token)||String(rev)!==String(r.boostRev))return false;
   const c = derive(ch, S.hb), x = boostOpts(c, r.type).find((y) => y.k === k), P = ch.play;
   if (!boostOptionOK(r,x,where==='atk'&&S.dp.fumble)) return false;
@@ -105,7 +105,7 @@ function fcAttackItemHtml(ch,r,kind) {
 function fcAttackItemApply(ch,token,kind,delta) {
   if(!ch||ch!==cur()||ch.play.dead||typeof token!=='string'||!['needle','die'].includes(kind))return false;
   const [where,id]=token.split(':');let p,r;
-  if(where==='weapon'){p=S.dp;if(!p||p.cid!==ch.id||!damagePendingOK(p,ch))return false;}
+  if(where==='weapon'){p=S.dp;if(!p||p.cid!==ch.id||!damagePendingOK(p,ch)||!dpSameTurn(p,ch))return false;}
   else if(where==='spell'){p=S.sa;if(!p||p.phase!=='result'||saStale())return false;}
   else return false;
   r=p.attackRoll;if(!r||!promptOpen()||!Array.from(document.querySelectorAll('#prompt [data-act=fcAtkNeedle],#prompt [data-act=fcAtkDie]')).some(el=>el.dataset.arg===token&&el.dataset.act===(kind==='needle'?'fcAtkNeedle':'fcAtkDie'))||String(r.token)!==id||r.cid!==ch.id||r.preview||r.type!=='attack'||r.fcUsed?.[kind])return false;

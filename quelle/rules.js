@@ -637,14 +637,14 @@ for (const [id, f] of Object.entries(FOLLOW)) {
 }
 
 /* ---------- Schaden auf ein Ziel anwenden (Spielleitung/Spieler bestätigt Resistenz usw.) ---------- */
-function applyPrompt(tgt, amount, label, next, cb, split, dtype) {
+function applyPrompt(tgt, amount, label, next, cb, split, dtype, options={}) {
   if(!Number.isSafeInteger(amount)||amount<0||amount>Math.floor(Number.MAX_SAFE_INTEGER/2))return false;
   if(outgoingResolutionOpen()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return false;}
   const t = order().find((x) => x.key === tgt && x.npc); if (!t) { orbPrompt(next || ''); if (cb) cb(); return false; }
   const parts=Array.isArray(split?.parts)?split.parts:split&&!split.manual?[{type:'Übriger Schaden',amount:split.other},{type:'Nekrotisch',amount:split.tooth}]:[];
   const validSplit=parts.length>=2&&parts.length<=8&&parts.every(p=>typeof p?.type==='string'&&Number.isSafeInteger(p.amount)&&p.amount>=0)&&parts.reduce((sum,p)=>sum+p.amount,0)===amount;
   const fields=parts.map((p,i)=>({ ...p, id:Array.isArray(split?.parts)?'applyPart'+i:i===0?'applyOther':'applyTooth'}));
-  S.applyPend = { ...resolutionRef(cur()),tgt, amount, next, cb, split,validSplit,fields,dtype:typeof dtype==='string'?dtype:'' };
+  S.applyPend = { ...resolutionRef(cur()),...(options.weaponDamage?{weaponDamage:true,owner:cur(),localFight:!!cur()?.play.localFight}:{}),tgt, amount, next, cb, split,validSplit,fields,dtype:typeof dtype==='string'?dtype:'' };
   const select=(id,label)=>'<label>'+esc(label)+'<select id="'+id+'"><option value="1">Normal</option><option value="0.5">Resistenz</option><option value="0">Immunität</option><option value="2">Verwundbarkeit</option></select></label>';
   const typed=validSplit?'<div class="damage-parts">'+fields.map(p=>select(p.id,p.type+' · '+p.amount)).join('')+'</div><button class="btn sm" data-act="applyDmg" data-arg="typed">Teilschäden berechnen und eintragen</button>':'';
   const adj='<details class="damage-adjust"'+(split?' open':'')+'><summary>Resistenzen / Sonderfälle</summary>'+(split?'<p>'+(split.manual?'Physische Würfel: Teilbeträge separat bestimmen.':Array.isArray(split.parts)?'Schadensarten separat auswerten.':esc(split.other)+' übriger Schaden · '+esc(split.tooth)+' nekrotischer Zusatzschaden.')+' Die SL bestätigt die Schadensarten und ihre Modifikatoren.</p>':'')+typed+'<div class="chips"><button class="btn sm ghost" data-act="applyDmg" data-arg="0">Immun (0)</button><button class="btn sm ghost" data-act="applyDmg" data-arg="2">Doppelt ('+(amount*2)+')</button></div><label>Endgültiger Schaden <input id="applyAdjusted" type="number" min="0" max="'+(amount*2)+'" step="1" inputmode="numeric" value="'+amount+'"></label><button class="btn sm" data-act="applyDmg" data-arg="adjusted">Angepassten Schaden eintragen</button></details>';
@@ -662,7 +662,8 @@ XA.applyDmg = (t, a) => {
   if(a!=='x'&&(!n||!Number.isSafeInteger(n.hp)||n.hp<0)){bannerToast('TP nicht verfügbar','Schaden manuell eintragen oder Nicht wählen.');return;}
   S.applyPend=null;
   let dead=false;if(a!=='x'){const hp=Math.max(0,n.hp-dmg),npcs=c.npcs.map(x=>x.id===id?Object.assign({},x,{hp}):x);dead=hp===0&&n.hp>0;saveCombat(Object.assign({},c,{npcs,effects:hxBlightPrune(c,npcs),t:Date.now(),log:clog(c,n.name+' erleidet '+dmg+' Schaden (TP '+hp+')')}));}
-  orbPrompt(pd.next||'');if(pd.cb)pd.cb();if(dead)hxBlightDeath(cur(),pd.tgt,c.effects||[]);
+  const lateWeapon=pd.weaponDamage&&(pd.turnRef!==turnSt(cur())||pd.turnKey!==turnKeyNow(cur()));
+  orbPrompt(lateWeapon&&pd.next?.includes('data-act="cleave"')?'':pd.next||'');if(pd.cb&&!lateWeapon)pd.cb();if(dead&&!lateWeapon)hxBlightDeath(cur(),pd.tgt,c.effects||[]);if(lateWeapon)bannerToast('Schaden eingetragen','Vorheriger Zug: zeitgebundene Folgefähigkeiten bitte durch die SL prüfen.');
 };
 
 function freshId() { let id; do { const u = new Uint32Array(2); try { crypto.getRandomValues(u); } catch (e) { u[0] = Date.now(); u[1] = Math.floor(Math.random() * 4e9); } id = 'c' + u[0].toString(36) + u[1].toString(36); } while (S.chars[id]); return id; }

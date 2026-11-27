@@ -331,19 +331,25 @@ function weaponAttack(ch, i, o = {}) {
   const sneakOk = !!c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !onceUsed(ch, 'sneak') && la.mode !== 'dis';
   const auto = typeof tgtAutoCrit === 'function' && tgtAutoCrit(a); S.atkDist = null;
   S.dp = { promptRev:orbPrompt.rev||0,attackRoll:S.lastAtkRoll,cid: ch.id, camp:S.camp, turnRef:turnSt(ch),turnKey:turnKeyNow(ch),combatId:S.combat?.active?S.combat.id:null,i, a, hxAttackAction:!o.bonusPaid&&!o.trueStrike&&!o.cleave&&(!how||how==='action'||how==='nick'), crit: !!la.crit || (!la.fumble && auto), crit0: !!la.crit, autoCrit: auto, nat: la.nat || 0, xd: [], fumble: !!la.fumble, total, mode: la.mode, two: !!a.twoOnly, sneak: sneakOk && la.mode === 'adv', smite: 0, fiend: false, off: !!o.off, cleave: !!o.cleave, savage: !onceUsed(ch, 'savage'), ts: o.trueStrike || null, tgt: tg ? tg.key : '' };
+  // Ursprüngliche Zugmerker und Schadenskontext erhalten; den nächsten Zug nie belasten.
+  Object.assign(S.dp,{owner:ch,localFight:!!ch.play.localFight,onceAtAttack:onceMap(ch),fxAtAttack:{...(ch.play.fx||{})},rageAtAttack:!!ch.play.raging,formsAtAttack:Array.isArray(ch.play.hxForms)?[...ch.play.hxForms]:[],ownAtAttack:!offTurn()});
   const pending=S.dp;setTimeout(()=>{if(S.dp===pending&&damagePendingOK(pending,ch)){if(pending.ui===undefined)renderDmgPrompt();}},650);
 }
 /* Waffenangriffe besitzen wie Strahlen eigene UI-Identität. Veraltete oder verdrängte Dialoge
    dürfen weder eine neue Aktion blockieren noch einen anderen Dialog schliessen. */
 let dpUiSeq=0;
 function dpVisible(d){return !!d&&d.ui!==undefined&&promptOpen()&&!!$('#prompt [data-dp="'+d.ui+'"]');}
-function dpDiscard(d,notify=false){if(!d||S.dp!==d)return false;const shown=dpVisible(d);S.dp=null;if(shown)orbPrompt('');else if(!promptOpen()){clearTimeout(orbPrompt.idle);orbPrompt.idle=setTimeout(promptIdle,300);}if(notify)bannerToast('Angriff abgebrochen','Held, Raum, Kampf, Zug oder Dialog wurde gewechselt. Verbrauchte Aktionen bleiben verbraucht.');return false;}
-function damagePendingOK(d,ch){if(!d||S.dp!==d)return false;if(!ch||ch!==cur()||(d.cid&&d.cid!==ch.id)||S.chars[ch.id]!==ch||(d.turnRef&&(d.turnRef!==turnSt(ch)||d.turnKey!==turnKeyNow(ch)||d.combatId!==(S.combat?.active?S.combat.id:null)||(d.camp!==undefined&&d.camp!==S.camp)))||(d.ui!==undefined&&!dpVisible(d))||(d.ui===undefined&&d.promptRev!==undefined&&d.promptRev!==(orbPrompt.rev||0)))return dpDiscard(d,true);return true;}
+function dpDiscard(d,notify=false){if(!d||S.dp!==d)return false;const shown=dpVisible(d);S.dp=null;if(shown)orbPrompt('');else if(!promptOpen()){clearTimeout(orbPrompt.idle);orbPrompt.idle=setTimeout(promptIdle,300);}if(notify)bannerToast('Angriff abgebrochen','Held, Raum, Kampf oder Dialog wurde gewechselt. Verbrauchte Aktionen bleiben verbraucht.');return false;}
+function dpSameTurn(d,ch){return !d.leftTurn&&(!d.turnRef||(d.turnRef===turnSt(ch)&&d.turnKey===turnKeyNow(ch)));}
+function dpOnceUsed(d,ch,k){return dpSameTurn(d,ch)?onceUsed(ch,k):turnTrack()&&!!d.onceAtAttack?.[k];}
+function dpOnceMark(d,ch,k){if(dpSameTurn(d,ch))onceMark(ch,k);else if(d.onceAtAttack)d.onceAtAttack[k]=1;}
+function damagePendingOK(d,ch){if(!d||S.dp!==d)return false;if(!ch||ch!==cur()||(d.cid&&d.cid!==ch.id)||S.chars[ch.id]!==ch||(d.owner&&d.owner!==ch)||(d.turnRef&&((!d.owner&&!dpSameTurn(d,ch))||d.combatId!==(S.combat?.active?S.combat.id:null)||(d.camp!==undefined&&d.camp!==S.camp)))||(d.localFight!==undefined&&d.localFight!==!!ch.play.localFight)||(d.ui!==undefined&&!dpVisible(d))||(d.ui===undefined&&d.promptRev!==undefined&&d.promptRev!==(orbPrompt.rev||0)))return dpDiscard(d,true);if(!dpSameTurn(d,ch))d.leftTurn=true;return true;}
+function dpRefreshTurn(){const d=S.dp,ch=d&&S.chars[d.cid];if(d&&damagePendingOK(d,ch)&&d.ui!==undefined&&d.lateUi!==!dpSameTurn(d,ch))renderDmgPrompt();}
 function dpAwaiting(){const d=S.dp;return !!d&&d.ui===undefined&&damagePendingOK(d,S.chars[d.cid]);}
 function dpStamp(d){d.ui=++dpUiSeq;document.querySelectorAll('#prompt [data-act^="dp"],#prompt [data-act="hxEdge"],#prompt #hxJudgment,#prompt #hxBlightHit,#prompt #hxBlightMode,#prompt #hxFastMode').forEach(b=>b.dataset.dp=String(d.ui));}
 function dpButtonOK(t,ch){const d=S.dp;return !!d&&t?.dataset?.dp===String(d.ui)&&$('#prompt').contains(t)&&dpVisible(d)&&damagePendingOK(d,ch);}
 /* Scharfe Kante: additiver Bonus, keine Änderung des natürlichen W20. */
-function hxEdgeOK(ch,c,d){return !!(d&&d.cid===ch.id&&d.hxAttackAction&&d.a?.idx!==undefined&&c.lv('hxexec')>=10&&c.subOf('hxexec')==='headsman'&&!offTurn()&&!canAct(ch)&&!turnSt(ch).hxEdgeUsed&&!d.fumble&&!d.crit&&d.attackRoll?.token&&Number.isInteger(d.total));}
+function hxEdgeOK(ch,c,d){return !!(d&&dpSameTurn(d,ch)&&d.cid===ch.id&&d.hxAttackAction&&d.a?.idx!==undefined&&c.lv('hxexec')>=10&&c.subOf('hxexec')==='headsman'&&!offTurn()&&!canAct(ch)&&!turnSt(ch).hxEdgeUsed&&!d.fumble&&!d.crit&&d.attackRoll?.token&&Number.isInteger(d.total));}
 function hxEdgeApply(ch,token){const d=S.dp;if(!ch||ch!==cur()||!d||!damagePendingOK(d,ch)||!promptOpen()||String(d.attackRoll?.token)!==String(token)||!hxEdgeOK(ch,derive(ch,S.hb),d))return false;
  if(!window.confirm('SL: Dieser Waffenangriff hat ein angeschlagenes Ziel verfehlt? Scharfe Kante erhöht das Ergebnis um 1, nicht die natürliche Zahl.'))return false;
  turnSt(ch).hxEdgeUsed=true;d.total++;d.attackRoll.total++;d.attackRoll.mod++;tLog('Scharfe Kante','Angriff '+(d.total-1)+' → '+d.total+'; natürlicher W20 unverändert.');commitChar(ch,false);renderDmgPrompt();return true;
@@ -359,24 +365,25 @@ function hxJudgmentChoices(ch,c,a,d){
 }
 function hxJudgmentHtml(ch,c,a,d){const opts=hxJudgmentChoices(ch,c,a,d);return opts.length?'<label class="burst-type">Urteil – optionaler Folgeeffekt <select id="hxJudgment"><option value="">Keiner</option>'+opts.map(([k,n])=>'<option value="'+k+'"'+(d.hxJudgment===k?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>':'';}
 function renderDmgPrompt() {
-  const d = S.dp; if (!d) return orbPrompt(''); const ch = S.chars[d.cid] || (!d.cid ? cur() : null); if(!damagePendingOK(d,ch))return;const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const inF = inFight(ch);
+  const d = S.dp; if (!d) return orbPrompt(''); const ch = S.chars[d.cid] || (!d.cid ? cur() : null); if(!damagePendingOK(d,ch))return;const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const inF = inFight(ch); const late=!dpSameTurn(d,ch); const fxP=late&&d.fxAtAttack?{...P,fx:d.fxAtAttack,raging:d.rageAtAttack}:P;
+  d.lateUi=late;
   const opts = [];
-  const tooth=hungryToothStage(ch,c,a);if(tooth>=2){const used=onceUsed(ch,'fc_tooth');opts.push(chip(d.tooth!==false&&!used,'Hungriger Zahn +'+(tooth===2?'1W6':tooth===3?'1W8':'2W8')+' nekrotisch'+(used?' – schon genutzt':''),'data-act="dpT" data-arg="tooth"',used));if(d.tooth===undefined)d.tooth=true;}
+  const tooth=hungryToothStage(ch,c,a);if(tooth>=2){const used=dpOnceUsed(d,ch,'fc_tooth');opts.push(chip(d.tooth!==false&&!used,'Hungriger Zahn +'+(tooth===2?'1W6':tooth===3?'1W8':'2W8')+' nekrotisch'+(used?' – schon genutzt':''),'data-act="dpT" data-arg="tooth"',used));if(d.tooth===undefined)d.tooth=true;}
   if (a.vers) { if (ch.shield) d.two = false; opts.push(chip(d.two, 'Zweihändig geführt (' + a.vers + ')' + (ch.shield ? ' – nicht mit Schild' : ''), 'data-act="dpT" data-arg="two"', !!ch.shield)); }
-  if (c.lv('rog') && (a.finesse || (a.ranged && !a.thrown))) { const used = onceUsed(ch, 'sneak'); const dis = d.mode === 'dis'; opts.push(chip(d.sneak, 'Hinterhältiger Angriff ' + c.sneak + (used ? ' – in diesem Zug schon genutzt' : dis ? ' – nicht mit Nachteil' : d.mode === 'adv' ? '' : ' (nur mit Verbündetem neben dem Ziel)'), 'data-act="dpT" data-arg="sneak"', used || dis)); }
+  if (c.lv('rog') && (a.finesse || (a.ranged && !a.thrown))) { const used = dpOnceUsed(d,ch, 'sneak'); const dis = d.mode === 'dis'; opts.push(chip(d.sneak, 'Hinterhältiger Angriff ' + c.sneak + (used ? ' – in diesem Zug schon genutzt' : dis ? ' – nicht mit Nachteil' : d.mode === 'adv' ? '' : ' (nur mit Verbündetem neben dem Ziel)'), 'data-act="dpT" data-arg="sneak"', used || dis)); }
   if (d.autoCrit && !d.fumble) opts.push(chip(d.crit, 'Ziel gelähmt/bewusstlos: Nahkampftreffer aus 1,5 m ist kritisch', 'data-act="dpT" data-arg="crit"'));
   if (a.light && !d.cleave) opts.push(chip(d.off, 'Zusatzangriff mit Zweitwaffe', 'data-act="dpT" data-arg="off" title="Ohne Attributsmodifikator, ausser mit Kampf mit zwei Waffen"'));
-  if (a.idx !== undefined && c.feats.some((x) => x.id === 'savage')) { const used = onceUsed(ch, 'savage'); opts.push(chip(d.savage && !used, 'Wilder Angreifer (1× pro Zug)' + (used ? ' – schon genutzt' : ''), 'data-act="dpT" data-arg="savage"', used)); }
+  if (a.idx !== undefined && c.feats.some((x) => x.id === 'savage')) { const used = dpOnceUsed(d,ch, 'savage'); opts.push(chip(d.savage && !used, 'Wilder Angreifer (1× pro Zug)' + (used ? ' – schon genutzt' : ''), 'data-act="dpT" data-arg="savage"', used)); }
   if (c.critMark && !d.attackRoll?.artificial && !d.fumble && (d.crit0 === undefined ? !d.crit : !d.crit0) && d.nat >= c.critMark) opts.push(chip(d.crit, 'Gegen ' + c.critMarkLabel + ': kritisch (' + c.critMark + '+)', 'data-act="dpT" data-arg="crit"'));
   if(c.lv('hxexec')>=14&&c.subOf('hxexec')==='headsman'&&a.idx!==undefined&&!d.attackRoll?.artificial&&!d.fumble&&!d.crit0&&d.nat===19)opts.push(chip(d.crit,'Scharfrichter: Ziel angeschlagen (kritisch)','data-act="dpT" data-arg="crit"'));
-  const bo = typeof boostOpts === 'function' ? boostOpts(c, 'attack').filter(x=>boostOptionOK(d.attackRoll,x,d.fumble)) : []; const bown = bo.filter((x) => !x.ext);
-  if (!d.fumble || bown.some((x) => x.how !== 'add')) opts.push('<span class="bsep">Nachbessern:</span>' + bown.map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + esc(x.label) + '</button>').join('') + bo.filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k)).map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + x.label + '</button>').join(''));
-  (c.dmgExtras || []).filter(x=>hxExtraEligible(x,a,ch,d)).forEach((x) => { const r = x.res && c.res.find((y) => y.k === x.res); const left = r ? r.max - (+P.res[x.res] || 0) : 1; const used = !XD_MULTI.has(x.k) && onceUsed(ch, 'xd_' + hxExtraKey(x)); opts.push(chip((d.xd || []).includes(x.k) && !used, esc(x.label) + (x.n ? ' +' + x.n + 'W' + x.s : '') + (x.flat ? ' +' + x.flat : '') + (used ? ' – schon genutzt' : ''), 'data-act="dpX" data-arg="' + esc(x.k) + '"', !left || used)); });
-  for (const [k, R] of Object.entries(RIDERS)) if (P.fx && P.fx[k] && (k !== 'ewpn' || a.idx !== undefined)) { const on = d['r_' + k] !== false; opts.push(chip(on, R.tag + ' +' + R.n(+P.fx[k + '_L'] || 1) + 'W' + R.s + (R.ask ? ' (' + R.ask + '?)' : ''), 'data-act="dpR" data-arg="' + esc(k) + '"')); }
-  if (P.fx && P.fx.hm) { const ok = markOk(P, 'hm', d.tgt); const on = ok && d.hm !== false; d.hm = on; opts.push(chip(on, 'Mal des Jägers +1W' + (c.lv('ran') >= 20 ? 10 : 6) + (P.fx.hmTgt ? ' (auf ' + partName(P.fx.hmTgt) + ')' : ' (gegen das markierte Ziel)') + (ok ? '' : ' – nicht das markierte Ziel'), 'data-act="dpT" data-arg="hm"', !ok)); }
-  if (P.fx && P.fx.hex) { const ok = markOk(P, 'hex', d.tgt); const on = ok && d.hex !== false; d.hex = on; opts.push(chip(on, 'Verhexen +1W6' + (P.fx.hexTgt ? ' (auf ' + partName(P.fx.hexTgt) + ')' : ' (gegen das verhexte Ziel)') + (ok ? '' : ' – nicht das verhexte Ziel'), 'data-act="dpT" data-arg="hex"', !ok)); }
+  const bo = !late && typeof boostOpts === 'function' ? boostOpts(c, 'attack').filter(x=>boostOptionOK(d.attackRoll,x,d.fumble)) : []; const bown = bo.filter((x) => !x.ext);
+  if (!late && (!d.fumble || bown.some((x) => x.how !== 'add'))) opts.push('<span class="bsep">Nachbessern:</span>' + bown.map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + esc(x.label) + '</button>').join('') + bo.filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k)).map((x) => '<button class="chip" data-act="boostAtk" data-arg="' + esc(x.k+':'+(d.attackRoll?.token||'')) + '">' + x.label + '</button>').join(''));
+  (c.dmgExtras || []).filter(x=>hxExtraEligible(x,a,ch,d)).forEach((x) => { const r = x.res && c.res.find((y) => y.k === x.res); const left = r ? r.max - (+P.res[x.res] || 0) : 1; const used = !XD_MULTI.has(x.k) && dpOnceUsed(d,ch, 'xd_' + hxExtraKey(x)); opts.push(chip((d.xd || []).includes(x.k) && !used, esc(x.label) + (x.n ? ' +' + x.n + 'W' + x.s : '') + (x.flat ? ' +' + x.flat : '') + (used ? ' – schon genutzt' : ''), 'data-act="dpX" data-arg="' + esc(x.k) + '"', !left || used)); });
+  for (const [k, R] of Object.entries(RIDERS)) if (fxP.fx && fxP.fx[k] && (k !== 'ewpn' || a.idx !== undefined)) { const on = d['r_' + k] !== false; opts.push(chip(on, R.tag + ' +' + R.n(+fxP.fx[k + '_L'] || 1) + 'W' + R.s + (R.ask ? ' (' + R.ask + '?)' : ''), 'data-act="dpR" data-arg="' + esc(k) + '"')); }
+  if (fxP.fx && fxP.fx.hm) { const ok = markOk(fxP, 'hm', d.tgt); const on = ok && d.hm !== false; d.hm = on; opts.push(chip(on, 'Mal des Jägers +1W' + (c.lv('ran') >= 20 ? 10 : 6) + (fxP.fx.hmTgt ? ' (auf ' + partName(fxP.fx.hmTgt) + ')' : ' (gegen das markierte Ziel)') + (ok ? '' : ' – nicht das markierte Ziel'), 'data-act="dpT" data-arg="hm"', !ok)); }
+  if (fxP.fx && fxP.fx.hex) { const ok = markOk(fxP, 'hex', d.tgt); const on = ok && d.hex !== false; d.hex = on; opts.push(chip(on, 'Verhexen +1W6' + (fxP.fx.hexTgt ? ' (auf ' + partName(fxP.fx.hexTgt) + ')' : ' (gegen das verhexte Ziel)') + (ok ? '' : ' – nicht das verhexte Ziel'), 'data-act="dpT" data-arg="hex"', !ok)); }
   let smite = '';
-  if (c.lv('pal') >= 2 && !a.ranged) {
+  if (!late && c.lv('pal') >= 2 && !a.ranged) {
     const lv = slotLevels(c, getSpell('divine-smite'));
     const free = c.res.find((r) => r.k === 'smite'); const freeLeft = free ? free.max - (+P.res.smite || 0) : 0;
     const pa = pactAvail(c, getSpell('divine-smite'));
@@ -389,21 +396,21 @@ function renderDmgPrompt() {
     if (choices.length && !smite) smite = '<div class="dpsm"><span>Göttliches Niederstrecken (Bonusaktion):</span>' + chip(!d.smite, 'Nein', 'data-act="dpSmite" data-arg="0"') + choices.map(([v, l]) => chip(String(d.smite) === v, l, 'data-act="dpSmite" data-arg="' + esc(v) + '"')).join('') + (d.smite ? chip(d.fiend, 'Gegen Unhold/Untoten (+1W8)', 'data-act="dpT" data-arg="fiend"') : '') + '</div>';
   }
   const fx = [];
-  if (P.fx && P.fx.df && a.idx !== undefined) fx.push('Göttliche Gunst');
-  if (P.raging && a.rage) fx.push('Kampfrausch +' + c.rageDmg);
+  if (fxP.fx && fxP.fx.df && a.idx !== undefined) fx.push('Göttliche Gunst');
+  if (fxP.raging && a.rage) fx.push('Kampfrausch +' + c.rageDmg);
   if (a.mastery && MASTERY[a.mastery]) fx.push('Meisterschaft ' + MASTERY[a.mastery][0]);
   if (d.ts) fx.push('Treffsicherheit');
   if (c.lv('pal') >= 11 && !a.ranged) fx.push('Strahlende Schläge');
   orbPrompt('<div class="pr resolution-card dp-card' + (d.crit ? ' crit' : '') + '"><b>' + esc(a.name) + ': ' + (d.crit ? 'Kritischer Treffer! ' : '') + 'Angriff ' + d.total + '</b><p>' + (d.crit ? 'Alle Schadenswürfel werden verdoppelt.' : d.fumble ? 'Eine natürliche 1 verfehlt immer.' : 'Trifft das die RK des Ziels? ' + slTag() + '') + (fx.length ? ' Automatisch dabei: ' + fx.join(', ') + '.' : '') + '</p>' +
-    (opts.length ? '<div class="chips">' + opts.join('') + '</div>' : '') + fcAttackItemHtml(ch,d.attackRoll,'weapon') + (hxEdgeOK(ch,c,d)?'<button class="btn sm ghost" data-act="hxEdge" data-arg="'+d.attackRoll.token+'">Scharfe Kante: +1 bei Fehlschlag (SL)</button>':'') + smite + hxJudgmentHtml(ch,c,a,d) + hxBlightHtml(ch,c,a,d) +
+    (opts.length ? '<div class="chips">' + opts.join('') + '</div>' : '') + (late?'':fcAttackItemHtml(ch,d.attackRoll,'weapon')) + (hxEdgeOK(ch,c,d)?'<button class="btn sm ghost" data-act="hxEdge" data-arg="'+d.attackRoll.token+'">Scharfe Kante: +1 bei Fehlschlag (SL)</button>':'') + smite + (late?'<p>Vorheriger Zug: Treffer wird abgeschlossen. Zeitgebundene Folgefähigkeiten prüft die SL; keine neue Aktion wird verbraucht.</p>':hxJudgmentHtml(ch,c,a,d) + hxBlightHtml(ch,c,a,d)) +
     '<div class="chips end"><button class="btn" data-act="dpRoll"' + (d.fumble ? ' disabled' : '') + '>' + (d.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') + '</button><button class="btn ghost" data-act="dpMiss">Verfehlt</button><button class="btn ghost" data-act="dpCancel">Verwerfen</button></div></div>');dpStamp(d);
 }
 function dmgRoll(ch) {
-  const d = S.dp; if (!pendingOwnerOK(d, 'Schadenswurf') || !ch || ch !== cur() || d.fumble || !damagePendingOK(d,ch)) return; const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play;
+  const d = S.dp; if (!pendingOwnerOK(d, 'Schadenswurf') || !ch || ch !== cur() || d.fumble || !damagePendingOK(d,ch)) return; const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const late=!dpSameTurn(d,ch); const fxP=late&&d.fxAtAttack?{...P,fx:d.fxAtAttack,raging:d.rageAtAttack}:P;
   if (d.tgt && onlineFight() && !order().some((x) => x.key === d.tgt)) { d.tgt = ''; bannerToast('Ziel nicht mehr im Kampf', 'Zielgebundene Boni entfallen.'); }
-  const fast=$('#hxFastMode')?.value||'',fastEligible=hxFastOK(ch,c,a,d);if(fast&&(!fastEligible||!['spread','burst'].includes(fast)||!hxBlightHitOK(ch,c,a,d)))return;
-  const blightMode=$('#hxBlightMode')?.value||'';if(fast&&blightMode){bannerToast('Schneller Befall','Wähle entweder Schneller Befall oder die andere Folgefähigkeit.');return;}if(blightMode&&(!hxBlightModes(ch,c,a,d).some(x=>x[0]===blightMode)||!window.confirm('SL: Bereits von dir befallenes, lebendes Ziel – Folgefähigkeit anwenden?')))return;const blight=!['decay','sticky','weak_move','weak_react','weak_both'].includes(blightMode)&&(!!$('#hxBlightHit')?.checked||!!fast)&&hxBlightHitOK(ch,c,a,d)&&window.confirm('SL: Feindlicher, lebender Gegner – Befall nach diesem Treffer anwenden, sofern das Ziel überlebt?');
-  const judgment=$('#hxJudgment')?.value||'';
+  const fast=late?'':$('#hxFastMode')?.value||'',fastEligible=!late&&hxFastOK(ch,c,a,d);if(fast&&(!fastEligible||!['spread','burst'].includes(fast)||!hxBlightHitOK(ch,c,a,d)))return;
+  const blightMode=late?'':$('#hxBlightMode')?.value||'';if(fast&&blightMode){bannerToast('Schneller Befall','Wähle entweder Schneller Befall oder die andere Folgefähigkeit.');return;}if(blightMode&&(!hxBlightModes(ch,c,a,d).some(x=>x[0]===blightMode)||!window.confirm('SL: Bereits von dir befallenes, lebendes Ziel – Folgefähigkeit anwenden?')))return;const blight=!late&&!['decay','sticky','weak_move','weak_react','weak_both'].includes(blightMode)&&(!!$('#hxBlightHit')?.checked||!!fast)&&hxBlightHitOK(ch,c,a,d)&&window.confirm('SL: Feindlicher, lebender Gegner – Befall nach diesem Treffer anwenden, sofern das Ziel überlebt?');
+  const judgment=late?'':$('#hxJudgment')?.value||'';
   if(judgment&&!hxJudgmentChoices(ch,c,a,d).some(x=>x[0]===judgment)){bannerToast('Urteil','Folgeeffekt nicht mehr verfügbar.');renderDmgPrompt();return;}
   if(judgment==='swing'&&!window.confirm('SL: Zweite, andere feindliche Kreatur innerhalb '+(c.lv('hxexec')>=14?'3':'1,5')+' m des angeschlagenen Ziels bestätigt?'))return;
   if(judgment&&judgment!=='swing'&&!window.confirm('SL: Urteil gegen ein angeschlagenes, nicht bewusstloses feindliches Ziel bestätigt?'))return;
@@ -411,25 +418,25 @@ function dmgRoll(ch) {
   if (d.cleave && flat > 0) flat = 0;
   const base = dieOf(d.two && a.vers && !ch.shield ? a.vers : a.die);
   const gwf = c.feats.some((x) => x.id === 'fs-gwf') && a.gwf && (a.twoOnly || d.two);
-  const sav = a.idx !== undefined && d.savage && c.feats.some((x) => x.id === 'savage') && !onceUsed(ch, 'savage'); if (sav) once.push('savage');
+  const sav = a.idx !== undefined && d.savage && c.feats.some((x) => x.id === 'savage') && !dpOnceUsed(d,ch, 'savage'); if (sav) once.push('savage');
   if (base) parts.push({ n: base.n, s: base.s, tag: a.name.replace(/ \+\d$/, ''), gwf, savage: sav });
   if (d.ts) { const tsd = spellDice(getSpell('true-strike'), 0, c, d.ts.mod); const m2 = tsd && /^(\d+)W(\d+)/.exec(tsd); if (m2) parts.push({ n: +m2[1], s: +m2[2], tag: 'Treffsicherheit (gleissend)' }); }
   if (a.duel && (d.two || d.off)) flat -= a.duel;
   /* Zusatzangriff mit leichter Waffe: nur ein positiver Attributsmodifikator entfällt, magische Boni bleiben */
   if (d.off && !c.feats.some((x) => x.id === 'fs-twf')) flat -= Math.max(0, +c.mod[a.ab] || 0);
-  const tooth=hungryToothStage(ch,c,a);if(tooth>=2&&d.tooth!==false&&!onceUsed(ch,'fc_tooth')){parts.push({n:tooth===4?2:1,s:tooth===2?6:8,tag:'Hungriger Zahn (nekrotisch)',dtype:'Nekrotisch'});once.push('fc_tooth');}
-  if (P.raging && a.rage) flat += c.rageDmg;
-  if (d.sneak && c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !onceUsed(ch, 'sneak') && d.mode !== 'dis') { parts.push({ n: Math.ceil(c.lv('rog') / 2), s: 6, tag: 'Hinterhältig' }); once.push('sneak'); }
-  if (P.fx && P.fx.hm && d.hm !== false && markOk(P, 'hm', d.tgt)) parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
-  if (P.fx && P.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst' });
-  for (const [k, R] of Object.entries(RIDERS)) if (P.fx && P.fx[k] && (k !== 'ewpn' || a.idx !== undefined) && d['r_' + k] !== false) parts.push({ n: R.n(+P.fx[k + '_L'] || 1), s: R.s, tag: R.tag });
-  if (P.fx && P.fx.hex && d.hex !== false && markOk(P, 'hex', d.tgt)) parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)' });
+  const tooth=hungryToothStage(ch,c,a);if(tooth>=2&&d.tooth!==false&&!dpOnceUsed(d,ch,'fc_tooth')){parts.push({n:tooth===4?2:1,s:tooth===2?6:8,tag:'Hungriger Zahn (nekrotisch)',dtype:'Nekrotisch'});once.push('fc_tooth');}
+  if (fxP.raging && a.rage) flat += c.rageDmg;
+  if (d.sneak && c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !dpOnceUsed(d,ch, 'sneak') && d.mode !== 'dis') { parts.push({ n: Math.ceil(c.lv('rog') / 2), s: 6, tag: 'Hinterhältig' }); once.push('sneak'); }
+  if (fxP.fx && fxP.fx.hm && d.hm !== false && markOk(fxP, 'hm', d.tgt)) parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
+  if (fxP.fx && fxP.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst' });
+  for (const [k, R] of Object.entries(RIDERS)) if (fxP.fx && fxP.fx[k] && (k !== 'ewpn' || a.idx !== undefined) && d['r_' + k] !== false) parts.push({ n: R.n(+fxP.fx[k + '_L'] || 1), s: R.s, tag: R.tag });
+  if (fxP.fx && fxP.fx.hex && d.hex !== false && markOk(fxP, 'hex', d.tgt)) parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)' });
   if (c.lv('pal') >= 11 && !a.ranged) parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge' });
   let smiteNote = '';
   const hxGroups=new Set();let hxJudged=null;
-  for (const x of (c.dmgExtras || []).filter((y) => (d.xd || []).includes(y.k)&&hxExtraEligible(y,a,ch,d))) { if(x.hxGroup){if(hxGroups.has(x.hxGroup))continue;hxGroups.add(x.hxGroup);} if (!XD_MULTI.has(x.k)) { if (onceUsed(ch, 'xd_' + hxExtraKey(x))) continue; once.push('xd_' + hxExtraKey(x)); } if (x.res) { const r = c.res.find((y) => y.k === x.res); const used = +P.res[x.res] || 0; if (!r || used >= r.max) continue; P.res[x.res] = used + 1; smiteNote += ' · ' + r.n + ' verbraucht'; } if(x.hxGroup==='hxexec')hxJudged=x.k; if (x.n) parts.push({ n: x.n-(x.hxGroup==='hxexec'&&judgment.startsWith('pressure_')&&c.lv('hxexec')<18?1:0), s: x.s, hxFloor2:x.hxGroup==='hxexec'&&c.lv('hxexec')>=15&&x.k!=='hx_exec_full', tag: x.label.replace(/ \(.*\)$/, '') + (x.note ? ' (' + x.note + ')' : '') }); if (x.flat) flat += x.flat; }
+  for (const x of (c.dmgExtras || []).filter((y) => (d.xd || []).includes(y.k)&&hxExtraEligible(y,a,ch,d))) { if(x.hxGroup){if(hxGroups.has(x.hxGroup))continue;hxGroups.add(x.hxGroup);} if (!XD_MULTI.has(x.k)) { if (dpOnceUsed(d,ch, 'xd_' + hxExtraKey(x))) continue; once.push('xd_' + hxExtraKey(x)); } if (x.res) { const r = c.res.find((y) => y.k === x.res); const used = +P.res[x.res] || 0; if (!r || used >= r.max) continue; P.res[x.res] = used + 1; smiteNote += ' · ' + r.n + ' verbraucht'; } if(x.hxGroup==='hxexec')hxJudged=x.k; if (x.n) parts.push({ n: x.n-(x.hxGroup==='hxexec'&&judgment.startsWith('pressure_')&&c.lv('hxexec')<18?1:0), s: x.s, hxFloor2:x.hxGroup==='hxexec'&&c.lv('hxexec')>=15&&x.k!=='hx_exec_full', tag: x.label.replace(/ \(.*\)$/, '') + (x.note ? ' (' + x.note + ')' : '') }); if (x.flat) flat += x.flat; }
   if (d.smite) {
-    const inF = inFight(ch); const so = inF && rule('strict') && offTurn(); const sb = inF && rule('strict') && (tLeft(ch, 'b') <= 0 || canAct(ch)); const sl = inF && rule('strict') && turnTrack() && d.smite !== 'free' && turnSt(ch).slotSpell && !offTurn();
+    const inF = inFight(ch); const so = late || (inF && rule('strict') && offTurn()); const sb = inF && rule('strict') && (tLeft(ch, 'b') <= 0 || canAct(ch)); const sl = inF && rule('strict') && turnTrack() && d.smite !== 'free' && turnSt(ch).slotSpell && !offTurn();
     if (so || sb || sl) { smiteNote += ' · Niederstrecken nicht möglich (' + (so ? 'nicht dein Zug – Bonusaktion nur im eigenen Zug' : sb ? 'keine Bonusaktion' : 'schon ein Zauberplatz in diesem Zug') + ')'; d.smite = 0; }
   }
   if(d.smite){const sp=getSpell('divine-smite'),free=c.res.find(r=>r.k==='smite');const valid=c.lv('pal')>=2&&!a.ranged&&sp&&(d.smite==='free'?free&&(+P.res.smite||0)<free.max:d.smite==='pact'?pactAvail(c,sp)>0:slotLevels(c,sp).includes(+d.smite));if(!valid){smiteNote+=' · Niederstrecken nicht möglich (kein gültiger Zauberplatz oder keine freie Anwendung)';d.smite=0;}}
@@ -443,14 +450,15 @@ function dmgRoll(ch) {
   }
   if (d.crit) parts.forEach((p) => { p.n *= 2; });
   const r = rollParts(parts, flat);const toothRolled=parts.some(p=>p.dtype==='Nekrotisch');const toothAmount=(r.groups||[]).filter(g=>g.dtype==='Nekrotisch').reduce((sum,g)=>sum+g.rolls.reduce((a,b)=>a+b,0),0);r.total=Math.max(r.real?0:toothAmount,r.total);
-  once.forEach((k) => onceMark(ch, k));
-  if(['hx_exec_blood','hx_exec_quarter'].includes(hxJudged)&&c.lv('hxexec')>=6&&c.subOf('hxexec')==='headsman'&&!onceUsed(ch,'hx_steadfast')){onceMark(ch,'hx_steadfast');P.temp=Math.max(+P.temp||0,c.pb);tLog('Unnachgiebig','Temporäre TP in Höhe des ÜB ('+c.pb+'); höherer vorhandener Wert bleibt erhalten.');}
+  once.forEach((k) => dpOnceMark(d,ch, k));
+  if(['hx_exec_blood','hx_exec_quarter'].includes(hxJudged)&&c.lv('hxexec')>=6&&c.subOf('hxexec')==='headsman'&&!dpOnceUsed(d,ch,'hx_steadfast')){dpOnceMark(d,ch,'hx_steadfast');P.temp=Math.max(+P.temp||0,c.pb);tLog('Unnachgiebig','Temporäre TP in Höhe des ÜB ('+c.pb+'); höherer vorhandener Wert bleibt erhalten.');}
   if(judgment==='swing'){P.res.hxe_swing=(+P.res.hxe_swing||0)+1;const n=c.lv('hxexec')>=14?2:1;rollDmg(n+'W'+HX_DIE(c.lv('hxexec')),'Schwung – zweites Ziel ('+a.dtype+', kein kritischer Schaden; SL wendet an)');}
   if(judgment.startsWith('pressure_')||judgment.startsWith('free_')){if(judgment.startsWith('free_'))P.res.hxe_free=(+P.res.hxe_free||0)+1;const l=c.lv('hxexec'),m=judgment.split('_')[1],dc=8+c.pb+c.mod[a.ab==='dex'?'dex':'str'];tLog('Druckpunkt','KON-Rettungswurf SG '+dc+'; bei Misserfolg bis zu deinem nächsten Zug: '+(m==='move'?'Bewegungsrate −4,5 m (mindestens 0)':m==='both'?'keine Reaktionen und Bewegungsrate −4,5 m (mindestens 0)':'keine Reaktionen')+(l>=6?', Heilung halbiert (abgerundet)':'')+'. SL verwaltet den Zielzustand.');}
-  const mast = masteryHit(ch, c, a, d);
+  const mast = late && ['sap','slow','vex','cleave'].includes(a.mastery)?{note:'Meisterschaft '+MASTERY[a.mastery][0]+': ursprünglichen Zeitpunkt und Folgeeffekt durch SL prüfen.'}:masteryHit(ch, c, a, d);
+  if(late)smiteNote+=' · Vorheriger Zug – zeitgebundene Folgefähigkeiten durch SL prüfen.';
   pushLog({ label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''), groups: r.groups, total: r.total, detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + smiteNote + (mast.note ? ' · ' + mast.note : ''), sides: base ? base.s : 0, nat: r.total, crit: d.crit });
   const split=toothRolled?(r.real?{manual:true}:{tooth:toothAmount,other:Math.max(0,r.total-toothAmount)}):null;
-  if(fastEligible)ch.play.hxFast.ready=false;S.dp = null; commit(); const follow=blight||blightMode?()=>{const ok=hxBlightFollow(ch,d.tgt,d,blightMode,blight);if(ok&&fast)hxFastFinish(ch,d.tgt,d,fast);}:null; if (d.tgt && d.tgt.startsWith('n:') && onlineFight()) applyPrompt(d.tgt, r.total, a.name, mast.prompt || '',follow,split); else {if(follow)follow();orbPrompt(mast.prompt || '');}
+  if(fastEligible)ch.play.hxFast.ready=false;S.dp = null; commit(); const follow=blight||blightMode?()=>{const ok=hxBlightFollow(ch,d.tgt,d,blightMode,blight);if(ok&&fast)hxFastFinish(ch,d.tgt,d,fast);}:null; if (d.tgt && d.tgt.startsWith('n:') && onlineFight()) applyPrompt(d.tgt, r.total, a.name, mast.prompt || '',follow,split,undefined,{weaponDamage:true}); else {if(follow)follow();orbPrompt(mast.prompt || '');}
 }
 
 /* ---------- Angriffszauber und eigene Magieangriffe: getrennte Treffer je Strahl ---------- */
@@ -1457,7 +1465,7 @@ function pendingOwnerOK(p, label) {
 const promptOpen = () => { const p = $('#prompt'); return !!(p && !p.hidden); };
 let resolutionSeq=0;
 function resolutionRef(ch) { return {tx:++resolutionSeq,cid:ch?.id,camp:S.camp,fightId:S.combat?.active?S.combat.id:null,turnRef:ch?turnSt(ch):null,turnKey:ch?turnKeyNow(ch):null}; }
-function resolutionCurrent(o) { const ch=o?.cid?S.chars[o.cid]:null;return !!o&&(!o.cid||!!ch)&&o.camp===S.camp&&o.fightId===(S.combat?.active?S.combat.id:null)&&(!ch||(o.turnRef===turnSt(ch)&&o.turnKey===turnKeyNow(ch)&&(!o.concRef||ch.play.conc===o.concRef))); }
+function resolutionCurrent(o) { const ch=o?.cid?S.chars[o.cid]:null;return !!o&&(!o.cid||!!ch)&&o.camp===S.camp&&o.fightId===(S.combat?.active?S.combat.id:null)&&(!ch||((o.weaponDamage===true?o.owner===ch&&!!ch.play.localFight===o.localFight:o.turnRef===turnSt(ch)&&o.turnKey===turnKeyNow(ch))&&(!o.concRef||ch.play.conc===o.concRef))); }
 function resolutionStamp(o,act) { document.querySelectorAll('#prompt [data-act="'+act+'"]').forEach(b=>b.dataset.resolve=String(o.tx)); }
 function resolutionVisible(o,act) {return !!o&&promptOpen()&&!!document.querySelector('#prompt [data-act="'+act+'"][data-resolve="'+o.tx+'"]');}
 function resolutionButtonOK(t,o,act) {return !t||(t.dataset?.resolve===String(o.tx)&&t.dataset?.act===act&&document.getElementById('prompt').contains(t));}
@@ -1889,6 +1897,7 @@ function fightHtml() {
 }
 function paintTurn() {
   const el = $('#turnbar'); if (!el) return;
+  dpRefreshTurn();
   const c = S.combat; if (!S.camp || !c || !c.active) { el.innerHTML = ''; document.body.classList.remove('myturn'); wasMyTurn = false; return; }
   const o = order(), cur = curEntry(); const mine = cur && cur.key === 'p:' + UID;
   let next = null; if (cur) { const i = o.findIndex((x) => x.key === cur.key); next = o[(i + 1) % o.length]; }
@@ -1997,7 +2006,7 @@ function cvHold(v, a) {
 function render0() {
   applyTheme();
   if (!cur()) { let first = false; try { first = !localStorage.getItem('hb_sample_done') && !Object.keys(S.chars).length; } catch (e) {} if (first) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; try { localStorage.setItem('hb_sample_done', '1'); } catch (e) {} } else { S.cur = Object.keys(S.chars)[0] || null; } }
-  if(S.dp)damagePendingOK(S.dp,S.chars[S.dp.cid]);
+  dpRefreshTurn();
   renderTop();
   const v = $('#view'); const y = window.scrollY;
   if (!cur() && (S.view === 'sheet' || S.view === 'build')) { sheetSearchReset(); v.innerHTML = noHeroView(); window.scrollTo(0, y); return; }
