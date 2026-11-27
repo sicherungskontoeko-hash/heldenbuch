@@ -529,7 +529,7 @@ XA.srDone = (t, a, p, ch) => {
   if (!restGate(ch, 'short')) return;
   const c = derive(ch, S.hb); const P = ch.play; if (P.hp == null) P.hp = c.hpMax; const pools = hdPools(c, P); const det = []; let heal = 0;
   if (P.hp > 0) for (const pl of pools) { const v=Number(want[pl.d]);const n = Math.min(Number.isSafeInteger(v)?Math.max(0,v):0, pl.n - pl.used); for (let i = 0; i < n; i++) { const r = rollExpr('1W' + pl.d); const g = Math.max(0, r.total + c.mod.con); heal += g; det.push('W' + pl.d + '[' + r.total + ']'); pl.used++; } }
-  const xtra=[]; if(det.length){if(ch.species==='hxleaf'){heal+=c.pb;xtra.push('Lichternte +'+c.pb);}if(c.lv('hxform')>=15){const k=Math.max(1,c.mod.con);heal+=k;xtra.push('Zellgedächtnis +'+k);}}
+  const xtra=[]; if(det.length){if(ch.species==='hxleaf'){const r=rollExpr('1W8');heal+=c.pb+r.total;xtra.push('Lichternte +'+c.pb+' ÜB + '+r.detail);}if(c.lv('hxform')>=15){const k=Math.max(1,c.mod.con);heal+=k;xtra.push('Zellgedächtnis +'+k);}}
   hdSync(c, P, pools); const old = P.hp; P.hp = Math.min(c.hpMax, P.hp + heal);
   if (det.length) pushLog({ cid:ch.id,label: 'Trefferwürfel', total: P.hp - old, detail: det.join(' ') + ' ' + sgn(c.mod.con) + ' KON je Würfel' + (xtra.length ? ' · ' + xtra.join(' · ') : '') + ' · TP ' + P.hp + '/' + c.hpMax, share: true });
   doRest(ch, 'short', false, true);
