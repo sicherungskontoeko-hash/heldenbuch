@@ -2005,8 +2005,24 @@ function hpAcceptCombat(incoming){
     if(incoming?.active&&hpIsClosed(hpScopeOf(S.camp,incoming.id)))return;
     const prev=S.combat,remote=S.combatRemote;
     const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
-    if(incoming&&newest&&((incoming.id!==newest.id||incoming.active!==newest.active)&&(+incoming.rev||0)<(+newest.rev||0) || incoming.active&&newest.hpClosed===incoming.id))return;
-    if(hpAwaitSnapshot&&incoming?.id===hpAwaitSnapshot.id&&(+incoming.rev||0)<(+hpAwaitSnapshot.rev||0))return;
+    if(incoming&&newest&&incoming.active&&newest.hpClosed===incoming.id)return;
+    if(incoming&&newest&&(+incoming.rev||0)<(+newest.rev||0)){
+      if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
+      // A still-pending local write may be reconciled with a concurrent remote
+      // change, but never with a snapshot older than its confirmed merge base.
+      const p=S.combatPend,canMerge=!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
+      if(!canMerge){
+        // A late snapshot may contain valid independent TP operations. Merge
+        // those only; never roll back round, turn, or other snapshot fields.
+        try{
+          const scope=hpScopeOf(S.camp,incoming.id),ops=hpTxUnion(incoming.hpOps);
+          if(ops.length)hpRemember(scope,ops,false);
+          if(hpAwaitSnapshot?.id===incoming.id){hpAwaitSnapshot={...hpAwaitSnapshot,hpOps:hpTxUnion(hpAwaitSnapshot.hpOps,ops)};hpAcceptCombat(hpAwaitSnapshot);return;}
+          if(prev?.id===incoming.id&&prev.active){const next=hpTxProject(prev,ops);S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
+          if(remote?.id===incoming.id&&remote.active)S.combatRemote=hpTxProject(remote,ops);
+        }catch(e){hpWarn();}return;
+      }
+    }
     let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
