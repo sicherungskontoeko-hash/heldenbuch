@@ -485,7 +485,7 @@ function hpTxProject(c,...lists){
     for(const id of op.retiredTargets||[])retired.add(id);
   }
   const npcs=(c.npcs||[]).filter(n=>!allRetired.has(n.id)).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
-  const out={...c,hpProtocol:5,hpOps:ops,npcs};
+  const out={...c,hpProtocol:c.hpLifecycle?6:5,hpOps:ops,npcs};
   if(seeded){prune(true);out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
@@ -496,13 +496,17 @@ function hpTxMake(c,changes,id,effectPatch=[],effectCause=null,effectTurn=null,e
   const hasSeed=(c.hpOps||[]).some(x=>x.effectSeed);
   return hpTxValidate({id,clock,changes:specs,effectPatch,...(effectCause?{effectCause}:{}),...(effectTurn?{effectTurn}:{}),...(effectTargets?.length?{effectTargets}:{}),...(retiredTargets?.length?{retiredTargets}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
 }
+// Version 6: separate, monotone lifecycle authority from mutable combat revision.
+const hpLifecycleSchema=NV.obj({seq:NV.num(1,1e9,true),token:hpTxId,leader:NV_U,fight:(v,p)=>v===''?'':NV_I(v,p),active:NV.bool,closed:NV_I},['seq','token','leader','fight','active'],false);
+const hpLifeCompare=(a,b)=>a.seq-b.seq||(a.token<b.token?-1:a.token>b.token?1:0);
+const hpLifeMatches=(life,c)=>life.active===c.active&&life.fight===(c.id||'')&&((life.closed||'')===(c.hpClosed||''))&&(life.active?!!life.fight:life.fight==='')&&(!life.closed||life.closed!==life.fight);
 const nvCombat = NV.obj({
   id: (v, p) => (v === '' ? '' : NV_I(v, p)), active: NV.bool, round: NV.num(0, 100000, true), turn: NV.nul(NV.str(90, NV_PART)),
   turnAt: NV.nul(NV.obj({ v: NV_N(-1000, 1000), dex: NV_N(-100, 100), name: NV.text(200) }, [], false)),
   rev: NV.num(0, 1e9, true), w: NV.nul(NV_U), t: NV_T,
   npcs: NV.arr(nvNpc, 300, 'id'), effects: NV.arr(nvEffect, 300, 'id'), rem: NV.arr(nvRem, 300, 'id'),
   hits: NV.arr(nvHit, 60), reqs: NV.arr(nvReq, 60, 'id'), saveRes: NV.arr(nvSaveRes, 100), log: NV.arr(nvLog, 100),
-  hpProtocol: NV.en([1,2,3,4,5]), hpOps: hpTxList, hpSegments:hpTxSegmentList, hpManifest:hpManifestList, hpClosed: NV_I,
+  hpProtocol: NV.en([1,2,3,4,5,6]), hpLifecycle:hpLifecycleSchema, hpOps: hpTxList, hpSegments:hpTxSegmentList, hpManifest:hpManifestList, hpClosed: NV_I,
   surp: NV.arr(NV_U, 100), inv: NV.nul(NV.arr(NV_U, 100))
 }, [], true);
 const nvMeta = NV.obj({
@@ -525,6 +529,7 @@ const validateCombatDoc = (exists, data) => {
   const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;
   // Ein aktiver Snapshot ist ein vollständiger Kampfstand, kein Feld-Patch.
   if(d.active===true&&(!d.id||!Array.isArray(d.npcs)||!Number.isInteger(d.round)||d.round<1))return {ok:false,err:'Kampf: Pflichtfelder für aktiven Kampf fehlen'};
+  if(d.hpLifecycle&&!hpLifeMatches(d.hpLifecycle,d)||d.hpProtocol===6&&!d.hpLifecycle)return {ok:false,err:'Kampf: ungültige Lebenszykluskennung'};
   if(d.active!==true&&d.active!==false&&(d.rev!==undefined||d.hpProtocol!==undefined))return {ok:false,err:'Kampf: Aktivstatus fehlt'};
   if(d.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax))return {ok:false,err:'Kampf: aktuelle TP über Maximum'};
   if(d.hpSegments&&(d.hpOps||d.hpManifest)||d.hpManifest&&d.hpOps)return {ok:false,err:'Kampf: widersprüchliche Journalformate'};
@@ -572,7 +577,7 @@ function mergeCombat(base, ours, theirs) {
   if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
-    if (['hpOps','hpProtocol','hpDeathKeys','hpTransferTurns','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
+    if (['hpOps','hpProtocol','hpLifecycle','hpClosed','hpDeathKeys','hpTransferTurns','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
     if (k === 'rev' || k === 'w' || k === 't') continue; /* Verwaltungsfelder setzt saveCombat neu */
     if (['npcs', 'effects', 'rem'].includes(k)) m[k] = mergeById(base[k], ours[k], theirs[k]);
     else if (['hits', 'reqs', 'saveRes'].includes(k)) { const seen = new Set(); m[k] = (theirs[k] || []).concat(ours[k] || []).filter((x) => { const key = (x.id || '') + '|' + (x.uid || x.to || '') + '|' + x.t; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-30); }
