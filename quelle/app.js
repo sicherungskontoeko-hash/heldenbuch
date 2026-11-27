@@ -2002,6 +2002,9 @@ function hpSaveCombat(c,changes){
   }catch(e){hpWarn();return false;}
 }
 function hpAcceptCombat(incoming){
+    // Missing/cleared retained data is not a fight-end command. Only an
+    // explicit validated inactive snapshot can end a known fight.
+    if(!incoming)return;
     if(incoming?.active&&hpIsClosed(hpScopeOf(S.camp,incoming.id)))return;
     const prev=S.combat,remote=S.combatRemote;
     const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
