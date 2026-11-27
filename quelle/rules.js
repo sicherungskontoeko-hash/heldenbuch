@@ -241,7 +241,7 @@ function charShapeErrors(o) {
   (Array.isArray(o.multi) ? o.multi : []).forEach((m, i) => { if (rec(m)) { listOf(m, 'cantrips', 'multi[' + i + '].', (v) => typeof v === 'string', 'Text'); listOf(m, 'spells', 'multi[' + i + '].', (v) => typeof v === 'string', 'Text'); R(m, 'arcanum', 'multi[' + i + '].'); } });
   if (R(o, 'play', '')) {
     const P = o.play, q = 'play.';
-    N(P, 'hp', q, true); N(P, 'rageLeft', q, true); for (const k of ['temp', 'hdUsed', 'pact', 'exh', 'deadAt', 'relRage']) N(P, k, q);
+    N(P, 'hp', q, true); for(const k of ['hp','temp']) if(P[k]!==undefined && !(k==='hp'&&P[k]===null) && (!isNumS(P[k])||!Number.isSafeInteger(Number(P[k]))||Number(P[k])<0)) bad(q+k,'erwartet nichtnegative ganze TP'); N(P, 'rageLeft', q, true); for (const k of ['temp', 'hdUsed', 'pact', 'exh', 'deadAt', 'relRage']) N(P, k, q);
     for (const k of ['insp', 'raging', 'rageKeep', 'dead', 'deathFinal', 'stable', 'localFight','condDown']) B(P, k, q);
     listOf(P, 'ds', q, isNumS, 'eine Zahl'); listOf(P, 'cond', q, (v) => typeof v === 'string', 'Text');for(const k of ['condManual','effCond','effOwn'])listOf(P,k,q,v=>typeof v==='string'&&ownKey(COND,v),'gültiger Zustand'); listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
     recOf(P, 'slots', q, isNumS, 'eine Zahl'); recOf(P, 'res', q, prim, 'einen einfachen Wert'); recOf(P, 'camps', q, isNumS, 'eine Zahl');
