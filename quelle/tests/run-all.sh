@@ -74,6 +74,9 @@ run "ChatGPT dev.10: gebundene Wurfmanipulation (dev10.test.js)" node tests/dev1
 run "ChatGPT dev.13: Schadens- und Heiltransaktionen (dev13.test.js)" node tests/dev13.test.js
 run "QA-01: dezentrale TP-Transaktionen und Migration (MQTT-Simulation)" node tests/qa01.test.js
 run "R108-06: atomares Merge-Modell" node tests/r118-atomic.test.js
+run "R124-01/02: Speichermodell und Eingabefokus" node tests/r124-storage-ui.test.js
+run "R124-03: Speicher-Recovery" node tests/r124-storage-recovery.test.js
+run "R124-04: gespeicherte Charakterkennung" node tests/r124-character-id.test.js
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
 run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js
 run "R108-08: gleichzeitige Effekte" node tests/r118-order.test.js
