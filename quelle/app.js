@@ -832,10 +832,11 @@ function exportData(list, full) { const d = { heldenbuch: 1, exportiert: new Dat
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
 function backupExtras() { const notes = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('heldenbuch_dm_') === 0 && localStorage.getItem(k)) notes[k.slice(14)] = localStorage.getItem(k); } } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {}, hpJournal: hpJournalBackup() }; }
+  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {}, hpJournal: hpJournalBackup(), hpClosed: hpClosedBackup() }; }
 // QA-01/MAX-09: optionaler Zusatz in v1-Sicherungen. Alte Dateien ohne Journal bleiben gültig.
+const hpJournalScopeOK=scope=>typeof scope==='string'&&/^camp\/[a-z0-9-]{1,40}\/hp\/[A-Za-z0-9_-]{1,40}\/ops$/.test(scope);
 function hpJournalEntry(scope,entry){
-  if(typeof scope!=='string'||!/^camp\/[a-z0-9-]{1,40}\/hp\/[A-Za-z0-9_-]{1,40}\/ops$/.test(scope)||!nvPlain(entry)||typeof entry.ack!=='boolean')throw new NvErr('Ungültiger TP-Journal-Kontext');
+  if(!hpJournalScopeOK(scope)||!nvPlain(entry)||typeof entry.ack!=='boolean')throw new NvErr('Ungültiger TP-Journal-Kontext');
   return {scope,op:hpTxValidate(entry.op),ack:entry.ack};
 }
 function hpJournalBackup(){
@@ -844,6 +845,28 @@ function hpJournalBackup(){
     const pos=key.lastIndexOf(':'),scope=key.slice(prefix.length,pos),entry=hpJournalEntry(scope,JSON.parse(localStorage.getItem(key)));
     if(key!==hpDiskPrefix(scope)+entry.op.id)throw new NvErr('TP-Journal-ID');out.push(entry);
   }return out;
+}
+// R108-07: optional additive backup metadata; old backups without it are
+// still valid. Completion markers are monotonically merged, never deleted.
+function hpClosedBackup(){
+  const scopes=new Set(hpClosedPending.keys()),prefix=hpClosedDiskKey('');
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;const scope=k.slice(prefix.length);
+    if(!hpJournalScopeOK(scope)||localStorage.getItem(k)!=='1')throw new NvErr('Ungültiger Kampfabschlussmarker');scopes.add(scope);}
+  return [...scopes].sort();
+}
+function hpClosedErrors(L){
+  if(L===undefined)return [];if(!Array.isArray(L))return ['extra.hpClosed: Liste erwartet'];
+  const E=[],seen=new Set(),active=[S.combat,hpAwaitSnapshot].filter(c=>c?.active).map(c=>hpScopeOf(S.camp,c.id));
+  for(const [i,scope] of L.entries()){
+    if(!hpJournalScopeOK(scope)||seen.has(scope))E.push('extra.hpClosed['+i+']: ungültiger oder doppelter Kampfabschluss');
+    else if(active.includes(scope))E.push('extra.hpClosed['+i+']: aktiver Kampf steht im Widerspruch zur Sicherung; Tisch zuerst verlassen');
+    seen.add(scope);if(E.length>=30)break;
+  }return E;
+}
+function hpRestoreClosed(L,done){
+  if(!Array.isArray(L))return;let n=0;
+  for(const scope of L){try{if(!hpJournalScopeOK(scope))throw new NvErr('Kampfabschluss-Kontext');const k=hpClosedDiskKey(scope);localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')throw Error('verify');n++;}catch(e){done.failed.push('Kampfabschlussmarker '+String(scope).slice(0,90));}}
+  if(n)done.push('Kampfabschlüsse ('+n+')');
 }
 function hpJournalErrors(L){
   if(L===undefined)return [];if(!Array.isArray(L))return ['extra.hpJournal: Liste erwartet'];
@@ -877,6 +900,7 @@ function restoreExtras(x) {
     if (n) { if(standSaveDb(d))done.push('Spielstand (' + n + ')'); else done.failed.push('Spielstand'); } }
   if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) {done.failed.push('Abenteuer: '+advImport.errs.slice(0,3).join(' · '));bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · '));} if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
   if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n) { if(advSave(d))done.push('Abenteuer-Fortschritt'); else done.failed.push('Abenteuer-Fortschritt'); } }
+  hpRestoreClosed(x.hpClosed,done);
   hpRestoreJournal(x.hpJournal,done);
   return done;
 }
@@ -896,13 +920,13 @@ function fileName(ch) { return (ch.name || 'held').replace(/^Beispiel:\s*/, '').
 /* Import in zwei Schritten (GK-03): erst den ganzen Plan prüfen, ohne etwas zu verändern, dann übernehmen.
    Kein Teilimport: ein ungültiger Held, eine ungültige Hausregel oder ein ungültiger Zusatzteil verhindert alles. */
 const IMPORT_MAX = 60e6, IMPORT_CHARS = 500;
-const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string', hpJournal:'list' };
+const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string', hpJournal:'list', hpClosed:'list' };
 function extraErrors(x) {
   if (x === undefined || x === null) return []; if (!nvPlain(x)) return ['extra: erwartet ein Objekt'];
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
   if (!E.length) {
-    E.push(...hpJournalErrors(x.hpJournal));
+    E.push(...hpJournalErrors(x.hpJournal),...hpClosedErrors(x.hpClosed));
     const bookKey=k=>/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k);
     const entry=e=>nvPlain(e)&&typeof e.id==='string'&&!!e.id&&Number.isFinite(e.t);
     if(x.dmNotes)for(const [k,v] of Object.entries(x.dmNotes))if(typeof v!=='string')E.push('extra.dmNotes.'+k+': Text erwartet');
