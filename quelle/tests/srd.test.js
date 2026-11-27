@@ -23,7 +23,7 @@ const ft = (s) => { const m = /^(\d+) f/.exec(s || ''); return m ? +m[1] : null;
 const crS = (v) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }[v] || String(v));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(500);
-  const app = await p.evaluate(() => ({ spells: SPELLS, data: SPELL_DATA, mobs: BESTIARY })); await b.close();
+  const app = await p.evaluate(() => ({ spells: SPELLS, data: SPELL_DATA, mobs: BESTIARY, meteor: { types: MIXED_SPELL_TYPES['meteor-swarm'], expr: spellDice(getSpell('meteor-swarm', S.hb), 9, null, 0) } })); await b.close();
   const bad = []; let nS = 0, nM = 0;
   for (const [id, s] of Object.entries(app.spells)) {
     const e = REF.spells[id]; if (!e) continue; nS++; const d = app.data[id] || {}; const p2 = [];
@@ -31,8 +31,10 @@ const crS = (v) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }[v] || String(v));
     if (!!s.conc !== e.conc) p2.push('Konzentration');
     if (s.classes.slice().sort().join() !== e.classes.map((c) => CLS[c]).filter(Boolean).sort().join()) p2.push('Klassen ' + s.classes.join(' '));
     const f = ft(e.range); if (f && M[f] && s.range !== M[f] + ' m') p2.push('Reichweite ' + s.range + ' statt ' + M[f] + ' m');
-    if (e.dtype && DT[e.dtype]) { if (d.type && d.type !== DT[e.dtype]) p2.push('Schadensart (Daten) ' + d.type); if (!s.text.toLowerCase().includes(DT[e.dtype].toLowerCase().slice(0, 5))) p2.push('Schadensart fehlt im Text'); }
-    const dm = /^(\d+)d(\d+)/.exec(e.dice || ''); if (dm) { if (d.n && !d.heal && (d.n !== +dm[1] || d.s !== +dm[2])) p2.push('Würfel (Daten)'); if (!s.text.includes(dm[1] + 'W' + dm[2])) p2.push('Würfel fehlen im Text'); }
+    if (e.dtype && DT[e.dtype]) { if (d.type && d.type !== DT[e.dtype] && !(id === 'meteor-swarm' && d.type === 'Feuer und Wucht' && JSON.stringify(app.meteor.types) === JSON.stringify(['Feuer','Wucht']))) p2.push('Schadensart (Daten) ' + d.type); if (!s.text.toLowerCase().includes(DT[e.dtype].toLowerCase().slice(0, 5))) p2.push('Schadensart fehlt im Text'); }
+    const dm = /^(\d+)d(\d+)/.exec(e.dice || ''); if (dm) { if (d.n && !d.heal && (d.n !== +dm[1] * (id === 'meteor-swarm' ? 2 : 1) || d.s !== +dm[2])) p2.push('Würfel (Daten)'); if (!s.text.includes(dm[1] + 'W' + dm[2])) p2.push('Würfel fehlen im Text'); }
+    // Die Referenz erfasst beim Meteoritenschwarm nur den ersten Schadensanteil. Beide ausdrücklich prüfen.
+    if (id === 'meteor-swarm' && (d.type !== 'Feuer und Wucht' || d.n !== 40 || d.s !== 6 || !d.half || d.save !== 'dex' || JSON.stringify(app.meteor.types) !== JSON.stringify(['Feuer','Wucht']) || app.meteor.expr !== '20W6+20W6' || !s.text.includes('20W6 Wuchtschaden'))) p2.push('Getrennte Schadensanteile');
     if (e.save && d.save && d.save !== e.save) p2.push('Rettungswurf (Daten)');
     if (e.atk && d.atk && d.atk !== e.atk) p2.push('Angriffsart (Daten)');
     if (e.up && d.n && !d.heal && ((d.up || 0) !== e.up[0] || d.s !== e.up[1])) p2.push('Steigerung (Daten)');
