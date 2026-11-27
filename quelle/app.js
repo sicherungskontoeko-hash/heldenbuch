@@ -332,7 +332,7 @@ function weaponAttack(ch, i, o = {}) {
   const auto = typeof tgtAutoCrit === 'function' && tgtAutoCrit(a); S.atkDist = null;
   S.dp = { promptRev:orbPrompt.rev||0,attackRoll:S.lastAtkRoll,cid: ch.id, camp:S.camp, turnRef:turnSt(ch),turnKey:turnKeyNow(ch),combatId:S.combat?.active?S.combat.id:null,i, a, hxAttackAction:!o.bonusPaid&&!o.trueStrike&&!o.cleave&&(!how||how==='action'||how==='nick'), crit: !!la.crit || (!la.fumble && auto), crit0: !!la.crit, autoCrit: auto, nat: la.nat || 0, xd: [], fumble: !!la.fumble, total, mode: la.mode, two: !!a.twoOnly, sneak: sneakOk && la.mode === 'adv', smite: 0, fiend: false, off: !!o.off, cleave: !!o.cleave, savage: !onceUsed(ch, 'savage'), ts: o.trueStrike || null, tgt: tg ? tg.key : '' };
   // Ursprüngliche Zugmerker und Schadenskontext erhalten; den nächsten Zug nie belasten.
-  Object.assign(S.dp,{owner:ch,localFight:!!ch.play.localFight,onceAtAttack:onceMap(ch),fxAtAttack:{...(ch.play.fx||{})},rageAtAttack:!!ch.play.raging,formsAtAttack:Array.isArray(ch.play.hxForms)?[...ch.play.hxForms]:[],ownAtAttack:!offTurn()});
+  Object.assign(S.dp,{owner:ch,localFight:!!ch.play.localFight,onceAtAttack:{...onceMap(ch)},fxAtAttack:{...(ch.play.fx||{})},rageAtAttack:!!ch.play.raging,formsAtAttack:Array.isArray(ch.play.hxForms)?[...ch.play.hxForms]:[],ownAtAttack:!offTurn(),toothStageAtAttack:hungryToothStage(ch,c,a)});
   const pending=S.dp;setTimeout(()=>{if(S.dp===pending&&damagePendingOK(pending,ch)){if(pending.ui===undefined)renderDmgPrompt();}},650);
 }
 /* Waffenangriffe besitzen wie Strahlen eigene UI-Identität. Veraltete oder verdrängte Dialoge
@@ -368,7 +368,7 @@ function renderDmgPrompt() {
   const d = S.dp; if (!d) return orbPrompt(''); const ch = S.chars[d.cid] || (!d.cid ? cur() : null); if(!damagePendingOK(d,ch))return;const c = derive(ch, S.hb); const a = d.a || c.attacks[d.i]; const P = ch.play; const inF = inFight(ch); const late=!dpSameTurn(d,ch); const fxP=late&&d.fxAtAttack?{...P,fx:d.fxAtAttack,raging:d.rageAtAttack}:P;
   d.lateUi=late;
   const opts = [];
-  const tooth=hungryToothStage(ch,c,a);if(tooth>=2){const used=dpOnceUsed(d,ch,'fc_tooth');opts.push(chip(d.tooth!==false&&!used,'Hungriger Zahn +'+(tooth===2?'1W6':tooth===3?'1W8':'2W8')+' nekrotisch'+(used?' – schon genutzt':''),'data-act="dpT" data-arg="tooth"',used));if(d.tooth===undefined)d.tooth=true;}
+  const tooth=late?(d.toothStageAtAttack??0):hungryToothStage(ch,c,a);if(tooth>=2){const used=dpOnceUsed(d,ch,'fc_tooth');opts.push(chip(d.tooth!==false&&!used,'Hungriger Zahn +'+(tooth===2?'1W6':tooth===3?'1W8':'2W8')+' nekrotisch'+(used?' – schon genutzt':''),'data-act="dpT" data-arg="tooth"',used));if(d.tooth===undefined)d.tooth=true;}
   if (a.vers) { if (ch.shield) d.two = false; opts.push(chip(d.two, 'Zweihändig geführt (' + a.vers + ')' + (ch.shield ? ' – nicht mit Schild' : ''), 'data-act="dpT" data-arg="two"', !!ch.shield)); }
   if (c.lv('rog') && (a.finesse || (a.ranged && !a.thrown))) { const used = dpOnceUsed(d,ch, 'sneak'); const dis = d.mode === 'dis'; opts.push(chip(d.sneak, 'Hinterhältiger Angriff ' + c.sneak + (used ? ' – in diesem Zug schon genutzt' : dis ? ' – nicht mit Nachteil' : d.mode === 'adv' ? '' : ' (nur mit Verbündetem neben dem Ziel)'), 'data-act="dpT" data-arg="sneak"', used || dis)); }
   if (d.autoCrit && !d.fumble) opts.push(chip(d.crit, 'Ziel gelähmt/bewusstlos: Nahkampftreffer aus 1,5 m ist kritisch', 'data-act="dpT" data-arg="crit"'));
@@ -424,7 +424,7 @@ function dmgRoll(ch) {
   if (a.duel && (d.two || d.off)) flat -= a.duel;
   /* Zusatzangriff mit leichter Waffe: nur ein positiver Attributsmodifikator entfällt, magische Boni bleiben */
   if (d.off && !c.feats.some((x) => x.id === 'fs-twf')) flat -= Math.max(0, +c.mod[a.ab] || 0);
-  const tooth=hungryToothStage(ch,c,a);if(tooth>=2&&d.tooth!==false&&!dpOnceUsed(d,ch,'fc_tooth')){parts.push({n:tooth===4?2:1,s:tooth===2?6:8,tag:'Hungriger Zahn (nekrotisch)',dtype:'Nekrotisch'});once.push('fc_tooth');}
+  const tooth=late?(d.toothStageAtAttack??0):hungryToothStage(ch,c,a);if(tooth>=2&&d.tooth!==false&&!dpOnceUsed(d,ch,'fc_tooth')){parts.push({n:tooth===4?2:1,s:tooth===2?6:8,tag:'Hungriger Zahn (nekrotisch)',dtype:'Nekrotisch'});once.push('fc_tooth');}
   if (fxP.raging && a.rage) flat += c.rageDmg;
   if (d.sneak && c.lv('rog') && (a.finesse || (a.ranged && !a.thrown)) && !dpOnceUsed(d,ch, 'sneak') && d.mode !== 'dis') { parts.push({ n: Math.ceil(c.lv('rog') / 2), s: 6, tag: 'Hinterhältig' }); once.push('sneak'); }
   if (fxP.fx && fxP.fx.hm && d.hm !== false && markOk(fxP, 'hm', d.tgt)) parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
