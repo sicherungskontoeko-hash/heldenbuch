@@ -259,7 +259,7 @@ function derive(ch, hb) {
     hp += Math.max(1, roll + conM);
   }
   if (lv(ch.cls) > 1) hpParts.push(cls.name + ' 2–' + lv(ch.cls) + ': ' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (hd / 2 + 1)) + ' ' + sgn(conM) + ' je Stufe');
-  multi.forEach((m) => { const d = CLASSES[m.cls].hd; for (let l = 1; l <= +m.level; l++) { const roll = ch.hpMode === 'roll' && m.hpRolls && +m.hpRolls[l] ? Math.min(d, +m.hpRolls[l]) : d / 2 + 1; hp += Math.max(1, roll + conM); } hpParts.push(CLASSES[m.cls].name + ' ' + m.level + '× W' + d + ' (' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (d / 2 + 1)) + ' ' + sgn(conM) + ')'); });
+  multi.forEach((m) => { const d = CLASSES[m.cls].hd; for (let l = 1; l <= lv(m.cls); l++) { const roll = ch.hpMode === 'roll' && m.hpRolls && +m.hpRolls[l] ? Math.min(d, +m.hpRolls[l]) : d / 2 + 1; hp += Math.max(1, roll + conM); } if (lv(m.cls)) hpParts.push(CLASSES[m.cls].name + ' ' + lv(m.cls) + '× W' + d + ' (' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (d / 2 + 1)) + ' ' + sgn(conM) + ')'); });
   c.hdPool = classList.map((e) => ({ d: e.C.hd, n: e.lvl })).sort((a, b) => b.d - a.d).reduce((acc, x) => { const f = acc.find((y) => y.d === x.d); if (f) f.n += x.n; else acc.push(x); return acc; }, []);
   if (sp.hpPerLevel) { hp += L; hpParts.push('Zwergische Zähigkeit +' + L); }
   if (lv('sor') >= 3 && subOf('sor') === 'draconic') { hp += lv('sor'); hpParts.push('Drachische Widerstandskraft +' + lv('sor')); }
