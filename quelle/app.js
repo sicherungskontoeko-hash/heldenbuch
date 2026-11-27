@@ -1683,7 +1683,7 @@ function resSummary(c, P) { const o = {}; const left = (m, u) => Math.max(0, m -
   o.r = (c.res || []).filter((r) => r.max > 0 && r.max < 100 && !r.pool).slice(0, 8).map((r) => [String(r.n).slice(0, 40), left(r.max, (P.res || {})[r.k]), r.max]); return o; }
 function meDoc() {
   const ch = cur(); let c = null; try { c = derive(ch, S.hb); } catch (e) {}
-  return { hpProtocol: DB?.hpTransactions?3:0, char: ch.name.replace(/^Beispiel:\s*/, ''), pl: typeof myName === 'function' ? myName() : '', cls: ch.cls, pas: c ? [c.passive, 10 + c.skills.ins.val, 10 + c.skills.inv.val] : null, dv: c && +c.dv > 0 ? +c.dv : 0, rs: c ? resSummary(c, ch.play) : null, portrait: ch.portrait || '', pimg: ch.portrait === 'img' ? (ch.portraitImg || '') : '', clsName: c ? (c.multi ? c.classLabel.replace(/ \d+/g, '') : c.cls.name) : '', level: c ? c.level : ch.level, species: c ? c.sp.name : '', hp: c ? Math.min(ch.play.hp ?? c.hpMax, c.hpMax) : (ch.play.hp ?? 0), hpMax: c ? c.hpMax : 0, temp: ch.play.temp || 0, ac: c ? c.ac : 0, dodge: !!(ch.play.fx || {}).dodge,
+  return { hpProtocol: DB?.hpTransactions?4:0, char: ch.name.replace(/^Beispiel:\s*/, ''), pl: typeof myName === 'function' ? myName() : '', cls: ch.cls, pas: c ? [c.passive, 10 + c.skills.ins.val, 10 + c.skills.inv.val] : null, dv: c && +c.dv > 0 ? +c.dv : 0, rs: c ? resSummary(c, ch.play) : null, portrait: ch.portrait || '', pimg: ch.portrait === 'img' ? (ch.portraitImg || '') : '', clsName: c ? (c.multi ? c.classLabel.replace(/ \d+/g, '') : c.cls.name) : '', level: c ? c.level : ch.level, species: c ? c.sp.name : '', hp: c ? Math.min(ch.play.hp ?? c.hpMax, c.hpMax) : (ch.play.hp ?? 0), hpMax: c ? c.hpMax : 0, temp: ch.play.temp || 0, ac: c ? c.ac : 0, dodge: !!(ch.play.fx || {}).dodge,
     cond: (ch.play.cond || []).filter((k) => COND[k]).map((k) => COND[k].name), rolls: S.share ? myRolls() : [], ans: typeof ansMine === 'function' ? ansMine() : [], chk: typeof chkMine === 'function' ? chkMine() : [], init: S.myInit, dex: c ? c.mod.dex : 0, dead: !!ch.play.dead, deadAt: ch.play.deadAt || 0, deathFinal: !!ch.play.deathFinal, dice: ch.dice || '', diceAt: ch.diceAt || 0, t: Date.now() };
 }
 function queueMe() { if (!S.camp || !DB || !cur()) return; clearTimeout(meTimer); meTimer = setTimeout(writeMe, 250); }
@@ -1708,7 +1708,7 @@ function playerDoc(v) {
   take('cond', (x, q) => NV.arr(NV.text(60), 60)(x, q).slice(0, 30));
   take('init', NV.nul(NV.obj({ v: NV_N(-1000, 1000), cid: (x, q) => (x === '' ? '' : NV_I(x, q)), away: NV.bool }, [], false)));
   take('pas', NV.nul(NV.arr(NV.num(-100, 100), 3)));
-  take('dv', NV.num(0, 1000)); take('hpProtocol', NV.en([0,1,2,3]));
+  take('dv', NV.num(0, 1000)); take('hpProtocol', NV.en([0,1,2,3,4]));
   take('rs', (x) => { if (!nvPlain(x)) return undefined; const n = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b ? v : null); const tri = (L, f) => (Array.isArray(L) ? L.slice(0, 12).map(f).filter(Boolean) : undefined);
     const o = { s: tri(x.s, (e) => (Array.isArray(e) && n(e[0], 1, 9) != null && n(e[1], 0, 99) != null && n(e[2], 0, 99) != null ? [e[0], e[1], e[2]] : null)), r: tri(x.r, (e) => (Array.isArray(e) && typeof e[0] === 'string' && n(e[1], 0, 999) != null && n(e[2], 0, 999) != null ? [e[0].slice(0, 40), e[1], e[2]] : null)) };
     if (Array.isArray(x.p) && n(x.p[0], 0, 9) != null && n(x.p[1], 0, 9) != null && n(x.p[2], 1, 9) != null) o.p = [x.p[0], x.p[1], x.p[2]]; return o; });
@@ -1906,7 +1906,7 @@ const combatRef = () => DB.doc('camp/' + S.camp + '/state/combat');
 /* QA-01: eigenes, unveränderliches retained-Dokument je Buchung. Der gemeinsame
    Kampf-Snapshot ist eine zusätzliche Kopie, nicht mehr die einzige Übertragung.
    Lokale Buchung vor Anzeige dauerhaft ablegen; Wiederholung benutzt dieselbe ID. */
-let hpUnsub=null,hpScope='',hpSent=new Set();
+let hpUnsub=null,hpScope='',hpSent=new Set(),hpInbox=new Map(),hpAwaitSnapshot=null,hpAwaitTimer=null;
 const hpClosing=new Map(),hpClosedSeen=new Set();
 const hpScopeOf=(camp,fight)=>camp&&fight?'camp/'+camp+'/hp/'+fight+'/ops':'';
 const hpDiskPrefix=scope=>'hb_hp_tx_v1:'+scope+':';
@@ -1915,8 +1915,13 @@ function hpLocalOps(scope){
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;const entry=JSON.parse(localStorage.getItem(k));const op=hpTxValidate(entry.op);if(typeof entry.ack!=='boolean'||k!==prefix+op.id)throw new NvErr('TP-Journal-ID');out.push(op);}
   return hpTxUnion(out);
 }
-function hpAck(scope,ops){
-  const prefix=hpDiskPrefix(scope);for(const op of ops){try{const key=prefix+op.id,raw=localStorage.getItem(key);if(raw){const entry=JSON.parse(raw);if(!entry.ack&&JSON.stringify(hpTxValidate(entry.op))===JSON.stringify(op))localStorage.setItem(key,JSON.stringify({op,ack:true}));}}catch(e){/* unbestätigt aufbewahren, nicht löschen */}}
+// Empfangene Segmente sind auch auf dem Gerät wiederherstellbar. Bei Platzmangel
+// bleibt die Nachricht im Speicher/Netz und der Benutzer erhält eine Warnung.
+function hpRemember(scope,ops,confirmed=true){
+  const prefix=hpDiskPrefix(scope);for(const op of ops){try{const key=prefix+op.id,raw=localStorage.getItem(key);
+    if(raw){const old=JSON.parse(raw);if(JSON.stringify(hpTxValidate(old.op))!==JSON.stringify(op))throw new NvErr('Widersprüchliche TP-ID');if(old.ack===true)continue;}
+    const value=JSON.stringify({op,ack:confirmed});localStorage.setItem(key,value);if(localStorage.getItem(key)!==value)throw new NvErr('TP-Speicher');
+  }catch(e){hpWarn();}}
 }
 /* Nur ein bestätigter Abschlussmarker räumt das Journal des alten Kampfs auf.
    Nicht bestätigte lokale Buchungen bleiben für eine spätere Diagnose erhalten. */
@@ -1933,7 +1938,7 @@ function hpConfirmClosed(c){
 }
 let hpLegacyWarning=0;
 function hpWarnLegacy(){if(Date.now()-hpLegacyWarning<30000)return;hpLegacyWarning=Date.now();bannerToast('Unterschiedliche App-Versionen','Für gemeinsame TP-Buchungen müssen alle Geräte aktualisiert sein. Alte TP-Nachrichten werden nicht übernommen; bitte alte Kämpfe vor dem Update abschliessen.');}
-function hpIncompatible(){return !!DB?.hpTransactions&&Object.entries(S.table||{}).some(([id,p])=>id!==UID&&p.hpProtocol!==3&&Math.abs(Date.now()-(p.t||0))<120000);}
+function hpIncompatible(){return !!DB?.hpTransactions&&Object.entries(S.table||{}).some(([id,p])=>id!==UID&&p.hpProtocol!==4&&Math.abs(Date.now()-(p.t||0))<120000);}
 function hpCheckPeers(){if(hpIncompatible())hpWarnLegacy();}
 function hpWarn(){bannerToast('TP-Buchung nicht synchronisiert','TP-Journal oder Gerätespeicher nicht verfügbar. Bitte die Spielleitung informieren und den Kampfstand prüfen.');}
 function hpPublish(scope,ops,force=false){
@@ -1942,13 +1947,21 @@ function hpPublish(scope,ops,force=false){
     try{DB.hpTransactions(scope).doc(op.id).set(op).catch(()=>{hpSent.delete(key);hpWarn();});}catch(e){hpSent.delete(key);hpWarn();}
   }
 }
-function hpRepublish(){if(!hpScope||!S.combat?.active||hpScope!==hpScopeOf(S.camp,S.combat.id))return;try{hpPublish(hpScope,hpLocalOps(hpScope),true);}catch(e){hpWarn();}}
-function hpStop(){if(hpUnsub)try{hpUnsub();}catch(e){}hpUnsub=null;hpScope='';hpSent.clear();}
+function hpRepublish(){const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
+function hpStop(clearPending=true){if(hpUnsub)try{hpUnsub();}catch(e){}if(hpScope&&DB?.forgetHp)DB.forgetHp(hpScope);hpUnsub=null;hpScope='';hpSent.clear();hpInbox.clear();if(clearPending){hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}}
+function hpWaitRetry(){
+  clearTimeout(hpAwaitTimer);hpAwaitTimer=null;
+  if(!hpAwaitSnapshot||typeof sendHello!=='function')return;
+  hpAwaitTimer=setTimeout(()=>{if(hpAwaitSnapshot){try{sendHello(true);}catch(e){hpWarn();}hpWaitRetry();}},5000);
+}
 function hpMergeSnapshot(c,prev){
   if(!c?.active)return c;
-  const same=prev?.id===c.id&&prev.active;if(DB?.hpTransactions&&same&&prev.hpOps?.length&&c.hpProtocol!==3)hpWarnLegacy();
-  let local=[];try{local=hpLocalOps(hpScopeOf(S.camp,c.id));}catch(e){hpWarn();}
-  return hpTxProject(c,same?prev.hpOps:null,local);
+  const same=prev?.id===c.id&&prev.active;if(DB?.hpTransactions&&same&&prev.hpOps?.length&&c.hpProtocol!==4)hpWarnLegacy();
+  const scope=hpScopeOf(S.camp,c.id);let local=[];try{local=hpLocalOps(scope);}catch(e){hpWarn();}
+  const ops=hpTxUnion(c.hpOps,same?prev.hpOps:null,local,scope===hpScope?[...hpInbox.values()]:[]);
+  if(c.hpManifest){const known=new Set(ops.map(x=>x.id));if(c.hpManifest.some(seg=>seg.some(id=>!known.has(id))))return undefined;}
+  const ready={...c,hpOps:ops};delete ready.hpManifest;
+  return hpTxProject(ready);
 }
 function hpRemoteDeath(prev,next){
   if((next?.hpInvalidTransfers||[]).some(id=>!(prev?.hpInvalidTransfers||[]).includes(id)))bannerToast('Befall: Weitergabe korrigiert','Eine verspätete Buchung hat den Tod aufgehoben. Befall wurde zurückgenommen; bitte die Zugbindung mit der Spielleitung prüfen.');
@@ -1958,49 +1971,56 @@ function hpRemoteDeath(prev,next){
 }
 function hpSync(c){
   const scope=c?.active?hpScopeOf(S.camp,c.id):'';if(scope===hpScope)return;
-  hpStop();if(!scope)return;hpScope=scope;
+  hpStop(false);if(!scope)return;hpScope=scope;
   if(!DB?.hpTransactions)return;
   try{hpUnsub=DB.hpTransactions(scope).onSnapshot(snap=>{
-    if(hpScope!==scope||!S.combat?.active||scope!==hpScopeOf(S.camp,S.combat.id))return;
-    try{const ops=[];for(const d of snap.docs){try{const x=hpTxValidate(d.data());if(d.id!==x.id)throw new NvErr('TP-Journal-ID');ops.push(x);}catch(e){nvWarn('TP-Journal');}}
-      const prev=S.combat,next=hpTxProject(prev,ops);hpAck(scope,ops);if(combatSig(prev)!==combatSig(next)){S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
+    if(hpScope!==scope)return;
+    try{const ops=[];for(const d of snap.docs){try{const x=hpTxValidate(d.data());if(d.id!==x.id)throw new NvErr('TP-Journal-ID');const prior=hpInbox.get(x.id);if(prior&&JSON.stringify(prior)!==JSON.stringify(x))throw new NvErr('TP-ID-Konflikt');hpInbox.set(x.id,x);ops.push(x);}catch(e){nvWarn('TP-Journal');}}
+      hpRemember(scope,ops);
+      if(hpAwaitSnapshot&&scope===hpScopeOf(S.camp,hpAwaitSnapshot.id)){hpAcceptCombat(hpAwaitSnapshot);if(hpAwaitSnapshot)return;}
+      if(!S.combat?.active||scope!==hpScopeOf(S.camp,S.combat.id))return;
+      const prev=S.combat,next=hpTxProject(prev,ops);if(combatSig(prev)!==combatSig(next)){S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
     }catch(e){hpWarn();}
   },hpWarn);hpRepublish();}catch(e){hpWarn();}
 }
 function hpNewId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');}
 function hpWriteOp(scope,op){
-  if(scope&&DB?.hpTransactions){const key=hpDiskPrefix(scope)+op.id,raw=JSON.stringify({op,ack:false});try{localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw new Error('TP-Speicher');}catch(e){try{localStorage.removeItem(key);}catch(ignore){}throw e;}}
+  if(scope&&DB?.hpTransactions){const key=hpDiskPrefix(scope)+op.id,raw=JSON.stringify({op,ack:false});if(localStorage.getItem(key)!==null)throw new NvErr('TP-ID bereits vorhanden');try{localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw new Error('TP-Speicher');}catch(e){try{localStorage.removeItem(key);}catch(ignore){}throw e;}}
   hpPublish(scope,[op]);
 }
 function hpSaveCombat(c,changes){
-  const base=S.combat;if(!base?.active||base.id!==c.id)return false;if(hpIncompatible()){hpWarnLegacy();return false;}
+  const base=S.combat;if(hpAwaitSnapshot){hpWarn();return false;}if(!base?.active||base.id!==c.id)return false;if(hpIncompatible()){hpWarnLegacy();return false;}
   try{
     const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(base,hpLocalOps(scope));
     const id=hpNewId();
     const op=hpTxMake(ready,changes,id),next=hpTxProject(c,ready.hpOps,[op]);
-    hpWriteOp(scope,op);saveCombat(next);S.lastHpTx={fight:c.id,id:op.id};return true;
+    hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);saveCombat(next);S.lastHpTx={fight:c.id,id:op.id};return true;
   }catch(e){hpWarn();return false;}
 }
-function subCombat() {
-  if (combatUnsub) { try { combatUnsub(); } catch (e) {} combatUnsub = null; }
-  if (!DB || !S.camp) return; const camp = S.camp;
-  try { combatUnsub = combatRef().onSnapshot((snap) => { if (S.camp !== camp) return; /* verspäteter Aufruf aus einem früheren Raum */
-    /* Fremder Stand wird vor jeder Übernahme geprüft; Ungültiges ändert nichts (kein Merge, kein Speichern), gelöscht bleibt gelöscht */
-    const chk = validateCombatDoc(!!(snap && snap.exists), snap && snap.exists ? snap.data() : null); if (!chk.ok) { nvWarn('Kampfstand'); return; }
-    const prev = S.combat, remote=S.combatRemote, incoming=chk.doc;
-    // Keine verspätete Nachricht darf einen bereits neueren Kampf/Abschluss ersetzen.
-    // Gleichzeitige Buchungen im selben Kampf werden weiterhin vereinigt.
-    const newest=[prev,remote].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
+function hpAcceptCombat(incoming){
+    const prev=S.combat,remote=S.combatRemote;
+    const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
     if(incoming&&newest&&((incoming.id!==newest.id||incoming.active!==newest.active)&&(+incoming.rev||0)<(+newest.rev||0) || incoming.active&&newest.hpClosed===incoming.id))return;
-    hpConfirmClosed(incoming);let d; try { d=hpMergeSnapshot(chk.doc,prev); } catch(e) { hpWarn(); return; } S.combatRemote = d;
-    const pend = S.combatPend; if (pend && d && d.w && d.w !== UID && (+d.rev || 0) <= (+pend.ours.rev || 0) && Date.now() - pend.at < 15000) { S.combatPend = null; let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;} if (combatSig(merged) !== combatSig(d)) { S.combat = d; saveCombat(merged); return; } }
-    if (pend && Date.now() - pend.at >= 15000) S.combatPend = null;
-    S.combat = d; hpSync(d); hpRemoteDeath(prev,d); if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
-    if (S.combat && S.combat.active && (!prev || !prev.active || prev.id !== S.combat.id)) { if (!S.myInit || S.myInit.cid !== S.combat.id) { if (!(typeof initCall === 'function' && initCall())) bannerToast('Kampf beginnt!', 'Würfelt Initiative.'); } }
-    paintCamp(); }, () => {}); } catch (e) { combatUnsub = null; }
+    if(hpAwaitSnapshot&&incoming?.id===hpAwaitSnapshot.id&&(+incoming.rev||0)<(+hpAwaitSnapshot.rev||0))return;
+    let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
+    if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
+    hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
+    if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
+    S.combatRemote=d;
+    const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
+    if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
+    S.combat=d;hpSync(d);hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
+    if(S.combat&&S.combat.active&&(!prev||!prev.active||prev.id!==S.combat.id)){if(!S.myInit||S.myInit.cid!==S.combat.id){if(!(typeof initCall==='function'&&initCall()))bannerToast('Kampf beginnt!','Würfelt Initiative.');}}
+    paintCamp();
+}
+function subCombat(){
+  if(combatUnsub){try{combatUnsub();}catch(e){}combatUnsub=null;}
+  if(!DB||!S.camp)return;const camp=S.camp;
+  try{combatUnsub=combatRef().onSnapshot(snap=>{if(S.camp!==camp)return;const chk=validateCombatDoc(!!snap?.exists,snap?.exists?snap.data():null);if(!chk.ok){nvWarn('Kampfstand');return;}hpAcceptCombat(chk.doc);},()=>{});}catch(e){combatUnsub=null;}
 }
 // Der Aufrufer erhält eine synchrone, überprüfbare Zusage vor Ressourcenverbrauch.
 function hpPrepareEffects(previous,c,cause=null){
+  if(hpAwaitSnapshot)throw new NvErr('TP-Journal noch nicht vollständig');
   if(!c?.active||!previous?.active||previous.id!==c.id)return c;
   const oldIds=new Set((previous.hpOps||[]).map(x=>x.id));
   if((c.hpOps||[]).some(x=>!oldIds.has(x.id)))return c;
@@ -2009,15 +2029,17 @@ function hpPrepareEffects(previous,c,cause=null){
   const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(previous,hpLocalOps(scope));
   const op=hpTxMake(ready,[],hpNewId(),patch,cause),next=hpTxProject(c,ready.hpOps,[op]);
   if(cause&&next.hpInvalidTransfers?.includes(op.id))throw new NvErr('Weitergabe ohne gültigen Tod');
-  hpWriteOp(scope,op);return next;
+  hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);return next;
 }
 async function saveCombat(c) {
+  if(hpAwaitSnapshot){hpWarn();return;}
   const base = S.combatRemote || S.combat;
   if(S.combat?.active&&S.combat.id&&(!c.active||c.id!==S.combat.id)){const old=S.combat,scope=hpScopeOf(S.camp,old.id);c={...c,hpClosed:old.id};if(scope&&DB?.hpTransactions){hpClosing.set(scope,new Set((old.hpOps||[]).map(x=>x.id)));if(hpClosing.size>20)hpClosing.delete(hpClosing.keys().next().value);}}
   try{c=hpPrepareEffects(S.combat,c);}catch(e){hpWarn();return;}
-  try { if(c?.active)c=hpTxProject({...c,hpProtocol:3},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
+  try { if(c?.active)c=hpTxProject({...c,hpProtocol:4},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
+  let wire;try{wire=hpWire(c,!!DB?.hpTransactions);}catch(e){hpWarn();return;}
   S.combatPend = { base, ours: c, at: Date.now() };
-  S.combat = c; hpSync(c); paintCamp(); try { await combatRef().set(c); } catch (e) { S.campErr = 'noaccess'; paintCamp(); }
+  S.combat = c; hpSync(c); if(wire.hpManifest)hpPublish(hpScopeOf(S.camp,c.id),c.hpOps); paintCamp(); try { await combatRef().set(wire); } catch (e) { S.campErr = 'noaccess'; paintCamp(); }
 }
 function setMyInit(v) { S.myInit = { v: +v, cid: S.combat.id }; if (S.modal === 'initcall') { S.modal = null; const m = $('#modal'); if (m) m.hidden = true; } queueMe(); setTimeout(paintCamp, 50); }
 /* Helden in der Initiative: TP auf einen Blick (wie bei den Gegnern) */

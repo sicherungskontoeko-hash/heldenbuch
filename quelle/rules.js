@@ -364,7 +364,9 @@ const nvLog = NV.obj({ t: NV_T, x: NV.text(1000) }, ['t', 'x'], false);
    Reihenfolge: Lamport-Zähler, dann zufällige ID (kein Gerätezeit-Abgleich nötig).
    Die erste Operation enthält den unveränderten Altstand als Migrationsbasis.
    Grenzwerte werden nach jeder Operation angewandt, nicht vor dem Zusammenführen. */
-const HP_TX_LIMIT = 2048, HP_TX_BYTES = 500000;
+// Grenzen gelten je Transportsegment, nicht für die Vereinigung bestätigter Ereignisse.
+const HP_TX_LIMIT = 2048, HP_TX_BYTES = 500000, HP_INLINE_BYTES=1200000, HP_WIRE_BYTES=2100000;
+const hpBytes=v=>{const raw=JSON.stringify(v);return typeof TextEncoder==='function'?new TextEncoder().encode(raw).length:unescape(encodeURIComponent(raw)).length;};
 const hpTxId = NV.key(40, /^[a-f0-9]{32}$/);
 const hpTxChange = NV.obj({target:NV_I,hp:NV.nul(NV.num(0,1e6,true)),max:NV.nul(NV.num(1,1e6,true)),kind:NV.en(['delta','set','full','heal','healFull']),value:NV.num(-1e6,1e6,true),newMax:NV.nul(NV.num(1,1e6,true))},['target','hp','max','kind','value'],false);
 // MAX-02: Befall wird aus unveränderlichen Ereignissen projiziert, nicht aus der letzten Anzeige.
@@ -384,7 +386,7 @@ function hpTxValidate(v,p='TP-Transaktion') {
   if(x.effectSeed&&!x.effectPatch)nvFail(p,'Befall-Basis ohne Ereignisformat');
   if(x.effectCause&&(!x.effectPatch?.length||x.changes.length))nvFail(p,'ungültiger Weitergabe-Kontext');
   for(const e of x.effectPatch||[])if((e.kind==='remove'?e.effect!==null:!e.effect||e.effect.id!==e.id)||(e.before&&(e.kind!=='update'||e.before.id!==e.id)))nvFail(p,'ungültige Effektänderung');
-  return {id:x.id,clock:x.clock,...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
+  const result={id:x.id,clock:x.clock,...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
     if((y.hp===null&&y.kind!=='set')||(y.max!==null&&y.hp!==null&&y.hp>y.max)||
       (y.kind==='set'&&(y.newMax==null||y.value<0||y.value>y.newMax))||
       (y.kind==='full'&&(y.max===null||![1,2].includes(y.value)))||
@@ -393,21 +395,40 @@ function hpTxValidate(v,p='TP-Transaktion') {
       (y.kind!=='set'&&y.newMax!==undefined))nvFail(p,'ungültige TP-Buchung');
     return {target:y.target,hp:y.hp,max:y.max,kind:y.kind,value:y.value,...(y.kind==='set'?{newMax:y.newMax}:{})};
   }).sort((a,b)=>a.target<b.target?-1:a.target>b.target?1:0)};
+  if(hpBytes(result)+2>HP_TX_BYTES)nvFail(p,'einzelnes Ereignis zu gross');return result;
 }
 const hpTxOrder=(a,b)=>a.clock-b.clock||(a.id<b.id?-1:a.id>b.id?1:0);
 function hpTxUnion(...lists){
   const m=new Map();for(const list of lists)for(const x of list||[]){const old=m.get(x.id);if(old&&JSON.stringify(old)!==JSON.stringify(x))throw new NvErr('Widersprüchliche TP-Transaktions-ID');if(!old)m.set(x.id,x);}
-  const out=[...m.values()].sort(hpTxOrder);
-  if(out.length>HP_TX_LIMIT||JSON.stringify(out).length>HP_TX_BYTES)throw new NvErr('TP-Transaktionsjournal zu gross');
+  return [...m.values()].sort(hpTxOrder);
+}
+function hpTxList(v,p){const out=NV.arr(hpTxValidate,HP_TX_LIMIT,'id')(v,p);if(hpBytes(out)>HP_TX_BYTES)nvFail(p,'TP-Segment zu gross');return hpTxUnion(out);}
+function hpTxSegments(ops){
+  const out=[];let seg=[],bytes=2;
+  for(const op of ops){const n=hpBytes(op);if(n+2>HP_TX_BYTES)throw new NvErr('TP-Ereignis zu gross');
+    if(seg.length&&(seg.length===HP_TX_LIMIT||bytes+n+1>HP_TX_BYTES)){out.push(seg);seg=[];bytes=2;}
+    bytes+=n+(seg.length?1:0);seg.push(op);
+  }if(seg.length)out.push(seg);return out;
+}
+function hpTxSegmentList(v,p){const segs=NV.arr(hpTxList,128)(v,p),flat=segs.flat();if(new Set(flat.map(x=>x.id)).size!==flat.length)nvFail(p,'doppelte TP-ID über Segmentgrenzen');return segs;}
+const hpManifestList=(v,p)=>{const a=NV.arr(NV.arr(hpTxId,HP_TX_LIMIT),128)(v,p),flat=a.flat();if(!flat.length||new Set(flat).size!==flat.length)nvFail(p,'leere oder doppelte Journalreferenz');return a;};
+// Kleine Snapshots enthalten alle Ereignisse. Grosse Snapshots referenzieren unveränderliche,
+// separat veröffentlichte Ereignisse. Vollständigkeit wird vor Übernahme geprüft.
+function hpWire(c,individual=true){
+  const {hpOps,hpDeathKeys,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
+  if(c.active&&hpOps?.length){const segs=hpTxSegments(hpOps);
+    if(segs.length===1)out.hpOps=segs[0];else out.hpSegments=segs;
+    if(individual&&hpBytes(out)>HP_INLINE_BYTES){delete out.hpOps;delete out.hpSegments;out.hpManifest=[];for(let i=0;i<hpOps.length;i+=HP_TX_LIMIT)out.hpManifest.push(hpOps.slice(i,i+HP_TX_LIMIT).map(x=>x.id));}
+  }
+  if((out.hpSegments?.length||0)>128||(out.hpManifest?.length||0)>128||hpBytes(out)>HP_WIRE_BYTES)throw new NvErr('Kampfstand überschreitet Transportgrenze; Buchungen bleiben erhalten');
   return out;
 }
-function hpTxList(v,p){return hpTxUnion(NV.arr(hpTxValidate,HP_TX_LIMIT,'id')(v,p));}
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;
-  const state=new Map(), tracked=new Map(), deaths=new Set(), invalidTransfers=[];let seeded=false;
+  const state=new Map(), tracked=new Map(), deaths=new Set(), invalidTransfers=[], npcMap=new Map((c.npcs||[]).map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
-  const alive=key=>{const id=key?.slice(2),q=state.get(id),n=(c.npcs||[]).find(x=>x.id===id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
+  const alive=key=>{const id=key?.slice(2),q=state.get(id),n=npcMap.get(id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
   const prune=()=>{for(const [id,e] of tracked)if(!alive(e.tgt))tracked.delete(id);};
   for(const op of ops){
     // Die erste geordnete Basis gewinnt; parallele erste Ereignisse tragen ihre eigene Kopie.
@@ -433,7 +454,7 @@ function hpTxProject(c,...lists){
     }
   }
   const npcs=(c.npcs||[]).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
-  const out={...c,hpProtocol:3,hpOps:ops,npcs};
+  const out={...c,hpProtocol:4,hpOps:ops,npcs};
   if(seeded){prune();out.hpDeathKeys=[...deaths];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
@@ -450,7 +471,7 @@ const nvCombat = NV.obj({
   rev: NV.num(0, 1e9, true), w: NV.nul(NV_U), t: NV_T,
   npcs: NV.arr(nvNpc, 300, 'id'), effects: NV.arr(nvEffect, 300, 'id'), rem: NV.arr(nvRem, 300, 'id'),
   hits: NV.arr(nvHit, 60), reqs: NV.arr(nvReq, 60, 'id'), saveRes: NV.arr(nvSaveRes, 100), log: NV.arr(nvLog, 100),
-  hpProtocol: NV.en([1,2,3]), hpOps: hpTxList, hpClosed: NV_I,
+  hpProtocol: NV.en([1,2,3,4]), hpOps: hpTxList, hpSegments:hpTxSegmentList, hpManifest:hpManifestList, hpClosed: NV_I,
   surp: NV.arr(NV_U, 100), inv: NV.nul(NV.arr(NV_U, 100))
 }, [], true);
 const nvMeta = NV.obj({
@@ -469,7 +490,13 @@ function nvCheck(schema, exists, data, name) {
   if (!exists) return { ok: true, doc: null, gone: true };
   try { return { ok: true, doc: schema(data, name) }; } catch (e) { if (e instanceof NvErr || e instanceof RangeError) return { ok: false, err: String(e.message || e).slice(0, 200) }; throw e; }
 }
-const validateCombatDoc = (exists, data) => { const r=nvCheck(nvCombat, exists, data, 'Kampf'); if(r.ok && r.doc?.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax)) return {ok:false,err:'Kampf: aktuelle TP über Maximum'}; return r; }; 
+const validateCombatDoc = (exists, data) => {
+  const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;
+  if(d.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax))return {ok:false,err:'Kampf: aktuelle TP über Maximum'};
+  if(d.hpSegments&&(d.hpOps||d.hpManifest)||d.hpManifest&&d.hpOps)return {ok:false,err:'Kampf: widersprüchliche Journalformate'};
+  if(d.hpSegments){d.hpOps=hpTxUnion(...d.hpSegments);delete d.hpSegments;}
+  return r;
+};
 const validateMetaDoc = (exists, data) => nvCheck(nvMeta, exists, data, 'Runde');
 /* Meldung ohne Inhalt des Dokuments, höchstens alle 30 Sekunden je Art */
 const nvWarned = {};
@@ -509,7 +536,7 @@ function mergeCombat(base, ours, theirs) {
   if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
-    if (['hpOps','hpProtocol','hpDeathKeys','hpInvalidTransfers'].includes(k)) continue;
+    if (['hpOps','hpProtocol','hpDeathKeys','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
     if (k === 'rev' || k === 'w' || k === 't') continue; /* Verwaltungsfelder setzt saveCombat neu */
     if (['npcs', 'effects', 'rem'].includes(k)) m[k] = mergeById(base[k], ours[k], theirs[k]);
     else if (['hits', 'reqs', 'saveRes'].includes(k)) { const seen = new Set(); m[k] = (theirs[k] || []).concat(ours[k] || []).filter((x) => { const key = (x.id || '') + '|' + (x.uid || x.to || '') + '|' + x.t; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-30); }

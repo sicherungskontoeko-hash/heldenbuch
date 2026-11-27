@@ -125,7 +125,7 @@ function hbDoc(path) {
     }
   };
 }
-function hbCollection(path, maxDocs=64, onOverflow=null, validateEntry=null) {
+function hbCollection(path, maxDocs=64, onOverflow=null, validateEntry=null, incremental=false) {
   const remote = path.startsWith('camp/');
   return {
     path,
@@ -134,15 +134,15 @@ function hbCollection(path, maxDocs=64, onOverflow=null, validateEntry=null) {
       const docs = keys.map((k) => hbSnapDoc(k, remote ? HB_CACHE.get(k) : JSON.parse(hbLs.get('hbdb:' + k, 'null')))).filter((d) => d.exists); return { docs, empty: !docs.length }; },
     onSnapshot: (fn) => {
       if (!remote) { setTimeout(async () => fn(await hbCollection(path).get()), 0); return () => {}; }
-      const map = new Map(); let tm = null; const emit = () => { clearTimeout(tm); tm = setTimeout(() => fn({ docs: [...map.entries()].map(([k, v]) => hbSnapDoc(k, v)), empty: !map.size }), 60); };
+      const map = new Map(), batch=new Map(); let tm = null; const emitNow=()=>{clearTimeout(tm);tm=null;const entries=incremental?[...batch.entries()]:[...map.entries()];batch.clear();if(!dead)fn({docs:entries.map(([k,v])=>hbSnapDoc(k,v)),empty:!map.size});};const emit=()=>{if(incremental&&batch.size>=256){emitNow();return;}clearTimeout(tm);tm=setTimeout(emitNow,60);};
       const t0 = setTimeout(emit, 1200);
       let off = null, dead = false, q = Promise.resolve();
-      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; let v = await hbOpen(t.key, msg,hbHpContext(k,tp)); if (msg && v == null) {if(validateEntry&&typeof nvWarn==='function')nvWarn('TP-Journal: alte oder nicht authentifizierte Nachricht');return;} if (v == null) { map.delete(k); HB_CACHE.delete(k); } else { if(validateEntry){try{v=validateEntry(id,v);}catch(e){if(typeof nvWarn==='function')nvWarn('TP-Journal');return;}} if(validateEntry&&map.has(k)&&JSON.stringify(map.get(k))!==JSON.stringify(v)){if(typeof nvWarn==='function')nvWarn('Widersprüchliche TP-Transaktions-ID');return;} if (!map.has(k) && map.size >= maxDocs) { if(onOverflow)onOverflow(); return; } map.set(k, v); HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
+      hbTopic(path).then((t) => { if (dead) return; off = HBNET.subscribe(t.topic + '/+', (tp, msg) => { q = q.then(async () => { if(dead)return;const id = tp.split('/').pop(); if (!HB_DOC_ID.test(id)) return; const k = path + '/' + id; let v = await hbOpen(t.key, msg,hbHpContext(k,tp)); if(dead)return; if (msg && v == null) {if(validateEntry&&typeof nvWarn==='function')nvWarn('TP-Journal: alte oder nicht authentifizierte Nachricht');return;} if (v == null) { if(incremental)return;map.delete(k); HB_CACHE.delete(k); } else { if(validateEntry){try{v=validateEntry(id,v);}catch(e){if(typeof nvWarn==='function')nvWarn('TP-Journal');return;}} if(validateEntry&&map.has(k)&&JSON.stringify(map.get(k))!==JSON.stringify(v)){if(typeof nvWarn==='function')nvWarn('Widersprüchliche TP-Transaktions-ID');return;} if(incremental&&map.has(k))return; if (!map.has(k) && map.size >= maxDocs) { if(onOverflow)onOverflow(); return; } map.set(k, v);if(incremental)batch.set(k,v);HB_CACHE.set(k, v); } emit(); }).catch(() => {}); }); });
       return () => { dead = true; clearTimeout(t0); clearTimeout(tm); if (off) off(); };
     }
   };
 }
-const HBDB = { doc: hbDoc, collection: hbCollection, hpTransactions: path => hbCollection(path, HP_TX_LIMIT, () => { if(typeof hpWarn==='function')hpWarn(); }, (id,v)=>{const op=hpTxValidate(v);if(op.id!==id)throw new NvErr('TP-Journal-ID');return op;}) };
+const HBDB = { doc: hbDoc, collection: hbCollection, forgetHp: path=>{for(const k of HB_CACHE.keys())if(k.startsWith(path+'/'))HB_CACHE.delete(k);}, hpTransactions: path => hbCollection(path, Infinity, () => { if(typeof hpWarn==='function')hpWarn(); }, (id,v)=>{const op=hpTxValidate(v);if(op.id!==id)throw new NvErr('TP-Journal-ID');return op;},true) };
 async function hbSaveFile({ filename, data }) {
   const blob = new Blob([data], { type: 'application/json' });
   try { const file = new File([blob], filename, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: filename }); return; } } catch (e) { if (e && e.name === 'AbortError') { const er = new Error('declined'); er.code = 'declined'; throw er; } }
