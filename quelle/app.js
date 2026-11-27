@@ -2006,6 +2006,14 @@ function hpAcceptCombat(incoming){
     const prev=S.combat,remote=S.combatRemote;
     const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
     if(incoming&&newest&&incoming.active&&newest.hpClosed===incoming.id)return;
+    // Equal revisions of distinct fights must not depend on delivery order.
+    // An explicit closure of the competing fight takes precedence; otherwise
+    // use a stable fight-ID order (not a wall-clock or arrival-time decision).
+    if(incoming&&newest&&(+incoming.rev||0)===(+newest.rev||0)&&(incoming.id!==newest.id||incoming.active!==newest.active)){
+      const closes=incoming.hpClosed&&incoming.hpClosed===newest.id;
+      const rank=c=>[c.active?0:1,String(c.id||'')];const a=rank(incoming),b=rank(newest);
+      if(!closes&&(a[0]<b[0]||a[0]===b[0]&&a[1]<b[1]))return;
+    }
     if(incoming&&newest&&(+incoming.rev||0)<(+newest.rev||0)){
       if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
       // A still-pending local write may be reconciled with a concurrent remote
