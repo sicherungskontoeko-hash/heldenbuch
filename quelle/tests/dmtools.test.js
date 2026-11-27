@@ -72,7 +72,9 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Filter „✎ Eigene (1)“ zeigt nur eigene', await p.evaluate(() => { document.querySelector('[data-act="mHab"][data-arg="own"]').click(); const m = document.querySelectorAll('#view details.mob'); return m.length === 1 && /Moorhexe/.test(m[0].textContent); }));
   T('Im Begegnungsplaner wählbar', await p.evaluate((k) => { S.view = 'camp'; render(); encPlanner(); const ok = !!document.querySelector('#modal select[data-enc="mid"] option[value="' + k + '"]'); $('#modal').hidden = true; S.modal = null; return ok; }, key));
   T('Kommt bei der Zufallsbegegnung im Sumpf vor', await p.evaluate((k) => { for (let i = 0; i < 400; i++) { const r = randEnc('sumpf', [3, 3, 3, 3], 1); if (r.mobs.some((m) => m.mid === k)) return true; } return false; }, key));
-  await p.evaluate(() => { S.view = 'mobs'; S.mhab = ''; render(); document.querySelector('[data-act="meCopy"][data-arg="goblin"]').click(); });
+  await p.evaluate(() => { S.view = 'mobs'; S.mhab = ''; render(); });
+  await p.locator('details.mob[data-mid="goblin"] summary').click();
+  await p.locator('details.mob[data-mid="goblin"] [data-act="meCopy"][data-arg="goblin"]').click();
   T('„Als Vorlage“ übernimmt Werte (Goblin)', await p.evaluate(() => /Goblin-Krieger \(Variante\)/.test($('#meName').value) && $('#meCr').value === '1/4'));
   await p.evaluate(() => { XA.closeModal ? XA.closeModal() : ($('#modal').hidden = true); S.modal = null; XA.meShare(); });
   const txt = await p.evaluate(() => $('#meJson').value);
