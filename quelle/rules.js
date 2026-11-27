@@ -366,14 +366,30 @@ const nvLog = NV.obj({ t: NV_T, x: NV.text(1000) }, ['t', 'x'], false);
    Grenzwerte werden nach jeder Operation angewandt, nicht vor dem Zusammenführen. */
 const HP_TX_LIMIT = 2048, HP_TX_BYTES = 500000;
 const hpTxId = NV.key(40, /^[a-f0-9]{32}$/);
-const hpTxChange = NV.obj({target:NV_I,hp:NV.nul(NV.num(0,1e6,true)),max:NV.nul(NV.num(1,1e6,true)),kind:NV.en(['delta','set','full']),value:NV.num(-1e6,1e6,true),newMax:NV.nul(NV.num(1,1e6,true))},['target','hp','max','kind','value'],false);
+const hpTxChange = NV.obj({target:NV_I,hp:NV.nul(NV.num(0,1e6,true)),max:NV.nul(NV.num(1,1e6,true)),kind:NV.en(['delta','set','full','heal','healFull']),value:NV.num(-1e6,1e6,true),newMax:NV.nul(NV.num(1,1e6,true))},['target','hp','max','kind','value'],false);
+// MAX-02: Befall wird aus unveränderlichen Ereignissen projiziert, nicht aus der letzten Anzeige.
+const hpTrackedEffect=e=>/^hxblight-w(4|6|8|10)$/.test(e?.spell||'')||String(e?.spell||'').startsWith('hxb-');
+const hpCanonicalEffect=e=>Object.fromEntries(Object.entries(e).sort(([a],[b])=>a<b?-1:a>b?1:0));
+function hpEffectValue(v,p){const e=nvEffect(v,p);if(!hpTrackedEffect(e)||!e.tgt?.startsWith('n:'))nvFail(p,'kein NSC-Befall');return hpCanonicalEffect(e);}
+const hpEffectPatch=NV.obj({id:NV_I,kind:NV.en(['add','update','remove']),effect:NV.nul(hpEffectValue),before:hpEffectValue},['id','kind','effect'],false);
+function hpEffectDiff(before,after){
+  const a=new Map((before||[]).filter(hpTrackedEffect).map(e=>[e.id,hpCanonicalEffect(e)]));
+  const b=new Map((after||[]).filter(hpTrackedEffect).map(e=>[e.id,hpCanonicalEffect(e)]));
+  const out=[];for(const [id,e] of b)if(JSON.stringify(a.get(id))!==JSON.stringify(e))out.push({id,kind:a.has(id)?'update':'add',effect:e,...(a.has(id)?{before:a.get(id)}:{})});
+  for(const id of a.keys())if(!b.has(id))out.push({id,kind:'remove',effect:null});return out;
+}
 function hpTxValidate(v,p='TP-Transaktion') {
-  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target')},['id','clock','changes'],false)(v,p);
-  if(!x.changes.length)nvFail(p,'leere Buchung');
-  return {id:x.id,clock:x.clock,changes:x.changes.map(y=>{
+  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target'),effectSeed:NV.arr(hpEffectValue,300,'id'),effectPatch:NV.arr(hpEffectPatch,600,'id'),effectCause:NV.obj({op:hpTxId,target:NV_I,mark:NV_I},['op','target','mark'],false)},['id','clock','changes'],false)(v,p);
+  if(!x.changes.length&&!x.effectPatch?.length)nvFail(p,'leere Buchung');
+  if(x.effectSeed&&!x.effectPatch)nvFail(p,'Befall-Basis ohne Ereignisformat');
+  if(x.effectCause&&(!x.effectPatch?.length||x.changes.length))nvFail(p,'ungültiger Weitergabe-Kontext');
+  for(const e of x.effectPatch||[])if((e.kind==='remove'?e.effect!==null:!e.effect||e.effect.id!==e.id)||(e.before&&(e.kind!=='update'||e.before.id!==e.id)))nvFail(p,'ungültige Effektänderung');
+  return {id:x.id,clock:x.clock,...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
     if((y.hp===null&&y.kind!=='set')||(y.max!==null&&y.hp!==null&&y.hp>y.max)||
       (y.kind==='set'&&(y.newMax==null||y.value<0||y.value>y.newMax))||
       (y.kind==='full'&&(y.max===null||![1,2].includes(y.value)))||
+      (y.kind==='heal'&&y.value<0)||(y.kind==='healFull'&&(y.max===null||y.value!==2))||
+      (['heal','healFull'].includes(y.kind)&&!x.effectPatch)||
       (y.kind!=='set'&&y.newMax!==undefined))nvFail(p,'ungültige TP-Buchung');
     return {target:y.target,hp:y.hp,max:y.max,kind:y.kind,value:y.value,...(y.kind==='set'?{newMax:y.newMax}:{})};
   }).sort((a,b)=>a.target<b.target?-1:a.target>b.target?1:0)};
@@ -389,22 +405,44 @@ function hpTxList(v,p){return hpTxUnion(NV.arr(hpTxValidate,HP_TX_LIMIT,'id')(v,
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;
-  const state=new Map();
-  for(const op of ops)for(const x of op.changes){
-    let q=state.get(x.target);if(!q){q={hp:x.hp,max:x.max};state.set(x.target,q);}
-    if(x.kind==='set'){q.max=x.newMax;q.hp=x.value;}
-    else if(q.hp!==null){const n=x.kind==='full'?(q.max===null?0:Math.floor((q.max-q.hp)*x.value/2)):x.value;q.hp=Math.max(0,Math.min(q.max??1e6,q.hp+n));}
+  const state=new Map(), tracked=new Map(), deaths=new Set(), invalidTransfers=[];let seeded=false;
+  for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
+  const alive=key=>{const id=key?.slice(2),q=state.get(id),n=(c.npcs||[]).find(x=>x.id===id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
+  const prune=()=>{for(const [id,e] of tracked)if(!alive(e.tgt))tracked.delete(id);};
+  for(const op of ops){
+    // Die erste geordnete Basis gewinnt; parallele erste Ereignisse tragen ihre eigene Kopie.
+    // Altjournal ohne Effekthistorie wird nicht rückwirkend mit heutigen Effekten vermischt.
+    if(!seeded&&op.effectSeed){for(const e of op.effectSeed)tracked.set(e.id,e);seeded=true;}
+    for(const x of op.changes){
+      let q=state.get(x.target);if(!q){q={hp:x.hp,max:x.max};state.set(x.target,q);}
+      const prior=q.hp;
+      if(x.kind==='set'){q.max=x.newMax;q.hp=x.value;}
+      else if(q.hp!==null){
+        const half=seeded&&[...tracked.values()].some(e=>e.tgt==='n:'+x.target&&e.spell==='hxb-heal'&&e.left>0);
+        const n=x.kind==='full'?(q.max===null?0:Math.floor((q.max-q.hp)*x.value/2)):x.kind==='healFull'?Math.floor((q.max??q.hp)-q.hp)*(half?0.5:1):x.kind==='heal'?Math.floor(x.value*(half?0.5:1)):x.value;
+        q.hp=Math.max(0,Math.min(q.max??1e6,q.hp+Math.floor(n)));
+      }
+      if(prior>0&&q.hp===0)for(const e of tracked.values())if(e.tgt==='n:'+x.target&&/^hxblight-w(4|6|8|10)$/.test(e.spell)&&e.left>0)deaths.add(op.id+':'+x.target+':'+e.id);
+    }
+    if(seeded){prune();
+      const cause=op.effectCause;
+      if(cause&&!deaths.has(cause.op+':'+cause.target+':'+cause.mark)){invalidTransfers.push(op.id);continue;}
+      for(const p of op.effectPatch||[]){if(p.kind==='remove')tracked.delete(p.id);else if(alive(p.effect.tgt)&&(p.kind==='add'||tracked.has(p.id))){
+        const prior=tracked.get(p.id);tracked.set(p.id,p.kind==='update'&&p.before&&prior?hpCanonicalEffect(mergeFields(p.before,p.effect,prior)):p.effect);
+      }}
+    }
   }
   const npcs=(c.npcs||[]).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
-  const out={...c,hpProtocol:2,hpOps:ops,npcs};
-  // Auch ein erst durch das Zusammenführen besiegtes Ziel verliert seine Befall-Effekte.
-  if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
+  const out={...c,hpProtocol:3,hpOps:ops,npcs};
+  if(seeded){prune();out.hpDeathKeys=[...deaths];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
+  else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
 }
-function hpTxMake(c,changes,id){
+function hpTxMake(c,changes,id,effectPatch=[],effectCause=null){
   const clock=(c.hpOps||[]).reduce((m,x)=>Math.max(m,x.clock),0)+1;
   const specs=changes.map(x=>{const n=(c.npcs||[]).find(y=>y.id===x.target);if(!n)throw new NvErr('TP-Ziel fehlt');return {...x,value:x.kind==='delta'&&Number.isSafeInteger(x.value)?Math.max(-1e6,Math.min(1e6,x.value)):x.value,hp:Number.isSafeInteger(n.hp)&&n.hp>=0?n.hp:null,max:Number.isSafeInteger(n.hpMax)&&n.hpMax>0?n.hpMax:null};});
-  return hpTxValidate({id,clock,changes:specs});
+  const hasSeed=(c.hpOps||[]).some(x=>x.effectSeed);
+  return hpTxValidate({id,clock,changes:specs,effectPatch,...(effectCause?{effectCause}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
 }
 const nvCombat = NV.obj({
   id: (v, p) => (v === '' ? '' : NV_I(v, p)), active: NV.bool, round: NV.num(0, 100000, true), turn: NV.nul(NV.str(90, NV_PART)),
@@ -412,7 +450,7 @@ const nvCombat = NV.obj({
   rev: NV.num(0, 1e9, true), w: NV.nul(NV_U), t: NV_T,
   npcs: NV.arr(nvNpc, 300, 'id'), effects: NV.arr(nvEffect, 300, 'id'), rem: NV.arr(nvRem, 300, 'id'),
   hits: NV.arr(nvHit, 60), reqs: NV.arr(nvReq, 60, 'id'), saveRes: NV.arr(nvSaveRes, 100), log: NV.arr(nvLog, 100),
-  hpProtocol: NV.en([1,2]), hpOps: hpTxList, hpClosed: NV_I,
+  hpProtocol: NV.en([1,2,3]), hpOps: hpTxList, hpClosed: NV_I,
   surp: NV.arr(NV_U, 100), inv: NV.nul(NV.arr(NV_U, 100))
 }, [], true);
 const nvMeta = NV.obj({
@@ -471,7 +509,7 @@ function mergeCombat(base, ours, theirs) {
   if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
-    if (k === 'hpOps' || k === 'hpProtocol') continue;
+    if (['hpOps','hpProtocol','hpDeathKeys','hpInvalidTransfers'].includes(k)) continue;
     if (k === 'rev' || k === 'w' || k === 't') continue; /* Verwaltungsfelder setzt saveCombat neu */
     if (['npcs', 'effects', 'rem'].includes(k)) m[k] = mergeById(base[k], ours[k], theirs[k]);
     else if (['hits', 'reqs', 'saveRes'].includes(k)) { const seen = new Set(); m[k] = (theirs[k] || []).concat(ours[k] || []).filter((x) => { const key = (x.id || '') + '|' + (x.uid || x.to || '') + '|' + x.t; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-30); }
@@ -640,7 +678,7 @@ XA.healGo = (t, a, p, ch) => {
   /* MA68-02: jedes Ziel höchstens einmal, höchstens so viele Ziele wie der Zauber erlaubt; Heilung gehört dem wirkenden Helden */
   if (h.done.includes(a)) return; if (h.cid) { ch = S.chars[h.cid]; if (!ch) { S.healPend = null; orbPrompt(''); bannerToast('Heilung abgebrochen', 'Der wirkende Held ist nicht mehr vorhanden.'); return; } } if (!ch) return;
   let amount=h.amount;if(h.pool!==null){const raw=$('#healPoolAmount')?.value;amount=Number(raw);if(!raw||!Number.isSafeInteger(amount)||amount<=0||amount>h.pool)return;}if (a === 'me') { if(h.allowSelf===false)return;const c = derive(ch, S.hb); const P = ch.play; if (P.dead || (h.prayer&&P.res.hb_prayer_received)) return; if(h.prayer&&!confirm('SL: War dieses Ziel während der gesamten Wirkzeit in Reichweite und ist es seit seiner letzten langen Rast noch nicht von diesem Zauber betroffen?'))return; if (P.hp == null) P.hp = c.hpMax; const old = P.hp;if(h.full)amount=Math.max(0,c.hpMax-old);if(h.pool!==null&&amount>c.hpMax-old)return;if(amount&&!hpChange(ch,'heal',amount))return;if(h.prayer){P.res.hb_prayer_received=1;commitChar(ch,false);pushLog({cid:ch.id,label:h.name,total:'✓',detail:'Vorteile einer kurzen Rast separat anwenden; Gebet für diesen Helden bis zur langen Rast gesperrt.'});}if(h.cures.length){condEnsure(P);P.condManual=condKeys(P.condManual).filter(k=>!h.cures.includes(k));condRebuild(P);commitChar(ch);}pushLog({ label: h.name + ' → ' + ch.name, total: P.hp - old, detail: 'TP jetzt ' + P.hp + '/' + c.hpMax, cid:ch.id, share: true }); }
-  else if (a.startsWith('n:')) { const c = S.combat;if(!c?.active||h.camp!==S.camp||h.combatId!==c.id)return; const id = a.slice(2); const n = (c.npcs || []).find((x) => x.id === id); if(!n)return; if (n) { const max = n.hpMax; if(!Number.isSafeInteger(max)||max<=0||!Number.isSafeInteger(n.hp)||n.hp<0||n.hp>max){bannerToast('TP unbekannt','Die Spielleitung trägt die Heilung manuell ein.');return;} if(h.prayer&&!confirm('SL: Ziel war während der gesamten Wirkzeit in Reichweite und hat seit der letzten langen Rast noch kein Gebet der Heilung erhalten?'))return;if(h.full)amount=Math.max(0,max-n.hp);if(h.pool!==null&&amount>max-n.hp)return;const nh=npcHpDelta(n,amount,'heal').hp; if(!hpSaveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => x.id === id ? Object.assign({}, x, { hp: nh, ...(h.cures.length?{cond:condKeys(x.cond).filter(k=>!h.cures.includes(k))}:{}) }) : x), t: Date.now(), log: clog(c, n.name + ' wird um ' + (nh-n.hp) + ' TP geheilt') }),[h.full?{target:id,kind:'full',value:2*hxBlightHealFactor('n:'+id)}:{target:id,kind:'delta',value:Math.floor(amount*hxBlightHealFactor('n:'+id))}]))return; } }
+  else if (a.startsWith('n:')) { const c = S.combat;if(!c?.active||h.camp!==S.camp||h.combatId!==c.id)return; const id = a.slice(2); const n = (c.npcs || []).find((x) => x.id === id); if(!n)return; if (n) { const max = n.hpMax; if(!Number.isSafeInteger(max)||max<=0||!Number.isSafeInteger(n.hp)||n.hp<0||n.hp>max){bannerToast('TP unbekannt','Die Spielleitung trägt die Heilung manuell ein.');return;} if(h.prayer&&!confirm('SL: Ziel war während der gesamten Wirkzeit in Reichweite und hat seit der letzten langen Rast noch kein Gebet der Heilung erhalten?'))return;if(h.full)amount=Math.max(0,max-n.hp);if(h.pool!==null&&amount>max-n.hp)return;const nh=npcHpDelta(n,amount,'heal').hp; if(!hpSaveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => x.id === id ? Object.assign({}, x, { hp: nh, ...(h.cures.length?{cond:condKeys(x.cond).filter(k=>!h.cures.includes(k))}:{}) }) : x), t: Date.now(), log: clog(c, n.name + ' wird um ' + (nh-n.hp) + ' TP geheilt') }),[h.full?{target:id,kind:'healFull',value:2}:{target:id,kind:'heal',value:amount}]))return; } }
   else if (a.startsWith('u:')) { const pl = S.table[a.slice(2)];if(!S.camp||h.camp!==S.camp||!pl)return;if(h.prayer&&!confirm('SL: Ziel war während der gesamten Wirkzeit in Reichweite und hat seit der letzten langen Rast noch kein Gebet der Heilung erhalten?'))return;pushLog({ label: h.name + ' → ' + (pl ? pl.char : 'Mitspieler'), total: h.full?'Alle TP':amount, detail: 'Heilung für ' + (pl ? pl.char : 'Mitspieler') + (h.cures.length?' · beendet '+condNames(h.cures):'') + (h.prayer?' · Vorteile einer kurzen Rast; bis zur langen Rast kein weiteres Gebet der Heilung':'') + ' – bitte auf dem eigenen Bogen eintragen', cid:ch.id, share: true }); }
   else return;
   if(h.pool!==null){h.pool-=amount;const n=$('#healPoolLeft'),v=$('#healPoolAmount');if(n)n.textContent=h.pool;if(v){v.max=h.pool;v.value=h.pool;}}
