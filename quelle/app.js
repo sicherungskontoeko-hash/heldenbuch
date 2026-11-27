@@ -37,6 +37,22 @@ function extMerge(i) {
   return keys;
 }
 function lsSet(keys) {
+  // Storage-Events treffen asynchron ein. Vor dem Schreiben auch den bereits
+  // persistierten Stand vergleichen, selbst wenn das Event noch aussteht.
+  if(keys&&!S.saveErr){try{
+    const raw=localStorage.getItem('heldenbuch');
+    if(raw&&raw!==LS_LAST){const latest=JSON.parse(raw),last=JSON.parse(LS_LAST||'null');
+      if(latest?.v===2&&nvPlain(latest.chars)&&last?.v===2&&nvPlain(last.chars)){
+        for(const i of new Set([...Object.keys(last.chars),...Object.keys(latest.chars)])){
+          if(nvProto(i))continue;const b=last.chars[i],t=latest.chars[i];
+          if(JSON.stringify(b)===JSON.stringify(t))continue;
+          if(S.chars[i]){const h=EXT_HOLD[i];EXT_HOLD[i]={base:h?h.base:b,theirs:t};}
+          else if(keys.includes('c_'+i)&&t){const n=charSafe(i,t,'anderer Tab');if(n){S.chars[i]=n;bannerToast('Gleichzeitig in zwei Tabs geändert','Der inzwischen geänderte Held bleibt erhalten. Bitte die Löschung erneut prüfen.');}}
+          else if(t){const n=charSafe(i,t,'anderer Tab');if(n)S.chars[i]=n;}
+        }
+      }
+    }
+  }catch(e){/* vorhandene Defekt-/Speicherprüfung bleibt zuständig */}}
   if (keys) for (const i of Object.keys(EXT_HOLD)) keys = keys.concat(extMerge(i));
   let chars = S.chars, hb = S.hb;
   if (keys && !S.saveErr) {
@@ -57,6 +73,7 @@ function lsSet(keys) {
 /* Ein anderer Tab hat gespeichert: dessen Stand übernehmen, ausser dem Helden, an dem hier gerade getippt wird. */
 function lsExternal(e) {
   if (!e || e.key !== 'heldenbuch' || !e.newValue) return;
+  try { if(localStorage.getItem('heldenbuch')!==e.newValue)return; } catch(x){return;} // verspäteten, bereits überholten Event ignorieren
   let d; try { d = JSON.parse(e.newValue); } catch (x) { return; }
   if (!d || d.v !== 2 || !d.chars || typeof d.chars !== 'object') return;
   const a = document.activeElement, typing = !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|file)$/.test(a.type)));
