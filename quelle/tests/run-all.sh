@@ -73,6 +73,11 @@ run "ChatGPT dev.8: Zustandsquellen, Effekte und Kampf (dev8.test.js)" node test
 run "ChatGPT dev.10: gebundene Wurfmanipulation (dev10.test.js)" node tests/dev10.test.js
 run "ChatGPT dev.13: Schadens- und Heiltransaktionen (dev13.test.js)" node tests/dev13.test.js
 run "QA-01: dezentrale TP-Transaktionen und Migration (MQTT-Simulation)" node tests/qa01.test.js
+run "R108-06: atomares Merge-Modell" node tests/r118-atomic.test.js
+run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
+run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js
+run "R108-08: gleichzeitige Effekte" node tests/r118-order.test.js
+run "R108-05: dauerhafte Gegneridentität" node tests/r118-identity.test.js
 run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
 run "MAX-02: geordnete Befall- und TP-Ereignisse" node tests/max-effects.test.js
 run "MAX-03: segmentiertes TP-Journal" node tests/max-journal.test.js
