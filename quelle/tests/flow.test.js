@@ -8,20 +8,28 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n)); console.log('ABBRUCH', e.message); process.exit(1); });
   await p.goto('file://' + target); await p.waitForTimeout(400);
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'u2'; window.__q = []; Math.random = () => (window.__q.length ? window.__q.shift() : 0.5);
-    window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg) => { const t = document.createElement('button'); t.dataset.act = act; if (arg !== undefined) t.dataset.arg = arg; document.body.appendChild(t); t.click(); t.remove(); };
+    window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg) => {
+      const root = act === 'undo' ? document : $('#prompt');
+      const t = [...root.querySelectorAll('[data-act]')].find(b => b.dataset.act === act && (arg === undefined || b.dataset.arg === String(arg)) && !b.disabled);
+      if (!t) throw new Error('Kein gültiger Dialogknopf: ' + act + ' ' + (arg || ''));
+      t.click();
+    };
     window.pr = () => ($('#prompt').hidden ? '' : $('#prompt').textContent);
     const ch = normChar(newChar({ name: 'Ilva', cls: 'wiz', level: 5, base: { str: 8, dex: 14, con: 14, int: 16, wis: 10, cha: 10 }, spells: ['fireball', 'hold-person', 'fire-bolt'], prepared: ['fireball', 'hold-person'] })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.hp = derive(ch, S.hb).hpMax;
     S.camp = 'raum'; S.meta = { dm: 'dm1', mercy: {} }; S.table = { dm1: { char: 'SL' }, u2: { char: 'Ilva', ac: 12 } };
     S.combat = { id: 'k', active: true, round: 1, turn: 'p:u2', npcs: [{ id: 'A', mid: 'goblin', name: 'Goblin A', hp: 40, hpMax: 40, ac: 15, v: 10, cond: [] }, { id: 'B', mid: 'goblin', name: 'Goblin B', hp: 40, hpMax: 40, ac: 15, v: 9, cond: [] }], effects: [], hits: [], reqs: [], saveRes: [] };
     S.table.u2.init = { cid: 'k', v: 15 };
-    window.turnFresh = () => { turnReset(cur()); cur().play.slots = {}; }; });
+    window.turnFresh = () => { turnReset(cur()); cur().play.slots = {}; };
+    // Wie im laufenden Tisch: den initialen Zug anzeigen und seinen Reset abwarten.
+    S.view = 'sheet'; render(); });
+  await p.waitForTimeout(150);
   const wait = (ms) => p.waitForTimeout(ms);
 
   /* P02: eingehender Treffer während eigener Entscheidung */
   await p.evaluate(() => { S.tgt = ''; castSpell(cur(), 'fireball', 3, 'slot'); S.combat.hits.push({ to: 'u2', by: 'Goblin A: Krummsäbel', amount: 5, dtype: 'Hieb', t: Date.now() }); hitCheck(); });
   T('Treffer kommt während der Feuerball-Abfrage: Feuerball bleibt offen', await p.evaluate(() => /Feuerball: GES-Rettungswurf/.test(pr()) && (S.hitQ || []).length === 1));
   await p.evaluate(() => click('svRes', 'fail')); await wait(500);
-  T('… nach der Entscheidung erscheint der Treffer', await p.evaluate(() => /Goblin A: Krummsäbel trifft Ilva: 5 Schaden/.test(pr()) && /Feuerball/.test(S.log[0].label + (S.log[1] || {}).label)), await p.evaluate(() => pr()));
+  T('… nach der Entscheidung erscheint der Treffer', await p.evaluate(() => /Goblin A: Krummsäbel trifft Ilva: 5 Schaden/.test(pr()) && S.log.slice(0,2).some(e => /Feuerball/.test(e.label))), await p.evaluate(() => pr()));
   /* eigene Aktion während offener Treffer-Abfrage */
   await p.evaluate(() => { turnFresh(); castSpell(cur(), 'hold-person', 2, 'slot'); });
   T('Eigene Aktion verdrängt den Treffer nicht endgültig (zurück in die Warteschlange)', await p.evaluate(() => /Person festhalten/.test(pr()) && (S.hitQ || []).length === 1 && !S.hitPend));
@@ -44,15 +52,17 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { orbPrompt(''); turnFresh(); S.tgt = 'n:A'; castSpell(cur(), 'fireball', 3, 'slot'); });
   T('Feuerball nennt das Ziel (Goblin A)', await p.evaluate(() => /würfelt Goblin A/.test(pr())));
   await p.evaluate(() => { S.tgt = 'n:B'; window.__q = [0.99]; click('svRes', 'fail'); }); await wait(400);
-  T('Zielwechsel nach dem Auslösen: Schaden geht trotzdem an Goblin A', await p.evaluate(() => /Schaden auf Goblin A/.test(pr())), await p.evaluate(() => pr()));
+  T('Zielwechsel nach dem Auslösen: Schaden geht trotzdem an Goblin A', await p.evaluate(() => /Feuerball: \d+ Schaden(?: \(Feuer\))? auf Goblin A/.test(pr()) && S.applyPend?.tgt === 'n:A' && S.applyPend.amount > 0), await p.evaluate(() => pr()));
   await p.evaluate(() => click('applyDmg', '1'));
   T('… Goblin A verliert TP, Goblin B nicht', await p.evaluate(() => S.combat.npcs[0].hp < 40 && S.combat.npcs[1].hp === 40));
   await p.evaluate(() => { turnFresh(); S.tgt = 'n:B'; castSpell(cur(), 'hold-person', 2, 'slot'); S.tgt = 'n:A'; click('scRes', 'fail'); });
   T('Person festhalten auf Goblin B, dann Zielwechsel: gelähmt ist Goblin B', await p.evaluate(() => npcConds(S.combat.npcs[1]).includes('paralyzed') && !npcConds(S.combat.npcs[0]).includes('paralyzed')));
   await p.evaluate(() => { turnFresh(); S.tgt = 'n:B'; castSpell(cur(), 'fire-bolt', 0, 'cantrip'); }); await wait(900);
   await p.evaluate(() => { S.tgt = 'n:A'; window.__q = [0.99]; click('saHit'); }); await wait(300);
-  T('Feuerpfeil auf Goblin B, Zielwechsel vor dem Schaden: Schaden auf Goblin B', await p.evaluate(() => /Schaden auf Goblin B/.test(pr())), await p.evaluate(() => pr()));
-  await p.evaluate(() => click('applyDmg', 'x'));
+  T('Feuerpfeil auf Goblin B, Zielwechsel vor dem Schaden: Schaden auf Goblin B', await p.evaluate(() => /Feuerpfeil: \d+ Schaden(?: \(Feuer\))? auf Goblin B/.test(pr()) && S.applyPend?.tgt === 'n:B' && S.applyPend.amount > 0), await p.evaluate(() => pr()));
+  const beforeBolt = await p.evaluate(() => S.combat.npcs.map(n => n.hp));
+  await p.evaluate(() => click('applyDmg', '1'));
+  T('… Feuerpfeil: nur Goblin B verliert TP', await p.evaluate(hp => S.combat.npcs[0].hp === hp[0] && S.combat.npcs[1].hp < hp[1], beforeBolt));
 
   /* P10: Rückgängig betrifft nur den eigenen Helden */
   await p.evaluate(() => { orbPrompt(''); S.undo = []; const hp0 = cur().play.hp; window.__hp0 = hp0; window.__npc0 = S.combat.npcs[1].hp; const i = document.createElement('input'); i.id = 'tmpHp'; document.body.appendChild(i); });
