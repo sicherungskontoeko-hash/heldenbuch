@@ -69,7 +69,7 @@ function atomicEnqueue(intent){
 function atomicStage(keys){
   if(!atomicDB||!atomicBase){atomicError(Error('IndexedDB nicht verfügbar'));return;}
   const mine=atomicCurrent(),id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-  atomicStamp=Math.max(Date.now(),atomicStamp+1);const intent={...atomicIntent(atomicBase,mine,keys,id),at:atomicStamp,seq:++atomicSeq};
+  atomicStamp=Math.max(Date.now(),atomicStamp+1);const intent={...atomicIntent(atomicBase,mine,atomicFailed?null:keys,id),at:atomicStamp,seq:++atomicSeq};
   if(!intent.patches.length&&!intent.curChanged){if(atomicFailed){atomicQueue=atomicQueue.then(async()=>{try{await atomicDrain();atomicFailed=false;S.saveErr=false;atomicRefresh();paintSave();}catch(e){atomicError(e);}});}return atomicQueue;}
   try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));if(localStorage.getItem(ATOMIC_OUT+id)===null)throw Error('Schreibabsicht nicht gespeichert');}catch(e){atomicError(e);return;}
   atomicBase=atomicApply(atomicBase,intent).state;return atomicEnqueue(intent);
@@ -81,7 +81,12 @@ async function atomicStart(){
     const recovered={v:2,chars:{},hb:{},cur:null};if(typeof hbUid==='function'){const prefix='hbdb:data/users/'+hbUid()+'/';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;try{const v=JSON.parse(localStorage.getItem(k)),o=JSON.parse(v.json);if(v.kind==='c'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.chars[o.id]=o;else if(v.kind==='h'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.hb[o.id]=o;}catch(e){/* original mirror remains intact */}}}return recovered;
   }try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
   const opened=await atomicOpen(indexedDB,legacy,atomicNormalizeState);atomicDB=opened.db;
-  await atomicDrain();const state=await atomicRead(atomicDB);atomicBase=atomicClone(state);atomicSeenRevision=state.atomicRevision||0;LS_LAST=JSON.stringify(state);
+  // A failed outbox replay is not permission to display the obsolete localStorage
+  // migration source. Read the latest committed DB even if replay partially failed.
+  let state=opened.state;
+  try{await atomicDrain();}catch(e){atomicError(e);}
+  try{state=await atomicRead(atomicDB);}catch(e){atomicError(e);}
+  atomicBase=atomicClone(state);atomicSeenRevision=state.atomicRevision||0;LS_LAST=JSON.stringify(state);
   if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=atomicRefresh;}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atomicRefresh();});
   document.addEventListener('focusout',()=>setTimeout(()=>{if(!atomicEditing()&&atomicWanted)atomicRefresh();},0));
