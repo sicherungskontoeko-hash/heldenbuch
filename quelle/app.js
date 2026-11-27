@@ -1964,7 +1964,7 @@ function hpMergeSnapshot(c,prev){
   return hpTxProject(ready);
 }
 function hpRemoteDeath(prev,next){
-  if((next?.hpInvalidTransfers||[]).some(id=>!(prev?.hpInvalidTransfers||[]).includes(id)))bannerToast('Befall: Weitergabe korrigiert','Eine verspätete Buchung hat den Tod aufgehoben. Befall wurde zurückgenommen; bitte die Zugbindung mit der Spielleitung prüfen.');
+  if((next?.hpInvalidTransfers||[]).some(id=>!(prev?.hpInvalidTransfers||[]).includes(id)))bannerToast('Befall: Weitergabe korrigiert','Eine verspätete Buchung hat den Tod aufgehoben. Befall und Zugbindung wurden neu berechnet. Bereits ausgeführte Folgeaktionen bitte mit der Spielleitung prüfen.');
   if(!prev?.active||!next?.active||prev.id!==next.id||typeof hxBlightDie!=='function')return;
   const dead=(prev.npcs||[]).filter(n=>n.hp>0&&(next.npcs||[]).some(x=>x.id===n.id&&x.hp===0)&&(prev.effects||[]).some(e=>hxBlightDie(e)&&e.tgt==='n:'+n.id&&e.left>0));
   if(dead.length)bannerToast('Befall: Ziel auf 0 TP','Bei gemeinsam verbuchtem Schaden mögliche Weitergabe und Zugbindung am Spieltisch prüfen.');
@@ -2019,15 +2019,17 @@ function subCombat(){
   try{combatUnsub=combatRef().onSnapshot(snap=>{if(S.camp!==camp)return;const chk=validateCombatDoc(!!snap?.exists,snap?.exists?snap.data():null);if(!chk.ok){nvWarn('Kampfstand');return;}hpAcceptCombat(chk.doc);},()=>{});}catch(e){combatUnsub=null;}
 }
 // Der Aufrufer erhält eine synchrone, überprüfbare Zusage vor Ressourcenverbrauch.
-function hpPrepareEffects(previous,c,cause=null){
+function hpPrepareEffects(previous,c,cause=null,turn=null){
   if(hpAwaitSnapshot)throw new NvErr('TP-Journal noch nicht vollständig');
   if(!c?.active||!previous?.active||previous.id!==c.id)return c;
   const oldIds=new Set((previous.hpOps||[]).map(x=>x.id));
   if((c.hpOps||[]).some(x=>!oldIds.has(x.id)))return c;
-  const patch=hpEffectDiff(previous.effects,c.effects);if(!patch.length)return c;
+  const nextNpcs=new Map((c.npcs||[]).map(n=>[n.id,n]));
+  const targets=(previous.npcs||[]).filter(n=>!n.reserve&&!n.ally&&(!nextNpcs.has(n.id)||nextNpcs.get(n.id).reserve||nextNpcs.get(n.id).ally)).map(n=>n.id);
+  const patch=turn?[]:hpEffectDiff(previous.effects,c.effects);if(!patch.length&&!turn&&!targets.length)return c;
   if(hpIncompatible()){hpWarnLegacy();throw new NvErr('inkompatibles TP-Protokoll');}
   const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(previous,hpLocalOps(scope));
-  const op=hpTxMake(ready,[],hpNewId(),patch,cause),next=hpTxProject(c,ready.hpOps,[op]);
+  const op=hpTxMake(ready,[],hpNewId(),patch,cause,turn,targets),next=hpTxProject(c,ready.hpOps,[op]);
   if(cause&&next.hpInvalidTransfers?.includes(op.id))throw new NvErr('Weitergabe ohne gültigen Tod');
   hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);return next;
 }
@@ -2073,7 +2075,8 @@ function nextTurn() {
   let lg = clog(c, 'Runde ' + round + ': ' + o[ni].name + ' ist am Zug'); tk.log.forEach((x) => { lg = clog({ log: lg }, x); });
   const mf = typeof mobTurnStart === 'function' ? mobTurnStart(c, o[ni].key) : null; /* Aufladung würfeln, legendäre Aktionen auffrischen */
   const nk = o[ni].key; const npcs0 = (mf || c.npcs || []).map((x) => ('n:' + x.id === nk && x.atkN ? Object.assign({}, x, { atkN: 0 }) : x)); /* neuer Zug: Angriffe wieder bei 0 */
-  saveCombat(Object.assign({}, c, { npcs: npcs0 }, { turn: o[ni].key, turnAt: { v: o[ni].v, dex: o[ni].dex, name: o[ni].name }, round, t: Date.now(), effects: tk.effects || [], rem: tk.rem || [], log: lg }));
+  const next=Object.assign({}, c, { npcs: npcs0 }, { turn: o[ni].key, turnAt: { v: o[ni].v, dex: o[ni].dex, name: o[ni].name }, round, t: Date.now(), effects: tk.effects || [], rem: tk.rem || [], log: lg });
+  try{saveCombat(hpPrepareEffects(c,next,null,{old:c.turn||null,next:o[ni].key,fromRound:c.round||1,round}));}catch(e){hpWarn();return;}
   if (mf && typeof mobTurnNote === 'function') mobTurnNote(c, mf, o[ni].key);
 }
 function clog(c, x) { return ((c && c.log) || []).concat([{ t: Date.now(), x }]).slice(-25); }

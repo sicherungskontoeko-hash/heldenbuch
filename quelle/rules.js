@@ -46,7 +46,14 @@ function ruleGate(ch, msg, title, always) {
 function onceMap(ch) { const t = turnSt(ch); const id = turnKeyNow(ch); if (t.onceId !== id || !t.once) { t.onceId = id; t.once = {}; } return t.once; }
 /* Zugleiste aus (Hilfe-Stufe): Die App zählt und prüft den Zug nicht – Aktionen, „1× pro Zug“ und „1 Zauberplatz pro Zug“ verantwortet der Spieler. */
 const turnTrack = () => typeof hlOn !== 'function' || hlOn('zug');
-const onceUsed = (ch, k) => turnTrack() && !!onceMap(ch)[k];
+const onceUsed = (ch,k)=>{
+  if(!turnTrack())return false;const mark=onceMap(ch)[k];
+  if(k==='hxb_death'&&typeof S!=='undefined'&&S.combat?.active&&typeof UID!=='undefined'&&UID){
+    if((S.combat.hpTransferTurns||[]).includes(UID+':'+turnKeyNow(ch)))return true;
+    if(mark&&typeof mark==='object'&&mark.fight===S.combat.id)return false; // projected transfer was invalidated
+  }
+  return !!mark;
+};
 const onceMark = (ch, k) => { onceMap(ch)[k] = 1; };
 /* Zusatzschaden, der mehrfach pro Zug erlaubt ist (alle anderen: 1× pro Zug) */
 const XD_MULTI = new Set(['arkan', 'sommer', 'glut', 'gfire', 'gfrost', 'lifedr', 'takt', 'taktik', 'bwkrieg']);
@@ -381,12 +388,14 @@ function hpEffectDiff(before,after){
   for(const id of a.keys())if(!b.has(id))out.push({id,kind:'remove',effect:null});return out;
 }
 function hpTxValidate(v,p='TP-Transaktion') {
-  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target'),effectSeed:NV.arr(hpEffectValue,300,'id'),effectPatch:NV.arr(hpEffectPatch,600,'id'),effectCause:NV.obj({op:hpTxId,target:NV_I,mark:NV_I},['op','target','mark'],false)},['id','clock','changes'],false)(v,p);
-  if(!x.changes.length&&!x.effectPatch?.length)nvFail(p,'leere Buchung');
+  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target'),effectSeed:NV.arr(hpEffectValue,300,'id'),effectPatch:NV.arr(hpEffectPatch,600,'id'),effectCause:NV.obj({op:hpTxId,target:NV_I,mark:NV_I,actor:NV_U,turn:NV.str(100)},['op','target','mark'],false),effectTurn:NV.obj({old:NV.nul(nvPart),next:NV.str(90,NV_PART),fromRound:NV.num(0,100000,true),round:NV.num(0,100000,true)},['old','next','fromRound','round'],false),effectTargets:NV.arr(NV_I,300)},['id','clock','changes'],false)(v,p);
+  if(!x.changes.length&&!x.effectPatch?.length&&!x.effectTurn&&!x.effectTargets?.length)nvFail(p,'leere Buchung');
   if(x.effectSeed&&!x.effectPatch)nvFail(p,'Befall-Basis ohne Ereignisformat');
-  if(x.effectCause&&(!x.effectPatch?.length||x.changes.length))nvFail(p,'ungültiger Weitergabe-Kontext');
+  if(x.effectCause&&(!x.effectPatch?.length||x.changes.length||x.effectTurn||x.effectTargets?.length||!!x.effectCause.actor!==!!x.effectCause.turn))nvFail(p,'ungültiger Weitergabe-Kontext');
+  if((x.effectTurn||x.effectTargets)&&!x.effectPatch)nvFail(p,'Effektereignis ohne Formatkennung');
+  if(x.effectTargets&&new Set(x.effectTargets).size!==x.effectTargets.length)nvFail(p,'doppeltes Effektziel');
   for(const e of x.effectPatch||[])if((e.kind==='remove'?e.effect!==null:!e.effect||e.effect.id!==e.id)||(e.before&&(e.kind!=='update'||e.before.id!==e.id)))nvFail(p,'ungültige Effektänderung');
-  const result={id:x.id,clock:x.clock,...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
+  const result={id:x.id,clock:x.clock,...(x.effectTurn?{effectTurn:x.effectTurn}:{}),...(x.effectTargets?{effectTargets:x.effectTargets.slice().sort()}:{}),...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
     if((y.hp===null&&y.kind!=='set')||(y.max!==null&&y.hp!==null&&y.hp>y.max)||
       (y.kind==='set'&&(y.newMax==null||y.value<0||y.value>y.newMax))||
       (y.kind==='full'&&(y.max===null||![1,2].includes(y.value)))||
@@ -415,7 +424,7 @@ const hpManifestList=(v,p)=>{const a=NV.arr(NV.arr(hpTxId,HP_TX_LIMIT),128)(v,p)
 // Kleine Snapshots enthalten alle Ereignisse. Grosse Snapshots referenzieren unveränderliche,
 // separat veröffentlichte Ereignisse. Vollständigkeit wird vor Übernahme geprüft.
 function hpWire(c,individual=true){
-  const {hpOps,hpDeathKeys,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
+  const {hpOps,hpDeathKeys,hpTransferTurns,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
   if(c.active&&hpOps?.length){const segs=hpTxSegments(hpOps);
     if(segs.length===1)out.hpOps=segs[0];else out.hpSegments=segs;
     if(individual&&hpBytes(out)>HP_INLINE_BYTES){delete out.hpOps;delete out.hpSegments;out.hpManifest=[];for(let i=0;i<hpOps.length;i+=HP_TX_LIMIT)out.hpManifest.push(hpOps.slice(i,i+HP_TX_LIMIT).map(x=>x.id));}
@@ -423,17 +432,26 @@ function hpWire(c,individual=true){
   if((out.hpSegments?.length||0)>128||(out.hpManifest?.length||0)>128||hpBytes(out)>HP_WIRE_BYTES)throw new NvErr('Kampfstand überschreitet Transportgrenze; Buchungen bleiben erhalten');
   return out;
 }
+// Gleiche Dauer-/Aussetzerregel für Anzeige und Replay, auch wenn ein Effekt
+// beim ursprünglichen Zugwechsel wegen einer verspäteten Buchung unsichtbar war.
+function hpEffectAdvance(e,oldKey,newKey,round){
+  const x={...e},owner=x.tick==='tgt'?x.tgt:(x.src||x.tgt);
+  if(x.left!=null&&owner&&((x.at==='end'&&owner===oldKey)||(x.at!=='end'&&owner===newKey)))x.left--;
+  if(x.left!=null&&x.left<=0)return null;
+  if(/^hxblight-w(4|6|8|10)$/.test(x.spell||'')&&x.tgt===newKey&&x.hxSkip){delete x.hxSkip;x.hxSkipTurn=round+':'+newKey;}
+  return hpCanonicalEffect(x);
+}
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;
-  const state=new Map(), tracked=new Map(), deaths=new Set(), invalidTransfers=[], npcMap=new Map((c.npcs||[]).map(n=>[n.id,n]));let seeded=false;
+  const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map((c.npcs||[]).map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
   const alive=key=>{const id=key?.slice(2),q=state.get(id),n=npcMap.get(id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
   const prune=()=>{for(const [id,e] of tracked)if(!alive(e.tgt))tracked.delete(id);};
   for(const op of ops){
     // Die erste geordnete Basis gewinnt; parallele erste Ereignisse tragen ihre eigene Kopie.
     // Altjournal ohne Effekthistorie wird nicht rückwirkend mit heutigen Effekten vermischt.
-    if(!seeded&&op.effectSeed){for(const e of op.effectSeed)tracked.set(e.id,e);seeded=true;}
+    if(!seeded&&op.effectSeed){for(const e of op.effectSeed)tracked.set(e.id,e);seeded=true;prune();}
     for(const x of op.changes){
       let q=state.get(x.target);if(!q){q={hp:x.hp,max:x.max};state.set(x.target,q);}
       const prior=q.hp;
@@ -443,11 +461,16 @@ function hpTxProject(c,...lists){
         const n=x.kind==='full'?(q.max===null?0:Math.floor((q.max-q.hp)*x.value/2)):x.kind==='healFull'?Math.floor((q.max??q.hp)-q.hp)*(half?0.5:1):x.kind==='heal'?Math.floor(x.value*(half?0.5:1)):x.value;
         q.hp=Math.max(0,Math.min(q.max??1e6,q.hp+Math.floor(n)));
       }
-      if(prior>0&&q.hp===0)for(const e of tracked.values())if(e.tgt==='n:'+x.target&&/^hxblight-w(4|6|8|10)$/.test(e.spell)&&e.left>0)deaths.add(op.id+':'+x.target+':'+e.id);
+      if(prior>0&&q.hp===0)for(const e of tracked.values())if(e.tgt==='n:'+x.target&&/^hxblight-w(4|6|8|10)$/.test(e.spell)&&e.left>0)deaths.set(op.id+':'+x.target+':'+e.id,e.src||'');
     }
     if(seeded){prune();
-      const cause=op.effectCause;
-      if(cause&&!deaths.has(cause.op+':'+cause.target+':'+cause.mark)){invalidTransfers.push(op.id);continue;}
+      const cause=op.effectCause,turn=cause?.actor?cause.actor+':'+cause.turn:null;
+      if(cause){const deathKey=cause.op+':'+cause.target+':'+cause.mark;
+        if(!deaths.has(deathKey)||cause.actor&&deaths.get(deathKey)!=='p:'+cause.actor||turn&&transferTurns.has(turn)){invalidTransfers.push(op.id);continue;}
+        if(turn)transferTurns.add(turn);
+      }
+      if(op.effectTurn){const t=op.effectTurn,k=JSON.stringify([t.fromRound,t.old,t.round,t.next]);if(!turnEvents.has(k)){turnEvents.add(k);for(const [id,e] of tracked){const next=hpEffectAdvance(e,t.old,t.next,t.round);if(next)tracked.set(id,next);else tracked.delete(id);}}}
+      if(op.effectTargets?.length){const targets=new Set(op.effectTargets.map(x=>'n:'+x));for(const [id,e] of tracked)if(targets.has(e.tgt))tracked.delete(id);}
       for(const p of op.effectPatch||[]){if(p.kind==='remove')tracked.delete(p.id);else if(alive(p.effect.tgt)&&(p.kind==='add'||tracked.has(p.id))){
         const prior=tracked.get(p.id);tracked.set(p.id,p.kind==='update'&&p.before&&prior?hpCanonicalEffect(mergeFields(p.before,p.effect,prior)):p.effect);
       }}
@@ -455,15 +478,15 @@ function hpTxProject(c,...lists){
   }
   const npcs=(c.npcs||[]).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
   const out={...c,hpProtocol:4,hpOps:ops,npcs};
-  if(seeded){prune();out.hpDeathKeys=[...deaths];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
+  if(seeded){prune();out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
 }
-function hpTxMake(c,changes,id,effectPatch=[],effectCause=null){
+function hpTxMake(c,changes,id,effectPatch=[],effectCause=null,effectTurn=null,effectTargets=null){
   const clock=(c.hpOps||[]).reduce((m,x)=>Math.max(m,x.clock),0)+1;
   const specs=changes.map(x=>{const n=(c.npcs||[]).find(y=>y.id===x.target);if(!n)throw new NvErr('TP-Ziel fehlt');return {...x,value:x.kind==='delta'&&Number.isSafeInteger(x.value)?Math.max(-1e6,Math.min(1e6,x.value)):x.value,hp:Number.isSafeInteger(n.hp)&&n.hp>=0?n.hp:null,max:Number.isSafeInteger(n.hpMax)&&n.hpMax>0?n.hpMax:null};});
   const hasSeed=(c.hpOps||[]).some(x=>x.effectSeed);
-  return hpTxValidate({id,clock,changes:specs,effectPatch,...(effectCause?{effectCause}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
+  return hpTxValidate({id,clock,changes:specs,effectPatch,...(effectCause?{effectCause}:{}),...(effectTurn?{effectTurn}:{}),...(effectTargets?.length?{effectTargets}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
 }
 const nvCombat = NV.obj({
   id: (v, p) => (v === '' ? '' : NV_I(v, p)), active: NV.bool, round: NV.num(0, 100000, true), turn: NV.nul(NV.str(90, NV_PART)),
@@ -536,7 +559,7 @@ function mergeCombat(base, ours, theirs) {
   if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
-    if (['hpOps','hpProtocol','hpDeathKeys','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
+    if (['hpOps','hpProtocol','hpDeathKeys','hpTransferTurns','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
     if (k === 'rev' || k === 'w' || k === 't') continue; /* Verwaltungsfelder setzt saveCombat neu */
     if (['npcs', 'effects', 'rem'].includes(k)) m[k] = mergeById(base[k], ours[k], theirs[k]);
     else if (['hits', 'reqs', 'saveRes'].includes(k)) { const seen = new Set(); m[k] = (theirs[k] || []).concat(ours[k] || []).filter((x) => { const key = (x.id || '') + '|' + (x.uid || x.to || '') + '|' + x.t; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-30); }
