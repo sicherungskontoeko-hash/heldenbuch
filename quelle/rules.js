@@ -446,8 +446,12 @@ function hpTxProject(c,...lists){
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;
   const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map((c.npcs||[]).map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
-  const alive=key=>{const id=key?.slice(2),q=state.get(id),n=npcMap.get(id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
-  const prune=()=>{for(const [id,e] of tracked)if(!alive(e.tgt))tracked.delete(id);};
+  // Die heutige Gegnerliste darf einen nachweisbaren früheren Tod nicht
+  // rückwirkend aufheben. Entfernen/Reserve/Verbündeter ist ein eigenes Ereignis.
+  const historicalTargets=new Set(ops.flatMap(op=>op.effectTargets||[]));
+  const currentAlive=key=>{const id=key?.slice(2),q=state.get(id),n=npcMap.get(id);return !!n&&!n.reserve&&!n.ally&&(q?q.hp:n.hp)>0;};
+  const alive=key=>{const id=key?.slice(2),q=state.get(id),n=npcMap.get(id);return (currentAlive(key)||historicalTargets.has(id)&&(q?q.hp:n?.hp??1)>0);};
+  const prune=(final=false)=>{for(const [id,e] of tracked)if(!(final?currentAlive(e.tgt):alive(e.tgt)))tracked.delete(id);};
   for(const op of ops){
     // Die erste geordnete Basis gewinnt; parallele erste Ereignisse tragen ihre eigene Kopie.
     // Altjournal ohne Effekthistorie wird nicht rückwirkend mit heutigen Effekten vermischt.
@@ -478,7 +482,7 @@ function hpTxProject(c,...lists){
   }
   const npcs=(c.npcs||[]).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
   const out={...c,hpProtocol:4,hpOps:ops,npcs};
-  if(seeded){prune();out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
+  if(seeded){prune(true);out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
 }
