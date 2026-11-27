@@ -184,14 +184,14 @@ const MORE_SUBS = {
 };
 /* Unterklassen der eigenen Heldenbuch-Klassen */
 const MORE_HB_SUBS = {
- rk:{ id:'stern', name:'Orden der Sternenschrift', desc:'Die ältesten Runen stehen nicht im Stein, sondern am Himmel. Du schreibst mit Sternenlicht – Zeichen, die schützen und das Kommende verraten.', grant:{3:['leit']}, feats:[
+ rk:{ id:'stern', name:'Orden der Sternenschrift', desc:'Der Legende des Ordens nach stehen die ältesten Runen am Himmel. Du liest die Sterne als Vorzeichen und schaffst leuchtende Zeichen, die deine Gefährten schützen und ihnen im entscheidenden Augenblick helfen.', grant:{3:['leit']}, feats:[
   [3,'Sternenschrift','Du kennst die Leitrune zusätzlich. Bonusaktion, ÜB-mal pro langer Rast: Ein Verbündeter in 18 m addiert 1 Runenwürfel zu seinem nächsten W20-Wurf.'],
   [6,'Vorzeichen','Du und Verbündete in 9 m könnt nicht überrascht werden und erhaltet +INT-Mod auf Initiative (mindestens +1).'],
   [10,'Schützender Sternenkreis','Aktion, 1× pro kurzer Rast: Ein 3-m-Kreis um dich leuchtet 1 Minute. Verbündete darin haben +2 RK und Vorteil auf Rettungswürfe gegen Zauber.'],
   [14,'Sternbahn','Aktivierst du eine Rune, darfst du dich zusätzlich bis 9 m an einen Ort teleportieren, den du sehen kannst.'],
   [18,'Himmelsrune','Aktion, 1× pro langer Rast: Ein Sternenregen in einer 9-m-Kugel in 36 m – GES-Rettungswurf, 10 Runenwürfel gleissender Schaden, bei Erfolg die Hälfte.']],
   res:(l,c)=>[{k:'sternschrift',n:'Sternenschrift',max:c.pb,reset:'long'}].concat(l>=10?[{k:'sternkreis',n:'Schützender Sternenkreis',max:1,reset:'short'}]:[]).concat(l>=18?[{k:'himmelsrune',n:'Himmelsrune',max:1,reset:'long'}]:[]) },
- bw:{ id:'dorn', name:'Bund der Dornenadern', desc:'Aus deinem Blut wachsen Dornen. Wo es zu Boden tropft, entsteht ein Feld, das jeden festhält, der dir zu nahe kommt.', grant:{3:['ausbluten']}, feats:[
+ bw:{ id:'dorn', name:'Bund der Dornenadern', desc:'Du lässt aus magischen Blutsiegeln ein Dickicht scharfer Dornen wachsen. Deine Riten erschweren den Weg durch dieses Gelände; später lernst du, aus dem Dickicht Wälle zu formen und Gegner darin festzusetzen.', grant:{3:['ausbluten']}, feats:[
   [3,'Dornensiegel','Bonusaktion, 1 Blutladung: Ein Blutsiegel in 18 m erschafft einen 3-m-Kreis aus Dornen (1 Minute). Er ist schwieriges Gelände; wer ihn betritt oder seinen Zug darin beginnt, erleidet 1 Blutwürfel Stichschaden. Du lernst den Blutritus Ausbluten zusätzlich.'],
   [6,'Dornenrüstung','Trifft dich eine Kreatur in 1,5 m im Nahkampf, erleidet sie Stichschaden in Höhe deines KON-Mods.'],
   [10,'Rankengriff','Kreaturen in deinen Dornensiegeln haben Nachteil auf Rettungswürfe gegen Aderbann und können keine Reaktionen nutzen.'],
@@ -247,9 +247,9 @@ const SUB_DESC = {
  'bw/battle': 'Du führst Blutriten mitten im Kampf aus. Deine Konstitution stärkt den Einsatz deiner Kriegswaffen, und deine Blutmagie hilft dir, an vorderster Front zu bestehen.',
  'bw/vein': 'Du richtest Blutriten gegen markierte Gegner. Mit zunehmender Erfahrung kannst du sie schwächen, Leid mit ihnen teilen und ihre Bewegungen durch deine Blutmagie beeinflussen.',
  'bw/life': 'Du lenkst deine eigene Lebenskraft zum Schutz deiner Gefährten. Deine Riten ermöglichen Heilung auf Distanz, Unterstützung bei schweren Verletzungen und später einen gemeinsamen Lebensbund.',
- 'fk/blade': 'Du bindest eine Waffe an deine Seele. Sie trifft mit deinem Charisma, giert nach deinem markierten Ziel und schenkt dir das Leben derer, die du fällst.',
+ 'fk/blade': 'Du bindest eine Waffe an dich und führst sie mit der Kraft deiner Persönlichkeit. Gegen markierte Feinde nährt dich die Magie der Klinge; mit wachsender Erfahrung kannst du Lebenskraft zurückgewinnen, wenn ein solches Ziel fällt.',
  'fk/judge': 'Du belegst Gegner mit Richtersprüchen und Bannzeichen. Deine Flüche erschweren Angriffe, Bewegung und Zauberwirken und lassen sich mit wachsender Erfahrung gezielter einsetzen.',
- 'fk/shadow': 'Du jagst aus der Dunkelheit. Du springst von Schatten zu Schatten, bremst fliehende Beute und schlägst unsichtbar zu, wenn dein Ziel schon wankt.',
+ 'fk/shadow': 'Du jagst dort, wo das Licht schwindet. Deine Schattenkunst erlaubt dir kurze Teleportationen und erschwert die Flucht deiner markierten Beute. Später kannst du dich vorübergehend unsichtbar machen und angeschlagene Ziele mit besonders wuchtigen Treffern bedrängen.',
  'ma/combat': 'Du baust dir deine eigene Kriegsrüstung. Schwere Panzerung, Waffen mit Blitz- oder Feuerschaden und am Ende ein Schlachtanzug machen dich zur wandelnden Maschine.',
  'ma/field': 'Du bereitest Fallen, Fernzünder und Barrikaden vor. Mit improvisierten Geräten passt du das Gelände an die Bedürfnisse deiner Gruppe an und erschwerst Gegnern den Zugang.',
  'ma/alch': 'Du mischst Säuren und Brandsätze in Phiolen. Deine Wurfgeschosse brennen und ätzen, kleben Gegner am Boden fest und gipfeln im Grossen Werk – einer gewaltigen Explosion.'

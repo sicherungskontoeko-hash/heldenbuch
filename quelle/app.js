@@ -1951,11 +1951,11 @@ let rendering = false;
 /* Reihenfolge: erst alles einfügen (Hilfe-Knöpfe), dann einmal messen (Seitenlayout) – so rechnet der Browser das Layout nur einmal */
 /* FC-31 Wiederaufnahme: letzte Hauptansicht (Held, Bogen-Reiter, Abenteuer) gerätelokal merken; nie Dialoge oder halbe Abläufe */
 const RESUME_VIEWS = ['sheet', 'camp', 'adv', 'spells', 'mobs', 'hb', 'help', 'heroes']; let RESUME_LAST = '';
-function resumeSave() { if (!RESUME_VIEWS.includes(S.view)) return; const v = JSON.stringify({ v: S.view, c: S.cur || '', mg: S.mg || '', adv: S.adv || '' }); if (v === RESUME_LAST) return; RESUME_LAST = v; try { localStorage.setItem('hb_resume', v); } catch (e) {} }
+function resumeSave() { if (!RESUME_VIEWS.includes(S.view) || (typeof sheetPrintRestore !== 'undefined' && sheetPrintRestore)) return; const v = JSON.stringify({ v: S.view, c: S.cur || '', mg: sheetGroupValid(S.mg) ? S.mg : '', adv: S.adv || '' }); if (v === RESUME_LAST) return; try { localStorage.setItem('hb_resume', v); if(localStorage.getItem('hb_resume')===v) RESUME_LAST = v; } catch (e) {} }
 function resumeLoad() { let r = null; try { r = JSON.parse(localStorage.getItem('hb_resume') || 'null'); } catch (e) {} if (!nvPlain(r) || !RESUME_VIEWS.includes(r.v)) return;
   if (r.v === 'sheet' && !(typeof r.c === 'string' && nvOwn(S.chars, r.c))) return; if (typeof r.c === 'string' && nvOwn(S.chars, r.c)) S.cur = r.c;
   if (r.v === 'adv' && r.adv && !(typeof advGet === 'function' && advGet(r.adv))) r.adv = ''; S.view = r.v; if (r.v === 'adv') S.adv = r.adv || null;
-  if (typeof r.mg === 'string' && /^[a-z]{2,10}$/.test(r.mg)) S.mg = r.mg; }
+  if (sheetGroupValid(r.mg)) S.mg = r.mg; else S.mg = undefined; }
 function render() { if (rendering) return; rendering = true; try { render0(); } finally { rendering = false; } resumeSave(); { const fa = document.querySelector('.foot.srdattr'); if (fa) fa.hidden = S.view === 'help'; } /* Lizenztext nur einmal: in der Hilfe steht er schon */ if (typeof paintWarn === 'function') { try { paintWarn(); } catch (e) {} } if (typeof addHelp === 'function') { try { addHelp(); } catch (e) {} } if (S.view === 'sheet' && typeof layoutSheet === 'function') { try { layoutSheet(); } catch (e) {} } }
 /* Lange Listen (Zauber, Bestiarium) zeichnet der Browser nur, soweit sie sichtbar sind (content-visibility). Damit beim
    Neuzeichnen nichts springt, bekommen die neuen Einträge die Höhen der alten mit – die Seite liegt danach exakt gleich. */

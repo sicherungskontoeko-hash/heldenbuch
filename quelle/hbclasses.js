@@ -380,7 +380,7 @@ const HX_CLASSES = {
  [14,'Rettender Zug','Reaktion, 1× pro langer Rast: Wenn ein Verbündeter in 3 m durch einen Angriff auf 0 TP fallen würde, ohne sofort zu sterben, bleibt er auf 1 TP. Du erleidest 2W10 unveränderlichen Schaden. Keine Umleitung dieses Schadens.'],
  [18,'Weite Wacht','Abfangen reicht 4,5 m. Deckender Schritt kann bis 3 m bewegen, falls du in Reichweite endest.']],l=>l>=14?[HX_R('hxg_save','Rettender Zug')]:[])]},
  hxthread:{name:'Fadenlenker',en:'Threadbinder',hd:8,prim:['int'],saves:['dex','int'],skillN:2,skills:['acr','arc','inv','slt','prc','dec'],armor:['light'],weapons:'simple',home:true,asi:[4,8,12,16],hxDCn:'Faden-SG',hxDC:'int',
- flavor:'✦ Unsichtbare Fäden verbinden dich mit deinen Zielen. Du spannst sie als Waffen, lenkst magische Gebilde und nutzt ihre Bindungen, um den Kampf aus unterschiedlichen Positionen zu beeinflussen.',
+ flavor:'✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und setzt einen Fadenträger als Ursprung deiner Kräfte ein. Er ist ein magisches Zeichen, kein eigenständig handelndes Wesen.',
  table:l=>[['Fadenschläge pro Magieaktion',HX_PULSE(l)],['Fadenschaden','1W8 + INT-Mod'],['Fadenträger-Reichweite',l>=9?'27 m':'18 m']],
  feats:[
  [1,'Fadenkunst','Bonusaktion: Erzeuge einen Fadenträger an einem sichtbaren unbesetzten Punkt in 18 m oder verschiebe deinen vorhandenen Träger um bis zu 6 m zu einem solchen Punkt. Er ist ein magisches Zeichen, keine Kreatur, kein Gegenstand, kein Hindernis; er hat keine TP, Züge, Reaktionen oder eigene Aktionen. Du kannst ihn jederzeit ohne Aktion auflösen. Er verschwindet bei Kampfunfähigkeit oder wenn er ausserhalb der Reichweite ist.'],
