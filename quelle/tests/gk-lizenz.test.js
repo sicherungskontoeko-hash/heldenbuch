@@ -26,7 +26,7 @@ const norm = (s) => s.replace(/\s+/g, ' ').trim();
     const lk = (l) => l && l.length === 2 && l.every((x, i) => x[0] === LINKS[i] && x[1] === LINKS[i] && (!x[2] || /noopener/.test(x[2])));
     T('GK10-T02 ' + name + ': Hilfe und Fusszeile zeigen die Attribution wortgetreu, offline im Dokument, Verweise korrekt', r.help === SOLL && r.foot === SOLL && lk(r.hl) && lk(r.fl) && ext.length === 0, { r: [r.help && r.help.slice(0, 30), r.hl, r.fl], ext });
     T('GK10-T03 ' + name + ': deutsche Hinweise (eigene Kurzfassung, ✦) und Homebrew-Kennzeichnung intakt', r.de && r.deFoot && r.mark === '✦ eigene Erfindung', r);
-    T('GK10-T04 ' + name + ': Inhalte und Homebrew-Markierungen wie b6d5552 (367 Zauber, 22 Klassen davon 10 ✦, 23 Völker, 184 Monster, 344 Gegenstände)', JSON.stringify(r.counts) === JSON.stringify({ spells: 367, classes: 22, home: 10, species: 23, mobs: 184, items: 344 }), r.counts);
+    T('GK10-T04 ' + name + ': Inhalte und Homebrew-Markierungen wie freigegebener dev.58-Stand 37bfd16 (368 Zauber, 22 Klassen davon 10 ✦, 23 Völker, 185 Monster, 368 Gegenstände)', JSON.stringify(r.counts) === JSON.stringify({ spells: 368, classes: 22, home: 10, species: 23, mobs: 185, items: 368 }), r.counts);
     for (const w of [320, 390, 1280]) {
       await p.setViewportSize({ width: w, height: 800 });
       const v = await p.evaluate(() => { const out = {}; for (const view of ['heroes', 'sheet', 'help']) { S.view = view; render(); const vis = [...document.querySelectorAll('.srdattr')].filter((e) => !e.hidden && e.offsetParent !== null);
