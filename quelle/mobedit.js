@@ -3,7 +3,7 @@
    Format im BESTIARY wie gewohnt + Feld 9 { la, lr } für legendäre Aktionen/Widerstände; Aufladung wird aus dem Merkmalstext gelesen. */
 const MOB_KEY = 'hb_mobs';
 function ownMobs() { try { const l = JSON.parse(localStorage.getItem(MOB_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function ownMobValid(o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(o.id) && typeof o.name === 'string' && !!o.name.trim() && Object.prototype.hasOwnProperty.call(CR_XP, o.cr) && (!Object.prototype.hasOwnProperty.call(o, 'atks') || Array.isArray(o.atks) && o.atks.every(a => Array.isArray(a) && typeof a[0] === 'string')) && (o.hab === undefined || Array.isArray(o.hab) && o.hab.every(h => typeof h === 'string')) && (o.hd === undefined || typeof o.hd === 'string' && (!o.hd || mobHpDiceValid(o.hd))) && ['hp','ac','ini','la','lr'].every(k => o[k] === undefined || (typeof o[k] === 'number' || typeof o[k] === 'string' && o[k].trim()) && Number.isSafeInteger(+o[k]) && Math.abs(+o[k]) <= 1e6) && (o.hp === undefined || +o.hp > 0) && ['spd','txt'].every(k => o[k] === undefined || typeof o[k] === 'string'); }
+function ownMobValid(o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(o.id) && typeof o.name === 'string' && !!o.name.trim() && Object.prototype.hasOwnProperty.call(CR_XP, o.cr) && (!Object.prototype.hasOwnProperty.call(o, 'atks') || Array.isArray(o.atks) && o.atks.every(a => Array.isArray(a) && typeof a[0] === 'string')) && (o.hab === undefined || Array.isArray(o.hab) && o.hab.every(h => typeof h === 'string')) && (o.hd === undefined || typeof o.hd === 'string' && mobHpSpecValid(o.hd, o.hp)) && ['hp','ac','ini','la','lr'].every(k => o[k] === undefined || (typeof o[k] === 'number' || typeof o[k] === 'string' && o[k].trim()) && Number.isSafeInteger(+o[k]) && Math.abs(+o[k]) <= 1e6) && (o.hp === undefined || +o.hp > 0) && ['spd','txt'].every(k => o[k] === undefined || typeof o[k] === 'string'); }
 function ownMobsStore(l) { try { const raw=JSON.stringify(l); localStorage.setItem(MOB_KEY, raw); if(localStorage.getItem(MOB_KEY)!==raw)throw Error('verify'); return true; } catch (e) { bannerToast('Nicht gespeichert', 'Der Speicher dieses Browsers ist nicht verfügbar.'); return false; } }
 const isOwnMob = (k) => /^u-/.test(k);
 function ownMobInstall(o) {
@@ -24,6 +24,9 @@ function crGuide(cr) {
 }
 /* Leeres Feld bedeutet feste TP. Nur im Würfelparser zulässige positive Würfel zulassen. */
 function mobHpDiceValid(expr) { const m = /^(\d+)W(\d+)(?:[+−-](\d+))?$/.exec(String(expr).replace(/\s/g, '')); return !!m && +m[1]>=1 && +m[1]<=1000 && +m[2]>=1 && +m[2]<=10000 && +(m[3]||0)<=1e6 && String(expr).length<=200; }
+// Bereits gespeicherte feste TP (z. B. Morgath Phase 2) können auch als
+// Zahlentext im HD-Feld vorliegen. Nur bei Übereinstimmung mit HP akzeptieren.
+function mobHpSpecValid(expr, hp) { return expr === '' || mobHpDiceValid(expr) || (typeof expr === 'string' && expr.length <= 200 && /^\d+$/.test(expr) && +expr >= 1 && +expr <= 1e6 && +expr === +hp); }
 const ME_BLANK = () => ({ id: '', name: '', cr: '1', ac: 13, hp: 30, hd: '', spd: '9 m', ini: 1, atks: [['', 4, '1W8+2', 'Hieb']], txt: '', hab: [S.mhab && S.mhab !== 'own' ? S.mhab : 'wald'], la: 0, lr: 0 });
 function meGrab() {
   const D = S.me; if (!D || !$('#meName')) return D; const g = (id) => ($('#' + id) || {}).value;
@@ -57,7 +60,7 @@ Object.assign(XA, {
   meAtkRm: (t, a) => { meGrab(); S.me.atks.splice(+a, 1); if (!S.me.atks.length) S.me.atks.push(['', 0, '', '']); meModal(); },
   meHab: (t, a) => { meGrab(); const h = S.me.hab; const i = h.indexOf(a); if (i >= 0) { if (h.length > 1) h.splice(i, 1); } else h.push(a); meModal(); },
   meSave: () => { const D = meGrab(); if (!D.name) { bannerToast('Name fehlt', 'Gib dem Monster einen Namen.'); const n = $('#meName'); if (n) n.focus(); return; }
-    if (D.hd && !mobHpDiceValid(D.hd)) { bannerToast('TP-Würfel', 'Bitte im Format „6W8+12“ – oder leer lassen.'); return; }
+    if (!mobHpSpecValid(D.hd, D.hp)) { bannerToast('TP-Würfel', 'Bitte im Format „6W8+12“ – oder leer lassen.'); return; }
     D.atks = D.atks.filter((a) => a[0]); if (!D.id) D.id = uidX(); const list = ownMobs(); const i = list.findIndex((x) => x?.id === D.id); if (i >= 0) list[i] = D; else list.push(D);
     if (!ownMobValid(D)) { bannerToast('Ungültiges Monster', 'Prüfe die Werte und Angriffe.'); return; } if (!ownMobsStore(list)) return; ownMobInstall(D); S.me = null; S.modal = null; $('#modal').hidden = true; bannerToast('Gespeichert', D.name + ' steht jetzt im Bestiarium, im Planer und bei der Zufallsbegegnung.'); render(); },
   meDel: () => { const D = S.me; if (!D || !D.id) return; if (!ownMobsStore(ownMobs().filter((x) => x?.id !== D.id))) return; delete BESTIARY['u-' + D.id]; delete MOB_HAB['u-' + D.id]; SRCH_IDX = null; S.me = null; S.modal = null; $('#modal').hidden = true; render(); },

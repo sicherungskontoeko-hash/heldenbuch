@@ -9,7 +9,7 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
 (async () => {
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got)))); console.log('ABBRUCH', e.message); process.exit(1); });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const T = (n, ok, got) => out.push({ n, ok: !!ok, got }); P0 = p;
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForFunction(() => typeof advMobsInstall === 'function' && !!document.querySelector('#view'));
   const setup = () => p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.removeItem('hb_mobs'); localStorage.removeItem('hb_encounters'); localStorage.removeItem('hb_adv'); ownMobsLoad(); UID = 'me1';
     window.saveCombat = (c) => { S.combat = c; paintCamp(); }; window.saveMeta = (m) => { S.meta = Object.assign({}, S.meta, m); paintCamp(); };
     S.camp = 'raum'; S.table = { me1: { char: 'SL', init: null, ac: 10, level: 3, dm: true }, u2: { char: 'Lyra', ac: 13, level: 3 }, u3: { char: 'Tor', ac: 16, level: 3 }, u4: { char: 'Ka', ac: 15, level: 3 }, u5: { char: 'Rin', ac: 14, level: 3 }, u6: { char: 'Mo', ac: 12, level: 3 } };
@@ -37,6 +37,9 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
   await p.evaluate(() => document.querySelector('.advb.kampf [data-act="advFight"]').click());
   T('Kampf beginnen: Kampf läuft mit 2 Keilern, Ansicht Tisch', await p.evaluate(() => S.view === 'camp' && S.combat && S.combat.active && S.combat.npcs.length === 2 && S.combat.npcs.every((x) => x.mid === 'u-mach-keiler' && x.hp === 42 && x.ac === 12)));
   T('Monster des Abenteuers liegen im Bestiarium (18)', await p.evaluate(() => Object.keys(BESTIARY).filter((k) => /^u-mach-/.test(k)).length === 18));
+  T('Morgath Phase 2: gespeicherte feste 100 TP nach erneutem Laden', await p.evaluate(() => { ownMobsLoad(); const r = ownMobs().find(o => o.id === 'mach-morgath2'); const m = BESTIARY['u-mach-morgath2']; return r?.hd === '100' && r.hp === 100 && m?.[3] === 100 && m[4] === '100'; }));
+  T('Morgath Phase 2: auch mit TP-Würfeloption feste 100 TP', await p.evaluate(() => mkMobs('u-mach-morgath2', 1, {rollHp:true}, [])[0]?.hp === 100));
+  T('Feste TP: nur passender positiver begrenzter Zahlentext oder gültige Würfel', await p.evaluate(() => { const o = ownMobs().find(x => x.id === 'mach-morgath2'); return ownMobValid(o) && ownMobValid({...o, hd:''}) && ownMobValid({...o, hd:'10W10'}) && ['99','0','-100','100.5','1000001','0W8','kaputt'].every(hd => !ownMobValid({...o, hd})); }));
   T('Tisch: Leiste „Weiterlesen“ fürs Abenteuer', await p.evaluate(() => !!document.querySelector('.advbar [data-act="advResume"]') && /Waldstrasse/.test($('.advbar').textContent)));
   await p.evaluate(() => document.querySelector('.advbar [data-act="advResume"]').click());
   T('Weiterlesen führt zurück zur Szene', await p.evaluate(() => S.view === 'adv' && /Waldstrasse/.test($('#advSc').textContent)));
@@ -63,6 +66,7 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
   T('Endkampf: EP und Hinweis auf Phase 2 als Verstärkung', await p.evaluate(() => { const k = $('.advb.kampf'); return /22300 EP/.test(k.textContent) && /Verstärkung/.test(k.textContent); }), await p.evaluate(() => ($('.advb.kampf .advxp') || {}).textContent));
   await p.evaluate(() => document.querySelector('.advb.kampf [data-act="advFight"]').click());
   T('Endkampf: Chimäre + Keiler kämpfen, Phase 2 und Vaal warten', await p.evaluate(() => { const n = S.combat.npcs; return n.filter((x) => !x.reserve).map((x) => x.mid).sort().join() === 'u-mach-chimaere,u-mach-mechakeiler' && n.filter((x) => x.reserve).map((x) => x.mid).sort().join() === 'u-mach-morgath2,u-mach-vaal'; }));
+  T('Endkampf: Phase 2 wartet mit unveränderten 100 TP', await p.evaluate(() => { const x = S.combat.npcs.find(n => n.mid === 'u-mach-morgath2'); return x?.reserve === true && x.hp === 100 && x.hpMax === 100; }));
   T('Chimäre: 3 legendäre Aktionen, Kernkanone als Aufladung', await p.evaluate(() => { const f = mobFeats('u-mach-chimaere'); return f.la === 3 && f.lr === 3 && f.rech[0].name === 'Kernkanone' && f.rech[0].dc === 20 && f.rech[0].ab === 'dex'; }));
   await p.evaluate(() => { S.view = 'adv'; render(); document.querySelector('.advb.kampf [data-act="advAlly"]').click(); });
   T('Brannok (befreit) als Verbündeter mit 100 TP', await p.evaluate(() => { const x = S.combat.npcs.find((y) => y.ally); return x && x.hp === 100 && x.name === 'Brannok (befreit)'; }));
