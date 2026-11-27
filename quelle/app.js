@@ -1910,6 +1910,9 @@ let hpUnsub=null,hpScope='',hpSent=new Set(),hpInbox=new Map(),hpAwaitSnapshot=n
 const hpClosing=new Map(),hpClosedSeen=new Set();
 const hpScopeOf=(camp,fight)=>camp&&fight?'camp/'+camp+'/hp/'+fight+'/ops':'';
 const hpDiskPrefix=scope=>'hb_hp_tx_v1:'+scope+':';
+// Bestätigte Kampfabschlüsse sind getrennt vom bereinigten TP-Journal dauerhaft markiert.
+const hpClosedDiskKey=scope=>'hb_hp_closed_v1:'+scope;
+function hpIsClosed(scope){if(!scope)return false;if(hpClosedSeen.has(scope))return true;try{return localStorage.getItem(hpClosedDiskKey(scope))==='1';}catch(e){hpWarn();return false;}}
 function hpLocalOps(scope){
   if(!scope||!DB?.hpTransactions)return [];const out=[],prefix=hpDiskPrefix(scope);
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;const entry=JSON.parse(localStorage.getItem(k));const op=hpTxValidate(entry.op);if(typeof entry.ack!=='boolean'||k!==prefix+op.id)throw new NvErr('TP-Journal-ID');out.push(op);}
@@ -1928,6 +1931,7 @@ function hpRemember(scope,ops,confirmed=true){
 function hpConfirmClosed(c){
   if(!DB?.hpTransactions||!c?.hpClosed||c.active&&c.id===c.hpClosed)return;
   const scope=hpScopeOf(S.camp,c.hpClosed);if(!scope||hpClosedSeen.has(scope))return;
+  try{const k=hpClosedDiskKey(scope);localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')throw new NvErr('Kampfabschluss-Speicher');}catch(e){hpWarn();}
   try{const prefix=hpDiskPrefix(scope),keys=[];let pending=false;
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix))keys.push(k);}
     for(const k of keys){try{const e=JSON.parse(localStorage.getItem(k));if(e.ack===true&&k===prefix+hpTxValidate(e.op).id)localStorage.removeItem(k);else pending=true;}catch(e){pending=true;}}
@@ -1998,6 +2002,7 @@ function hpSaveCombat(c,changes){
   }catch(e){hpWarn();return false;}
 }
 function hpAcceptCombat(incoming){
+    if(incoming?.active&&hpIsClosed(hpScopeOf(S.camp,incoming.id)))return;
     const prev=S.combat,remote=S.combatRemote;
     const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
     if(incoming&&newest&&((incoming.id!==newest.id||incoming.active!==newest.active)&&(+incoming.rev||0)<(+newest.rev||0) || incoming.active&&newest.hpClosed===incoming.id))return;

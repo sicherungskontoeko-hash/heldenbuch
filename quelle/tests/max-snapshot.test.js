@@ -13,4 +13,6 @@ S.combatPend=null;push({...incoming,rev:5});push({...old,rev:1});result('stale p
 let malformed=state('k3',20);let chk=validateCombatDoc(true,malformed);result('invalid hp > hpMax rejected',false,chk.ok);
 // No-op logical order replay is permitted for conflicting same ID with different content: audit ambiguity.
 let conflict={...op,changes:[{...op.changes[0],value:-9}]};let rejected=false;try{hpTxUnion([op],[conflict]);}catch(e){rejected=e instanceof NvErr;}result('conflicting same-ID payloads must be surfaced as conflict',true,rejected);result('exact duplicate still idempotent',1,hpTxUnion([op],[op]).length);
+// Explicitly confirmed closure, then simulated process restart with the same disk.
+push({...incoming,rev:6,hpClosed:'k1'});hpStop();hpClosedSeen.clear();S.combat=S.combatRemote=S.combatPend=null;push({...old,rev:1});result('confirmed old fight remains closed after local restart',null,S.combat?.id??null);push({...incoming,rev:6,hpClosed:'k1'});result('current new fight still accepted after restart','k2',S.combat?.id);
 `,ctx);
