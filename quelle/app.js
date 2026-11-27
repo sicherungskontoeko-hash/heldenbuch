@@ -833,7 +833,7 @@ function restoreExtras(x) {
     Object.entries(x.stand).forEach(([k, v]) => { if (!v || typeof v !== 'object' || !/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k)) return; const cur0 = d[k] || {}; const have = new Set((cur0.abende || []).map((a) => a && a.id)); const add = (Array.isArray(v.abende) ? v.abende : []).filter((a) => a && a.id && typeof a.t === 'number' && typeof a.x === 'string' && !have.has(a.id));
       const g = v.gesamt && typeof v.gesamt.x === 'string' && (!cur0.gesamt || (+v.gesamt.t || 0) > (+cur0.gesamt.t || 0)) ? v.gesamt : cur0.gesamt; if (add.length || g !== cur0.gesamt) { d[k] = { gesamt: g || null, abende: (cur0.abende || []).concat(add).sort((a, b) => a.t - b.t) }; n += add.length || 1; } });
     if (n) { if(standSaveDb(d))done.push('Spielstand (' + n + ')'); else done.failed.push('Spielstand'); } }
-  if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · ')); if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
+  if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) {done.failed.push('Abenteuer: '+advImport.errs.slice(0,3).join(' · '));bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · '));} if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
   if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n) { if(advSave(d))done.push('Abenteuer-Fortschritt'); else done.failed.push('Abenteuer-Fortschritt'); } }
   return done;
 }
@@ -859,6 +859,25 @@ function extraErrors(x) {
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
   if (!E.length) {
+    const bookKey=k=>/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k);
+    const entry=e=>nvPlain(e)&&typeof e.id==='string'&&!!e.id&&Number.isFinite(e.t);
+    if(x.dmNotes)for(const [k,v] of Object.entries(x.dmNotes))if(typeof v!=='string')E.push('extra.dmNotes.'+k+': Text erwartet');
+    for(const f of ['chr','kb'])if(x[f])for(const [k,L] of Object.entries(x[f])){
+      if(!bookKey(k)||!Array.isArray(L)){E.push('extra.'+f+'.'+k+': gültiges Buch mit Liste erwartet');continue;}
+      L.forEach((e,i)=>{if(!entry(e)||(f==='chr'?typeof e.x!=='string':!['p','o','a'].includes(e.typ)||typeof e.n!=='string'))E.push('extra.'+f+'.'+k+'['+i+']: ungültiger Eintrag');});
+    }
+    if(x.stand)for(const [k,v] of Object.entries(x.stand)){
+      if(!bookKey(k)||!nvPlain(v)){E.push('extra.stand.'+k+': ungültiger Spielstand');continue;}
+      if(v.abende!==undefined&&(!Array.isArray(v.abende)||v.abende.some(a=>!entry(a)||typeof a.x!=='string')))E.push('extra.stand.'+k+'.abende: ungültiger Spielabend');
+      if(v.gesamt!=null&&(!nvPlain(v.gesamt)||typeof v.gesamt.x!=='string'||!Number.isFinite(v.gesamt.t)))E.push('extra.stand.'+k+'.gesamt: ungültiger Gesamtstand');
+    }
+    if(x.advSt)for(const [k,v] of Object.entries(x.advSt)){
+      if(!/^[A-Za-z0-9_-]{1,40}$/.test(k)||!nvPlain(v)){E.push('extra.advSt.'+k+': ungültiger Abenteuerstand');continue;}
+      for(const f of ['flags','choice','cnt'])if(v[f]!==undefined&&!nvPlain(v[f]))E.push('extra.advSt.'+k+'.'+f+': Objekt erwartet');
+      for(const f of ['tab','ch','sc'])if(v[f]!==undefined&&typeof v[f]!=='string')E.push('extra.advSt.'+k+'.'+f+': Text erwartet');
+      if(v.t!==undefined&&!Number.isFinite(v.t))E.push('extra.advSt.'+k+'.t: Zahl erwartet');
+    }
+    if(x.advLast&&!/^[A-Za-z0-9_-]{1,40}$/.test(x.advLast))E.push('extra.advLast: ungültige Abenteuer-ID');
     const dup=(L,path)=>{if(!Array.isArray(L))return;const seen=new Set();for(const e of L){if(!e||typeof e.id!=='string')continue;if(seen.has(e.id))E.push(path+': doppelte ID '+e.id);seen.add(e.id);}};
     for(const f of ['chr','kb'])if(x[f])for(const [k,L] of Object.entries(x[f]))dup(L,'extra.'+f+'.'+k);
     if(x.stand)for(const [k,v] of Object.entries(x.stand))dup(v?.abende,'extra.stand.'+k+'.abende');
