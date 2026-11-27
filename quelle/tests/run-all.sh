@@ -73,6 +73,9 @@ run "ChatGPT dev.8: Zustandsquellen, Effekte und Kampf (dev8.test.js)" node test
 run "ChatGPT dev.10: gebundene Wurfmanipulation (dev10.test.js)" node tests/dev10.test.js
 run "ChatGPT dev.13: Schadens- und Heiltransaktionen (dev13.test.js)" node tests/dev13.test.js
 run "QA-01: dezentrale TP-Transaktionen und Migration (MQTT-Simulation)" node tests/qa01.test.js
+run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
+run "MAX-Audit: Import und Backup" node tests/max-import.test.js
+run "MAX-Audit: authentifizierte TP-Topics" node tests/max-crypto.test.js
 run "ChatGPT dev.14: Zustandszauber, Heilung, Monster und Folgeaktionen (dev14.test.js)" node tests/dev14.test.js
 run "ChatGPT dev.16: Rast, Gegenstände und Ewigkeitsrune" node tests/dev16.test.js
 run "ChatGPT dev.17: Gegenstandsaktionen und Inventar" node tests/dev17.test.js
