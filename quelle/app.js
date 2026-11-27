@@ -929,8 +929,8 @@ function renderBuild(c) {
   let body = '';
   const st = S.step;
   if (st === 0) {
-    body += '<div class="row hname">' + field('Name deines Helden', txt('name', ch.name === 'Neuer Held' ? '' : ch.name, 'z. B. Brakk Eisenfaust', 'autocomplete="off"')) + '</div>';
-    body += '<h2>Klasse wählen</h2>'+buildFilterHtml('buildClassQ','Klassen durchsuchen')+'<div class="cards pics">' + Object.entries(CLASSES).filter(([k, C]) => homeOk(C, ch.cls === k)).map(([k, C]) =>
+    body += '<div class="class-pickers"><div class="row hname">' + field('Name deines Helden', txt('name', ch.name === 'Neuer Held' ? '' : ch.name, 'z. B. Brakk Eisenfaust', 'autocomplete="off"')) + '</div>';
+    body += buildFilterHtml('buildClassQ','Klasse wählen / suchen')+'</div><div class="cards pics">' + Object.entries(CLASSES).filter(([k, C]) => homeOk(C, ch.cls === k)).map(([k, C]) =>
       '<button class="card haspic' + (ch.cls === k ? ' on' : '') + '" data-act="setCls" data-arg="' + esc(k) + '">' + picOf('cls', k) + '<b>' + C.name + '</b><small>W' + C.hd + ' · ' + C.prim.map((a) => AB_K[a]).join('/') + (C.caster ? ' · Zauber' : '') + '</small><small class="sub">' + (C.subs ? C.subs.length + ' Unterklassen' : C.sub.name) + (C.home ? ' · ✦ Fablecrown' : '') + '</small>' + ii('cls', k, C.name) + '</button>').join('') + '</div>' + homeToggle() + flavBox(c.cls.name, c.cls.flavor, 'cls', ch.cls);
     body += '<div class="row">' + field('Stufe', '<div class="stepper"><button data-act="lvl" data-arg="-1" aria-label="Stufe senken">−</button><b>' + ch.level + '</b><button data-act="lvl" data-arg="1" aria-label="Stufe erhöhen">+</button></div>', 'Übungsbonus ' + sgn(c.pb)) +
       field('Trefferpunkte pro Stufe', sel('hpMode', ch.hpMode, [['avg', 'Durchschnitt (' + (c.hd / 2 + 1) + ')'], ['roll', 'Selbst gewürfelt']])) + '</div>';
