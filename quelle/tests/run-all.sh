@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-export NODE_PATH="/tmp/claude-0/npmt/node_modules:$(npm root -g)${NODE_PATH:+:$NODE_PATH}"
-# Führt alle Tests aus und protokolliert Zeit, Umgebung, Revision und Exit-Codes in tests/RESULTS.md.
-# Voraussetzung: npm install (Playwright 1.56, aedes, websocket-stream) und ein Chromium für Playwright.
-cd "$(dirname "$0")/.."
-bash build.sh >/dev/null || { echo "Build fehlgeschlagen"; exit 1; }
-# App-Version bauen: braucht app/fonts und app/assets (Verweise auf quelle/fonts und www/icons)
-mkdir -p app; [ -e app/fonts ] || ln -s ../fonts app/fonts; [ -e app/assets ] || ln -s ../../www/icons app/assets
-python3 build_app.py >/dev/null 2>&1 || echo "Hinweis: App-Version nicht gebaut – die App-Tests schlagen dann fehl"
+# Vollständige serielle Regression; npm ci installiert die Node-/Python-Testabhängigkeiten und Chromium.
+set -o pipefail
+cd "$(dirname "$0")/.." || exit 1
+export HB_VERSION="${HB_VERSION:-1.9.68-dev.58}"
+unset FC_OFFLINE FC_TEST_HTML FC_SCREENSHOTS FC_BASELINE_OUTPUT
+PYTEST="$PWD/node_modules/.fc-python/bin/python"
+[ -x "$PYTEST" ] || { echo "Python-Testumgebung fehlt: npm ci in quelle/ ausführen."; exit 1; }
+node -e 'require("playwright");require("aedes");require("websocket-stream");require("node:sqlite")' || exit 1
+# Builds ohne Symlinks. Root-Build ebenfalls aktualisieren, damit Desktop-Tests nicht die alte www-Fassung testen.
+bash build.sh || exit 1
+python3 build_app.py || exit 1
+bash build_www.sh || exit 1
+TMP_RUN=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP_RUN"' EXIT
+export FC_MATRIX_OUT="$TMP_RUN/dev51-matrix.json" FC_DEV54_MATRIX="$TMP_RUN/dev54-matrix.json"
+mkdir -p tests/run-logs
 OUT=tests/RESULTS.md
 REV=$(sha256sum index.html | cut -c1-16)
 {
@@ -22,7 +30,38 @@ REV=$(sha256sum index.html | cut -c1-16)
   echo "|---|---|---|"
 } > $OUT
 fail=0
-run() { local name=$1; shift; local log; log=$("$@" 2>&1; echo "__RC=$?"); local rc; rc=$(echo "$log" | sed -n 's/^__RC=//p' | tail -1); log=$(echo "$log" | grep -v "agent-proxy\|^__RC="); [ -z "$rc" ] && rc=1; local last; last=$(echo "$log" | grep -E "bestanden|Prüfungen|checked|ran [0-9]|✔|✘" | tail -2 | tr '\n' ' '); [ "$rc" = "0" ] || fail=1; echo "| $name | $rc | ${last:-siehe Konsole} |" >> $OUT; echo "== $name (Exit $rc)"; echo "$log" | tail -4; }
+seqno=0
+run() {
+  local name=$1; shift
+  local rc log last
+  seqno=$((seqno+1)); log="tests/run-logs/$(printf '%03d' "$seqno").log"
+  echo "== $name"
+  if command -v timeout >/dev/null; then
+    timeout --kill-after=10s "${FC_SUITE_TIMEOUT:-20m}" "$@" 2>&1 | tee "$log"
+  else
+    "$@" 2>&1 | tee "$log"
+  fi
+  rc=${PIPESTATUS[0]}
+  last=$(grep -E 'bestanden|Prüfungen|checked|ran [0-9]|✔|✘' "$log" | tail -2 | tr '\n' ' ' | tr '|' '/')
+  [ "$rc" = 0 ] || fail=1
+  echo "| $name | $rc | ${last:-siehe Konsole} ($log) |" >> "$OUT"
+  echo "== $name (Exit $rc)"
+}
+# Nur redaktionelle, versionsgebundene Sollwert-Suiten: ihre ursprünglichen Commits frisch bauen.
+run_history() {
+  local version=$1 ref=$2 dir="$TMP_RUN/dev$1"
+  mkdir -p "$dir"
+  if git -C .. archive "$ref" quelle www/icons | tar -x -C "$dir" &&
+     mkdir -p "$dir/quelle/app" &&
+     cp -r "$dir/quelle/fonts" "$dir/quelle/app/fonts" &&
+     cp -r "$dir/www/icons" "$dir/quelle/app/assets" &&
+     (cd "$dir/quelle" && HB_VERSION="1.9.68-dev.$version" python3 build_app.py); then
+    run "ChatGPT dev.$version: historische Redaktion (nicht live geprüft)" "$PYTEST" "tests/dev$version.test.py" "$dir/quelle/app/Heldenbuch.html"
+  else
+    run "ChatGPT dev.$version: historischer Build fehlgeschlagen" false
+  fi
+}
+
 run "ChatGPT Übernahme: Master-Audit Regressionen (takeover.test.js)" node tests/takeover.test.js
 run "ChatGPT dev.2: Zielbindung und Content-Regeln (dev2.test.js)" node tests/dev2.test.js
 run "ChatGPT dev.3: Gegenstände, Grafik und Layout (dev3.test.js)" node tests/dev3.test.js
@@ -66,22 +105,24 @@ run "ChatGPT dev.44: Neue Bestiarium-Motive" node tests/dev44.test.js
 run "ChatGPT dev.46: Weitere Bestiarium-Motive" node tests/dev46.test.js
 run "ChatGPT dev.47: Weitere Bestiarium-Motive" node tests/dev47.test.js
 run "ChatGPT dev.48: Klassen- und Volksillustrationen" node tests/dev48.test.js
-run "ChatGPT dev.49: Gedankenformer und Seuchenträger (Python Playwright)" python3 tests/dev49.test.py
-run "ChatGPT dev.50: Formwandler (Python Playwright)" python3 tests/dev50.test.py
-run "ChatGPT dev.51: Rechenkern, Monster und native Speicherung" python3 tests/dev51.test.py
-run "ChatGPT dev.52: Regelabgleich und Heilgebet" python3 tests/dev52.test.py
-run "ChatGPT dev.53: Vault-Zeitlimit und Speicherfehler (Offline-Fixture)" python3 tests/dev53.test.py
+run "ChatGPT dev.49: Gedankenformer und Seuchenträger (Python Playwright)" "$PYTEST" tests/dev49.test.py
+run "ChatGPT dev.50: Formwandler (Python Playwright)" "$PYTEST" tests/dev50.test.py
+run "ChatGPT dev.51: Rechenkern, Monster und native Speicherung" "$PYTEST" tests/dev51.test.py
+run "ChatGPT dev.52: Regelabgleich und Heilgebet" "$PYTEST" tests/dev52.test.py
+run "ChatGPT dev.53: Vault-Zeitlimit und Speicherfehler (Offline-Fixture)" "$PYTEST" tests/dev53.test.py
 run "ChatGPT dev.53: Quoten und SQLite-Snapshot" node tests/dev53-vault.test.js
-run "ChatGPT dev.54: Navigation, Wiederaufnahme, Lore und Schadensbenchmark" python3 tests/dev54.test.py
-run "ChatGPT dev.55: Sichere Wiederherstellung von SL-Daten" python3 tests/dev55.test.py
-run "ChatGPT dev.56: Flavour- und Regeltext-Konsistenz" python3 tests/dev56.test.py
-run "ChatGPT dev.57: Stil-Lektorat und Abenteuer-Konsistenz" python3 tests/dev57.test.py
+run "ChatGPT dev.54: Navigation, Wiederaufnahme, Lore und Schadensbenchmark" "$PYTEST" tests/dev54.test.py
+run "ChatGPT dev.55: Sichere Wiederherstellung von SL-Daten" "$PYTEST" tests/dev55.test.py
+# Beide historischen Suiten laufen mit unveränderten Sollwerten gegen ihren jeweiligen Stand.
+run_history 56 4207f9a0a9732e38cdede518423803bd9275917d # tests/dev56.test.py
+run_history 57 14779987d970cd245359815852bbe94a96b4b6fa # tests/dev57.test.py
+run "ChatGPT dev.58: Flavour- und Regeltext-Konsistenz (aktuelle Redaktion)" "$PYTEST" tests/dev58.test.py
 run "ChatGPT dev.45: Weitere Bestiarium-Motive" node tests/dev45.test.js
 run "ChatGPT dev.15: Vampirgriff, Hexenblitz und Zauberangriffsbindung" node tests/dev15.test.js
 run "ChatGPT dev.12: Sonderzauber und Göttlicher Funke (dev12.test.js)" node tests/dev12.test.js
 run "ChatGPT dev.11: Nachbesserungen und eigene W20-Gegenstände (dev11.test.js)" node tests/dev11.test.js
 run "ChatGPT dev.9: Waffenbindung und Schadensverarbeitung (dev9.test.js)" node tests/dev9.test.js
-if [ -f app/www/sw.js ]; then run "Service-Worker-Cache (takeover-sw.test.js)" node tests/takeover-sw.test.js; fi
+run "Service-Worker-Cache (takeover-sw.test.js; Simulation)" node tests/takeover-sw.test.js
 run "Regeltests (rules.test.js)" node tests/rules.test.js
 run "Regressionen HB-01–HB-11 (hb.test.js)" node tests/hb.test.js
 run "Robustheit & Sonderfälle (cases.test.js)" node tests/cases.test.js
@@ -111,7 +152,8 @@ run "Überdeckungen in der App (overlap.test.js app)" node tests/overlap.test.js
 run "Claude-Desktop-Brücke: MCP, Empfänger, Einrichtung (bruecke.test.js)" node tests/bruecke.test.js
 run "Claude-Desktop-Brücke in der App (bruecke.test.js app)" node tests/bruecke.test.js app/Heldenbuch.html
 run "Download-Seite: Geräte, feste Links, Version (download.test.js)" node tests/download.test.js
-if [ -n "$HB_ELECTRON" ] && [ -x "$HB_ELECTRON" ] && command -v xvfb-run >/dev/null; then run "PC-App echt: Electron + Brücke + Claude-Desktop-Eintrag (desktop.test.js)" xvfb-run -a node tests/desktop.test.js; else echo "Hinweis: desktop.test.js übersprungen (HB_ELECTRON nicht gesetzt)"; fi
+if [ -z "${HB_ELECTRON:-}" ] && [ -x ../node_modules/electron/dist/electron ]; then export HB_ELECTRON="$(cd .. && pwd)/node_modules/electron/dist/electron"; fi
+if [ -n "${HB_ELECTRON:-}" ] && [ -x "$HB_ELECTRON" ] && command -v xvfb-run >/dev/null; then run "PC-App echt: Electron + Brücke + Claude-Desktop-Eintrag (desktop.test.js)" xvfb-run -a node tests/desktop.test.js; else echo "| desktop.test.js | SKIP | Electron/HB_ELECTRON oder xvfb-run fehlt – nicht geprüft |" >> "$OUT"; fail=1; fi
 run "Hilfe-Stufe: Einsteiger, Standard, Erfahren (hilfe.test.js)" node tests/hilfe.test.js
 run "Aufgeräumter Bogen: Kopfleiste, Kampfseite, Heldenliste (bogen.test.js)" node tests/bogen.test.js
 run "Würfelverlauf (verlauf.test.js)" node tests/verlauf.test.js
@@ -171,10 +213,10 @@ run "Leistung: Zwischenspeicher, ruhige Listen, Spieltisch, Effekte (perf.test.j
 run "Gesinnung: neun Gesinnungen mit Erklärung (align.test.js)" node tests/align.test.js
 run "Abenteuer: Machtader, Kampf auf Knopfdruck, Entscheidungen, Laden (adventure.test.js)" node tests/adventure.test.js
 run "Abenteuer: Wirtshaus zum letzten Krug (krug.test.js)" node tests/krug.test.js
-run "Klicktest kurz (ui.test.js)" bash -c "node tests/ui.test.js || (echo Wiederholung; node tests/ui.test.js)"
+run "Klicktest kurz (ui.test.js)" node tests/ui.test.js
 run "Abnahme-Klicktest (ui-full.test.js)" node tests/ui-full.test.js
 run "Kombinationen Klasse×Unterklasse×Stufe (combos.test.js)" node tests/combos.test.js
 for c in bar brd cle dru fig mon pal ran rog sor wlk wiz rk bw fk ma; do run "Zugleisten-Fuzz $c" node tests/turnfuzz.test.js $c; done
 if [ -f app/www/index.html ]; then run "Online-Tisch (net.test.js)" node tests/net.test.js; run "Selbst-Update Android-App (boot.test.js)" node tests/boot.test.js; run "Mehrgeräte-Test: SL + 2 Spieler, gleichzeitig, Abbruch, Kampfablauf (multi.test.js)" node tests/multi.test.js ; run "Spielabend mit Abenteuer: SL + 2 Spieler (sitzung.test.js)" node tests/sitzung.test.js; else run "App-Version fehlt: Online-Tisch, Selbst-Update, Mehrgeräte und Spielabend nicht geprüft" false; fi
-echo "" >> $OUT; echo "Gesamtergebnis: $([ $fail = 0 ] && echo 'alle Suiten bestanden' || echo 'mindestens eine Suite fehlgeschlagen')" >> $OUT
+echo "" >> $OUT; echo "Gesamtergebnis: $([ $fail = 0 ] && echo 'alle Suiten bestanden' || echo 'mindestens eine Suite fehlgeschlagen oder nicht ausgeführt')" >> $OUT
 echo; cat $OUT; exit $fail

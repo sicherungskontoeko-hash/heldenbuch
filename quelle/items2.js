@@ -262,7 +262,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "selten",
     "att": true,
     "orig": true,
-    "flavour": "In der bernsteinfarbenen Träne glimmt ein winziger Funke.",
+    "flavour": "In der bernsteinfarbenen Träne glimmt ein winziger Funke, der selbst in völliger Dunkelheit nicht erlischt. Ihre Magie kann im Augenblick des drohenden Todes ein Leben bewahren.",
     "text": "Würdest du auf 0 TP fallen, ohne sofort zu sterben, bleibst du stattdessen bei 1 TP und erhältst 2W8 TP zurück. Danach wird die Träne verbraucht. Die App löst die Träne bei einem entsprechenden TP-Verlust aus. Andere Effekte, die das Absinken auf 0 TP verhindern, werden zuerst berücksichtigt.",
     "cons": true,
     "consumeLabel": "Manuell verbrauchen (SL)"
@@ -396,7 +396,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "variabel",
     "att": true,
     "orig": true,
-    "flavour": "Ein schlanker Dolch, dessen Schneide im Licht an einen Zahn erinnert.",
+    "flavour": "Die leicht gekrümmte Schneide dieses schlanken Dolchs erinnert an einen Raubtierzahn. Mit der Zeit kann in der Klinge eine dunkle Macht erwachen.",
     "text": "Magischer Dolch, der mit Zustimmung der Spielleitung erwacht: Stufe 1–4 ungewöhnlich, +1 auf Angriff und Schaden; Stufe 5–10 selten, +1 und einmal in deinem Zug bei einem Treffer zusätzlich 1W6 nekrotisch; Stufe 11–16 sehr selten, +2 und 1W8 nekrotisch; Stufe 17–20 legendär, +3 und 2W8 nekrotisch. Ab der zweiten Entwicklungsstufe kannst du einmal pro langer Rast 2W8 + Charakterstufe TP zurückerhalten, wenn du eine feindliche Kreatur mit diesem Dolch auf 0 TP bringst. Der Zusatzschaden wird beim Treffer mit dem zugewiesenen Dolch angeboten; die Heilung kann nach Bestätigung der Spielleitung direkt im Inventar ausgelöst werden.",
     "wpn": 1,
     "weaponKinds": [
@@ -424,7 +424,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "sehr selten",
     "att": true,
     "orig": true,
-    "flavour": "Das künstliche Auge folgt gelegentlich einem Blick, den sein Träger noch gar nicht geworfen hat.",
+    "flavour": "Im künstlichen Auge bewegt sich ein feiner Lichtpunkt. Wer durch die Linse blickt, kann bisweilen mehr über die Absichten seines Gegenübers erfahren, als dessen Gesicht verrät.",
     "text": "Das künstliche Auge ermöglicht normales Sehen. Du hast Vorteil auf Motiv erkennen. Als Bonusaktion wählst du eine sichtbare Kreatur innerhalb von 18 m; die Spielleitung nennt ihre aktuell beabsichtigte Handlung im nächsten Zug. Die Kreatur kann ihre Absicht anschliessend ändern. Dreimal pro langer Rast. Du hast Nachteil auf Rettungswürfe gegen den Zustand blind.",
     "use": {
       "n": 3,
@@ -452,7 +452,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "sehr selten",
     "att": true,
     "orig": true,
-    "flavour": "Die Platten dieser Brustplatte hängen an feinen Gelenken, die sich gegen ihr eigenes Gewicht stemmen.",
+    "flavour": "Feine Gelenke verbinden die Platten dieser Brustplatte. Richtet ihr Träger die Magie neu aus, scheint selbst die Richtung, in die ihr Gewicht zieht, nicht mehr selbstverständlich.",
     "text": "Brustplatte +1 RK. Du erleidest keinen Fallschaden. Als Bonusaktion veränderst du eine Minute lang deine persönliche Schwerkraft: Du kannst freihändig an Wänden und Decken laufen. Einmal in jedem deiner Züge darfst du die Richtung ohne Aktion ändern, sofern sich innerhalb von 9 m in dieser Richtung eine feste Oberfläche befindet. Du kannst damit nicht frei fliegen. Zweimal pro langer Rast.",
     "arm": 1,
     "armorKind": "breastplate",
@@ -478,7 +478,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "Artefakt",
     "att": true,
     "orig": true,
-    "flavour": "Die Waagschalen reagieren auf Dinge, die kein gewöhnliches Gewicht besitzen.",
+    "flavour": "Die Waagschalen bewegen sich selbst dann, wenn kein Gewicht auf ihnen liegt. Die Magie der Waage ermöglicht einen Tausch, bei dem Lebenskraft oder andere Fähigkeiten den Preis bilden.",
     "text": "Als Aktion wählst du einen Tausch: 30 aktuelle TP gegen einen verbrauchten Zauberplatz bis Grad 5; einen freien Zauberplatz ab Grad 5 gegen 30 TP Heilung; drei unverbrauchte Trefferwürfel gegen das Entfernen einer Erschöpfungsstufe; oder eine Stufe Erschöpfung gegen eine verbrauchte Nutzung eines Klassenmerkmals. Die Kosten können nicht absorbiert oder reduziert werden und dürfen dich nicht auf 0 TP bringen. Würfle einen W20: Bei 1–2 zahlst du die Kosten ohne Gegenleistung, bei 3–20 gelingt der Tausch. Zweimal pro langer Rast. Alle Kosten, Voraussetzungen und Gegenleistungen werden von der Spielleitung bestätigt.",
     "use": {
       "n": 2,
@@ -499,7 +499,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "variabel",
     "att": true,
     "orig": true,
-    "flavour": "Die Ziffern des violetten Kristallwürfels wandern, sobald niemand hinsieht.",
+    "flavour": "Tief im violetten Kristall schimmern die Ziffern des Würfels. Für seinen Träger liegt selbst nach einem entscheidenden Wurf manchmal noch eine andere Möglichkeit bereit.",
     "text": "Nach deinem Angriffswurf, deiner Attributsprobe oder deinem Rettungswurf, aber vor dessen Auswirkungen, darfst du das natürliche W20-Ergebnis verändern: Stufe 1–4 ±1 (1 Nutzung), 5–10 ±2 (2 Nutzungen), 11–16 ±3 (3 Nutzungen), 17–20 ±5 (3 Nutzungen). Die Seltenheit steigt entsprechend von ungewöhnlich bis legendär. Ab Stufe 17 darfst du die Wirkung als Reaktion auch auf den Wurf einer sichtbaren Kreatur innerhalb von 18 m anwenden. Das neue Ergebnis muss zwischen 1 und 20 liegen. Eine erzeugte 20 ist kein kritischer Treffer, eine natürliche 1 oder 20 kann nicht verändert werden. Alle Nutzungen kehren nach langer Rast zurück. Bei offenen Waffen- und Strahlenangriffen sowie gewöhnlichen, noch nicht automatisch ausgewerteten Attributs- und Rettungswürfen kann die Änderung direkt vorgenommen werden. Fremde Würfe und andere Sonderfälle bleiben manuell.",
     "dieGrowth": true,
     "use": {
@@ -512,7 +512,7 @@ Object.assign(MAGIC_ITEMS, {
     "r": "sehr selten",
     "att": false,
     "orig": true,
-    "flavour": "In der grünen Flüssigkeit entstehen winzige organische Strukturen und vergehen wieder.",
+    "flavour": "In der grünen Flüssigkeit wachsen winzige, verzweigte Strukturen und lösen sich wieder auf. Wer davon trinkt, kann seinen Körper für kurze Zeit verändern, ohne sicher zu wissen, welchen Preis die Wandlung fordert.",
     "text": "Wähle beim Trinken für eine Stunde zwei Anpassungen: Regeneration (zu Beginn jedes Zuges 1W4 TP zurück, wenn du mindestens 1 TP hast); Raubtiersinne (Blindsicht 9 m); Chitinpanzer (+2 RK); Muskulatur (Vorteil auf STÄ-Proben und -Rettungswürfe); Reflexe (+3 m Bewegung und Vorteil auf GES-Rettungswürfe); adaptive Haut (Resistenz gegen eine Schadensart deiner Wahl). Würfle einen W6: 1 zwei Stufen Erschöpfung; 2 sprachlos; 3 keine Reaktionen; 4 Verwundbarkeit gegen psychischen Schaden; 5 keine Nebenwirkung; 6 wähle eine dritte Anpassung. Erschöpfung bleibt nach Ablauf der Wirkung bestehen. Anpassungen und Nebenwirkungen manuell verwalten.",
     "cons": true,
     "consumeCost": "b",

@@ -8,10 +8,11 @@ PY="$(command -v python3 || command -v python)"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 cp "$R"/quelle/*.js "$R"/quelle/shell.html "$R"/quelle/build_app.py "$T"/
-mkdir -p "$T/app"
-cp -r "$R/quelle/fonts" "$T/app/fonts"
-cp -r "$R/www/icons" "$T/app/assets"
+cp -r "$R/quelle/fonts" "$T/fonts"
+cp -r "$R/quelle/icons" "$T/icons"
 (cd "$T" && "$PY" build_app.py)
+mkdir -p "$R/www/icons"
 cp "$T"/app/www/index.html "$T"/app/www/manifest.webmanifest "$T"/app/www/sw.js "$T"/app/www/version.json "$R/www/"
+cp -r "$T/app/www/icons/." "$R/www/icons/"
 cp "$T/app/Heldenbuch.html" "$R/Heldenbuch.html"
 echo "www/ und Heldenbuch.html aus den Quellen gebaut."

@@ -19,6 +19,6 @@ await t('Würfelmodus erfordert gültigen Wurf',()=>{mk38({level:2,hpMode:'roll'
 await t('Ungültige Multiclass-Auswahl gesperrt',()=>{mk38({level:2});XA.lvlUp();XA.luCls(null,'bar');return S.lu.cls==='wiz'});
 await t('Abbrechen löscht Entwurf',()=>{$('#modal [data-act="closeModal"]').click();return !S.lu&&$('#modal').hidden});
 await p.evaluate(()=>{S.view='build';S.step=1;render();q38('buildSpeciesQ','Elf')});
-for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.waitForTimeout(300);await t(width+'px Suchfeld und Seitenbreite',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#buildSpeciesQ').value==='Elf'&&$('#buildSpeciesQ').getBoundingClientRect().height>=44)}
+for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await t(width+'px Suchfeld und Seitenbreite',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#buildSpeciesQ').value==='Elf'&&$('#buildSpeciesQ').getBoundingClientRect().height>=44)}
 await t('Keine Browserfehler',()=>true);if(errs.length){console.log('✘ Browserfehler '+JSON.stringify(errs));fail++;pass--;}
 console.log(`${pass} / ${pass+fail} bestanden`);await b.close();process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

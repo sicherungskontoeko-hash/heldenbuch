@@ -12,7 +12,7 @@ await t('Klasse und Volk durchsuchbar',()=>{heroQ('kämpfer zwerg');return [...d
 await t('Keine Treffer ohne Verlust der Aktionen',()=>{heroQ('xyz');return !$('.heroes article:not([hidden])')&&!!$('.newhero')&&!!$('#heroFilterCount').textContent.includes('keine Treffer')&&!!$('[data-act="exportAll"]')});
 await t('Filter bleibt nach Render erhalten',()=>{heroQ('Gedankenformer');render();return $('#heroFilterQ').value==='Gedankenformer'&&$('.heroes article:not([hidden])').textContent.includes('Cora')});
 await t('Filter zurücksetzen',()=>{heroQ('');return document.querySelectorAll('.heroes article:not([hidden])').length===3});
-for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.waitForTimeout(250);await t(width+' px Filter und Seitenbreite',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#heroFilterQ').getBoundingClientRect().height>=44)}
+for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await t(width+' px Filter und Seitenbreite',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#heroFilterQ').getBoundingClientRect().height>=44)}
 await t('Hintergrund aktiv und genau ein Callback',()=>{vfxSet('background','intensiv');return !!FX&&FX.raf!=null});
 await t('Versteckter Tab storniert Callback',()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));return FX.raf===null});
 await p.waitForTimeout(120);

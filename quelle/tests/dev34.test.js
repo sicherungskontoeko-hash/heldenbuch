@@ -25,9 +25,9 @@ await t('Waffenangriff: alter Knopf kann neuen Angriff nicht verwerfen',()=>{let
 await t('Urteil: Auswahl bleibt bei erneutem Rendering erhalten',()=>{let h=f34({cls:'hxexec',level:14,sub:'tormentor'}),d=a34(h);d.xd=['hx_exec_blood'];renderDmgPrompt();let e=$('#hxJudgment');if(!e||e.options.length<2)return false;e.value=e.options[1].value;e.dispatchEvent(new Event('change',{bubbles:true}));let v=e.value;renderDmgPrompt();return $('#hxJudgment').value===v});
 await t('Verzögerter Angriff: neuer Dialog wird nicht überschrieben',()=>{let h=f34(),d=a34(h,false);orbPrompt('<div>Neuere Auswertung</div>');return !damagePendingOK(d,h)&&!S.dp&&$('#prompt').textContent.includes('Neuere Auswertung')});
 await t('Eingehender Treffer wartet während Würfelanimation',()=>{let h=f34(),d=a34(h,false);hitPrompt({cid:h.id,by:'Testgegner',amount:4,dtype:'Hieb'});return S.dp===d&&S.hitQ.length===1&&!S.hitPend});
-await p.waitForTimeout(750);
+await p.waitForFunction(()=>!!S.dp&&dpVisible(S.dp)&&!!btn34('dpRoll'));
 await t('Eingehender Treffer: Waffenangriff erscheint zuerst',()=>!!S.dp&&dpVisible(S.dp)&&S.hitQ.length===1&&!!btn34('dpRoll'));
-await p.evaluate(()=>btn34('dpCancel').click());await p.waitForTimeout(600);
+await p.evaluate(()=>btn34('dpCancel').click());await p.waitForFunction(()=>!!S.hitPend&&!!$('#prompt [data-act="hitApply"]'));
 await t('Eingehender Treffer erscheint nach Abbruch des Waffenangriffs',()=>!!S.hitPend&&S.hitPend.amount===4&&!!$('#prompt [data-act="hitApply"]')&&S.hitQ.length===0);
 await t('Eingehender Treffer: alter Knopf kann nächsten Treffer nicht verbuchen',()=>{let h=f34();hitPrompt({cid:h.id,amount:4,by:'A'});const old=btn34('hitApply');XA.hitApply(null,'0');hitPrompt({cid:h.id,amount:9,by:'B'});let hp=h.play.hp;$('#prompt').append(old);old.click();old.remove();return h.play.hp===hp&&S.hitPend.amount===9});
 await t('Eingehender Treffer: Schaden bleibt beim ursprünglichen Helden',()=>{let h=f34(),other=new34();hitPrompt({cid:h.id,amount:5,by:'A'});let hp=h.play.hp,hp2=other.play.hp;S.cur=other.id;render();$('#prompt [data-act="hitApply"][data-arg="1"]').click();return h.play.hp===hp-5&&other.play.hp===hp2&&!S.hitPend});

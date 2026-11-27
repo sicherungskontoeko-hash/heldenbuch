@@ -35,9 +35,9 @@ def main():
         sys.exit(__doc__)
     out = os.path.abspath(sys.argv[1]); app = os.path.join(out, 'app')
     rev = run(['git', 'rev-parse', 'HEAD']); dirty = run(['git', 'status', '--porcelain', '--', '.'])
-    for need in ['app/fonts', 'app/assets']:
+    for need in ['fonts', 'icons']:
         if not os.path.exists(os.path.join(ROOT, need)):
-            sys.exit('BLOCKIERT: %s fehlt (Verweis auf fonts bzw. ../www/icons anlegen, siehe tests/run-all.sh)' % need)
+            sys.exit('BLOCKIERT: %s fehlt (versionierte Quellen erforderlich)' % need)
     run(['bash', 'build.sh']); run(['python3', 'build_app.py'], env=dict(os.environ))
     art, std, www = os.path.join(ROOT, 'index.html'), os.path.join(ROOT, 'app', 'Heldenbuch.html'), os.path.join(ROOT, 'app', 'www')
     a_txt = open(art, encoding='utf-8').read(); s_txt = open(std, encoding='utf-8').read()
@@ -72,7 +72,7 @@ def main():
         'version': ver.get('version'), 'build': ver.get('build'), 'erstellt': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
         'buildbefehle': ['bash build.sh  → index.html (Artifact)', 'python3 build_app.py  → app/Heldenbuch.html (Standalone) und app/www/ (PWA)', 'python3 pruefpaket.py <Ziel>  → dieses Paket'],
         'abhaengigkeiten': {'node': tool(['node', '--version']), 'python': tool(['python3', '--version']), 'bash': tool(['bash', '--version']),
-                            'benoetigt': 'build_app.py braucht app/fonts (→ quelle/fonts) und app/assets (→ www/icons); Tests: npm install (Playwright, aedes, websocket-stream)'},
+                            'benoetigt': 'build_app.py braucht quelle/fonts und quelle/icons; Tests: npm ci (Playwright, aedes, websocket-stream sowie Python-Testumgebung)'},
         'variantenpruefung': checks,
         'was_wo_pruefbar': {
             'artifact': 'Claude-Artifact (window.claude: Konto-Speicher, Downloads); Online-Tisch nur über die Claude-Datenbank, kein MQTT. Lokal: file:// mit Ersatz-Datenbank in den Tests.',

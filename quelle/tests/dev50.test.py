@@ -16,7 +16,7 @@ def check(name,fn):
     except Exception as e:
         results.append(False);print('✘',name,str(e),flush=True)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']); page=b.new_page(viewport={'width':390,'height':844}); errors=[]
+    b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox']); page=b.new_page(viewport={'width':390,'height':844}); errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/*',lambda r:r.abort());page.set_content(stub+html.read_text(),wait_until='domcontentloaded',timeout=60000)
     def image_ok(r):
         a=page.evaluate('''async key=>{const e=document.createElement('span');e.className='pic-sub-'+key;document.body.appendChild(e);let uri=getComputedStyle(e).backgroundImage.match(/data:image\\/webp;base64,[A-Za-z0-9+/=]+/)[0];const im=new Image();im.src=uri;await im.decode();e.remove();return {uri,w:im.naturalWidth,h:im.naturalHeight}}''',r['key']); raw=base64.b64decode(a['uri'].split(',')[1]);return a['w']==a['h']==280 and len(raw)==r['bytes'] and hashlib.sha256(raw).hexdigest()==r['sha256']

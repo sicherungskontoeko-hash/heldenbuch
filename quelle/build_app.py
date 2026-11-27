@@ -3,7 +3,8 @@
 import base64, json, os, re, shutil, subprocess, time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-FONTS = os.path.join(ROOT, 'app', 'fonts')
+FONTS = os.path.join(ROOT, 'fonts')
+ICONS = os.path.join(ROOT, 'icons')
 OUT = os.path.join(ROOT, 'app', 'www')
 VERSION = os.environ.get('HB_VERSION') or '1.9'  # in der Veröffentlichung: 1.9.<Laufnummer>
 BUILD = int(time.time())
@@ -31,7 +32,7 @@ shell = rd('shell.html')
 shell = re.sub(r'<link rel="preconnect"[^>]*>\n?', '', shell)
 shell = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>\n?', font_css + '\n', shell)
 shell = shell.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
-fav = 'data:image/png;base64,' + b64(os.path.join(ROOT, 'app/assets/favicon-32.png'))
+fav = 'data:image/png;base64,' + b64(os.path.join(ICONS, 'favicon-32.png'))
 head_extra = ('<link rel="icon" href="%s">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
               '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Fablecrown">\n'
               '<meta name="description" content="Fablecrown – deutschsprachiger Begleiter fürs Rollenspiel am Tisch: Charaktere erschaffen, Bogen, Würfel und gemeinsamer Tisch.">\n'
@@ -68,7 +69,7 @@ with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
 with open(os.path.join(ROOT, 'app', 'Heldenbuch.html'), 'w', encoding='utf-8') as f:
     f.write(single)
 for n in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']:
-    shutil.copy(os.path.join(ROOT, 'app/assets', n), os.path.join(OUT, 'icons', n))
+    shutil.copy(os.path.join(ICONS, n), os.path.join(OUT, 'icons', n))
 manifest = {
     'name': 'Fablecrown – Tabletop RPG Companion', 'short_name': 'Fablecrown', 'lang': 'de', 'start_url': './', 'scope': './',
     'display': 'standalone', 'orientation': 'any', 'background_color': '#130E0A', 'theme_color': '#130E0A',

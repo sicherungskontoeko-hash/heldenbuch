@@ -161,7 +161,7 @@ add(loot(['**300 GM** für die Gruppe und **50 GM** Bonus pro Held', '**Voller G
 // ---------- Zwischenspiel 1 ----------
 add(chapter('Zwischenspiel', 'Drei Jahre', 'Die Helden steigen auf Stufe 5 · während des Mittagessens'));
 add(vorlese([
-  'Drei Jahre sind vergangen. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Aus den Neulingen mit den Messingabzeichen sind erfahrene Abenteurer geworden.',
+  'Drei Jahre sind seit eurem ersten Auftrag vergangen. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Ihr seid nicht mehr die Neulinge mit den Messingabzeichen. In diesen drei Jahren habt ihr euch einen Namen gemacht.',
   'Erzählt uns, welchen.',
 ]));
 add(L.label('Drei Fragen an jeden Spieler', C.brown));
@@ -209,7 +209,7 @@ add(dm(null, [
 add(loot(['**3 Tränke der grösseren Heilung** (je 4W4 + 4) von Hedda', 'Grubenlampen, 100 m Seil, Kletterhaken']));
 
 add(scene('Der Abstieg'));
-add(vorlese(['Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Von weiter unten dringt ein tiefes, gleichmässiges Brummen herauf.']));
+add(vorlese(['Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Tief unter euch brummt etwas. Der gleichmässige Ton ist bis in die Wände hinein zu spüren.']));
 add(P('Jeder Held würfelt mindestens einmal: Athletik, Akrobatik, Überlebenskunst, Arkane Kunde oder Wahrnehmung. *Federfall* und *Spinnenklettern* zählen als Erfolg.'));
 add(probe('4 Erfolge vor 3 Fehlschlägen · SG 13', [
   ['4 Erfolge', 'Die Gruppe erreicht die Stollen leise.'],
@@ -368,7 +368,7 @@ add(dm(null, [
 add(loot(['**3 Manakerne** aus den Mechaharpyien (je 250 GM)']));
 
 add(scene('Die Wahrheit'));
-add(vorlese(['Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Seine Stimme ist rau. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“']));
+add(vorlese(['Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Als er spricht, klingt seine Stimme rau, als hätte er sie lange nicht benutzt. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“']));
 add(P('**Tobin Fink** tritt vor und hält eine Abschrift hoch. Unter Vaals Siegel steht: *„Eschental ist zu räumen. Art und Mittel nach Ermessen. Offizielle Ursache: Bestien.“* War die Gruppe in Kapitel 1 nicht freundlich zu Tobin, gibt er das Papier erst nach Überzeugen SG 15 heraus. Der Gildenbolzen aus Kapitel 1 ist der zweite Beweis.'));
 add(vorlese(['Vaal sieht euch an. Kein Zorn, keine Angst. Nur ein müdes Lächeln, wie bei einem Händler, dem ein Geschäft geplatzt ist. „Alles hat seinen Preis. Ihr hättet ihn bezahlen sollen.“ Er zieht an einem Hebel in der Empore. Der Boden unter ihm klappt auf, und er ist verschwunden.']));
 add(dm(null, [

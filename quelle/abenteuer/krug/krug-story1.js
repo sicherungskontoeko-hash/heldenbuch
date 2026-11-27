@@ -237,7 +237,7 @@ const prolog = { id: 'prolog', kicker: 'Prolog', title: 'Die Vollmacht', sub: 'A
       '- Jeder andere Weg führt trotzdem in die Hofküche und zur Tortenkammer (Akt 4). Er ist nur schwerer: Der Verdacht startet bei 2, und Gorm, die Marke und Zwicks Hilfe fehlen.',
       '- Den Hort brauchen sie trotzdem: für die Fälschung und für Gorm, der ohne Basiliskenei nicht mitkommt.'),
     V('Vorlesetext · Die Hofkanzlei',
-      'Die Hofkanzlei ist ein Saal voller leerer Schalter. Nur an einem sitzt ein Schreiber mit Ärmelschonern. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17.'),
+      'Die Hofkanzlei ist ein Saal voller verwaister Schalter. Nur an einem sitzt ein Schreiber mit Ärmelschonern. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17.'),
     TAB(['Versuch', 'Was passiert'], [
       ['Einen Antrag stellen', 'Schreiber Federkiel reicht den „Antrag auf Herausgabe eines königlichen Hochzeitseis, Formular K-9“. Bearbeitungszeit: sechs bis acht Wochen. Er stempelt „Abgelehnt“ schon jetzt drauf, „zur Beschleunigung“.'],
       ['Das Ei kaufen', 'Das Ei hat 40 000 GM gekostet. Federkiel lacht so lange, dass er Schluckauf bekommt.'],
@@ -270,7 +270,7 @@ const a1 = { id: 'a1', kicker: 'Akt 1', title: 'Der Letzte Krug', sub: 'Vormitta
 ], scenes: [
   { title: 'Rundgang', blocks: [
     V('Vorlesetext · Die Gaststube',
-      'Die Gaststube ist gross und dunkel. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.',
+      'Die Gaststube ist gross und liegt im Halbdunkel. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.',
       'An einem Tisch am Fenster sitzt Ui, der hagere Halbork mit der Strickmütze, älter geworden, vor einem leeren Glas. Er erkennt euch und strahlt: „Aa oo!“ An der Theke lehnt Rudi Rostbart mit Holzbein und rostiger Rüstung und starrt wie immer in den Garten.',
       'Aus der Küche dröhnt eine Stimme, tief wie ein Brunnen: „WER HAT DIE ERBSE BEWEGT?“'),
     RP('Rollenspiel · Gorm, der Oger-Koch',
@@ -391,7 +391,7 @@ const a1 = { id: 'a1', kicker: 'Akt 1', title: 'Der Letzte Krug', sub: 'Vormitta
       'Wer verzweifelt eine Antwort ruft, hört von drinnen ein zufriedenes Schmatzen.',
       'Die Helden kennen dieses Schild. Als Kinder haben sie Wochen damit verbracht, das Rätsel zu lösen. Barnabas hat jedes Mal gelacht. Wer sich daran erinnert (Weisheit SG 10), weiss plötzlich warum.'),
     V('Vorlesetext · Im Keller',
-      'Der Keller ist lang, gewölbt und voller Fässer. Ihr hört nichts. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.',
+      'Der Keller ist lang, gewölbt und voller Fässer. Im Keller ist es ungewöhnlich still. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.',
       'Aus der Dunkelheit kommt ein zufriedenes Schmatzen. Dann ein Gähnen, tief und hölzern. Irgendwo hüpft ein Bierkrug.'),
     DM('Ich greife die Dunkelheit an!',
       'Ein Mimik-Junges hat die Laterne gefressen. Die erste Runde ist dunkel, ausser jemand hat Dunkelsicht oder macht Licht.',

@@ -19,9 +19,9 @@ await t('Drucken enthält alle Reiter und ungefiltertes Inventar',()=>{XA.mg(nul
 await t('Heldwechsel übernimmt weder Filter noch Beschriftung',()=>{mk38({name:'Anderer Held'});XA.mg(null,'gear');return $('#ownedGearQ').value===''&&$('#itemLabel').value===''&&$('#gearCatalogQ').value===''});
 await t('Veraltete Auswahl kann neuen Helden nicht verändern',()=>{const s=$('#addGear'),o=[...s.options].find(o=>o.value);s.value=o.value;const h=mk38();const n=h.inv.length; xChange(s);return h.inv.length===n});
 await p.evaluate(()=>{XA.mg(null,'gear');const e=$('#ownedGearQ');e.focus();q38('ownedGearQ','Seil');window.originalField=e});
-await p.setViewportSize({width:390,height:530});await p.waitForTimeout(400);
+await p.setViewportSize({width:390,height:530});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 await t('Tastatur-/Höhenänderung behält Feld, Fokus und Text',()=>$('#ownedGearQ')===window.originalField&&document.activeElement===window.originalField&&window.originalField.value==='Seil');
-for(const width of [320,768,1280,390]){await p.setViewportSize({width,height:844});await p.waitForTimeout(400);await t(width+'px: Inventar ohne horizontalen Überlauf und unverändertes Eingabefeld',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#ownedGearQ')===window.originalField);}
+await p.evaluate(()=>{const orig=layoutSheet;window.__layoutChecks=0;layoutSheet=(...args)=>{const result=orig(...args);window.__layoutChecks++;return result}});for(const width of [320,768,1280,390]){const before=await p.evaluate(()=>window.__layoutChecks);await p.setViewportSize({width,height:844});await p.waitForFunction(n=>window.__layoutChecks>n,before);await t(width+'px: Inventar ohne horizontalen Überlauf und unverändertes Eingabefeld',()=>document.documentElement.scrollWidth<=innerWidth+1&&$('#ownedGearQ')===window.originalField);}
 await t('Erschaffen: Ausrüstungssuche auch im letzten Schritt',()=>{S.view='build';S.step=5;render();return !!$('#gearCatalogQ')&&!!$('#addGear')});
 await t('Keine Browserfehler',()=>true);if(errs.length){console.log('✘ Browserfehler '+JSON.stringify(errs));fail++;pass--;}
 console.log(`${pass} / ${pass+fail} bestanden`);await b.close();process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

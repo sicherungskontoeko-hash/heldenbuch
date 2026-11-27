@@ -1,22 +1,38 @@
-"""Release checks using native Chromium storage on an intercepted HTTPS origin; no external network."""
+"""Release checks using native Chromium storage on a real local HTTP origin; no external network."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os,sys,json
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 root=Path(__file__).resolve().parent.parent
 html=Path(sys.argv[1]) if len(sys.argv)>1 else root/'app/Heldenbuch.html'
 passed=failed=0
-url='https://fablecrown-test.invalid/'
+offline=os.environ.get("FC_OFFLINE")=="1"
+@contextmanager
+def local_origin():
+ if offline:
+  yield None;return
+ data=html.read_bytes()
+ class Handler(BaseHTTPRequestHandler):
+  def do_GET(self):
+   if self.path!='/':self.send_error(404);return
+   self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+  def log_message(self,*args):pass
+ server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+ thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+ try:yield f'http://127.0.0.1:{server.server_port}/'
+ finally:server.shutdown();server.server_close();thread.join()
+
 def test(n,fn):
  global passed,failed
  try:
   r=fn();assert r is True,repr(r);passed+=1;print('✔',n,flush=True)
  except Exception as e:failed+=1;print('✘',n,str(e),flush=True)
-with sync_playwright() as p:
- b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']);ctx=b.new_context(viewport={'width':390,'height':844},reduced_motion='reduce',service_workers='block');errors=[]
- data=html.read_bytes()
- ctx.route('**/*',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=data) if r.request.url==url else r.abort())
+with local_origin() as url, sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox']);ctx=b.new_context(viewport={'width':390,'height':844},reduced_motion='reduce',service_workers='block');errors=[]
+ ctx.route('**/*',lambda r:r.continue_() if not offline and r.request.url==url else r.abort())
  ctx.add_init_script("localStorage.setItem('hb_sample_done','1');localStorage.setItem('hb_name','Test');localStorage.setItem('hb_dice_fx','aus');")
- offline=os.environ.get("FC_OFFLINE")=="1"
  a=ctx.new_page();a.on('pageerror',lambda e:errors.append(str(e)));
  if offline:
   stub="""<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_name','Test'],['hb_dice_fx','aus']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}window.__hbWelcomeTest=true;})();</script>"""
