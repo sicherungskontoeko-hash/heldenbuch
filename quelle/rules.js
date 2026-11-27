@@ -519,6 +519,9 @@ function nvCheck(schema, exists, data, name) {
 }
 const validateCombatDoc = (exists, data) => {
   const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;
+  // Ein aktiver Snapshot ist ein vollständiger Kampfstand, kein Feld-Patch.
+  if(d.active===true&&(!d.id||!Array.isArray(d.npcs)||!Number.isInteger(d.round)||d.round<1))return {ok:false,err:'Kampf: Pflichtfelder für aktiven Kampf fehlen'};
+  if(d.active!==true&&d.active!==false&&(d.rev!==undefined||d.hpProtocol!==undefined))return {ok:false,err:'Kampf: Aktivstatus fehlt'};
   if(d.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax))return {ok:false,err:'Kampf: aktuelle TP über Maximum'};
   if(d.hpSegments&&(d.hpOps||d.hpManifest)||d.hpManifest&&d.hpOps)return {ok:false,err:'Kampf: widersprüchliche Journalformate'};
   if(d.hpSegments){d.hpOps=hpTxUnion(...d.hpSegments);delete d.hpSegments;}
