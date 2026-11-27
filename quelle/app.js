@@ -14,52 +14,61 @@ const STEPS = ['Klasse', 'Herkunft', 'Attribute', 'Fertigkeiten und Talente', 'Z
 let DB = null, UID = null; const timers = {};
 /* Gesamtstand im Browser. Je Aufruf werden nur die genannten Datensätze geschrieben, damit ein zweiter Tab nichts überschreibt. */
 let LS_LAST = null;
-let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0;
+let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0, atomicStamp=0, atomicSeenRevision=-1;
 const ATOMIC_OUT='hb_atomic_pending:';
 function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
 function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
 function atomicAdopt(d){
   if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
-  const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
-  // Preserve edits made since the last staged intent, including text being typed.
+  if((d.atomicRevision||0)<atomicSeenRevision)return;
+  // Do not rebase unstaged edits: otherwise a conflicting external value could
+  // be silently forgotten when the next intent is formed.
   const mine=atomicCurrent(),patch=atomicIntent(atomicBase,mine,null,'refresh');
-  const r=atomicApply(d,patch);atomicBase=atomicClone(d);LS_LAST=JSON.stringify(d);
-  const selected=S.cur, old=S.chars;S.broken.clear();const next=charsSafe(r.state.chars,'Gerät');
+  if(patch.patches.length){atomicWanted=d;return;}
+  const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+  atomicBase=atomicClone(d);atomicSeenRevision=d.atomicRevision||0;LS_LAST=JSON.stringify(d);
+  const selected=S.cur,old=S.chars;S.broken.clear();const next=charsSafe(atomicClone(d.chars),'Gerät');
   for(const [id,c] of Object.entries(next))if(atomicEqual(old[id],c))next[id]=old[id];
-  S.chars=next;S.hb=r.state.hb;S.cur=S.chars[selected]?selected:Object.keys(S.chars)[0]||null;
+  S.chars=next;S.hb=atomicClone(d.hb);S.cur=S.chars[selected]?selected:Object.keys(S.chars)[0]||null;
+  if(!S.cur&&(S.view==='sheet'||S.view==='build'))S.view='heroes';
   if(!typing)render();
 }
+function atomicPending(){
+  const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=atomicIntentValid(JSON.parse(text));if(k!==ATOMIC_OUT+intent.id)throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
+  return pending.sort((a,b)=>(a.intent.at||0)-(b.intent.at||0)||(a.intent.seq||0)-(b.intent.seq||0)||a.k.localeCompare(b.k));
+}
+async function atomicDrain(){for(const {k,intent} of atomicPending()){await atomicCommit(atomicDB,intent);localStorage.removeItem(k);}}
+function atomicRefresh(){if(!atomicDB||atomicBusy||atomicFailed)return;atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);}
 function atomicEnqueue(intent){
   atomicBusy++;paintSave();
   atomicQueue=atomicQueue.then(async()=>{
-    try{if(atomicFailed)throw Error('Frühere Speicherung noch offen; Neustart zur Wiederherstellung erforderlich');const result=await atomicCommit(atomicDB,intent);
+    try{if(atomicFailed){await atomicDrain();atomicFailed=false;S.saveErr=false;}
+      const result=await atomicCommit(atomicDB,intent);
       try{localStorage.removeItem(ATOMIC_OUT+intent.id);}catch(e){};
-      if(result.conflicts.length)bannerToast('Gleichzeitige Änderungen','Ein Feld wurde auf zwei Geräten geändert. Beide Fassungen bleiben in der lokalen Konfliktsicherung erhalten.');
+      if(result.conflicts.length)bannerToast('Gleichzeitige Änderungen','Ein Feld wurde auf zwei Geräten geändert. Der andere Stand wurde als zusätzliche Kopie erhalten.');
       atomicWanted=result.state;atomicChannel?.postMessage('changed');
     }catch(e){atomicError(e);}
-    finally{atomicBusy--;if(!atomicBusy&&!atomicFailed&&atomicWanted){try{atomicAdopt(atomicWanted);atomicWanted=null;S.saveErr=false;}catch(e){atomicError(e);}}paintSave();}
+    finally{atomicBusy--;if(!atomicBusy&&!atomicFailed&&atomicWanted){try{const latest=await atomicRead(atomicDB);if(!atomicBusy){atomicWanted=null;atomicAdopt(latest);S.saveErr=false;}}catch(e){atomicError(e);}}paintSave();}
   });return atomicQueue;
 }
 function atomicStage(keys){
-  if(!atomicDB){atomicError(Error('IndexedDB nicht verfügbar'));return;}
+  if(!atomicDB||!atomicBase){atomicError(Error('IndexedDB nicht verfügbar'));return;}
   const mine=atomicCurrent(),id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-  const intent={...atomicIntent(atomicBase,mine,keys,id),at:Date.now(),seq:++atomicSeq};
-  if(!intent.patches.length&&!intent.curChanged)return;
-  // Only advance the base for records included in this intent.
-  atomicBase=atomicApply(atomicBase,intent).state;
-  try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));}catch(e){atomicError(e);return;}
-  return atomicEnqueue(intent);
+  atomicStamp=Math.max(Date.now(),atomicStamp+1);const intent={...atomicIntent(atomicBase,mine,keys,id),at:atomicStamp,seq:++atomicSeq};
+  if(!intent.patches.length&&!intent.curChanged){if(atomicFailed){atomicQueue=atomicQueue.then(async()=>{try{await atomicDrain();atomicFailed=false;S.saveErr=false;atomicRefresh();paintSave();}catch(e){atomicError(e);}});}return atomicQueue;}
+  try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));if(localStorage.getItem(ATOMIC_OUT+id)===null)throw Error('Schreibabsicht nicht gespeichert');}catch(e){atomicError(e);return;}
+  atomicBase=atomicApply(atomicBase,intent).state;return atomicEnqueue(intent);
 }
 async function atomicStart(){
-  const legacy=()=>{const raw=localStorage.getItem('heldenbuch');if(!raw)return null;try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
-  const opened=await atomicOpen(indexedDB,legacy);atomicDB=opened.db;let state=opened.state;
-  // Pending intents have unique keys; duplicate recovery in another tab is harmless.
-  const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=JSON.parse(text);if(k!==ATOMIC_OUT+intent.id||!Array.isArray(intent.patches))throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
-  pending.sort((a,b)=>(a.intent.at||0)-(b.intent.at||0)||(a.intent.seq||0)-(b.intent.seq||0)||a.k.localeCompare(b.k));
-  for(const {k,intent} of pending){const r=await atomicCommit(atomicDB,intent);state=r.state;localStorage.removeItem(k);}
-  state=await atomicRead(atomicDB);atomicBase=atomicClone(state);LS_LAST=JSON.stringify(state);
-  if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=()=>{if(!atomicBusy&&!atomicFailed)atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);};}
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!atomicBusy&&!atomicFailed)atomicRead(atomicDB).then(d=>{if(!atomicBusy&&!atomicFailed)atomicAdopt(d);}).catch(atomicError);});
+  const legacy=()=>{const raw=localStorage.getItem('heldenbuch');if(!raw){
+    // Older native app builds kept a secondary local DB copy. Recover only
+    // when no canonical legacy snapshot exists; never resurrect deleted records.
+    const recovered={v:2,chars:{},hb:{},cur:null};if(typeof hbUid==='function'){const prefix='hbdb:data/users/'+hbUid()+'/';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;try{const v=JSON.parse(localStorage.getItem(k)),o=JSON.parse(v.json);if(v.kind==='c'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.chars[o.id]=o;else if(v.kind==='h'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.hb[o.id]=o;}catch(e){/* original mirror remains intact */}}}return recovered;
+  }try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
+  const opened=await atomicOpen(indexedDB,legacy);atomicDB=opened.db;
+  await atomicDrain();const state=await atomicRead(atomicDB);atomicBase=atomicClone(state);atomicSeenRevision=state.atomicRevision||0;LS_LAST=JSON.stringify(state);
+  if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=atomicRefresh;}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atomicRefresh();});
   return state;
 }
 // about:blank is the explicit legacy test fixture; actual file and web origins must use IndexedDB.
@@ -148,14 +157,14 @@ function later(key, ms, fn) { clearTimeout(timers[key]); LATER[key] = fn; timers
 function flushLater() { for (const k of Object.keys(LATER)) { const fn = LATER[k]; delete LATER[k]; clearTimeout(timers[k]); try { fn(); } catch (e) {} } }
 /* Ausstehende Einzelkopien: bis zur bestätigten Übertragung gilt beim Start der lokale Stand. */
 const PEND = 'hb_pend:';
-function pendMark(key) { if (!(window.claude && window.claude.use)) return 0; const t = Date.now() + Math.random(); try { localStorage.setItem(PEND + key, String(t)); } catch (e) {} return t; }
+function pendMark(key) { if(atomicRequired&&typeof HBDB!=='undefined'&&DB===HBDB)return 0; if (!(window.claude && window.claude.use)) return 0; const t = Date.now() + Math.random(); try { localStorage.setItem(PEND + key, String(t)); } catch (e) {} return t; }
 function pendClear(key, t) { try { if (localStorage.getItem(PEND + key) === String(t)) localStorage.removeItem(PEND + key); } catch (e) {} }
 function pendKeys() { const out = new Set(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PEND)) out.add(k.slice(PEND.length)); } } catch (e) {} return out; }
 function persist(kind, id) {
   const key = kind + '_' + id; const t = pendMark(key);
   lsSet([key]);
   if (typeof vaultMark === 'function') vaultMark(kind, id);
-  if (!DB) return;
+  if (!DB||atomicRequired&&typeof HBDB!=='undefined'&&DB===HBDB) return;
   S.saving = 'Speichert …'; paintSave();
   later(key, 700, async () => {
     try {
@@ -189,6 +198,7 @@ async function connectDb() {
     if (!db || !user) return;
     const id = await user.id(); if (!id) return;
     DB = db; UID = id; S.store = 'db';
+    if(atomicRequired&&typeof HBDB!=='undefined'&&db===HBDB){S.store='local';if(S.camp)joinCamp(S.camp,true);if(isApp())appAutoJoin();render();return;}
     const snap = await db.collection('data/users/' + id).get();
     /* Je Datensatz zusammenführen: ausstehende lokale Änderungen (auch Löschungen) gewinnen, bei Helden sonst der neuere Stand.
        Nur lokal vorhandene Datensätze werden beim ersten Abgleich und bei leerer Kopie übernommen, später gelten sie als anderswo gelöscht. */
@@ -1068,9 +1078,9 @@ function importJson(text) {
   const advOnly = !list.length && d.extra && Array.isArray(d.extra.adv) && d.extra.adv.some((a) => typeof advGet === 'function' && a && advGet(a.id));
   if (last) S.cur = last; S.view = advOnly ? 'adv' : 'heroes'; if (advOnly) S.adv = d.extra.adv.find((a) => a && advGet(a.id)).id; S.modal = null; render();
   /* Speicherfehler nie als Erfolg melden */
+  if (ex.failed?.length) { pushLog({ label: 'Teilweise geladen', total: '⚠', detail: 'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; Speicheranzeige prüfen.' }); return; }
   if (atomicRequired&&atomicBusy&&!S.saveErr) { pushLog({label:'Geladen – Speicherung läuft',total:'…',detail:'Die lokale Speicherung ist noch nicht bestätigt. Bitte warte auf die Speicheranzeige.'}); return; }
   if (S.saveErr) { pushLog({ label: 'Geladen, aber nicht gespeichert', total: '⚠', detail: 'Der Browserspeicher ist voll oder gesperrt. Die Helden sind nur bis zum Schliessen geöffnet – jetzt über „Exportieren“ sichern.' }); return; }
-  if (ex.failed?.length) { pushLog({ label: 'Teilweise geladen', total: '⚠', detail: 'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; bereits gespeicherte Daten bleiben erhalten.' }); return; }
   pushLog({ label: 'Geladen', total: list.length || '✓', detail: !list.length ? 'Geladen: ' + (ex.join(', ') || 'nichts Neues') : (list.length === 1 ? '„' + list[0].name + '“ ist jetzt in deinen Helden' : list.length + ' Helden importiert') + (ex.length ? ' · dazu ' + ex.join(', ') : '') });
 }
 function openModal(kind, data) {

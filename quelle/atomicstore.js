@@ -16,7 +16,13 @@ function atomicMergeRecord(base,mine,theirs){
   // Deletion vs. change: preserve the surviving record and record the conflict.
   return {v:mine===undefined?theirs:mine,clash:true};
 }
+function atomicIntentValid(intent){
+  if(!intent||typeof intent.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(intent.id)||!Array.isArray(intent.patches)||intent.patches.length>20000||typeof intent.curChanged!=='boolean')throw Error('Ungültige Schreibabsicht');
+  const seen=new Set();for(const p of intent.patches){if(!p||!['chars','hb'].includes(p.kind)||typeof p.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(p.id)||['__proto__','constructor','prototype'].includes(p.id)||seen.has(p.kind+':'+p.id))throw Error('Ungültiger Speicherschlüssel');seen.add(p.kind+':'+p.id);}
+  return intent;
+}
 function atomicApply(state,intent){
+  atomicIntentValid(intent);
   const out=atomicClone(state||{v:2,chars:{},hb:{},cur:null});
   const conflicts=[];
   for(const p of intent.patches){
@@ -58,10 +64,10 @@ function atomicOpen(factory,legacy){
 function atomicRead(db){return new Promise((resolve,reject)=>{const tx=db.transaction('data','readonly'),r=tx.objectStore('data').get('main');tx.oncomplete=()=>resolve(r.result);tx.onabort=()=>reject(tx.error||Error('Lesen abgebrochen'));});}
 function atomicCommit(db,intent){
   return new Promise((resolve,reject)=>{
-    const tx=db.transaction(['data','applied','conflicts'],'readwrite'),data=tx.objectStore('data'),applied=tx.objectStore('applied'),r=data.get('main'),seen=applied.get(intent.id);let result;
-    const work=()=>{if(r.readyState!=='done'||seen.readyState!=='done')return;try{
+    const tx=db.transaction(['data','applied','conflicts'],'readwrite'),data=tx.objectStore('data'),applied=tx.objectStore('applied'),r=data.get('main'),seen=applied.get(intent.id);let result,handled=false;
+    const work=()=>{if(handled||r.readyState!=='done'||seen.readyState!=='done')return;handled=true;try{
       if(seen.result){result={state:r.result,conflicts:[],duplicate:true};return;}
-      result=atomicApply(r.result,intent);data.put(result.state,'main');
+      result=atomicApply(r.result,intent);result.state.atomicRevision=(r.result?.atomicRevision||0)+1;data.put(result.state,'main');
       if(result.conflicts.length)tx.objectStore('conflicts').put(result.conflicts,intent.id);
       applied.put(true,intent.id);
     }catch(e){tx.abort();}};
