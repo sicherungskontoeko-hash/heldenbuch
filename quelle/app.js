@@ -832,7 +832,32 @@ function exportData(list, full) { const d = { heldenbuch: 1, exportiert: new Dat
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
 function backupExtras() { const notes = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('heldenbuch_dm_') === 0 && localStorage.getItem(k)) notes[k.slice(14)] = localStorage.getItem(k); } } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {} }; }
+  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {}, hpJournal: hpJournalBackup() }; }
+// QA-01/MAX-09: optionaler Zusatz in v1-Sicherungen. Alte Dateien ohne Journal bleiben gültig.
+function hpJournalEntry(scope,entry){
+  if(typeof scope!=='string'||!/^camp\/[a-z0-9-]{1,40}\/hp\/[A-Za-z0-9_-]{1,40}\/ops$/.test(scope)||!nvPlain(entry)||typeof entry.ack!=='boolean')throw new NvErr('Ungültiger TP-Journal-Kontext');
+  return {scope,op:hpTxValidate(entry.op),ack:entry.ack};
+}
+function hpJournalBackup(){
+  const out=[],prefix='hb_hp_tx_v1:';
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key?.startsWith(prefix))continue;
+    const pos=key.lastIndexOf(':'),scope=key.slice(prefix.length,pos),entry=hpJournalEntry(scope,JSON.parse(localStorage.getItem(key)));
+    if(key!==hpDiskPrefix(scope)+entry.op.id)throw new NvErr('TP-Journal-ID');out.push(entry);
+  }return out;
+}
+function hpJournalErrors(L){
+  if(L===undefined)return [];if(!Array.isArray(L))return ['extra.hpJournal: Liste erwartet'];
+  const errors=[],seen=new Set();for(const [i,e] of L.entries()){try{const x=hpJournalEntry(e?.scope,e),k=hpDiskPrefix(x.scope)+x.op.id;if(seen.has(k))throw new NvErr('doppelte Journal-ID');seen.add(k);
+    const raw=localStorage.getItem(k);if(raw){const old=hpJournalEntry(x.scope,JSON.parse(raw));if(JSON.stringify(old.op)!==JSON.stringify(x.op))throw new NvErr('Widerspruch zum lokalen Journal');}
+  }catch(err){errors.push('extra.hpJournal['+i+']: '+String(err.message||err));if(errors.length>=30)break;}}return errors;
+}
+function hpRestoreJournal(L,done){
+  if(!Array.isArray(L)||!L.length)return;let n=0;
+  for(const e of L){try{const x=hpJournalEntry(e.scope,e),k=hpDiskPrefix(x.scope)+x.op.id,raw=localStorage.getItem(k),old=raw?hpJournalEntry(x.scope,JSON.parse(raw)):null;
+    if(old&&JSON.stringify(old.op)!==JSON.stringify(x.op))throw new NvErr('Widerspruch');const next=JSON.stringify({op:x.op,ack:x.ack||!!old?.ack});localStorage.setItem(k,next);if(localStorage.getItem(k)!==next)throw Error('verify');n++;
+  }catch(err){done.failed.push('TP-Journal '+String(e?.op?.id||'').slice(0,32));}}
+  if(n){done.push('TP-Journal ('+n+')');if(S.camp)bannerToast('TP-Journal wiederhergestellt','Zum Abgleich der Buchungen den passenden Tisch erneut betreten. Alte Kämpfe werden nicht automatisch aktiviert.');}
+}
 function restoreExtras(x) {
   if (!x || typeof x !== 'object') return []; const done = []; done.failed = [];
   if (typeof x.player === 'string' && x.player.trim() && typeof myName === 'function' && !myName()) { const name=x.player.trim().slice(0,24); setMyName(name); if(myName()===name)done.push('dein Name');else done.failed.push('Spielername'); }
@@ -852,6 +877,7 @@ function restoreExtras(x) {
     if (n) { if(standSaveDb(d))done.push('Spielstand (' + n + ')'); else done.failed.push('Spielstand'); } }
   if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) {done.failed.push('Abenteuer: '+advImport.errs.slice(0,3).join(' · '));bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · '));} if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
   if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n) { if(advSave(d))done.push('Abenteuer-Fortschritt'); else done.failed.push('Abenteuer-Fortschritt'); } }
+  hpRestoreJournal(x.hpJournal,done);
   return done;
 }
 function backupLine(n) {
@@ -862,7 +888,7 @@ function backupLine(n) {
 }
 function markExported() { try { localStorage.setItem('hb_lastExport', String(Date.now())); } catch (e) {} }
 async function doExport(list, fname, full) {
-  const data = exportData(list, full);
+  let data;try{data=exportData(list,full);}catch(e){bannerToast('Sicherung nicht erstellt','TP-Journal oder lokaler Speicher fehlerhaft. Vor dem Löschen Daten prüfen.');return;}
   try { const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null); if (!d) throw new Error('none'); await d.save({ filename: fname, data }); if (full) markExported(); pushLog({ label: 'Exportiert', total: '✓', detail: fname + ' gespeichert' }); }
   catch (e) { if (e && e.code === 'declined') return; openModal('export', data); }
 }
@@ -870,12 +896,13 @@ function fileName(ch) { return (ch.name || 'held').replace(/^Beispiel:\s*/, '').
 /* Import in zwei Schritten (GK-03): erst den ganzen Plan prüfen, ohne etwas zu verändern, dann übernehmen.
    Kein Teilimport: ein ungültiger Held, eine ungültige Hausregel oder ein ungültiger Zusatzteil verhindert alles. */
 const IMPORT_MAX = 60e6, IMPORT_CHARS = 500;
-const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string' };
+const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string', hpJournal:'list' };
 function extraErrors(x) {
   if (x === undefined || x === null) return []; if (!nvPlain(x)) return ['extra: erwartet ein Objekt'];
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
   if (!E.length) {
+    E.push(...hpJournalErrors(x.hpJournal));
     const bookKey=k=>/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k);
     const entry=e=>nvPlain(e)&&typeof e.id==='string'&&!!e.id&&Number.isFinite(e.t);
     if(x.dmNotes)for(const [k,v] of Object.entries(x.dmNotes))if(typeof v!=='string')E.push('extra.dmNotes.'+k+': Text erwartet');
