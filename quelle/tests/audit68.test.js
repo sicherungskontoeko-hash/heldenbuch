@@ -4,7 +4,29 @@
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs');
 const target = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..', 'index.html'));
 let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? '✔ ' : '✘ ') + n + (ok || info === undefined ? '' : '  → ' + JSON.stringify(info).slice(0, 600))); };
+// Der Parser lehnt seit dev.6 ganze ungültige Ausdrücke ab, statt sie still zu kürzen.
+function diceBounds(roll = rollExpr) {
+  return { rejected: ['9'.repeat(400), Array(41).fill('1').join('+'), Array(500).fill('1').join('+'), '1000001', '1001W6', '1W10001'].map(x => roll(x)),
+    accepted: [roll(Array(40).fill('1').join('+')), roll('1000000'), roll('2W6+3')] };
+}
+function diceBoundsOK(f) {
+  return f.rejected.every(r => r.invalid === true && r.total === 0 && r.groups.length === 0) &&
+    f.accepted.every(r => !r.invalid && Number.isFinite(r.total)) &&
+    f.accepted[0].total === 40 && f.accepted[1].total === 1000000 &&
+    f.accepted[2].total >= 5 && f.accepted[2].total <= 15 && f.accepted[2].groups.length === 1 && f.accepted[2].groups[0].rolls.length === 2;
+}
+// Separat ausführbar, ohne die echten Tab- und Speicherprüfungen als bestanden auszugeben.
 (async () => {
+  if (process.argv.includes('--dice-only')) {
+    const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
+    p.on('pageerror', e => errs.push(e.message)); await p.route('**/*', r => r.abort());
+    // Isolierte HTML-Ausführung ohne Dateinavigation, kein echter Speicher oder Tab-Verbund.
+    const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_dice_fx','aus'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size},clear:()=>m.clear()}})}window.__hbWelcomeTest=true;})();</script>`;
+    await p.setContent(stub + fs.readFileSync(target, 'utf8'), {waitUntil:'domcontentloaded'});
+    const f = await p.evaluate(diceBounds);
+    T('FC68-08 isolierter Parser-Test (kein Mehrtab-Test)', diceBoundsOK(f), f);
+    T('Keine Skriptfehler', !errs.length, errs); await b.close(); process.exit(fail ? 1 : 0);
+  }
   const dir = path.dirname(target);
   const web = require('http').createServer((rq, rs) => { const f = path.join(dir, decodeURIComponent(rq.url.split('?')[0])); if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rs.writeHead(404); return rs.end(); } rs.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(f).pipe(rs); });
   await new Promise((r) => web.listen(8907, '127.0.0.1', r)); const URL = 'http://127.0.0.1:8907/' + path.basename(target);
@@ -49,8 +71,8 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
     return { orig: S.hb.hKoll.name, nh: nh && nh.id, ref: nc && nc.homebrew, same: Object.keys(S.hb).length === n0 }; });
   T('FC68-07 Hausregel mit gleicher ID: Original bleibt, Fremde als Kopie mit neuer ID, Heldenverweis umgestellt; identische nicht doppelt', f7.orig === 'Original' && f7.nh && f7.nh !== 'hKoll' && f7.ref && f7.ref.includes(f7.nh) && !f7.ref.includes('hKoll') && f7.same, f7);
   /* FC68-08 */
-  const f8 = await A.evaluate(() => { const big = rollExpr('9'.repeat(400)); const many = rollExpr(Array(500).fill('1').join('+')); const ok = rollExpr('2W6+3'); return { big: big.total, many: many.total, ok: ok.total >= 5 && ok.total <= 15 }; });
-  T('FC68-08 Würfelausdruck: endliche Werte, begrenzte Termzahl, gültige Ausdrücke unverändert', Number.isFinite(f8.big) && f8.big <= 1e6 && f8.many === 40 && f8.ok, f8);
+  const f8 = await A.evaluate(diceBounds);
+  T('FC68-08 Würfelausdruck: Übergrenzen abgewiesen, gültige Grenzwerte unverändert', diceBoundsOK(f8), f8);
   T('Keine Skriptfehler', !errs.length, errs);
   await b.close(); web.close(); console.log('\n' + pass + ' / ' + (pass + fail) + ' bestanden'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('ABBRUCH ' + e.stack); process.exit(1); });
