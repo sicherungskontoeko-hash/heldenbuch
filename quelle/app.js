@@ -18,6 +18,7 @@ let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChan
 const ATOMIC_OUT='hb_atomic_pending:';
 function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
 function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
+function atomicEditing(){const a=document.activeElement;return !!a&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable||a.tagName==='INPUT'&&!/^(button|checkbox|radio|range|file|submit|reset)$/i.test(a.type||''));}
 function atomicAdopt(d){
   if(!d||d.v!==2||!nvPlain(d.chars)||!nvPlain(d.hb))throw Error('Ungültiger Datenbankstand');
   if((d.atomicRevision||0)<atomicSeenRevision)return;
@@ -25,13 +26,15 @@ function atomicAdopt(d){
   // be silently forgotten when the next intent is formed.
   const mine=atomicCurrent(),patch=atomicIntent(atomicBase,mine,null,'refresh');
   if(patch.patches.length){atomicWanted=d;return;}
-  const a=document.activeElement,typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+  // A focused input still belongs to the rendered character. Never retarget it
+  // by switching S.cur or replacing its model while that input is being edited.
+  if(atomicEditing()){atomicWanted=d;return;}
   atomicBase=atomicClone(d);atomicSeenRevision=d.atomicRevision||0;LS_LAST=JSON.stringify(d);
   const selected=S.cur,old=S.chars;S.broken.clear();const next=charsSafe(atomicClone(d.chars),'Gerät');
   for(const [id,c] of Object.entries(next))if(atomicEqual(old[id],c))next[id]=old[id];
   S.chars=next;S.hb=atomicClone(d.hb);S.cur=S.chars[selected]?selected:Object.keys(S.chars)[0]||null;
   if(!S.cur&&(S.view==='sheet'||S.view==='build'))S.view='heroes';
-  if(!typing)render();
+  atomicWanted=null;render();
 }
 function atomicPending(){
   const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=atomicIntentValid(JSON.parse(text));if(k!==ATOMIC_OUT+intent.id)throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
@@ -69,6 +72,7 @@ async function atomicStart(){
   await atomicDrain();const state=await atomicRead(atomicDB);atomicBase=atomicClone(state);atomicSeenRevision=state.atomicRevision||0;LS_LAST=JSON.stringify(state);
   if(typeof BroadcastChannel==='function'){atomicChannel=new BroadcastChannel('fablecrown-local');atomicChannel.onmessage=atomicRefresh;}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')atomicRefresh();});
+  document.addEventListener('focusout',()=>setTimeout(()=>{if(!atomicEditing()&&atomicWanted)atomicRefresh();},0));
   return state;
 }
 // about:blank is the explicit legacy test fixture; actual file and web origins must use IndexedDB.
