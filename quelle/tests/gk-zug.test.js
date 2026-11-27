@@ -10,8 +10,10 @@ const SETUP = () => {
   DB = { doc: (p) => ref(p), collection: (p) => Object.assign(ref(p), { doc: (id) => ref(p + '/' + id), get: async () => ({ docs: [], empty: true }) }) }; UID = 'ich';
   window.__mk = (o) => { const c = normChar(newChar(Object.assign({ name: 'Held' }, o))); S.chars[c.id] = c; return c; };
   window.__use = (c) => { S.cur = c.id; S.view = 'sheet'; S.mg = 'kampf'; render(); };
+  // These are new SL turn changes, not legacy/replayed snapshots. A revisionless
+  // fixture can no longer overwrite a newer confirmed version (R108-01).
   window.__turn = (key) => { const pl = __subs['camp/raum/players']; if (pl) pl({ docs: [{ id: 'ich', data: () => ({ char: 'Ich', init: { v: 12, cid: 'k1' }, t: Date.now() }) }] }); /* eigener Platz in der Initiative: nur dann erkennt die App den eigenen Zug */
-    __subs['camp/raum/state/combat']({ exists: true, data: () => ({ id: 'k1', active: true, round: 1, turn: key, t: Date.now(), npcs: [{ id: 'n1', name: 'Ork', v: 10, dex: 0, hp: 15, hpMax: 15, ac: 13, cond: [] }] }) }); paintTurn(); };
+    __subs['camp/raum/state/combat']({ exists: true, data: () => ({ id: 'k1', active: true, round: 1, turn: key, rev: Math.max(S.combat?.rev||0,S.combatRemote?.rev||0)+1, w:'sl', t: Date.now(), npcs: [{ id: 'n1', name: 'Ork', v: 10, dex: 0, hp: 15, hpMax: 15, ac: 13, cond: [] }] }) }); paintTurn(); };
   window.__strict = (on) => { rule('strict'); S.rules.strict = on; };
   /* Zugzähler ohne die «einmal pro Zug»-Merker: die stellt die App beim Lesen auf den aktuellen Zug um (keine Ausgabe) */
   window.__st = (c) => JSON.stringify({ t: Object.assign({}, turnSt(c), { once: undefined, onceId: undefined }), slots: c.play.slots, pact: c.play.pact, res: c.play.res, ready: c.play.ready || null, conc: c.play.conc || null });
