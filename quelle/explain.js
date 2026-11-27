@@ -39,7 +39,16 @@ function boostRollOK(ch,r){return !!(ch&&ch===cur()&&S.chars[ch.id]===ch&&!ch.pl
 function boostOptionOK(r,x,fumble=false){return !!(r&&x&&(x.ext||!r.boostUsed?.[x.k])&&!(fumble&&x.how==='add'));}
 function showBoost(c, roll) {
   if(!boostRollOK(c?.char,roll))return false;
-  let el = document.getElementById('boostBar'); if (!el) { el = document.createElement('div'); el.id = 'boostBar'; document.body.appendChild(el); }
+  let el = document.getElementById('boostBar'); if (!el) {
+    el = document.createElement('div'); el.id = 'boostBar'; document.body.appendChild(el);
+    /* Das Würfelfenster ändert seine Höhe mit Würfeln, Erklärtext und Sichtbarkeit. */
+    const toast = document.getElementById('toast');
+    if (toast) {
+      const sync = () => el.style.setProperty('--boost-toast-h', Math.ceil(toast.getBoundingClientRect().height) + 'px');
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sync).observe(toast);
+      sync();
+    }
+  }
   const o = boostOpts(c, roll.type).filter(x=>boostOptionOK(roll,x)); const own = o.filter((x) => !x.ext); const ext = o.filter((x) => x.ext);
   const key=roll.token+':'+roll.boostRev+':';
   const btn=x=>'<button class="chip" data-act="boost" data-arg="'+esc(key+x.k)+'">'+esc(x.label)+'</button>';
