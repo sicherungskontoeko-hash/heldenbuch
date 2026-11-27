@@ -19,6 +19,9 @@ const SETUP = () => {
   window.__M = (doc, exists = true, room) => { const f = __subs['camp/' + (room || __room) + '/state/meta']; if (f) f({ exists, data: () => doc }); };
   window.__P = (docs, room) => { const f = __subs['camp/' + (room || __room) + '/players']; if (f) f({ docs: Object.entries(docs).map(([id, v]) => ({ id, data: () => v })) }); };
   window.__J = (x) => JSON.stringify(x);
+  // The notification tray retains at most three nodes: compare identities, not list lengths.
+  window.__warnings = () => [...document.querySelectorAll('#mini .mt')].filter(e => e.querySelector('b')?.textContent === 'Ungültige Daten ignoriert' && e.textContent.includes('Kampfstand') && e.textContent.includes('letzte gültige Stand'));
+  window.__newWarnings = (before) => __warnings().filter(e => !before.includes(e)).length;
   window.__DM = () => ({ dm: 'ich', dmPlays: true, mercy: {} }); /* eigene Spielleitung, spielt selbst mit: alle vier in der Initiative */
   window.__base = () => { const now = Date.now(); return { id: 'k1', active: true, round: 2, turn: 'n:n1', turnAt: { v: 15, dex: 2, name: 'Goblin 1' }, rev: 3, w: 'u2', t: now,
     npcs: [{ id: 'n1', mid: 'goblin', name: 'Goblin 1', v: 15, dex: 2, hp: 7, hpMax: 10, ac: 15, grp: null, cond: [] }, { id: 'n2', name: 'Wache', v: -2, dex: 0, hp: 0, hpMax: 11, ac: 16, cond: ['prone'], note: 'flieht' }],
@@ -34,7 +37,7 @@ const SETUP = () => {
 const ONLY2 = process.argv.includes('--teil=2');
 (async () => {
   if (!ONLY2) await teil1();
-  await teil2();
+  if (!process.argv.includes('--teil=1')) await teil2();
   console.log('\n' + pass + ' / ' + (pass + fail) + ' bestanden');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
@@ -120,7 +123,7 @@ async function teil1() {
 
   /* ---------------- GK-07 ---------------- */
   {
-    const r = await p.evaluate(() => { __C(__base()); nvWarned.Kampfstand = 0; const before = __J(S.combat); const w0 = __writes.length; const t0 = document.querySelectorAll('#mini .mt').length; const d = __base(); d.npcs = {}; __C(d); __paint(); return { same: __J(S.combat) === before, n: S.combat.npcs.length, writes: __writes.length - w0, toast: document.querySelectorAll('#mini .mt').length - t0, rows: document.querySelectorAll('.order li').length }; });
+    const r = await p.evaluate(() => { __C(__base()); nvWarned.Kampfstand = 0; const before = __J(S.combat); const w0 = __writes.length; const t0 = __warnings(); const d = __base(); d.npcs = {}; __C(d); __paint(); return { same: __J(S.combat) === before, n: S.combat.npcs.length, writes: __writes.length - w0, toast: __newWarnings(t0), rows: document.querySelectorAll('.order li').length }; });
     T('GK07-T01 npcs:{} bei gültigem Vorzustand: kein Absturz, letzter Stand bleibt, Hinweis, kein Speichern', r.same && r.n === 2 && r.writes === 0 && r.toast === 1 && r.rows === 4, r);
   }
   {
@@ -145,7 +148,7 @@ async function teil1() {
       return res; });
     T('GK07-T03 Ungültige/doppelte IDs, Runde, Initiative, Revision, gefährliche Schlüssel: keine Übernahme, keine Prototyp-Veränderung', Object.values(r).every(Boolean), r);
     const r2 = await p.evaluate(() => { const d = __base(); d.npcs[0].v = -5; d.npcs[0].hp = 0; d.npcs[1].hp = null; d.npcs[1].hpMax = null; d.round = 1; __C(d); return { v: S.combat.npcs[0].v, hp: S.combat.npcs[0].hp, nul: S.combat.npcs[1].hp }; });
-    T('GK07-T03 Negative Initiative, 0 TP und null (NaN aus Eingabefeld) bleiben gültig', r2.v === -5 && r2.hp === 0 && r2.nul === null, r2);
+    T('GK07-T03 Negative Initiative, 0 TP und explizites null aus älteren Daten bleiben gültig', r2.v === -5 && r2.hp === 0 && r2.nul === null, r2);
   }
   {
     const r = await p.evaluate(() => { __C(__base()); __M(__DM()); const ch = cur(); ch.play.dead = true; ch.play.deadAt = 111; commit(false);
@@ -190,7 +193,7 @@ async function teil1() {
       await step('npcHit', () => { const n = S.combat.npcs.find((x) => !x.reserve && x.mid); const M = BESTIARY[n.mid]; const atk = M[7][0]; const rider = typeof mobRider === 'function' ? mobRider(lr, (BESTIARY[lr][7][0] || [])[0]) : null; S.npcA = { name: n.name, tgt: 'p:u2', dmg: atk[2], dtype: atk[3], nat: 15, total: 18, rider: rider || { kind: 'save', ab: 'KON', dc: 12, conds: ['poisoned'], txt: 'Gift', fx: 'vergiftet', charge: false }, riderOn: true }; XA.npcHit(); echo(); });
       await step('srSend', () => { S.view = 'camp'; S.sreqOpen = true; render(); paintCamp(); $('#srBy').value = 'Feuerodem'; $('#srAb').value = 'dex'; $('#srDc').value = '14'; $('#srDmg').value = '4W6'; $('#srTy').value = 'Feuer'; S.srTo = ['ich', 'u2']; XA.srSend(); echo(); });
       await sleep(200);
-      await step('reqRoll', () => { const q = (S.combat.reqs || []).slice(-1)[0]; orbPrompt(''); S.reqPend = null; XA.reqRoll(null, q.id); echo(); });
+      await step('reqRoll', () => { const q = (S.combat.reqs || []).slice(-1)[0]; orbPrompt(''); S.reqPend = null; reqCheck(); const b = [...document.querySelectorAll('[data-act="reqRoll"]')].find(e => e.dataset.arg === q.id); if (!b) throw Error('Rettungswurf-Dialog fehlt'); b.click(); echo(); });
       await step('npcAdd', () => { for (const [id, v] of [['npcName', 'Wirt'], ['npcBonus', '1']]) { let e = $('#' + id); if (!e) { e = document.createElement('input'); e.id = id; document.body.appendChild(e); } e.value = v; } __act('npcAdd'); echo(); });
       await step('npcSave-leer', () => { const n = S.combat.npcs.find((x) => x.name === 'Wirt'); npcModal(n.id); $('#npcHpV').value = ''; $('#npcHpM').value = ''; $('#npcNote').value = 'Notiz «Ä»'; XA.npcSave(null, n.id); echo(); });
       await step('npcJoin', () => { const r0 = S.combat.npcs.find((x) => x.reserve); if (r0 && XA.npcJoin) XA.npcJoin({ dataset: {} }, r0.id); echo(); });
@@ -207,7 +210,7 @@ async function teil1() {
       await step('grpRest', () => { XA.grpRest(null, 'long'); }); /* Rast erst nach dem Kampf (Regel «keine Rast im Kampf») */
       const docs = __writes.filter((x) => /state\/(combat|meta)$/.test(x.p) && !x.del);
       const bad = []; for (const w of docs) { const chk = /combat$/.test(w.p) ? validateCombatDoc(true, w.v) : validateMetaDoc(true, w.v); if (!chk.ok || __J(chk.doc) !== __J(w.v)) bad.push({ p: w.p, err: chk.err, keys: Object.keys(w.v) }); }
-      const kinds = { npcs: docs.some((w) => (w.v.npcs || []).length >= 3), grp: docs.some((w) => (w.v.npcs || []).some((x) => x.grp)), reserve: docs.some((w) => (w.v.npcs || []).some((x) => x.reserve)), rech: docs.some((w) => (w.v.npcs || []).some((x) => x.rech)), effects: docs.some((w) => (w.v.effects || []).length), rem: docs.some((w) => (w.v.rem || []).length), hits: docs.some((w) => (w.v.hits || []).some((h) => h.rider)), reqs: docs.some((w) => (w.v.reqs || []).length), saveRes: docs.some((w) => (w.v.saveRes || []).length), surp: docs.some((w) => (w.v.surp || []).length), turnAt: docs.some((w) => w.v.turnAt), nullHp: docs.some((w) => (w.v.npcs || []).some((x) => x.hp === null || x.hpMax === null)), end: docs.some((w) => w.v.active === false && w.v.id === ''),
+      const kinds = { npcs: docs.some((w) => (w.v.npcs || []).length >= 3), grp: docs.some((w) => (w.v.npcs || []).some((x) => x.grp)), reserve: docs.some((w) => (w.v.npcs || []).some((x) => x.reserve)), rech: docs.some((w) => (w.v.npcs || []).some((x) => x.rech)), effects: docs.some((w) => (w.v.effects || []).length), rem: docs.some((w) => (w.v.rem || []).length), hits: docs.some((w) => (w.v.hits || []).some((h) => h.rider)), reqs: docs.some((w) => (w.v.reqs || []).length), saveRes: docs.some((w) => (w.v.saveRes || []).length), surp: docs.some((w) => (w.v.surp || []).length), turnAt: docs.some((w) => w.v.turnAt), unknownHp: docs.some((w) => (w.v.npcs || []).some((x) => x.name === 'Wirt' && x.note === 'Notiz «Ä»' && !('hp' in x) && !('hpMax' in x))), end: docs.some((w) => w.v.active === false && w.v.id === ''),
         handouts: docs.some((w) => (w.v.handouts || []).length), gifts: docs.some((w) => (w.v.gifts || []).length), rest: docs.some((w) => w.v.rest), rules: docs.some((w) => w.v.rules), theme: docs.some((w) => w.v.theme), mercy: docs.some((w) => w.v.mercy && w.v.mercy.u2) };
       return { n: docs.length, bad, kinds, log, last: S.combat && S.combat.active };
     });
@@ -223,9 +226,9 @@ async function teil1() {
     const r = await p.evaluate(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
       __M(__DM()); __C(__base()); S.combatPend = null; await sleep(20);
       const c = S.combat; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => (x.id === 'n1' ? Object.assign({}, x, { hp: 3 }) : x)), t: Date.now() }));
-      const ours = __J(S.combat); const w0 = __writes.length; const t0 = document.querySelectorAll('#mini .mt').length; nvWarned.Kampfstand = 0;
-      for (let i = 0; i < 5; i++) { const d = __base(); d.rev = 3; d.w = 'u2'; d.npcs = {}; __C(d); }
-      const mid = { same: __J(S.combat) === ours, pend: !!S.combatPend, writes: __writes.length - w0, toasts: document.querySelectorAll('#mini .mt').length - t0 };
+      const ours = __J(S.combat); const w0 = __writes.length; nvWarned.Kampfstand = 0; let warnings = 0;
+      for (let i = 0; i < 5; i++) { const t0 = __warnings(); const d = __base(); d.rev = 3; d.w = 'u2'; d.npcs = {}; __C(d); warnings += __newWarnings(t0); }
+      const mid = { same: __J(S.combat) === ours, pend: !!S.combatPend, writes: __writes.length - w0, toasts: warnings };
       const d = __base(); d.rev = 3; d.w = 'u2'; d.effects.push({ id: 'e7', name: 'Fremd', cond: '', src: 'p:u2', tgt: 'n:n2', left: 2, at: 'start', conc: false, save: null, t: Date.now() }); __C(d);
       const w = __writes.slice(w0).filter((x) => /combat$/.test(x.p)); const m = w.length ? w[w.length - 1].v : null;
       return { mid, merged: w.length, hp: m && m.npcs.find((x) => x.id === 'n1').hp, eff: m && m.effects.some((e) => e.id === 'e7') }; });
