@@ -2183,6 +2183,21 @@ function hpAcceptCombat(incoming){
     if(incoming?.active&&hpIsClosed(hpScopeOf(S.camp,incoming.id)))return;
     const authority=hpLifeGate(incoming);if(!authority.ok)return;
     const prev=S.combat,remote=S.combatRemote;
+    // Resolve same-fight manifests before comparing transport revisions or turn
+    // progress. A manifest may contain the decisive transition even at a lower
+    // revision. Never advance or roll back on an incomplete journal.
+    if(incoming.hpManifest&&prev?.active&&incoming.active&&prev.id===incoming.id){
+      let hydrated;try{hydrated=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
+      if(hydrated===undefined){
+        const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;
+        hpAwaitSnapshot=incoming;hpSync(incoming);
+        if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;
+      }
+      // This manifest is complete; do not recursively reprocess it in the
+      // stale-snapshot branch below. Other pending snapshots remain untouched.
+      if(hpAwaitSnapshot===incoming){hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}
+      incoming=hydrated;
+    }
     const newest=[prev,remote,hpAwaitSnapshot].filter(Boolean).sort((a,b)=>(+b.rev||0)-(+a.rev||0))[0];
     if(!authority.changed&&incoming&&newest&&incoming.active&&newest.hpClosed===incoming.id)return;
     // Equal revisions of distinct fights must not depend on delivery order.
