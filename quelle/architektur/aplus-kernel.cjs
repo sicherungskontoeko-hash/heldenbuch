@@ -3,6 +3,8 @@
 // An adapter must authenticate actor/epoch, serialize commits and persist receipts.
 const npcDomain=require('./aplus-npc.cjs');
 const turnDomain=require('./aplus-turn.cjs');
+const blight=require('./aplus-blight.cjs');
+const tableDomain=require('./aplus-table.cjs');
 const own=(o,k)=>Object.hasOwn(o,k);
 const id=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!['__proto__','prototype','constructor'].includes(k)&&!own(Object.prototype,k);
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
@@ -33,9 +35,9 @@ function envelope(s,c){
 }
 function appendNote(s,book,key,value){if(!id(book)||!id(key)||!text(value,400))err('invalid note');if(!own(s.books,book))s.books[book]={};add(s.books[book],key,{text:value},10000);}
 const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use']);
-function applyEffect(f,e,actor,leader){
+function applyEffect(f,e,actor,leader,ref){
   if(f.initiative){
-    if(e?.kind==='npc_hp'&&e.mode!=='set'){npcDomain.apply(f,e,actor===leader);return;}
+    if(e?.kind==='npc_hp'&&e.mode!=='set'){blight.hp(f,e,actor===leader,actor,ref);return;}
     // Full mixed-event source authorisation is a later adapter contract.
     err('use typed event action');
   }
@@ -89,17 +91,17 @@ function command(state,c){
   try{
     if(c.basisSeq>state.seq)err('future basis');
     switch(c.kind){
-      case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};if(c.initiative===true)turnDomain.init(next.fight);break;
+      case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};if(c.initiative===true){turnDomain.init(next.fight);blight.init(next.fight);tableDomain.init(next.fight);}break;
       case 'end':{sl();const f=fight();appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
       case 'npc_add':{sl();const f=fight();if(f.initiative)err('use typed NPC registration');if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
       case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);if(f.initiative)turnDomain.pruneRemoved(f,'n:'+c.target);break;}
-      case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':{const f=fight();if(f.initiative&&c.kind==='npc_effect_register')err('use typed table effect');npcDomain.apply(f,c,c.actor===state.leader);break;}
+      case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':{const f=fight();if(f.initiative&&c.kind==='npc_effect_register')err('use typed table effect');if(f.initiative&&c.kind==='npc_hp')blight.hp(f,c,c.actor===state.leader,c.actor,c.intentId);else if(f.initiative&&c.kind==='npc_hp_batch'){if(!Array.isArray(c.changes)||!c.changes.length||c.changes.length>300||new Set(c.changes.map(x=>x?.target)).size!==c.changes.length)err('invalid HP batch');for(const [i,x] of c.changes.entries())blight.hp(f,x,c.actor===state.leader,c.actor,c.intentId+':'+i);}else npcDomain.apply(f,c,c.actor===state.leader);break;}
       case 'hp_delta':case 'effect_add':case 'effect_remove':case 'recharge_use':applyEffect(fight(),c,c.actor,state.leader);break;
-      case 'simultaneous':{const f=fight();if(f.initiative&&!f.initiative.started)err('turn not started');const ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
+      case 'simultaneous':{const f=fight();if(f.initiative&&!f.initiative.started)err('turn not started');const ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader,c.intentId+':'+e.memberId);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
       case 'turn_next':{sl();const f=fight();if(f.initiative)err('use authoritative turn advance');if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
       case 'note':sl();appendNote(next,c.book,c.intentId,c.text);break;
       case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
-      default:if(turnDomain.kinds.has(c.kind)){turnDomain.apply(fight(),c,c.actor,state.leader);break;}err('unknown command');
+      default:if(tableDomain.kinds.has(c.kind)){tableDomain.apply(fight(),c,c.actor,state.leader);break;}if(blight.kinds.has(c.kind)){blight.apply(fight(),c,c.actor,state.leader);break;}if(turnDomain.kinds.has(c.kind)){turnDomain.apply(fight(),c,c.actor,state.leader);break;}err('unknown command');
     }
     if(next.fight?.initiative)turnDomain.clean(next.fight);
   }catch(e){error=e.message;next=copy(state);}

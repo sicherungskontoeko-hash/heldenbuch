@@ -36,7 +36,7 @@ function register(f,c){
 }
 function hp(f,c,isSL){
  const n=npc(f,c.target);
- if(c.mode==='set'){if(!isSL)fail('SL required');setHealth(n,c.hp,c.max);}
+ if(c.mode==='set'){if(!isSL)fail('SL required');if(n.compOwner)fail('companion HP belongs to private hero');setHealth(n,c.hp,c.max);}
  else {
   if(!num(n.max,1,1e6)||!num(n.hp,0,n.max))fail('unknown HP');
   const half=Object.values(f.effects).some(e=>e.target===c.target&&e.spell==='hxb-heal'&&e.left>0);
@@ -64,7 +64,7 @@ function effect(f,c){
 function apply(f,c,isSL){
  switch(c.kind){
  case 'npc_register':if(!isSL)fail('SL required');register(f,c);break;
- case 'npc_edit':if(!isSL)fail('SL required');edit(npc(f,c.target),c.fields);pruneEffects(f);break;
+ case 'npc_edit':if(!isSL)fail('SL required');{const n=npc(f,c.target);if(n.compOwner&&c.fields?.ally===false)fail('companion must remain allied');edit(n,c.fields);}pruneEffects(f);break;
  case 'npc_hp':hp(f,c,isSL);break;
  case 'npc_hp_batch':{
   if(!Array.isArray(c.changes)||!c.changes.length||c.changes.length>300||new Set(c.changes.map(x=>x?.target)).size!==c.changes.length)fail('invalid HP batch');
