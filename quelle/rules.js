@@ -471,9 +471,11 @@ const hpManifestList=(v,p)=>{const a=NV.arr(NV.arr(hpTxId,HP_TX_LIMIT),128)(v,p)
 // Kleine Snapshots enthalten alle Ereignisse. Grosse Snapshots referenzieren unveränderliche,
 // separat veröffentlichte Ereignisse. Vollständigkeit wird vor Übernahme geprüft.
 class HpCapacityErr extends NvErr {}
+class HpEffectCapacityErr extends NvErr {}
+function hpAssertEffectCapacity(c){if(c?.active&&((c.effects?.length||0)>300||(c.rem?.length||0)>300))throw new HpEffectCapacityErr('Kampf: Effekt- oder Erinnerungslimit überschritten');}
 function hpAssertCapacity(npcs){if(Array.isArray(npcs)&&npcs.length>300)throw new HpCapacityErr('Kampf: Gegnerlimit überschritten; konkurrierende Buchungen müssen abgeglichen werden');}
 function hpWire(c,individual=true){
-  if(c.active)hpAssertCapacity(c.npcs);
+  if(c.active){hpAssertCapacity(c.npcs);hpAssertEffectCapacity(c);}
   const {hpOps,hpDeathKeys,hpTransferTurns,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
   if(c.active&&hpOps?.length){const segs=hpTxSegments(hpOps);
     if(segs.length===1)out.hpOps=segs[0];else out.hpSegments=segs;
@@ -493,7 +495,7 @@ function hpEffectAdvance(e,oldKey,newKey,round){
 }
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
-  const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length){hpAssertCapacity(c.npcs);return c;}const execution=hpExecutionOrder(ops);
+  const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length){hpAssertCapacity(c.npcs);hpAssertEffectCapacity(c);return c;}const execution=hpExecutionOrder(ops);
   const structure=hpNpcProjection(c.npcs,ops);hpAssertCapacity(structure);
   const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map(structure.map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
@@ -538,7 +540,7 @@ function hpTxProject(c,...lists){
   const out={...c,hpProtocol:c.hpLifecycle?(c.hpProtocol===7||ops.some(o=>o.npcPatch?.length)?7:6):5,hpOps:ops,npcs};
   if(seeded){prune(true);out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
-  return out;
+  hpAssertEffectCapacity(out);return out;
 }
 function hpTxMake(c,changes,id,effectPatch=[],effectCause=null,effectTurn=null,effectTargets=null,retiredTargets=null,npcPatch=null){
   const clock=(c.hpOps||[]).reduce((m,x)=>Math.max(m,x.clock),0)+1;

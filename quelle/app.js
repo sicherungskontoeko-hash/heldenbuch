@@ -2081,7 +2081,7 @@ let hpLegacyWarning=0;
 function hpWarnLegacy(){if(Date.now()-hpLegacyWarning<30000)return;hpLegacyWarning=Date.now();bannerToast('Unterschiedliche App-Versionen','Für gemeinsame TP-Buchungen müssen alle Geräte aktualisiert sein. Alte TP-Nachrichten werden nicht übernommen; bitte alte Kämpfe vor dem Update abschliessen.');}
 function hpIncompatible(){return !!DB?.hpTransactions&&Object.entries(S.table||{}).some(([id,p])=>id!==UID&&p.hpProtocol!==(hpAuthorityMode()?7:5)&&Math.abs(Date.now()-(p.t||0))<120000);}
 function hpCheckPeers(){if(hpIncompatible())hpWarnLegacy();}
-function hpWarn(error){if(error instanceof HpCapacityErr){bannerToast('Gegnerlimit überschritten','Der letzte gültige Kampfstand bleibt erhalten. Bitte die Spielleitung informieren und die konkurrierenden Gegnerbuchungen abgleichen.');return;}bannerToast('TP-Buchung nicht synchronisiert','TP-Journal oder Gerätespeicher nicht verfügbar. Bitte die Spielleitung informieren und den Kampfstand prüfen.');}
+function hpWarn(error){if(error instanceof HpEffectCapacityErr){bannerToast('Effektlimit überschritten','Der neue Kampfstand wurde nicht übernommen. Bitte die Spielleitung informieren und die Effekte und Erinnerungen abgleichen.');return;}if(error instanceof HpCapacityErr){bannerToast('Gegnerlimit überschritten','Der letzte gültige Kampfstand bleibt erhalten. Bitte die Spielleitung informieren und die konkurrierenden Gegnerbuchungen abgleichen.');return;}bannerToast('TP-Buchung nicht synchronisiert','TP-Journal oder Gerätespeicher nicht verfügbar. Bitte die Spielleitung informieren und den Kampfstand prüfen.');}
 function hpPublish(scope,ops,force=false){
   if(!DB?.hpTransactions||!scope)return;
   for(const op of ops){const key=scope+':'+op.id;if(!force&&hpSent.has(key))continue;hpSent.add(key);
@@ -2106,7 +2106,7 @@ function hpMergeSnapshot(c,prev){
   // snapshots can be reconciled without inventing historical removals.
   if(same&&c.rev===prev.rev&&!ops.some(x=>x.npcPatch?.length)&&c.w!==prev.w){const preferred=String(c.w||'')>=String(prev.w||'')?c:prev,other=preferred===c?prev:c;const m=new Map((other.npcs||[]).map(n=>[n.id,n]));for(const n of preferred.npcs||[])m.set(n.id,n);const retired=new Set(ops.flatMap(o=>o.retiredTargets||[]));ready.npcs=[...m.values()].filter(n=>!retired.has(n.id)).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
 
-  try{return hpTxProject(ready);}catch(e){if(e instanceof HpCapacityErr&&DB?.hpTransactions)hpRemember(scope,ops,false);throw e;}
+  try{return hpTxProject(ready);}catch(e){if((e instanceof HpCapacityErr||e instanceof HpEffectCapacityErr)&&DB?.hpTransactions)hpRemember(scope,ops,false);throw e;}
 }
 function hpRemoteDeath(prev,next){
   if((next?.hpInvalidTransfers||[]).some(id=>!(prev?.hpInvalidTransfers||[]).includes(id)))bannerToast('Befall: Weitergabe korrigiert','Eine verspätete Buchung hat den Tod aufgehoben. Befall und Zugbindung wurden neu berechnet. Bereits ausgeführte Folgeaktionen bitte mit der Spielleitung prüfen.');
@@ -2314,6 +2314,7 @@ function subCombat(){
 }
 // Der Aufrufer erhält eine synchrone, überprüfbare Zusage vor Ressourcenverbrauch.
 function hpPrepareEffects(previous,c,cause=null,turn=null){
+  hpAssertEffectCapacity(c);
   if(hpAwaitSnapshot)throw new NvErr('TP-Journal noch nicht vollständig');
   if(!c?.active||!previous?.active||previous.id!==c.id)return c;
   if(!hpLifeCurrent(previous))throw new NvErr('Kampf-Lebenszyklus veraltet');
@@ -2337,7 +2338,7 @@ async function saveCombat(c) {
   if(hpAwaitSnapshot){hpWarn();return;}
   if(hpReusesTarget(S.combat,c)){hpWarn();return;}
   // Never emit a snapshot peers cannot accept; retain conflicting journal evidence.
-  try{if(c?.active)hpAssertCapacity(c.npcs);if(S.combat?.active&&c?.active&&S.combat.id===c.id){const local=hpLocalOps(hpScopeOf(S.camp,c.id)),known=new Set((S.combat.hpOps||[]).map(o=>o.id));if(local.some(o=>!known.has(o.id)))hpTxProject(S.combat,local);}}catch(e){hpWarn(e);return;}
+  try{if(c?.active){hpAssertCapacity(c.npcs);hpAssertEffectCapacity(c);}if(S.combat?.active&&c?.active&&S.combat.id===c.id){const local=hpLocalOps(hpScopeOf(S.camp,c.id)),known=new Set((S.combat.hpOps||[]).map(o=>o.id));if(local.some(o=>!known.has(o.id)))hpTxProject(S.combat,local);}}catch(e){hpWarn(e);return;}
   const base = S.combatRemote || S.combat;
   const boundary=!S.combat?.active||!c.active||S.combat.id!==c.id;
   if(hpAuthorityMode()){
