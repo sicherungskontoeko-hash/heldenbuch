@@ -97,6 +97,8 @@ run "R132-03: auflösbare Gruppen gleichzeitiger Effekte" node tests/r132-order-
 run "R108-05: dauerhafte Gegneridentität" node tests/r118-identity.test.js
 run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
 run "MAX-02: geordnete Befall- und TP-Ereignisse" node tests/max-effects.test.js
+run "P0-186: Effekt-Speicherrueckmeldung (Modell)" node tests/effect-save-feedback.test.js
+run "P0-186: Effekt-Dialog (Chromium, Offline-Fixture)" "$PYTEST" tests/effect-save-feedback.test.py
 run "MAX-03: segmentiertes TP-Journal" node tests/max-journal.test.js
 run "MAX-Audit: Import und Backup" node tests/max-import.test.js
 run "MAX-Audit: authentifizierte TP-Topics" node tests/max-crypto.test.js
