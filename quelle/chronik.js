@@ -7,13 +7,14 @@ const CHR_KEY = 'hb_chronik', CHR_MAX = 400;
 const CHR_ICON = { abend: '📅', szene: '📖', handout: '📜', kampf: '⚔', kende: '🏁', beute: '💰', wahl: '⚖', rast: '☾', ansage: '💬', notiz: '✎', stufe: '⬆', boden: '✚', tod: '✝', person: '☺', ort: '⌂', auftrag: '❖' };
 let chrUnreadable=false;
 const CHR_OUT='hb_chr_pending:';
+const chrBadBook=key=>key in Object.prototype||key==='prototype';
 const chrBases=new WeakMap(),chrClone=d=>JSON.parse(JSON.stringify(d)),chrEqual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let chrCache=null,chrDB=null,chrQueue=Promise.resolve(),chrBusy=0,chrFailed=false,chrBrokenPending=false,chrChannel=null,chrSeq=0,chrStamp=0,chrEpoch=0;
 function chrParse(raw){
   const d=raw===null?{}:JSON.parse(raw);
   if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Ungültiger Chronikspeicher');
   for(const [key,L] of Object.entries(d)){
-    if(['__proto__','constructor','prototype'].includes(key)||!Array.isArray(L))throw Error('Ungültiges Chronikbuch');
+    if(chrBadBook(key)||!Array.isArray(L))throw Error('Ungültiges Chronikbuch');
     const seen=new Set();for(const e of L){if(!e||typeof e.id!=='string'||!e.id||seen.has(e.id)||!Number.isFinite(e.t)||typeof e.x!=='string')throw Error('Ungültiger Chronikeintrag');seen.add(e.id);}
   }return d;
 }
@@ -24,7 +25,7 @@ function chrIntent(base,mine,id){const patches=[];for(const key of new Set([...O
   const a=new Map((base[key]||[]).map(e=>[e.id,e])),b=new Map((mine[key]||[]).map(e=>[e.id,e]));
   for(const k of new Set([...a.keys(),...b.keys()]))if(!chrEqual(a.get(k),b.get(k)))patches.push({book:key,id:k,base:a.get(k),mine:b.get(k)});
 }return {id,patches};}
-function chrIntentValid(x){if(!x||typeof x.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(x.id)||!Array.isArray(x.patches)||x.patches.length>20000)throw Error('Ungültige Chronikbuchung');const seen=new Set();for(const p of x.patches){if(!p||typeof p.book!=='string'||!p.book||['__proto__','constructor','prototype'].includes(p.book)||typeof p.id!=='string'||!p.id)throw Error('Ungültige Chronikbuchung');const k=JSON.stringify([p.book,p.id]);if(seen.has(k)||p.base===undefined&&p.mine===undefined)throw Error('Doppelte Chronikbuchung');seen.add(k);for(const e of [p.base,p.mine])if(e!==undefined){if(e.id!==p.id)throw Error('Chronik-ID stimmt nicht');chrParse(JSON.stringify({[p.book]:[e]}));}}return x;}
+function chrIntentValid(x){if(!x||typeof x.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(x.id)||!Array.isArray(x.patches)||x.patches.length>20000)throw Error('Ungültige Chronikbuchung');const seen=new Set();for(const p of x.patches){if(!p||typeof p.book!=='string'||!p.book||chrBadBook(p.book)||typeof p.id!=='string'||!p.id)throw Error('Ungültige Chronikbuchung');const k=JSON.stringify([p.book,p.id]);if(seen.has(k)||p.base===undefined&&p.mine===undefined)throw Error('Doppelte Chronikbuchung');seen.add(k);for(const e of [p.base,p.mine])if(e!==undefined){if(e.id!==p.id)throw Error('Chronik-ID stimmt nicht');chrParse(JSON.stringify({[p.book]:[e]}));}}return x;}
 function chrApply(state,intent){chrIntentValid(intent);const d=chrClone(state),conflicts=[];for(const p of intent.patches){const L=d[p.book]||(d[p.book]=[]),i=L.findIndex(e=>e.id===p.id),old=L[i];if(chrEqual(old,p.mine))continue;
   if(chrEqual(old,p.base)){if(p.mine===undefined){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=chrClone(p.mine);else L.push(chrClone(p.mine));continue;}
   // A concurrent edit or deletion is not silently overwritten. Keep the
