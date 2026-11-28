@@ -14,7 +14,7 @@ const STEPS = ['Klasse', 'Herkunft', 'Attribute', 'Fertigkeiten und Talente', 'Z
 let DB = null, UID = null; const timers = {};
 /* Gesamtstand im Browser. Je Aufruf werden nur die genannten Datensätze geschrieben, damit ein zweiter Tab nichts überschreibt. */
 let LS_LAST = null;
-let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0, atomicStamp=0, atomicSeenRevision=-1;
+let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicUnstaged=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0, atomicStamp=0, atomicSeenRevision=-1;
 const ATOMIC_OUT='hb_atomic_pending:';
 function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
 function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
@@ -57,22 +57,23 @@ function atomicRefresh(){if(!atomicDB||atomicBusy||atomicFailed)return;atomicRea
 function atomicEnqueue(intent){
   atomicBusy++;paintSave();
   atomicQueue=atomicQueue.then(async()=>{
-    try{if(atomicFailed){await atomicDrain();atomicFailed=false;S.saveErr=false;}
+    try{if(atomicFailed){await atomicDrain();if(!atomicUnstaged){atomicFailed=false;S.saveErr=false;}}
       const result=await atomicCommit(atomicDB,intent,atomicNormalizeState);
       try{localStorage.removeItem(ATOMIC_OUT+intent.id);}catch(e){};
       if(result.conflicts.length)bannerToast('Gleichzeitige Änderungen','Ein Feld wurde auf zwei Geräten geändert. Der andere Stand wurde als zusätzliche Kopie erhalten.');
       atomicWanted=result.state;atomicChannel?.postMessage('changed');
     }catch(e){atomicError(e);}
-    finally{atomicBusy--;if(!atomicBusy&&!atomicFailed&&atomicWanted){try{const latest=await atomicRead(atomicDB);if(!atomicBusy){atomicWanted=null;atomicAdopt(latest);S.saveErr=false;}}catch(e){atomicError(e);}}paintSave();}
+    finally{atomicBusy--;if(!atomicBusy&&!atomicFailed&&atomicWanted){try{const latest=await atomicRead(atomicDB);if(!atomicBusy&&!atomicFailed&&!atomicUnstaged){atomicWanted=null;atomicAdopt(latest);S.saveErr=false;}}catch(e){atomicError(e);}}paintSave();}
   });return atomicQueue;
 }
 function atomicStage(keys){
   if(!atomicDB||!atomicBase){atomicError(Error('IndexedDB nicht verfügbar'));return;}
   const mine=atomicCurrent(),id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-  atomicStamp=Math.max(Date.now(),atomicStamp+1);const intent={...atomicIntent(atomicBase,mine,atomicFailed?null:keys,id),at:atomicStamp,seq:++atomicSeq};
-  if(!intent.patches.length&&!intent.curChanged){if(atomicFailed){atomicQueue=atomicQueue.then(async()=>{try{await atomicDrain();atomicFailed=false;S.saveErr=false;atomicRefresh();paintSave();}catch(e){atomicError(e);}});}return atomicQueue;}
-  try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));if(localStorage.getItem(ATOMIC_OUT+id)===null)throw Error('Schreibabsicht nicht gespeichert');}catch(e){atomicError(e);return;}
-  atomicBase=atomicApply(atomicBase,intent).state;return atomicEnqueue(intent);
+  atomicStamp=Math.max(Date.now(),atomicStamp+1);const intent={...atomicIntent(atomicBase,mine,(atomicFailed||atomicUnstaged)?null:keys,id),at:atomicStamp,seq:++atomicSeq};
+  if(!intent.patches.length&&!intent.curChanged){atomicUnstaged=false;if(atomicFailed){atomicQueue=atomicQueue.then(async()=>{try{await atomicDrain();if(!atomicUnstaged){atomicFailed=false;S.saveErr=false;atomicRefresh();}paintSave();}catch(e){atomicError(e);}});}return atomicQueue;}
+  try{localStorage.setItem(ATOMIC_OUT+id,JSON.stringify(intent));if(localStorage.getItem(ATOMIC_OUT+id)===null)throw Error('Schreibabsicht nicht gespeichert');}catch(e){atomicUnstaged=true;atomicError(e);return;}
+  // An older queued commit must never acknowledge a newer edit that failed to reach the outbox.
+  atomicUnstaged=false;atomicBase=atomicApply(atomicBase,intent).state;return atomicEnqueue(intent);
 }
 async function atomicStart(){
   const legacy=()=>{const raw=localStorage.getItem('heldenbuch');if(!raw){

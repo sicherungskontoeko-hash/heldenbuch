@@ -76,6 +76,7 @@ run "QA-01: dezentrale TP-Transaktionen und Migration (MQTT-Simulation)" node te
 run "R108-06: atomares Merge-Modell" node tests/r118-atomic.test.js
 run "R124-01/02: Speichermodell und Eingabefokus" node tests/r124-storage-ui.test.js
 run "R124-03: Speicher-Recovery" node tests/r124-storage-recovery.test.js
+run "R132-01: Speicherwarteschlange nach fehlgeschlagener neuer Änderung" node tests/r132-storage-queue.test.js
 run "R124-04: gespeicherte Charakterkennung" node tests/r124-character-id.test.js
 run "R124-05: Rundenmonotonie trotz höherer Revision" node tests/r124-round.test.js
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
