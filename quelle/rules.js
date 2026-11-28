@@ -470,7 +470,10 @@ function hpTxSegmentList(v,p){const segs=NV.arr(hpTxList,128)(v,p),flat=segs.fla
 const hpManifestList=(v,p)=>{const a=NV.arr(NV.arr(hpTxId,HP_TX_LIMIT),128)(v,p),flat=a.flat();if(!flat.length||new Set(flat).size!==flat.length)nvFail(p,'leere oder doppelte Journalreferenz');return a;};
 // Kleine Snapshots enthalten alle Ereignisse. Grosse Snapshots referenzieren unveränderliche,
 // separat veröffentlichte Ereignisse. Vollständigkeit wird vor Übernahme geprüft.
+class HpCapacityErr extends NvErr {}
+function hpAssertCapacity(npcs){if(Array.isArray(npcs)&&npcs.length>300)throw new HpCapacityErr('Kampf: Gegnerlimit überschritten; konkurrierende Buchungen müssen abgeglichen werden');}
 function hpWire(c,individual=true){
+  if(c.active)hpAssertCapacity(c.npcs);
   const {hpOps,hpDeathKeys,hpTransferTurns,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
   if(c.active&&hpOps?.length){const segs=hpTxSegments(hpOps);
     if(segs.length===1)out.hpOps=segs[0];else out.hpSegments=segs;
@@ -490,8 +493,8 @@ function hpEffectAdvance(e,oldKey,newKey,round){
 }
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
-  const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;const execution=hpExecutionOrder(ops);
-  const structure=hpNpcProjection(c.npcs,ops);
+  const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length){hpAssertCapacity(c.npcs);return c;}const execution=hpExecutionOrder(ops);
+  const structure=hpNpcProjection(c.npcs,ops);hpAssertCapacity(structure);
   const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map(structure.map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
   // Die heutige Gegnerliste darf einen nachweisbaren früheren Tod nicht

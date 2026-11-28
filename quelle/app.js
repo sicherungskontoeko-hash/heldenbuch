@@ -2081,7 +2081,7 @@ let hpLegacyWarning=0;
 function hpWarnLegacy(){if(Date.now()-hpLegacyWarning<30000)return;hpLegacyWarning=Date.now();bannerToast('Unterschiedliche App-Versionen','Für gemeinsame TP-Buchungen müssen alle Geräte aktualisiert sein. Alte TP-Nachrichten werden nicht übernommen; bitte alte Kämpfe vor dem Update abschliessen.');}
 function hpIncompatible(){return !!DB?.hpTransactions&&Object.entries(S.table||{}).some(([id,p])=>id!==UID&&p.hpProtocol!==(hpAuthorityMode()?7:5)&&Math.abs(Date.now()-(p.t||0))<120000);}
 function hpCheckPeers(){if(hpIncompatible())hpWarnLegacy();}
-function hpWarn(){bannerToast('TP-Buchung nicht synchronisiert','TP-Journal oder Gerätespeicher nicht verfügbar. Bitte die Spielleitung informieren und den Kampfstand prüfen.');}
+function hpWarn(error){if(error instanceof HpCapacityErr){bannerToast('Gegnerlimit überschritten','Der letzte gültige Kampfstand bleibt erhalten. Bitte die Spielleitung informieren und die konkurrierenden Gegnerbuchungen abgleichen.');return;}bannerToast('TP-Buchung nicht synchronisiert','TP-Journal oder Gerätespeicher nicht verfügbar. Bitte die Spielleitung informieren und den Kampfstand prüfen.');}
 function hpPublish(scope,ops,force=false){
   if(!DB?.hpTransactions||!scope)return;
   for(const op of ops){const key=scope+':'+op.id;if(!force&&hpSent.has(key))continue;hpSent.add(key);
@@ -2106,7 +2106,7 @@ function hpMergeSnapshot(c,prev){
   // snapshots can be reconciled without inventing historical removals.
   if(same&&c.rev===prev.rev&&!ops.some(x=>x.npcPatch?.length)&&c.w!==prev.w){const preferred=String(c.w||'')>=String(prev.w||'')?c:prev,other=preferred===c?prev:c;const m=new Map((other.npcs||[]).map(n=>[n.id,n]));for(const n of preferred.npcs||[])m.set(n.id,n);const retired=new Set(ops.flatMap(o=>o.retiredTargets||[]));ready.npcs=[...m.values()].filter(n=>!retired.has(n.id)).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
 
-  return hpTxProject(ready);
+  try{return hpTxProject(ready);}catch(e){if(e instanceof HpCapacityErr&&DB?.hpTransactions)hpRemember(scope,ops,false);throw e;}
 }
 function hpRemoteDeath(prev,next){
   if((next?.hpInvalidTransfers||[]).some(id=>!(prev?.hpInvalidTransfers||[]).includes(id)))bannerToast('Befall: Weitergabe korrigiert','Eine verspätete Buchung hat den Tod aufgehoben. Befall und Zugbindung wurden neu berechnet. Bereits ausgeführte Folgeaktionen bitte mit der Spielleitung prüfen.');
@@ -2125,7 +2125,7 @@ function hpSync(c){
       if(hpAwaitSnapshot&&scope===hpScopeOf(S.camp,hpAwaitSnapshot.id)){hpAcceptCombat(hpAwaitSnapshot);if(hpAwaitSnapshot)return;}
       if(!S.combat?.active||scope!==hpScopeOf(S.camp,S.combat.id))return;
       const prev=S.combat,next=hpTxProject(prev,ops);if(combatSig(prev)!==combatSig(next)){S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
-    }catch(e){hpWarn();}
+    }catch(e){hpWarn(e);}
   },hpWarn);hpRepublish();}catch(e){hpWarn();}
 }
 function hpNewId(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');}
@@ -2140,7 +2140,7 @@ function hpSaveCombat(c,changes){
     const id=hpNewId();
     const op=hpTxMake(ready,changes,id,[],null,null,null,null,hpNpcDiff(base.npcs,c.npcs)),next=hpTxProject(c,ready.hpOps,[op]);
     hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);saveCombat(next);S.lastHpTx={fight:c.id,id:op.id};return true;
-  }catch(e){hpWarn();return false;}
+  }catch(e){hpWarn(e);return false;}
 }
 // Within one fight an already removed target must never be added with
 // the same ID. Reserve/ally changes keep the existing target in the list.
@@ -2289,13 +2289,13 @@ function hpAcceptCombat(incoming){
           if(hpAwaitSnapshot?.id===incoming.id){hpAwaitSnapshot={...hpAwaitSnapshot,hpOps:hpTxUnion(hpAwaitSnapshot.hpOps,ops)};hpAcceptCombat(hpAwaitSnapshot);return;}
           if(prev?.id===incoming.id&&prev.active){const next=hpTxProject(prev,ops);S.combat=next;hpRemoteDeath(prev,next);paintCamp();}
           if(remote?.id===incoming.id&&remote.active)S.combatRemote=hpTxProject(remote,ops);
-        }catch(e){hpWarn();}return;
+        }catch(e){hpWarn(e);}return;
       }
     }
     // A snapshot may still list a retired target while carrying other valid events.
     // Retirements are replayed below; do not drop unrelated additions or damage.
     if(hpReusesTarget(prev,incoming)&&!prev?.hpOps?.some(o=>o.retiredTargets?.length)){nvWarn('Kampfstand');return;}
-    let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
+    let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn(e);return;}
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);hpEndAck();
     if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
@@ -2336,6 +2336,8 @@ async function saveCombat(c) {
   if(hpEndBlocked()){bannerToast('Kampfabschluss ausstehend','Bitte auf die bestätigte Übertragung warten.');hpRetryEnd();return;}
   if(hpAwaitSnapshot){hpWarn();return;}
   if(hpReusesTarget(S.combat,c)){hpWarn();return;}
+  // Never emit a snapshot peers cannot accept; retain conflicting journal evidence.
+  try{if(c?.active)hpAssertCapacity(c.npcs);if(S.combat?.active&&c?.active&&S.combat.id===c.id){const local=hpLocalOps(hpScopeOf(S.camp,c.id)),known=new Set((S.combat.hpOps||[]).map(o=>o.id));if(local.some(o=>!known.has(o.id)))hpTxProject(S.combat,local);}}catch(e){hpWarn(e);return;}
   const base = S.combatRemote || S.combat;
   const boundary=!S.combat?.active||!c.active||S.combat.id!==c.id;
   if(hpAuthorityMode()){
@@ -2354,8 +2356,8 @@ async function saveCombat(c) {
       const seed=hpTxMake(c,[],hpNewId(),[],null,null,null,null,hpNpcDiff([],c.npcs)),next=hpTxProject(c,[seed]);
       hpWire(next,!!DB?.hpTransactions);hpWriteOp(hpScopeOf(S.camp,c.id),seed);c=next;
     }else c=hpPrepareEffects(S.combat,c);
-  }catch(e){hpWarn();return;}
-  try { if(c?.active)c=hpTxProject({...c,hpProtocol:c.hpLifecycle?7:5},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
+  }catch(e){hpWarn(e);return;}
+  try { if(c?.active)c=hpTxProject({...c,hpProtocol:c.hpLifecycle?7:5},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(e); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
   let wire;try{wire=hpWire(c,!!DB?.hpTransactions);
     if(hpAuthorityMode()&&boundary&&c.active===false&&c.hpClosed){
       hpEndStore(S.camp,wire);bannerToast('Kampfabschluss ausstehend','Der Abschluss wird erneut gesendet, bis er empfangen wurde.');paintCamp();await hpRetryEnd();return;
