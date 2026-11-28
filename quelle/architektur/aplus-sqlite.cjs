@@ -1,0 +1,5 @@
+'use strict';
+// Test backend: real disk transactions + process restart; NOT the browser implementation.
+const {DatabaseSync}=require('node:sqlite');
+function open(file,{afterPut}={}){const db=new DatabaseSync(file);db.exec('PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS records(k TEXT PRIMARY KEY,v TEXT NOT NULL)');const get=db.prepare('SELECT v FROM records WHERE k=?'),put=db.prepare('INSERT INTO records VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');const read=k=>{const row=get.get(k);return row?JSON.parse(row.v):undefined;};return {close:()=>db.close(),async read(k){return read(k);},async keys(prefix){return db.prepare('SELECT k FROM records ORDER BY k').all().map(x=>x.k).filter(k=>k.startsWith(prefix));},async mutate(k,f){db.exec('BEGIN IMMEDIATE');try{const out=f(read(k));if(!out||typeof out.then==='function'||!Object.hasOwn(out,'value'))throw Error('synchronous transaction required');put.run(k,JSON.stringify(out.value));if(afterPut)afterPut(k);db.exec('COMMIT');return out.result;}catch(e){db.exec('ROLLBACK');throw e;}}};}
+module.exports={open};
