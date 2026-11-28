@@ -383,6 +383,18 @@ const hpTxChange = NV.obj({target:NV_I,hp:NV.nul(NV.num(0,1e6,true)),max:NV.nul(
 const hpTrackedEffect=e=>/^hxblight-w(4|6|8|10)$/.test(e?.spell||'')||String(e?.spell||'').startsWith('hxb-');
 const hpCanonicalEffect=e=>Object.fromEntries(Object.entries(e).sort(([a],[b])=>a<b?-1:a>b?1:0));
 function hpEffectValue(v,p){const e=nvEffect(v,p);if(!hpTrackedEffect(e)||!e.tgt?.startsWith('n:'))nvFail(p,'kein NSC-Befall');return hpCanonicalEffect(e);}
+// Structural NPC events carry only the edited fields, plus the creation record.
+// HP changes remain in the existing HP transaction stream.
+function hpNpcValue(v,p){const n=nvNpc(v,p);if(n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax)nvFail(p,'TP über Maximum');return Object.fromEntries(Object.entries(n).sort(([a],[b])=>a<b?-1:a>b?1:0));}
+const hpNpcPatch=NV.obj({id:NV_I,before:hpNpcValue,after:hpNpcValue},['id','after'],false);
+function hpNpcDiff(before,after){const prior=new Map((before||[]).map(n=>[n.id,n]));return (after||[]).flatMap(n=>{const b=prior.get(n.id),a=hpNpcValue(n,'Gegner');if(!b)return [{id:n.id,after:a}];const old=hpNpcValue(b,'Gegner'); // existing HP values are not structural changes
+  for(const k of ['hp','hpMax']){if(old[k]===undefined)delete a[k];else a[k]=old[k];}
+  return J(old)===J(a)?[]:[{id:n.id,before:old,after:a}];});}
+function hpNpcProjection(npcs,ops){const m=new Map((npcs||[]).map(n=>[n.id,n]));const retired=new Set(ops.flatMap(x=>x.retiredTargets||[]));
+  for(const op of ops)for(const p of op.npcPatch||[]){if(retired.has(p.id))continue;const n=m.get(p.id);m.set(p.id,p.before?mergeFields(p.before,p.after,n||p.before):{...p.after});}
+  // stable ordering across delivery permutations (initiative has its own sort)
+  const known=[...m.values()].filter(n=>!retired.has(n.id));return ops.some(o=>o.npcPatch?.length)?known.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0):known;
+}
 const hpEffectPatch=NV.obj({id:NV_I,kind:NV.en(['add','update','remove']),effect:NV.nul(hpEffectValue),before:hpEffectValue},['id','kind','effect'],false);
 function hpEffectDiff(before,after){
   const a=new Map((before||[]).filter(hpTrackedEffect).map(e=>[e.id,hpCanonicalEffect(e)]));
@@ -393,17 +405,18 @@ function hpEffectDiff(before,after){
 const hpTurnContextSchema=NV.obj({round:NV.num(1,100000,true),turn:NV.str(90,NV_PART),decider:NV_U},['round','turn','decider'],false);
 const hpOrderChoiceSchema=NV.obj({by:NV_U,context:hpTurnContextSchema,ids:NV.arr(hpTxId,100)},['by','context','ids'],false);
 function hpTxValidate(v,p='TP-Transaktion') {
-  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target'),effectSeed:NV.arr(hpEffectValue,300,'id'),effectPatch:NV.arr(hpEffectPatch,600,'id'),effectCause:NV.obj({op:hpTxId,target:NV_I,mark:NV_I,actor:NV_U,turn:NV.str(100)},['op','target','mark'],false),effectTurn:NV.obj({old:NV.nul(nvPart),next:NV.str(90,NV_PART),fromRound:NV.num(0,100000,true),round:NV.num(0,100000,true)},['old','next','fromRound','round'],false),effectTargets:NV.arr(NV_I,300),retiredTargets:NV.arr(NV_I,300),turnContext:hpTurnContextSchema,orderChoice:hpOrderChoiceSchema},['id','clock','changes'],false)(v,p);
-  if(!x.changes.length&&!x.effectPatch?.length&&!x.effectTurn&&!x.effectTargets?.length&&!x.retiredTargets?.length&&!x.orderChoice)nvFail(p,'leere Buchung');
-  if(x.orderChoice&&(x.changes.length||x.effectPatch?.length||x.effectSeed||x.effectCause||x.effectTurn||x.effectTargets?.length||x.retiredTargets?.length||x.turnContext||x.orderChoice.ids.length<2||new Set(x.orderChoice.ids).size!==x.orderChoice.ids.length||x.orderChoice.ids.includes(x.id)||x.orderChoice.by!==x.orderChoice.context.decider))nvFail(p,'ungültige Reihenfolgeentscheidung');
+  const x=NV.obj({id:hpTxId,clock:NV.num(1,1e9,true),changes:NV.arr(hpTxChange,300,'target'),effectSeed:NV.arr(hpEffectValue,300,'id'),effectPatch:NV.arr(hpEffectPatch,600,'id'),effectCause:NV.obj({op:hpTxId,target:NV_I,mark:NV_I,actor:NV_U,turn:NV.str(100)},['op','target','mark'],false),effectTurn:NV.obj({old:NV.nul(nvPart),next:NV.str(90,NV_PART),fromRound:NV.num(0,100000,true),round:NV.num(0,100000,true)},['old','next','fromRound','round'],false),effectTargets:NV.arr(NV_I,300),retiredTargets:NV.arr(NV_I,300),npcPatch:NV.arr(hpNpcPatch,300,'id'),turnContext:hpTurnContextSchema,orderChoice:hpOrderChoiceSchema},['id','clock','changes'],false)(v,p);
+  if(!x.changes.length&&!x.effectPatch?.length&&!x.effectTurn&&!x.effectTargets?.length&&!x.retiredTargets?.length&&!x.orderChoice&&!x.npcPatch?.length)nvFail(p,'leere Buchung');
+  if(x.orderChoice&&(x.changes.length||x.effectPatch?.length||x.effectSeed||x.effectCause||x.effectTurn||x.effectTargets?.length||x.retiredTargets?.length||x.npcPatch?.length||x.turnContext||x.orderChoice.ids.length<2||new Set(x.orderChoice.ids).size!==x.orderChoice.ids.length||x.orderChoice.ids.includes(x.id)||x.orderChoice.by!==x.orderChoice.context.decider))nvFail(p,'ungültige Reihenfolgeentscheidung');
   if(x.turnContext&&x.turnContext.turn.startsWith('p:')&&x.turnContext.decider!==x.turnContext.turn.slice(2))nvFail(p,'ungültige Person am Zug');
   if(x.effectSeed&&!x.effectPatch)nvFail(p,'Befall-Basis ohne Ereignisformat');
-  if(x.effectCause&&(!x.effectPatch?.length||x.changes.length||x.effectTurn||x.effectTargets?.length||x.retiredTargets?.length||!!x.effectCause.actor!==!!x.effectCause.turn))nvFail(p,'ungültiger Weitergabe-Kontext');
+  if(x.effectCause&&(!x.effectPatch?.length||x.changes.length||x.effectTurn||x.effectTargets?.length||x.retiredTargets?.length||x.npcPatch?.length||!!x.effectCause.actor!==!!x.effectCause.turn))nvFail(p,'ungültiger Weitergabe-Kontext');
   if((x.effectTurn||x.effectTargets||x.retiredTargets)&&!x.effectPatch)nvFail(p,'Effektereignis ohne Formatkennung');
   if(x.effectTargets&&new Set(x.effectTargets).size!==x.effectTargets.length)nvFail(p,'doppeltes Effektziel');
   if(x.retiredTargets&&new Set(x.retiredTargets).size!==x.retiredTargets.length)nvFail(p,'doppelte entfernte Gegner-ID');
   for(const e of x.effectPatch||[])if((e.kind==='remove'?e.effect!==null:!e.effect||e.effect.id!==e.id)||(e.before&&(e.kind!=='update'||e.before.id!==e.id)))nvFail(p,'ungültige Effektänderung');
-  const result={id:x.id,clock:x.clock,...(x.turnContext?{turnContext:x.turnContext}:{}),...(x.orderChoice?{orderChoice:x.orderChoice}:{}),...(x.effectTurn?{effectTurn:x.effectTurn}:{}),...(x.effectTargets?{effectTargets:x.effectTargets.slice().sort()}:{}),...(x.retiredTargets?{retiredTargets:x.retiredTargets.slice().sort()}:{}),...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
+  for(const n of x.npcPatch||[])if(n.after.id!==n.id||n.before&&(n.before.id!==n.id||n.before.hp!==n.after.hp||n.before.hpMax!==n.after.hpMax)||x.retiredTargets?.includes(n.id))nvFail(p,'ungültige Gegneränderung');
+  const result={id:x.id,clock:x.clock,...(x.npcPatch?.length?{npcPatch:x.npcPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.turnContext?{turnContext:x.turnContext}:{}),...(x.orderChoice?{orderChoice:x.orderChoice}:{}),...(x.effectTurn?{effectTurn:x.effectTurn}:{}),...(x.effectTargets?{effectTargets:x.effectTargets.slice().sort()}:{}),...(x.retiredTargets?{retiredTargets:x.retiredTargets.slice().sort()}:{}),...(x.effectCause?{effectCause:x.effectCause}:{}),...(x.effectSeed?{effectSeed:x.effectSeed.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),...(x.effectPatch?{effectPatch:x.effectPatch.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)}:{}),changes:x.changes.map(y=>{
     if((y.hp===null&&y.kind!=='set')||(y.max!==null&&y.hp!==null&&y.hp>y.max)||
       (y.kind==='set'&&(y.newMax==null||y.value<0||y.value>y.newMax))||
       (y.kind==='full'&&(y.max===null||![1,2].includes(y.value)))||
@@ -422,7 +435,7 @@ function hpTxUnion(...lists){
 // Transport order is not game simultaneity. Only an explicit choice by the
 // documented person on turn may reorder same-clock, same-turn concurrent events.
 // Causal events, turn transitions and dependent death transfers are not movable.
-function hpOrderEligible(op){return !!op.turnContext&&!op.orderChoice&&!op.effectTurn&&!op.effectCause&&!op.retiredTargets?.length&&!op.effectTargets?.length&&(op.changes.length||op.effectPatch?.length);}
+function hpOrderEligible(op){return !!op.turnContext&&!op.orderChoice&&!op.effectTurn&&!op.effectCause&&!op.retiredTargets?.length&&!op.effectTargets?.length&&!op.npcPatch?.length&&(op.changes.length||op.effectPatch?.length);}
 function hpOrderContext(c){const turn=c?.turn;if(!c?.hpLifecycle||!turn||!Number.isInteger(c.round)||c.round<1)return null;const decider=turn.startsWith('p:')?turn.slice(2):turn.startsWith('n:')?c.hpLifecycle.leader:null;return decider?{round:c.round,turn,decider}:null;}
 const hpSameContext=(a,b)=>!!a&&!!b&&a.round===b.round&&a.turn===b.turn&&a.decider===b.decider;
 function hpOrderSelection(ops,choice,choiceClock=Infinity){
@@ -469,7 +482,8 @@ function hpEffectAdvance(e,oldKey,newKey,round){
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length)return c;const execution=hpExecutionOrder(ops);
-  const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map((c.npcs||[]).map(n=>[n.id,n]));let seeded=false;
+  const structure=hpNpcProjection(c.npcs,ops);
+  const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map(structure.map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
   // Die heutige Gegnerliste darf einen nachweisbaren früheren Tod nicht
   // rückwirkend aufheben. Entfernen/Reserve/Verbündeter ist ein eigenes Ereignis.
@@ -508,18 +522,18 @@ function hpTxProject(c,...lists){
     }
     for(const id of op.retiredTargets||[])retired.add(id);
   }
-  const npcs=(c.npcs||[]).filter(n=>!allRetired.has(n.id)).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
-  const out={...c,hpProtocol:c.hpLifecycle?6:5,hpOps:ops,npcs};
+  const npcs=structure.filter(n=>!allRetired.has(n.id)).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
+  const out={...c,hpProtocol:c.hpLifecycle?(c.hpProtocol===7||ops.some(o=>o.npcPatch?.length)?7:6):5,hpOps:ops,npcs};
   if(seeded){prune(true);out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   return out;
 }
-function hpTxMake(c,changes,id,effectPatch=[],effectCause=null,effectTurn=null,effectTargets=null,retiredTargets=null){
+function hpTxMake(c,changes,id,effectPatch=[],effectCause=null,effectTurn=null,effectTargets=null,retiredTargets=null,npcPatch=null){
   const clock=(c.hpOps||[]).reduce((m,x)=>Math.max(m,x.clock),0)+1;
   const specs=changes.map(x=>{const n=(c.npcs||[]).find(y=>y.id===x.target);if(!n)throw new NvErr('TP-Ziel fehlt');return {...x,value:x.kind==='delta'&&Number.isSafeInteger(x.value)?Math.max(-1e6,Math.min(1e6,x.value)):x.value,hp:Number.isSafeInteger(n.hp)&&n.hp>=0?n.hp:null,max:Number.isSafeInteger(n.hpMax)&&n.hpMax>0?n.hpMax:null};});
   const hasSeed=(c.hpOps||[]).some(x=>x.effectSeed);
   const turnContext=hpOrderContext(c);
-  return hpTxValidate({id,clock,changes:specs,effectPatch,...(turnContext?{turnContext}:{}),...(effectCause?{effectCause}:{}),...(effectTurn?{effectTurn}:{}),...(effectTargets?.length?{effectTargets}:{}),...(retiredTargets?.length?{retiredTargets}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
+  return hpTxValidate({id,clock,changes:specs,effectPatch,...(turnContext?{turnContext}:{}),...(effectCause?{effectCause}:{}),...(effectTurn?{effectTurn}:{}),...(effectTargets?.length?{effectTargets}:{}),...(retiredTargets?.length?{retiredTargets}:{}),...(npcPatch?.length?{npcPatch}:{}),...(!hasSeed?{effectSeed:(c.effects||[]).filter(hpTrackedEffect)}:{})});
 }
 // Version 6: separate, monotone lifecycle authority from mutable combat revision.
 const hpLifecycleSchema=NV.obj({seq:NV.num(1,1e9,true),token:hpTxId,leader:NV_U,fight:(v,p)=>v===''?'':NV_I(v,p),active:NV.bool,closed:NV_I},['seq','token','leader','fight','active'],false);
@@ -531,7 +545,7 @@ const nvCombat = NV.obj({
   rev: NV.num(0, 1e9, true), w: NV.nul(NV_U), t: NV_T,
   npcs: NV.arr(nvNpc, 300, 'id'), effects: NV.arr(nvEffect, 300, 'id'), rem: NV.arr(nvRem, 300, 'id'),
   hits: NV.arr(nvHit, 60), reqs: NV.arr(nvReq, 60, 'id'), saveRes: NV.arr(nvSaveRes, 100), log: NV.arr(nvLog, 100),
-  hpProtocol: NV.en([1,2,3,4,5,6]), hpLifecycle:hpLifecycleSchema, hpOps: hpTxList, hpSegments:hpTxSegmentList, hpManifest:hpManifestList, hpClosed: NV_I,
+  hpProtocol: NV.en([1,2,3,4,5,6,7]), hpLifecycle:hpLifecycleSchema, hpOps: hpTxList, hpSegments:hpTxSegmentList, hpManifest:hpManifestList, hpClosed: NV_I,
   surp: NV.arr(NV_U, 100), inv: NV.nul(NV.arr(NV_U, 100))
 }, [], true);
 const nvMeta = NV.obj({
@@ -554,7 +568,7 @@ const validateCombatDoc = (exists, data) => {
   const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;
   // Ein aktiver Snapshot ist ein vollständiger Kampfstand, kein Feld-Patch.
   if(d.active===true&&(!d.id||!Array.isArray(d.npcs)||!Number.isInteger(d.round)||d.round<1))return {ok:false,err:'Kampf: Pflichtfelder für aktiven Kampf fehlen'};
-  if(d.hpLifecycle&&!hpLifeMatches(d.hpLifecycle,d)||d.hpProtocol===6&&!d.hpLifecycle)return {ok:false,err:'Kampf: ungültige Lebenszykluskennung'};
+  if(d.hpLifecycle&&!hpLifeMatches(d.hpLifecycle,d)||[6,7].includes(d.hpProtocol)&&!d.hpLifecycle)return {ok:false,err:'Kampf: ungültige Lebenszykluskennung'};
   if(d.active!==true&&d.active!==false&&(d.rev!==undefined||d.hpProtocol!==undefined))return {ok:false,err:'Kampf: Aktivstatus fehlt'};
   if(d.npcs?.some(n=>n.hp!=null&&n.hpMax!=null&&n.hp>n.hpMax))return {ok:false,err:'Kampf: aktuelle TP über Maximum'};
   if(d.hpSegments&&(d.hpOps||d.hpManifest)||d.hpManifest&&d.hpOps)return {ok:false,err:'Kampf: widersprüchliche Journalformate'};
