@@ -1,0 +1,107 @@
+'use strict';
+// E1 candidate only. Pure reducer; no I/O, clock, RNG, UI, MQTT or storage.
+// An adapter must authenticate actor/epoch, serialize commits and persist receipts.
+const own=(o,k)=>Object.hasOwn(o,k);
+const id=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!['__proto__','prototype','constructor'].includes(k)&&!own(Object.prototype,k);
+const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+const err=message=>{throw new Error(message)};
+const copy=x=>structuredClone(x);
+function canonical(x,depth=0){
+  if(depth>16)err('payload too deep');
+  if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return x;
+  if(Array.isArray(x)){if(x.length>1000)err('payload array too large');return x.map(v=>canonical(v,depth+1));}
+  if(x&&typeof x==='object'&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null)){
+    const keys=Object.keys(x).sort();if(keys.length>1000||keys.some(k=>!id(k)))err('invalid payload keys');
+    return Object.fromEntries(keys.map(k=>[k,canonical(x[k],depth+1)]));
+  }err('invalid JSON value');
+}
+const sig=x=>JSON.stringify(canonical(x));
+const text=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
+const get=(o,k)=>id(k)&&own(o,k)?o[k]:err('unknown target');
+const add=(o,k,v,limit)=>{if(!id(k)||own(o,k))err('invalid or duplicate ID');if(Object.keys(o).length>=limit)err('capacity reached');o[k]=v;};
+function initial({room,leader,epoch=1}){
+  if(!id(room)||!id(leader)||!int(epoch,1,Number.MAX_SAFE_INTEGER))err('invalid authority');
+  return {format:1,room,leader,epoch,seq:0,fight:null,closed:{},books:{},receipts:{}};
+}
+function envelope(s,c){
+  if(!c||!id(c.intentId)||!id(c.actor)||!id(c.room)||!int(c.epoch,1,Number.MAX_SAFE_INTEGER)||!int(c.basisSeq,0,Number.MAX_SAFE_INTEGER)||!id(c.kind))err('invalid envelope');
+  const signature=sig(c);if(signature.length>128000)err('payload too large');
+  if(c.room!==s.room||c.epoch!==s.epoch)err('wrong room or epoch');
+  return signature;
+}
+function appendNote(s,book,key,value){if(!id(book)||!id(key)||!text(value,400))err('invalid note');if(!own(s.books,book))s.books[book]={};add(s.books[book],key,{text:value},10000);}
+const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use']);
+function applyEffect(f,e,actor,leader){
+  if(!e||!effectKinds.has(e.kind))err('unsupported effect');
+  switch(e.kind){
+    case 'hp_delta':{const n=get(f.npcs,e.target);if(!int(e.amount,-1000000,1000000))err('invalid HP delta');n.hp=Math.max(0,Math.min(n.max,n.hp+e.amount));break;}
+    case 'effect_add':get(f.npcs,e.target);if(!text(e.name,200))err('invalid effect');add(f.effects,e.effect,{target:e.target,name:e.name},300);break;
+    case 'effect_remove':get(f.effects,e.effect);delete f.effects[e.effect];break;
+    case 'recharge_use':{if(actor!==leader)err('SL required');const n=get(f.npcs,e.target);if(!id(e.ability)||own(n.recharge,e.ability))err('unavailable ability');n.recharge[e.ability]=true;break;}
+  }
+}
+// Manifest MUST originate from a single identified game event; never infer membership from arrival time.
+// Incomplete collections return null. A conflicting duplicate is rejected, not silently selected.
+function assembleGroup(manifest,fragments){
+  if(!Array.isArray(manifest)||manifest.length<2||manifest.length>100||manifest.some(k=>!id(k))||new Set(manifest).size!==manifest.length||!Array.isArray(fragments)||fragments.length>1000)err('invalid group manifest');
+  const byId=new Map();for(const e of fragments){if(!e||!manifest.includes(e.memberId))err('unexpected group member');const signature=sig(e);if(byId.has(e.memberId)&&byId.get(e.memberId).signature!==signature)err('conflicting group member');byId.set(e.memberId,{signature,e});}
+  if(byId.size!==manifest.length)return null;
+  return [...manifest].sort().map(k=>copy(byId.get(k).e));
+}
+function groupOrder(c,f,leader){
+  if(!id(c.ereignisId)||!id(c.turnToken)||c.turnToken!==f.turnToken)err('stale or invalid event');
+  if(own(f.events,c.ereignisId))err('event already processed');
+  const members=assembleGroup(c.manifest,c.members);if(!members)err('incomplete event');
+  const ids=members.map(e=>e.memberId);
+  let order;
+  // Explicit default, never a timeout. Semantic priority (remove, spend, damage,
+  // heal, add), with ties resolved by the pre-authored manifest order, NOT random
+  // IDs or arrival. The event adapter must establish that manifest at trigger time.
+  // SL may confirm no selection; only the current turn holder may choose a permutation.
+  if(c.orderMode==='default'){
+    if(c.actor!==f.decider&&c.actor!==leader)err('order decision required');
+    if(own(c,'order'))err('default may not supply an order');
+    const priority=e=>e.kind==='effect_remove'?0:e.kind==='recharge_use'?1:e.kind==='hp_delta'?(e.amount<=0?2:3):4;
+    order=[...members].sort((a,b)=>priority(a)-priority(b)||c.manifest.indexOf(a.memberId)-c.manifest.indexOf(b.memberId)).map(e=>e.memberId);
+  }else if(c.orderMode==='chosen'){
+    if(c.actor!==f.decider)err('order decision required');
+    if(!Array.isArray(c.order)||c.order.length!==ids.length||new Set(c.order).size!==ids.length||c.order.some(k=>!ids.includes(k)))err('invalid order');order=c.order;
+  }else err('order mode required');
+  return order.map(k=>members.find(e=>e.memberId===k));
+}
+function command(state,c){
+  const signature=envelope(state,c);
+  // Replays are checked before current-state validation, even after a fight ended.
+  if(own(state.receipts,c.intentId)){
+    const r=state.receipts[c.intentId];if(r.signature!==signature)err('intent ID collision');return {state,receipt:r};
+  }
+  if(state.seq>=Number.MAX_SAFE_INTEGER)err('sequence exhausted');
+  let next=copy(state),error=null;
+  const sl=()=>{if(c.actor!==state.leader)err('SL required');};
+  const fight=()=>{if(!next.fight||next.fight.id!==c.fight)err('stale fight');return next.fight;};
+  try{
+    if(c.basisSeq>state.seq)err('future basis');
+    switch(c.kind){
+      case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};break;
+      case 'end':{sl();const f=fight();appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
+      case 'npc_add':{sl();const f=fight();if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
+      case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];break;}
+      case 'hp_delta':case 'effect_add':case 'effect_remove':case 'recharge_use':applyEffect(fight(),c,c.actor,state.leader);break;
+      case 'simultaneous':{const f=fight(),ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
+      case 'turn_next':{sl();const f=fight();if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
+      case 'note':sl();appendNote(next,c.book,c.intentId,c.text);break;
+      case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
+      default:err('unknown command');
+    }
+  }catch(e){error=e.message;next=copy(state);}
+  const receipt={seq:++next.seq,ok:error===null,error,signature};next.receipts[c.intentId]=receipt;return {state:next,receipt};
+}
+// No implicit leadership transfer; only same-authority replicas in this stage.
+function accept(current,incoming){
+  if(!incoming||incoming.format!==current.format||incoming.room!==current.room||incoming.epoch!==current.epoch||incoming.leader!==current.leader||!int(incoming.seq,0,Number.MAX_SAFE_INTEGER))err('invalid replica authority');
+  // Canonical compare unrestricted by envelope size (a full snapshot is much larger).
+  const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
+  if(incoming.seq===current.seq&&JSON.stringify(sort(incoming))!==JSON.stringify(sort(current)))err('conflicting authoritative snapshot');
+  return incoming.seq>current.seq?copy(incoming):current;
+}
+module.exports={initial,command,accept,assembleGroup};
