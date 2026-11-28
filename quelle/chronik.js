@@ -59,13 +59,14 @@ function chrSaveDb(d){try{const mine=chrParse(JSON.stringify(d)),current=chrRead
 function chrWhere(activeOnly) { if (!activeOnly && S.kbKey && S.modal === 'chronik' && typeof kbKeyName === 'function') return { key: S.kbKey, name: kbKeyName(S.kbKey) }; let a = ''; try { a = typeof advDb === 'function' ? advDb().last : ''; } catch (e) {} if (a && typeof advGet === 'function' && advGet(a)) return { key: 'adv:' + a, name: advGet(a).title }; if (S.camp) return { key: 'tisch:' + S.camp, name: 'Tisch ' + S.camp }; return { key: 'frei', name: 'Ohne Abenteuer' }; }
 function chrList(key) { const d = chrDb(); return Array.isArray(d[key || chrWhere().key]) ? d[key || chrWhere().key] : []; }
 const chrMine = () => !S.camp || (typeof isDM === 'function' && isDM()); /* nur die Spielleitung (oder ohne Tisch) schreibt mit */
-function chrAdd(k, x, force, bookKey) {
+function chrAdd(k, x, force, bookKey, entryId, entryTime) {
   if (!x || (!force && !chrMine())) return; const w = bookKey ? {key:bookKey} : chrWhere(!force); const d = chrDb(); const L = Array.isArray(d[w.key]) ? d[w.key] : []; const now = Date.now();
+  if(entryId){const previous=Object.values(d).flat().find(e=>e.id===entryId);if(previous)return previous.k===k&&previous.x===String(x).slice(0,400);}
   const last = L[L.length - 1];
-  if (k !== 'notiz' && last && last.k === k && last.x === x && now - last.t < 15 * 60000) return; /* doppelt */
+  if (!entryId && k !== 'notiz' && last && last.k === k && last.x === x && now - last.t < 15 * 60000) return; /* doppelt */
   if (k === 'szene') { const ls = [...L].reverse().find((e) => e.k === 'szene'); if (ls && ls.x === x && !L.slice(L.indexOf(ls) + 1).some((e) => e.k === 'abend')) return; }
   if (k !== 'abend' && (!last || now - last.t > 6 * 3600000)) L.push({ id: chrId(), t: now, k: 'abend', x: 'Spielabend · ' + new Date(now).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) });
-  L.push({ id: chrId(), t: now, k, x: String(x).slice(0, 400) }); if (L.length > CHR_MAX) L.splice(0, L.length - CHR_MAX);
+  L.push({ id: entryId||chrId(), t: Number.isFinite(entryTime)?entryTime:now, k, x: String(x).slice(0, 400) }); if (L.length > CHR_MAX) L.splice(0, L.length - CHR_MAX);
   d[w.key] = L; if (!chrSaveDb(d)) return false; if (S.modal === 'chronik' && (!S.kbTab || S.kbTab === 'chr')) chrRefreshRows(w.key); return true;
 }
 /* Text für Claude und zum Kopieren */
@@ -119,12 +120,26 @@ function ansDmHtml(compact) {
   const L = ansOpenList(); if (!L.length) return compact ? '' : '<p class="hint">Keine offenen Ansagen.</p>';
   return '<div class="ansdm"><b>Ansagen <span class="cnt">' + L.length + '</span></b><ul>' + L.map((a) => '<li><span><b>' + esc(a.who) + '</b> <small>' + ago(a.t) + '</small><br>' + esc(a.x) + '</span><button class="chip" data-act="ansOk" data-arg="' + esc(a.id) + '" title="Erledigt – kommt in die Chronik">✓</button></li>').join('') + '</ul><div class="chips"><button class="btn sm" data-act="ansClaude">✦ An Claude</button>' + (L.length > 1 ? '<button class="btn sm ghost" data-act="ansAll">Alle ✓</button>' : '') + '</div></div>';
 }
-function ansMark(ids) {
-  const L = ansOpenList().filter((a) => ids.includes(a.id)); if (!L.length) return;
-  L.forEach((a) => chrAdd('ansage', a.who + ': ' + a.x));
-  S.ansHidden = (S.ansHidden || []).concat(ids);
-  if (typeof saveMeta === 'function' && S.camp) saveMeta({ ansSeen: ansSeen().concat(ids).slice(-120) });
-  if (typeof paintCamp === 'function') paintCamp(); if (S.modal === 'ansagen') ansModal();
+async function ansMark(ids) {
+  const camp=S.camp,L=ansOpenList().filter(a=>ids.includes(a.id));if(!camp||!chrMine()||!L.length)return;
+  try{
+    const existing=Object.values(chrReadStrict()).flat(),candidates=[];let retry=false;
+    for(const a of L){
+      const entryId='ans:'+encodeURIComponent(JSON.stringify([camp,a.uid,a.id])),text=(a.who+': '+a.x).slice(0,400);
+      if(existing.some(e=>e.id===entryId))retry=true;
+      if(chrAdd('ansage',text,false,undefined,entryId,a.t)===true)candidates.push({id:a.id,entryId,text});
+    }
+    if(!candidates.length)return;
+    // Staging is not a commit. Read the actual committed chronicle before acknowledging.
+    if(chrNative()){if(retry)await chrEnqueue();else await chrQueue;}
+    const books=chrNative()?(await chrTx(chrDB)).books:chrReadStrict(),entries=Object.values(books).flat();
+    if(S.camp!==camp||!chrMine())return;
+    const confirmed=candidates.filter(a=>entries.some(e=>e.id===a.entryId&&e.k==='ansage'&&e.x===a.text)).map(a=>a.id);
+    if(!confirmed.length)return;
+    S.ansHidden=[...new Set((S.ansHidden||[]).concat(confirmed))];
+    if(typeof saveMeta==='function')await saveMeta({ansSeen:[...new Set(ansSeen().concat(confirmed))].slice(-120)});
+    if(typeof paintCamp==='function')paintCamp();if(S.modal==='ansagen')ansModal();
+  }catch(e){chrWarn();}
 }
 function ansModal() { const m = $('#modal'); S.modal = 'ansagen'; m.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-label="Ansagen"><div class="dph"><b>Ansagen der Spieler</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' + ansDmHtml(false) + '</div>'; m.hidden = false; }
 

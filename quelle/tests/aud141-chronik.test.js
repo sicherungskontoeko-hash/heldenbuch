@@ -9,7 +9,7 @@ function database(){let tail=Promise.resolve();const state={data:new Map(),appli
     function execute(f){pending++;queueMicrotask(()=>{try{if(!aborted)f();}finally{pending--;finishLater();}});}
     tx.objectStore=n=>({get(k){const r={readyState:'pending'};const f=()=>{r.result=structuredClone(snapshot[n].get(k));r.readyState='done';r.onsuccess?.();};if(active)execute(f);else requests.push(f);return r;},put(v,k){if(!active||mode!=='readwrite')throw Error('inactive');execute(()=>snapshot[n].set(k,structuredClone(v)));}});
     tx.abort=()=>{aborted=true;finishLater();};tail=tail.then(()=>new Promise(r=>{finish=r;snapshot=Object.fromEntries(names.map(n=>[n,new Map(state[n])]));active=true;for(const f of requests)execute(f);finishLater();}));return tx;}};}
-const db=database();function device(){const warnings=[];const ctx=vm.createContext({console,crypto:webcrypto,atomicRequired:true,localStorage:storage,db,document:{addEventListener(){}},S:{camp:'',modal:null},bannerToast:(...x)=>warnings.push(x)});vm.runInContext(code,ctx);const run=s=>vm.runInContext(s,ctx);return {run,warnings};}
+const db=database();function device(){const warnings=[];const ctx=vm.createContext({console,crypto:webcrypto,atomicRequired:true,localStorage:storage,db,document:{addEventListener(){}},S:{camp:'',modal:null},bannerToast:(...x)=>warnings.push(x)});vm.runInContext(code+"\n"+source.slice(source.indexOf("const ansSeen ="),source.indexOf("function ansBox("))+"\n"+source.slice(source.indexOf("async function ansMark("),source.indexOf("function ansModal(")),ctx);const run=s=>vm.runInContext(s,ctx);return {run,warnings};}
 const note=(id,x,t=1)=>({id,t,k:'notiz',x});let n=0;const T=(name,v)=>{assert(v,name);console.log('✔ '+name);n++};const read=async d=>JSON.parse(await d.run('chrTx(db).then(r=>JSON.stringify(r.books))'));
 (async()=>{
  storage.setItem('hb_chronik',JSON.stringify({frei:[note('old','Original')]}));
@@ -23,6 +23,13 @@ const note=(id,x,t=1)=>({id,t,k:'notiz',x});let n=0;const T=(name,v)=>{assert(v,
  // D150-03: syntactically valid inherited object keys must not poison the queue.
  const poison='hb_chr_pending:poison',raw=JSON.stringify({id:'poison',at:1,patches:[{book:'toString',id:'bad',mine:note('bad','broken')}]});disk.set(poison,raw);
  I.run('chrAdd("notiz","valid after poison",true,"frei")');await I.run('chrQueue');T('Inherited-key pending item isolated without discarding raw data',disk.get(poison)===raw&&(await read(I)).frei.some(e=>e.x==='valid after poison'));await assert.rejects(I.run('chrFlush()'));disk.delete(poison);await I.run('chrFlush()');T('Chronicle recovers after isolated invalid entry is resolved',true);
+ // D150-04: an announcement may be acknowledged only after its chronicle entry is committed.
+ const M=device();await M.run('chrAtomicStart(db)');M.run('S.camp="room";S.meta={};var isDM=()=>true;var announcements=[{id:"request1",t:1,x:"Open door"}];var players=()=>[["player",{char:"Hero",ans:announcements}]];var saveMeta=m=>Object.assign(S.meta,m);var paintCamp=()=>{};');
+ const originalSet=storage.setItem;storage.setItem=(k,v)=>{if(k.startsWith('hb_chr_pending:'))throw Error('quota');return originalSet(k,v);};
+ await M.run('ansMark(["request1"])');await M.run('chrQueue');T('Failed staging leaves announcement open and unacknowledged',!M.run('ansSeen().includes("request1")')&&M.run('ansOpenList().length')===1);storage.setItem=originalSet;
+ db.fail();await M.run('ansMark(["request1"])');T('Aborted commit leaves announcement open',!M.run('ansSeen().includes("request1")')&&M.run('ansOpenList().length')===1);
+ await M.run('ansMark(["request1"])');T('Retry records once and only then acknowledges',M.run('ansSeen().includes("request1")')&&Object.values(await read(M)).flat().filter(e=>e.k==='ansage'&&e.x==='Hero: Open door').length===1);
+ M.run('announcements.push({id:"request2",t:2,x:"Open door"})');await Promise.all([M.run('ansMark(["request2"])'),M.run('ansMark(["request2"])')]);T('Distinct announcements with identical text are each recorded once',M.run('ansSeen().includes("request2")')&&Object.values(await read(M)).flat().filter(e=>e.k==='ansage'&&e.x==='Hero: Open door').length===2);
  T('Legacy source is not overwritten',JSON.parse(disk.get('hb_chronik')).frei.length===1&&JSON.parse(disk.get('hb_chronik')).frei[0].x==='Original');
  console.log(n+'/'+n+' passed (simulated transactional database and actual application functions)');
 })().catch(e=>{console.error(e);process.exitCode=1});
