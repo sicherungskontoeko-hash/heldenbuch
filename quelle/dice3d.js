@@ -61,7 +61,7 @@ const Q = { axis: (ax, an) => { const a = V.norm(ax), s = Math.sin(an / 2); retu
 /* ---- Körper: Ecken → konvexe Hülle → Flächen mit Zahlen ---- */
 const D3_GEO = {};
 function d3hull(P) {
-  const faces = []; const seen = new Set(); const n = P.length; const eps = 1e-6;
+  const faces = []; const seen = new Set(); const n = P.length;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
     let nm = V.cross(V.sub(P[j], P[i]), V.sub(P[k], P[i])); if (V.len(nm) < 1e-9) continue; nm = V.norm(nm);
     let d = V.dot(nm, P[i]); let pos = 0, neg = 0; const on = [];

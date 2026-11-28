@@ -496,7 +496,7 @@ XA.hxCellGo=(t,a,p,ch)=>{
  ch=S.chars[o.cid];if(a==='x'){resolutionDiscard('hxCellPend','hxCellGo');return true;}
  const c=derive(ch,S.hb),r=c.res.find(x=>x.k==='hxf_cell'),u=r?validResUsed(ch.play,r.k,r.max):null,d=Number(a),pool=hdPools(c,ch.play).find(p=>p.d===d&&p.used<p.n);
  if(!r||u===null||u>=r.max||!pool||canAct(ch)||!offTurnGate('Zellgedächtnis')||inFight(ch)&&rule('strict')&&tLeft(ch,'b')<=0)return false;
- const old=ch.play.hp??c.hpMax;if(!spendHdDie(ch,d))return false;
+ if(!spendHdDie(ch,d))return false;
  tSpend(ch,'b','Zellgedächtnis',true);ch.play.res[r.k]=u+1;resolutionDiscard('hxCellPend','hxCellGo');commitChar(ch);return true;
 };
 const HX_FORMS=['Klinge','Panzer','Greifer','Sehne','Flügel'];
@@ -533,7 +533,7 @@ function hxPulseTail(c,cid){const l=c.lv(cid),sub=l>=3?c.subOf(cid):null,dc=8+c.
  add({id:'hx_cell',n:'Zellgedächtnis – Trefferwürfel',cost:'b',res:'hxf_cell',when:c=>c.lv('hxform')>=15,run:()=>{}});
  add({id:'hx_form_end',n:'Wandelgestalt beenden',cost:'f',when:c=>c.lv('hxform')>0&&Array.isArray(c.char.play.hxForms)&&c.char.play.hxForms.length>0,run:ch=>{delete ch.play.hxForms;tLog('Wandelgestalt','Anpassungen beendet. Falls in der Luft: SL prüft Sturz.');}});
  add({id:'hx_form_panzer',n:'Wandelpanzer – Schaden mindern',cost:'r',when:c=>c.lv('hxform')>0&&(Array.isArray(c.char.play.hxForms)?c.char.play.hxForms:[]).includes('Panzer'),check:()=>!window.confirm('SL: Ein Treffer gegen dich liegt vor?')?'Auslöser nicht bestätigt.':null,run:(ch,c)=>tRoll((c.lv('hxform')>=18&&c.subOf('hxform')==='horror'?'2':'1')+'W'+HX_DIE(c.lv('hxform'))+(c.mod.con?sgn(c.mod.con).replace('−','-'):''),'Wandelpanzer (Schaden manuell reduzieren, mindestens 0)')});
- for(const [id,cid,n,dmg,range] of [['hx_mind','hxmind','Gedankenimpuls','Psychisch','18 m'],['hx_mind_force','hxmind','Gedankenimpuls (Energie)','Energie','18 m'],['hx_thread','hxthread','Fadenschlag','Hieb','9 m vom Ursprung'],['hx_thread_force','hxthread','Fadenschlag (Energie)','Energie','9 m vom Ursprung']]){
+ for(const [id,cid,n,dmg] of [['hx_mind','hxmind','Gedankenimpuls','Psychisch','18 m'],['hx_mind_force','hxmind','Gedankenimpuls (Energie)','Energie','18 m'],['hx_thread','hxthread','Fadenschlag','Hieb','9 m vom Ursprung'],['hx_thread_force','hxthread','Fadenschlag (Energie)','Energie','9 m vom Ursprung']]){
   add({id,n,cost:'a',magic:true,when:c=>c.lv(cid)>=(id==='hx_mind_force'?7:id==='hx_thread_force'?20:1),check:()=>S.sa||S.dp?'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.':null,sub:c=>HX_PULSE(c.lv(cid))+' Angriffe · 1W8 '+sgn(c.mod.int)+' · '+dmg+' · '+(cid==='hxmind'?(c.lv(cid)>=9?'27 m':'18 m'):'9 m vom Ursprung'),run:(ch,c)=>{turnSt(ch).atk=0;spellAttack(ch,{name:n,id},HX_PULSE(c.lv(cid)),'1W8'+sgn(c.mod.int).replace('−','-'),cid==='hxmind'?'':hxPulseTail(c,cid),dmg,c.pb+c.mod.int+(+ch.misc.atk||0),{kind:'attack:spell:ranged',dtype:dmg});}});
  }
  note('hx_hand','Telekinetische Hand','a',c=>c.lv('hxmind')>=2,c=>'Unbeaufsichtigtes Objekt bis '+(c.lv('hxmind')>=3&&c.subOf('hxmind')==='kinetic'?15:5)+' kg in 9 m um bis zu 3 m bewegen; kein Angriff, keine getragenen Gegenstände, keine Aktivierung magischer Gegenstände.');

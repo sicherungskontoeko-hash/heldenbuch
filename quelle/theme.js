@@ -168,7 +168,7 @@ function startFx() {
 /* ---------- Auswahl ---------- */
 function themeSwatches() {
   const cur = themeNow(); sceneVars(Object.keys(THEMES));
-  return '<div class=\"tswatch\">' + Object.entries(THEMES).map(([k, t]) => { const s = THEME_SCENES[k] || {}; return '<button class=\"tsw' + (cur === k ? ' on' : '') + '\" data-act=\"theme\" data-arg=\"' + k + '\" style=\"--sa:' + t.c.bg + ';--sb:' + t.c.raised + ';--sc:' + t.c.gold + ';--sd:' + t.c['gold-hi'] + ';--sf:' + t.font.replace(/"/g, "'") + '\"><i></i><b>' + t.name + '</b><small>' + t.desc + '</small></button>'; }).join('') + '</div>';
+  return '<div class=\"tswatch\">' + Object.entries(THEMES).map(([k, t]) => { return '<button class=\"tsw' + (cur === k ? ' on' : '') + '\" data-act=\"theme\" data-arg=\"' + k + '\" style=\"--sa:' + t.c.bg + ';--sb:' + t.c.raised + ';--sc:' + t.c.gold + ';--sd:' + t.c['gold-hi'] + ';--sf:' + t.font.replace(/"/g, "'") + '\"><i></i><b>' + t.name + '</b><small>' + t.desc + '</small></button>'; }).join('') + '</div>';
 }
 function themeBlock() {
   const dm = S.camp && S.meta && S.meta.theme && THEMES[S.meta.theme];

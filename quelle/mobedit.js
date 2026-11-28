@@ -37,7 +37,7 @@ function meGrab() {
 function meModal() {
   const D = S.me; const m = $('#modal'); S.modal = 'mobedit';
   const num = (id, v, lbl, min, max) => field(lbl, '<input type="number" id="' + id + '" value="' + esc(v) + '"' + (min != null ? ' min="' + min + '"' : '') + (max != null ? ' max="' + max + '"' : '') + '>');
-  const xp = CR_XP[D.cr] || 0; const rec = typeof mobRec === 'function' ? mobRec(D.cr).txt : '';
+  const rec = typeof mobRec === 'function' ? mobRec(D.cr).txt : '';
   m.innerHTML = '<div class="dlg medlg" role="dialog" aria-modal="true" aria-label="Eigenes Monster"><div class="dph"><h3>' + (D.id ? 'Monster bearbeiten' : 'Eigenes Monster') + '</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
     '<div class="row">' + field('Name', '<input type="text" id="meName" value="' + esc(D.name) + '" placeholder="z. B. Moorhexe von Valdris" maxlength="60">') + field('Herausforderungsgrad', '<select id="meCr" data-me="cr">' + CR_LIST().map((c) => '<option value="' + c + '"' + (c === D.cr ? ' selected' : '') + '>HG ' + c + ' · ' + CR_XP[c] + ' EP</option>').join('') + '</select>') + '</div>' +
     '<p class="hint meguide">' + esc(crGuide(D.cr)) + (rec ? ' · Empfehlung: ' + esc(rec) : '') + '</p>' +

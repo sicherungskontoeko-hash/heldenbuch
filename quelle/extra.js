@@ -161,7 +161,7 @@ const COIN = [['pm', 'PM', 10], ['gm', 'GM', 1], ['em', 'EM', 0.5], ['sm', 'SM',
 
 /* ---------- Ausrüstungsblock (Bogen + Erschaffen) ---------- */
 function gearBlock(c, inBuilder) {
-  const ch = c.char; const P = ch.play; const co = coinsOf(ch);
+  const ch = c.char; const co = coinsOf(ch);
   const kg = itemWeight(ch); const over = kg > c.carry; const att = attuneCount(ch);
   const am = c.attuneMax || 3; let h = '<div id="a-items"></div><div class="sheetfilter"><label for="ownedGearQ">Dein Inventar durchsuchen</label><input type="search" id="ownedGearQ" placeholder="Name oder Beschriftung …" autocomplete="off"><small id="ownedGearCount" aria-live="polite"></small></div><h2>Magische Gegenstände <small>Einstimmung ' + att + ' / ' + am + '</small></h2>';
   if (c.attuneState.invalid.size) h += '<p class="cstat bad">Ungültige Einstimmungen: ' + c.attuneState.invalid.size + '. Nur die ersten zulässigen Exemplare in der Inventarreihenfolge wirken. Korrigiere die markierten Einstimmungen.</p>';
@@ -773,7 +773,7 @@ document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 
    des Bogens: 270 Gegenstände sortieren und 400 Einträge erzeugen) */
 function itemOpts() {
   const on = typeof advActiveIds === 'function' ? advActiveIds() : []; const key = Object.keys(MAGIC_ITEMS).length + '|' + on.join(','); if (itemOpts.k === key) return itemOpts.h; itemOpts.k = key;
-  const vis = itemVis(); const ents = Object.entries(MAGIC_ITEMS).filter(([k]) => vis(k)); const nAdv = ents.filter(([, d]) => d.adv).length;
+  const vis = itemVis(); const ents = Object.entries(MAGIC_ITEMS).filter(([k]) => vis(k));
   return (itemOpts.h = '<select id="addItem"><option value="">— Gegenstand wählen (' + ents.length + ') —</option>' + ITEM_RAR.filter((r) => ents.some(([, d]) => d.r === r)).map((r) => '<optgroup label="' + esc(r[0].toUpperCase() + r.slice(1)) + '">' + ents.filter(([, d]) => d.r === r).sort((a2, b2) => cmpDe(a2[1].name, b2[1].name)).map(([k, d]) => '<option value="' + k + '">' + esc(itemLbl(d)) + (d.att ? ' ◈' : '') + '</option>').join('') + '</optgroup>').join('') + '</select>');
 }
 function gearOpts() {

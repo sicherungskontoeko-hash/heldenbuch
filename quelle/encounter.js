@@ -153,7 +153,7 @@ function npcPrompt() {
 }
 XA.npcAtk = (t, a) => {
   const x = ((S.combat && S.combat.npcs) || []).find((y) => y.id === a); const M = x && BESTIARY[x.mid];const i=Number(t?.dataset?.j);if(!M||!Number.isInteger(i)||i<0||!M[7]?.[i])return;const at=M[7][i];if(S.npcA?.name&&S.npcA.fightId===(S.combat?.id||'')){bannerToast('Angriff läuft','Schliesse zuerst den offenen Monsterangriff ab.');return;}
-  const before = S.log.length; const tot = rawD20(at[1], x.name + ': ' + at[0], true); const e = S.log[0];
+  const tot = rawD20(at[1], x.name + ': ' + at[0], true); const e = S.log[0];
   if (typeof npcAtkCount === 'function') npcAtkCount(x.id);
   const tg = npcTargets(); const rd = typeof mobRider === 'function' ? mobRider(x.mid, at[0]) : null; S.npcA = { fightId:S.combat?.id||'',name: x.name + ': ' + at[0], dmg: at[2], dtype: at[3], total: tot, nat: e && e.nat, bonus: at[1], pair: !!(e && e.pair), rider: rd, riderOn: !!rd && !rd.charge, tgt: (S.npcA && tg.some((q) => q.k === S.npcA.tgt)) ? S.npcA.tgt : (tg.length === 1 ? tg[0].k : '') };
   const pending=S.npcA;setTimeout(()=>{if(S.npcA===pending)npcPrompt();}, typeof d3fx === 'function' && d3fx() === 'voll' ? 950 : 150); return tot;

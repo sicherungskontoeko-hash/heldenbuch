@@ -80,7 +80,6 @@ function derive(ch, hb) {
   const sp = SPECIES[ch.species] || SPECIES.human;
   const bg = bgOf(ch);
   const pb = 2 + Math.floor((L - 1) / 4);
-  const hasSub = lv(ch.cls) >= 3;
   const warn = warn0;
   const c = { char: ch, level: L, cls, sp, bg, pb, hasSub: lv(ch.cls) >= 3, warn, notes: [], lv, ord, classes: classList, multi: multi.length > 0, subName: classList[0].subName, subOf };
   c.classLabel = classList.map((e) => e.C.name + ' ' + e.lvl).join(' / ');

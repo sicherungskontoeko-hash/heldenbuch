@@ -287,7 +287,7 @@ function rollState(kind, ch = cur()) {
   }
   let c = null; try { c = ch && derive(ch, S.hb); } catch (x) {}
   if (c) {
-    const L = c.level, P = ch.play;
+    const P = ch.play;
     if (k.type === 'init' && c.initAdv) adv.push('Klassenmerkmal');
     if (k.type === 'init' && S.combat && S.combat.active && (S.combat.surp || []).includes(UID)) dis.push('Überrascht');
     if(k.type==='check'&&k.skill==='ins'&&itemList(ch).some(x=>x.id==='fc-hidden-intent-eye'&&itemActive(x,ch,c)))adv.push('Auge der verborgenen Absichten');
@@ -763,7 +763,6 @@ function showMulti(e, flat, seq) {
       const tx = el.querySelector('text'); if (tx) tx.textContent = d.v; el.firstChild.className = 'die land' + cls + (d.neg ? ' neg' : ''); });
     if (has3) d3snd('land', n, set); if (typeof vfxVibrate === 'function') vfxVibrate('land');
     if ((e.pairVals || []).length) { const pb = document.createElement('div'); pb.className = 'tpair'; pb.textContent = 'Pasch!'; tray.appendChild(pb); }
-    const sum = list.reduce((a, d) => a + (d.neg ? -d.v : d.v), 0);
     t.innerHTML = '<div class="tt">' + head + '<div class="tv">' + esc(e.total) + '</div><div class="td">' + esc(e.detail) + (extra ? ' · ' + extra + ' weitere Würfel nicht gezeigt' : '') + '</div></div>';
     let sb = tray.querySelector('.tsum'); if (!sb) { sb = document.createElement('div'); sb.className = 'tsum'; tray.appendChild(sb); }
     sb.innerHTML = '<span>' + esc(e.label) + '</span><b>' + esc(e.total) + '</b>';
@@ -1377,7 +1376,6 @@ function statsBlock(c) {
 function renderSheet(c) {
   const ch = c.char, P = ch.play;
   if (P.hp == null || P.hp > c.hpMax) P.hp = Math.min(P.hp ?? c.hpMax, c.hpMax);
-  const hpPct = Math.max(0, Math.min(100, (P.hp / c.hpMax) * 100));
   let h = P.dead ? fallenHtml(ch, c) + '<div class="sheet fallen" aria-hidden="true" inert>' : (mgOf(c) === 'alle' ? '<div class="sheet' + (explainOn() ? ' explain' : '') + '">' : '<div class="sheet' + (explainOn() ? ' explain' : '') + '" data-mg="' + mgOf(c) + '">');
   /* Kopf wie die Banner der anderen Seiten: Rahmen mit dem Bild der Klasse rechts, ohne zusätzliche Höhe */
   const shArt = typeof bannerStyle === 'function' ? bannerStyle('bogen') : '';
@@ -1564,7 +1562,6 @@ function spellDiceText(s, lvl, c, abMod, opt) {
 function castCard(x, c) {
   const s = x.s, P = c.char.play, sc = c.spell;
   const isExtra = !!x.extra || !!x.ritualOnly;
-  const ex = isExtra ? c.extraSpells.find((e) => e.id === s.id) : null;
   const lv = isExtra ? [] : slotLevels(c, s); const pa = isExtra ? 0 : pactAvail(c, s); const ctx = spellCtx(c, s.id); const preferPact = pa && (ctx.cls === 'wlk' || !lv.length);
   const fr = s.lvl > 0 ? freeRes(c, s) : null; const frLeft = fr ? fr.max - (+P.res[fr.k] || 0) : 0;
   let btns = '';
@@ -1612,7 +1609,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
   if (id === 'hunters-mark') P.fx.hmTgt = S.tgt || null; if (id === 'hex') P.fx.hexTgt = S.tgt || null;
   if (id === 'produce-flame') { fxSet(P, 'flame', true); pushLog({ label: s.name, total: '✦', detail: 'Eine Flamme in deiner Hand (10 Minuten). Werfen: „Flamme werfen“ in der Zugleiste (Magieaktion, Zauberangriff).', share: true }); commit(); return; }
   if(id==='true-strike'){const ctxT=spellCtx(c,id);commitChar(ch);const o=S.tsPend={...resolutionRef(ch),ab:ctxT.ability,mod:ctxT.mod,weapons:c.attacks.map((x,i)=>x.idx!==undefined&&x.prof&&!x.ws?{i,ref:ch.weapons[x.idx],idx:x.idx}:null).filter(Boolean)};orbPrompt('<div class="pr resolution-card ws-card"><b>Treffsicherheit: Waffe wählen</b><p>Angriff und Schaden mit '+AB_K[ctxT.ability]+' '+sgn(ctxT.mod)+'. Schaden darf gleissend sein (SL).'+(c.level>=5?' Zusätzlicher gleissender Schaden: '+spellDice(s,0,c,ctxT.mod)+'.':'')+'</p><div class="chips">'+o.weapons.map(w=>'<button class="btn" data-act="tsGo" data-arg="'+w.i+'">'+esc(c.attacks[w.i].name)+'</button>').join('')+'<button class="btn ghost" data-act="tsGo" data-arg="x">Abbrechen (Aktion verbraucht)</button></div></div>',{noRoll:true});resolutionStamp(o,'tsGo');return;}
-  const ctxS = spellCtx(c, id); const ex = ctxS.extra ? c.extraSpells.find((e) => e.id === id) : null;
+  const ctxS = spellCtx(c, id);
   const abMod = ctxS.mod;
   ongoingSnapshot(ch,s,lvl||s.lvl,ctxS);
   if(id==='aura-of-vitality'){commit();return auraPulse(ch);}
@@ -2429,7 +2426,7 @@ function fightHtml() {
   const c = S.combat;
   const lead = hpAuthorityMode()?hpCanLead():!S.meta.dm || isDM();
   if (!c || !c.active) return '<div class="fhead"><div><h2>Kampf</h2><p class="hint" style="margin:0">' + (lead ? 'Starte einen Kampf: Alle würfeln Initiative, die App sortiert die Reihenfolge und zeigt, wer am Zug ist.' : 'Die Spielleitung startet den Kampf. Dann würfelst du hier oder auf dem Bogen deine Initiative.') + '</p></div>' + (lead && typeof fightDoneBox === 'function' ? fightDoneBox() : '') + (lead ? '<div class="chips"><button class="btn big" data-act="fightStart">Kampf beginnen</button>' + (players().length > 1 ? '<button class="btn ghost sm" data-act="fightPick">Nur einige …</button>' : '') + '</div>' : '') + '</div>';
-  const o = order(), w = waiting(), cur = curEntry(); const mine = cur && cur.key === 'p:' + UID;
+  const o = order(), w = waiting(), cur = curEntry();
   let h = '<div class="fhead"><div><h2>Kampf · Runde ' + esc(c.round || 1) + '</h2><p class="hint" style="margin:0">' + (c.turn ? (cur ? 'Am Zug: <b>' + esc(cur.name) + '</b>' : '') : 'Alle würfeln Initiative (auf dem Bogen oder hier). Dann „Ersten Zug starten“.') + '</p></div><div class="chips">' +
     (!c.turn && lead ? '<button class="btn" data-act="fightGo"' + (o.length ? '' : ' disabled') + '>Ersten Zug starten</button>' : '') +
     (lead && c.turn ? '<button class="btn ghost sm" data-act="fightReset" data-confirm="Neue Begegnung? Alle würfeln neu Initiative, Runde, Zug und Effekte werden zurückgesetzt. Besiegte Gegner verschwinden, die übrigen bleiben." title="Neuer Kampf mit denselben Teilnehmern – alle würfeln neu Initiative">Neue Begegnung</button>' : '') + (lead ? '<button class="btn ghost sm" data-act="fightEnd" data-confirm="Kampf beenden? Initiative, Gegner und Effekte werden für alle gelöscht.">Kampf beenden</button>' : '') + '</div></div>';

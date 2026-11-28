@@ -2,7 +2,7 @@
    Felder wie in MAGIC_ITEMS: r = Seltenheit, att = Einstimmung, wpn/arm/shd/ac/save/atk/set = wird eingerechnet,
    cons = Verbrauchsgut, use = Nutzungen, curse = verflucht (☠). Alles andere entscheidet die Spielleitung am Tisch. */
 (() => {
-  const U = 'ungewöhnlich', S_ = 'selten', SS = 'sehr selten', L = 'legendär', V = 'variabel', A = 'Artefakt', G = 'gewöhnlich';
+  const U = 'ungewöhnlich', S_ = 'selten', SS = 'sehr selten', L = 'legendär', V = 'variabel', A = 'Artefakt';
   const I = (name, r, att, text, more) => Object.assign({ name, r, att: !!att, text }, more || {});
   Object.assign(MAGIC_ITEMS, {
     /* Waffen */
