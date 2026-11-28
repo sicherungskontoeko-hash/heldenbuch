@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Baut die eigenständige App-Version des Heldenbuchs (PWA + Einzeldatei)."""
-import base64, json, os, re, shutil, subprocess, time
+import base64, json, os, re, shutil, subprocess, tempfile, time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(ROOT, 'fonts')
@@ -61,6 +61,15 @@ assert single.count(TITLE) == 1, 'Titel-Anker fehlt'
 pwa = single.replace(TITLE, TITLE + '\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', 1)
 assert 'rel="manifest"' in pwa and 'rel="icon"' in single, 'Manifest- oder Favicon-Verweis fehlt'
 
+# Quellcode prüfen, bevor eine bestehende, funktionierende App ersetzt wird.
+# Temporäre Prüffiles auch bei einem Syntaxfehler zuverlässig entfernen.
+with tempfile.TemporaryDirectory(prefix='fc-build-check-') as check_dir:
+    for filename, source in [('app_all.js', js), ('boot.js', boot)]:
+        check_path = os.path.join(check_dir, filename)
+        with open(check_path, 'w', encoding='utf-8') as f:
+            f.write(source)
+        subprocess.run(['node', '--check', check_path], check=True)
+
 if os.path.exists(OUT):
     shutil.rmtree(OUT)
 os.makedirs(os.path.join(OUT, 'icons'))
@@ -108,13 +117,4 @@ self.addEventListener('fetch', (e) => {
 """ % (VERSION + '-' + str(BUILD))
 with open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8') as f:
     f.write(sw)
-import tempfile
-_tmpjs = os.path.join(tempfile.mkdtemp(), 'app_all.js')
-with open(_tmpjs, 'w', encoding='utf-8') as f:
-    f.write(js)
-subprocess.run(['node', '--check', _tmpjs], check=True)
-_tb = os.path.join(os.path.dirname(_tmpjs), 'boot.js')
-with open(_tb, 'w', encoding='utf-8') as f:
-    f.write(boot)
-subprocess.run(['node', '--check', _tb], check=True)
 print('App gebaut:', os.path.getsize(os.path.join(OUT, 'index.html')) // 1024, 'KB')
