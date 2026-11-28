@@ -21,11 +21,12 @@ function endpoint(f,key){if(key!==''&&!entry(f,key))fail('unknown participant');
 function effectValue(f,c,actor,leader){const src=endpoint(f,c.src??''),tgt=endpoint(f,c.tgt??'');effectOwner({src},actor,leader);
  if(!id(c.effect)||!str(c.name,200)||!(c.left===null||int(c.left,1,100000))||!['start','end'].includes(c.at)||!['src','tgt'].includes(c.tick)||typeof c.conc!=='boolean'||(c.left!==null&&!(src||tgt))||(c.conc&&!src))fail('invalid effect');
  if(c.tick==='tgt'&&c.left!==null&&!tgt)fail('missing duration target');
+ if(c.note!==undefined&&(typeof c.note!=='string'||c.note.length>2000))fail('invalid effect note');
  if(c.spell!==undefined&&(typeof c.spell!=='string'||c.spell.length>81))fail('invalid spell');
  if(c.conds!==undefined&&(!Array.isArray(c.conds)||c.conds.some(k=>!conditions.has(k))||new Set(c.conds).size!==c.conds.length))fail('invalid conditions');
  if(c.save!=null&&(!tgt||!abs.has(c.save.ab)||!int(c.save.dc,1,100)||!['start','end'].includes(c.save.when)))fail('invalid save');
  if(c.parent!==undefined){const root=f.effects[c.parent];if(!id(c.parent)||!own(f.effects,c.parent)||root.parent)fail('unknown root');effectOwner(root,actor,leader);}
- const e={name:c.name,src,tgt,target:tgt.startsWith('n:')?tgt.slice(2):null,left:c.left,at:c.at,tick:c.tick,conc:c.conc,spell:c.spell||'',conds:c.conds||[],save:c.save==null?null:{ab:c.save.ab,dc:c.save.dc,when:c.save.when},...(c.parent?{parent:c.parent}:{})};
+ const e={name:c.name,src,tgt,target:tgt.startsWith('n:')?tgt.slice(2):null,left:c.left,at:c.at,tick:c.tick,conc:c.conc,spell:c.spell||'',conds:c.conds||[],save:c.save==null?null:{ab:c.save.ab,dc:c.save.dc,when:c.save.when},...(c.parent?{parent:c.parent}:{}),...(c.note!==undefined?{note:c.note}:{})};
  if(/^hxblight-w(4|6|8|10)$/.test(e.spell)||e.spell.startsWith('hxb-'))fail('Befall requires typed domain action');
  return e;
 }
@@ -48,7 +49,8 @@ function apply(f,c,actor,leader){if(!f.initiative)fail('initiative model not act
  case 'table_effect_edit':{if(!id(c.effect)||!own(f.effects,c.effect))fail('unknown effect');const e=f.effects[c.effect];effectOwner(e,actor,leader);if(!own(e,'src'))fail('unsupported legacy effect edit');if(c.left===0){delete f.effects[c.effect];break;}const v=effectValue(f,{...e,effect:c.effect,tgt:c.tgt,left:c.left},actor,leader);f.effects[c.effect]=v;break;}
  case 'table_effect_remove':{if(!id(c.effect)||!own(f.effects,c.effect))fail('unknown effect');effectOwner(f.effects[c.effect],actor,leader);delete f.effects[c.effect];break;}
  case 'concentration_end':{if(!id(c.effect)||!own(f.effects,c.effect))fail('unknown effect');const e=f.effects[c.effect];if(!e.conc)fail('not concentration');effectOwner(e,actor,leader);delete f.effects[c.effect];break;}
- case 'reminder_resolve':{if(!id(c.reminder)||!own(f.reminders,c.reminder)||typeof c.success!=='boolean')fail('unknown or invalid reminder');const r=f.reminders[c.reminder];if(actor!==leader&&r.tgt!=='p:'+actor)fail('target owner required');delete f.reminders[c.reminder];if(c.success)delete f.effects[r.effect];break;}
+ case 'reminder_resolve':{if(!id(c.reminder)||!own(f.reminders,c.reminder)||typeof c.success!=='boolean')fail('unknown or invalid reminder');const r=f.reminders[c.reminder];if(actor!==leader&&r.tgt!=='p:'+actor)fail('target owner required');const ef=f.effects[r.effect];delete f.reminders[c.reminder];if(c.success)delete f.effects[r.effect];else if(ef?.spell==='weird-frightened'&&r.tgt.startsWith('n:')){(f.followUps??={})[c.reminder]={target:r.tgt.slice(2),source:ef.src,status:'pending'};}break;}
+ case 'weird_follow':{sl(actor,leader);const p=id(c.reminder)&&own(f.followUps||{},c.reminder)?f.followUps[c.reminder]:null;if(!p||p.status!=='pending'||typeof c.apply!=='boolean')fail('invalid follow-up reference');if(c.apply){const n=f.npcs[p.target];if(!n||n.reserve||n.compOwner||!int(n.hp,1,n.max)||!Array.isArray(c.rolls)||c.rolls.length!==5||c.rolls.some(d=>!int(d,1,10)))fail('invalid Grauen follow-up');const total=c.rolls.reduce((a,b)=>a+b,0);if(!int(c.amount,0,total*2))fail('invalid confirmed follow-up damage');require('./aplus-blight.cjs').hp(f,{target:p.target,mode:'damage',amount:c.amount},true,p.source.startsWith('p:')?p.source.slice(2):leader,c.intentId);p.roll=total;p.amount=c.amount;}else if(c.rolls!==undefined||c.amount!==undefined)fail('unexpected declined damage');p.status=c.apply?'applied':'declined';break;}
  case 'monster_configure':{sl(actor,leader);if(!id(c.target)||!own(f.npcs,c.target)||!Array.isArray(c.abilities)||c.abilities.length>100||new Set(c.abilities.map(x=>x?.name)).size!==c.abilities.length||c.abilities.some(a=>!str(a.name,200)||!int(a.min,1,6))||!int(c.la,0,100)||!int(c.lr,0,100))fail('invalid monster definition');const n=f.npcs[c.target];if(n.monster)fail('already configured');n.monster={abilities:c.abilities.map(a=>({name:a.name,min:a.min,used:false})),la:c.la,lr:c.lr};n.laU=0;n.lrU=0;n.atkN=0;break;}
  case 'monster_use':{sl(actor,leader);const n=monster(f,c.target),a=ability(n,c.ability);if(a.used)fail('ability already used');a.used=true;delete a.roll;break;}
  case 'monster_recharge':{sl(actor,leader);const n=monster(f,c.target),a=ability(n,c.ability);if(a.roll!==undefined&&c.confirmed!==true)fail('another valid recharge trigger required');recharge(a,c.die);break;}
@@ -57,5 +59,5 @@ function apply(f,c,actor,leader){if(!f.initiative)fail('initiative model not act
  default:fail('unsupported turn action');
  }require('./aplus-npc.cjs').pruneEffects(f);clean(f);
 }
-const kinds=new Set(['player_projection','turn_begin','turn_advance','table_effect_add','table_effect_edit','table_effect_remove','concentration_end','reminder_resolve','monster_configure','monster_use','monster_recharge','legendary_adjust','monster_attack_count']);
+const kinds=new Set(['player_projection','turn_begin','turn_advance','table_effect_add','table_effect_edit','table_effect_remove','concentration_end','reminder_resolve','weird_follow','monster_configure','monster_use','monster_recharge','legendary_adjust','monster_attack_count']);
 module.exports={init,apply,kinds,order,preview,clean,pruneRemoved};

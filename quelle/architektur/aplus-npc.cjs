@@ -14,7 +14,7 @@ function pruneEffects(f){
  for(const [k,e] of Object.entries(f.effects))if(e.parent&&(!own(f.effects,e.parent)||f.effects[e.parent].parent))delete f.effects[k];
 }
 function setHealth(n,hp,max){if(!num(max,1,1e6)||!num(hp,0,max))fail('invalid HP pair');n.hp=hp;n.max=max;}
-function edit(n,fields){
+function edit(n,fields,registering=false){
  if(!fields||typeof fields!=='object'||Array.isArray(fields))fail('invalid NPC fields');
  for(const [k,v] of Object.entries(fields)){
   if(k==='name'){if(typeof v!=='string'||!v.trim()||v.length>200)fail('invalid name');}
@@ -22,6 +22,7 @@ function edit(n,fields){
   else if(k==='v'){if(!num(v,-1000,1000))fail('invalid initiative');}
   else if(k==='dex'){if(!num(v,-100,100))fail('invalid dexterity');}
   else if(k==='ac'){if(!num(v,0,100))fail('invalid AC');}
+  else if(k==='mid'||k==='grp'){if(!registering||!validId(v))fail('invalid monster or group ID');}
   else if(k==='reserve'||k==='ally'){if(typeof v!=='boolean')fail('invalid flag');}
   else fail('unsupported NPC field');
   n[k]=v;
@@ -30,7 +31,7 @@ function edit(n,fields){
 function register(f,c){
  if(!validId(c.target)||own(f.npcs,c.target)||own(f.retired,c.target))fail('invalid or duplicate ID');
  if(Object.keys(f.npcs).length>=300)fail('capacity reached');
- const n={hp:null,max:null,recharge:{},cond:[]};edit(n,c.fields);if(!n.name)fail('NPC name required');
+ const n={hp:null,max:null,recharge:{},cond:[]};edit(n,c.fields,true);if(!n.name)fail('NPC name required');
  if(c.hp!==null||c.max!==null)setHealth(n,c.hp,c.max);
  f.npcs[c.target]=n;
 }
