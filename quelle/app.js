@@ -905,7 +905,7 @@ function renderTop() {
 
 /* ---------- Heldenauswahl ---------- */
 let heroFilterDraft='';
-function heroFilterPaint(){const input=$('#heroFilterQ'), count=$('#heroFilterCount');if(!input||!count||S.view!=='heroes')return;let n=0;const rows=[...document.querySelectorAll('#view .heroes article[data-hero-search]')];for(const row of rows){row.hidden=!sheetSearchMatch(row.dataset.heroSearch,input.value);if(!row.hidden)n++;}count.textContent=n+' von '+rows.length+' Helden'+(n?'':' – keine Treffer');}
+function heroFilterPaint(){const input=$('#heroFilterQ'), count=$('#heroFilterCount');if(!input||!count||S.view!=='heroes')return;let n=0;const matches=sheetSearchMatcher(input.value),rows=document.querySelectorAll('#view .heroes article[data-hero-search]');for(const row of rows){row.hidden=!matches(row.dataset.heroSearch);if(!row.hidden)n++;}count.textContent=n+' von '+rows.length+' Helden'+(n?'':' – keine Treffer');}
 function heroFilterRestore(){const input=$('#heroFilterQ');if(!input)return;input.value=heroFilterDraft;heroFilterPaint();}
 document.addEventListener('input',e=>{if(e.target.id==='heroFilterQ'&&S.view==='heroes'&&e.target.isConnected){heroFilterDraft=e.target.value;heroFilterPaint();}});
 function renderHeroes() {

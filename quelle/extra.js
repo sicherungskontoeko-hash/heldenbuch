@@ -196,20 +196,20 @@ const SHEET_SEARCH_IDS=['ownedGearQ','itemCatalogQ','gearCatalogQ','itemLabel','
 let sheetSearchDraft=null;
 const sheetSearchReset=()=>{sheetSearchDraft=null;};
 const sheetSearchNorm=x=>String(x||'').toLocaleLowerCase('de-CH').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').trim();
-function sheetSearchMatch(value,q){const s=sheetSearchNorm(value);return sheetSearchNorm(q).split(/\s+/).every(w=>s.includes(w));}
+function sheetSearchMatcher(q){const words=sheetSearchNorm(q).split(/\s+/);return value=>{const s=sheetSearchNorm(value);return words.every(w=>s.includes(w));};}
 function sheetCatalogFilter(select,q,count){
   if(!select)return; if(!select._fcCatalog&&!sheetSearchNorm(q)){if(count)count.textContent=(select.options.length-1)+' Treffer';return;} if(!select._fcCatalog)select._fcCatalog=[...select.children].map(n=>n.cloneNode(true));
-  const old=select.value;let n=0;const children=[];
-  for(const node of select._fcCatalog){const copy=node.cloneNode(true);if(copy.tagName==='OPTGROUP'){for(const o of [...copy.children])if(!sheetSearchMatch(copy.label+' '+o.textContent,q))o.remove();if(copy.children.length){n+=copy.children.length;children.push(copy);}}else if(copy.value===''){children.push(copy);}else if(sheetSearchMatch(copy.textContent,q)){n++;children.push(copy);}}
+  const old=select.value, matches=sheetSearchMatcher(q);let n=0;const children=[];
+  for(const node of select._fcCatalog){const copy=node.cloneNode(true);if(copy.tagName==='OPTGROUP'){for(const o of [...copy.children])if(!matches(copy.label+' '+o.textContent))o.remove();if(copy.children.length){n+=copy.children.length;children.push(copy);}}else if(copy.value===''){children.push(copy);}else if(matches(copy.textContent)){n++;children.push(copy);}}
   select.replaceChildren(...children);if([...select.options].some(o=>o.value===old))select.value=old;else select.value='';
   if(count)count.textContent=n+' Treffer'+(n?'':' – Suchbegriff ändern');
 }
 function sheetSearchPaint(id){
   const e=document.getElementById(id);if(!e)return;const q=e.value;
-  if(Object.hasOwn(BUILD_SEARCH,id)){const rows=[...document.querySelectorAll('#view [data-act="'+BUILD_SEARCH[id]+'"]')];let n=0;for(const r of rows){r.hidden=!sheetSearchMatch(r.textContent,q);if(!r.hidden)n++;}const c=document.getElementById(id+'Count');if(c)c.textContent=n+' von '+rows.length+(n?'':' – keine Treffer');return;}
+  if(Object.hasOwn(BUILD_SEARCH,id)){const matches=sheetSearchMatcher(q),rows=[...document.querySelectorAll('#view [data-act="'+BUILD_SEARCH[id]+'"]')];let n=0;for(const r of rows){r.hidden=!matches(r.textContent);if(!r.hidden)n++;}const c=document.getElementById(id+'Count');if(c)c.textContent=n+' von '+rows.length+(n?'':' – keine Treffer');return;}
   if(id==='itemCatalogQ'||id==='gearCatalogQ'){const pre=id==='itemCatalogQ'?'item':'gear';sheetCatalogFilter(document.getElementById(pre==='item'?'addItem':'addGear'),q,document.getElementById(pre+'CatalogCount'));return;}
-  if(id==='ownedGearQ'||id==='sheetSpellQ'){const owned=id==='ownedGearQ',rows=[...document.querySelectorAll(owned?'[data-owned-gear]':'[data-sheet-spell]')];let n=0;
-    for(const r of rows){const name=owned?(r.querySelector('input[data-bind$=".n"]')?.value??r.dataset.ownedGear):r.dataset.sheetSpell;r.hidden=!sheetSearchMatch(name,q);if(!r.hidden)n++;}
+  if(id==='ownedGearQ'||id==='sheetSpellQ'){const owned=id==='ownedGearQ',matches=sheetSearchMatcher(q),rows=[...document.querySelectorAll(owned?'[data-owned-gear]':'[data-sheet-spell]')];let n=0;
+    for(const r of rows){const name=owned?(r.querySelector('input[data-bind$=".n"]')?.value??r.dataset.ownedGear):r.dataset.sheetSpell;r.hidden=!matches(name);if(!r.hidden)n++;}
     if(!owned){let head=null,visible=false;for(const el of document.querySelectorAll('#spellsBlk .splist > *')){if(el.tagName==='H4'){if(head)head.hidden=!visible;head=el;visible=false;}else if(el.matches('[data-sheet-spell]')&&!el.hidden)visible=true;}if(head)head.hidden=!visible;}
     const count=document.getElementById(owned?'ownedGearCount':'sheetSpellCount');if(count)count.textContent=n+' von '+rows.length+(n?'':' – keine Treffer');
   }

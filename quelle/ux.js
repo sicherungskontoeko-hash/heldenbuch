@@ -120,8 +120,15 @@ function layoutSheet() {
   const h = [0, 0]; const order = [[], []];
   for (const b of vis) { const k = h[0] <= h[1] ? 0 : 1; order[k].push(b); h[k] += b.getBoundingClientRect().height + 16; }
   /* Feinschliff: grossen Block, der eine Spalte überlaufen lässt, auf die andere Seite verschieben */
-  for (let i = 0; i < 2; i++) for (const b of order[i]) parts[i].appendChild(b);
-  blocks.filter((b) => !vis.includes(b)).forEach((b) => parts[1].appendChild(b));
+  order[1].push(...blocks.filter((b) => !vis.includes(b)));
+  // Nur tatsächlich verschobene Blöcke umhängen. Unveränderte Eingaben behalten Fokus und Auswahl.
+  for (let i = 0; i < 2; i++) {
+    let next = parts[i].firstElementChild;
+    for (const b of order[i]) {
+      if (b === next) next = next.nextElementSibling;
+      else parts[i].insertBefore(b, next);
+    }
+  }
 }
 let layoutTm = null, layoutWidth=window.innerWidth;
 window.addEventListener('resize', () => { if(window.innerWidth===layoutWidth)return;layoutWidth=window.innerWidth;clearTimeout(layoutTm); layoutTm = setTimeout(() => { if (S.view === 'sheet') {const a=document.activeElement;const start=a?.selectionStart,end=a?.selectionEnd;layoutSheet();if(a?.isConnected&&a!==document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)){a.focus({preventScroll:true});if(start!=null&&end!=null)try{a.setSelectionRange(start,end);}catch(e){}}} }, 250); });
