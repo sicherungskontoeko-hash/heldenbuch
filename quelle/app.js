@@ -2303,19 +2303,21 @@ function order() {
   const list = [];
   for (const [uid, p] of players()) if (p.init && p.init.cid === c.id && !p.init.away) list.push({ key: 'p:' + uid, name: p.char, cls: p.cls, portrait: p.portrait, pimg: p.pimg, v: +p.init.v, dex: +p.dex || 0, me: uid === UID, hp: p.hp, hpMax: p.hpMax, dead: !!p.dead, cond: condExpanded((Array.isArray(p.cond)?p.cond.map(k=>ownKey(COND,k)?k:condKeyOf(k)):[]).concat(effList().filter(e=>e.tgt==='p:'+uid).flatMap(effConds))) });
   for (const n of c.npcs || []) if (!n.reserve) list.push({ key: 'n:' + n.id, id: n.id, name: n.name, cls: 'npc', v: +n.v, dex: +n.dex || 0, npc: true, ally: !!n.ally, hp: n.hp, hpMax: n.hpMax, ac: n.ac, mid: n.mid, cond: npcConds(n), note: n.note || '' });
-  return list.sort((a, b) => b.v - a.v || b.dex - a.dex || cmpDe(a.name, b.name));
+  return list.sort(initCompare);
 }
 const notIn = (uid, p) => { const c = S.combat; return !!(c && c.inv && !c.inv.includes(uid) && !(p && p.init && p.init.cid === c.id && !p.init.away)); }; /* nicht ausgewählt: wie „noch nicht dabei“, bis er eingreift */
 function waiting() { const c = S.combat; if (!c || !c.active) return []; return players().filter(([u, p]) => !(p.init && p.init.cid === c.id) && !notIn(u, p)).map(([uid, p]) => ({ uid, name: p.char, me: uid === UID })); }
 function awayList() { const c = S.combat; if (!c || !c.active) return []; return players().filter(([u, p]) => (p.init && p.init.cid === c.id && p.init.away) || notIn(u, p)).map(([uid, p]) => ({ uid, name: p.char, me: uid === UID })); }
 const skipTurn = (x) => (x.npc && x.hpMax > 0 && x.hp <= 0) || (!x.npc && x.dead);
-const initKey = (x) => [-x.v, -x.dex, x.name];
-function initAfter(a, b) { const ka = initKey(a), kb = initKey(b); return ka[0] !== kb[0] ? ka[0] > kb[0] : ka[1] !== kb[1] ? ka[1] > kb[1] : cmpDe(ka[2], kb[2]) > 0; }
+// Same comparator for sorting and resuming after removal. ID is only the
+// final technical tie-breaker when the existing initiative criteria all tie.
+function initCompare(a,b){const ak=String(a.key||''),bk=String(b.key||'');return b.v-a.v||b.dex-a.dex||cmpDe(a.name,b.name)||(ak<bk?-1:ak>bk?1:0);}
+function initAfter(a,b){return initCompare(a,b)>0;}
 function curEntry() { const o = order(); return o.find((x) => x.key === (S.combat && S.combat.turn)) || null; }
 function nextTurn() {
   const c = S.combat; const o = order(); if (!o.length) return;
   let i = o.findIndex((x) => x.key === c.turn); let round = c.round || 1;
-  if (i < 0 && c.turnAt) { i = -1; for (let k = 0; k < o.length; k++) if (!initAfter(o[k], c.turnAt)) i = k; } /* der Aktuelle wurde entfernt: an seiner Stelle weitermachen */
+  if (i < 0 && c.turnAt) { i = -1; for (let k = 0; k < o.length; k++) if (!initAfter(o[k], {...c.turnAt,key:c.turn})) i = k; } /* der Aktuelle wurde entfernt: an seiner Stelle weitermachen */
   else if (i < 0) i = -1;
   let ni = i; for (let tries = 0; tries < o.length; tries++) { ni++; if (ni >= o.length) { ni = 0; round++; } if (!skipTurn(o[ni])) break; } /* besiegte Gegner überspringen */
   if (skipTurn(o[ni])) return;
