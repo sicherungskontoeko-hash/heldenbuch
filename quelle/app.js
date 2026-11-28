@@ -14,7 +14,7 @@ const STEPS = ['Klasse', 'Herkunft', 'Attribute', 'Fertigkeiten und Talente', 'Z
 let DB = null, UID = null; const timers = {};
 /* Gesamtstand im Browser. Je Aufruf werden nur die genannten Datensätze geschrieben, damit ein zweiter Tab nichts überschreibt. */
 let LS_LAST = null;
-let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicUnstaged=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0, atomicStamp=0, atomicSeenRevision=-1;
+let atomicDB=null, atomicBase=null, atomicBusy=0, atomicFailed=false, atomicUnstaged=false, atomicChannel=null, atomicQueue=Promise.resolve(), atomicWanted=null, atomicSeq=0, atomicStamp=0, atomicSeenRevision=-1, atomicCorruptPending=false;
 const ATOMIC_OUT='hb_atomic_pending:';
 function atomicCurrent(){const chars={...S.chars};for(const [i,b] of S.broken||[])if(!Object.hasOwn(chars,i))chars[i]=b.c;return atomicClone({v:2,chars,hb:S.hb,cur:S.cur});}
 function atomicError(e){atomicFailed=true;S.saveErr=true;paintSave();bannerToast('Speicherung nicht bestätigt','Änderungen sind noch nicht sicher gespeichert. Bitte exportieren und die Anwendung nicht schliessen.');console.warn('Lokale Datenbank:',e);}
@@ -49,7 +49,15 @@ function atomicAdopt(d){
   atomicWanted=null;render();
 }
 function atomicPending(){
-  const pending=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;const text=localStorage.getItem(k);if(!text)continue;const intent=atomicIntentValid(JSON.parse(text));if(k!==ATOMIC_OUT+intent.id)throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
+  const pending=[],broken=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);if(!k?.startsWith(ATOMIC_OUT))continue;
+    const text=localStorage.getItem(k);if(text===null)continue;
+    try{const intent=atomicIntentValid(JSON.parse(text));if(k!==ATOMIC_OUT+intent.id)throw Error('Ungültige ausstehende Speicherung');pending.push({k,intent});}
+    catch(e){broken.push(k);/* original remains untouched for recovery */}
+  }
+  if(broken.length&&!atomicCorruptPending){bannerToast('Beschädigte ausstehende Speicherung','Gültige Änderungen werden weiter gespeichert. Beschädigte Originaleinträge bleiben erhalten; bitte Gerätedaten sichern.');}
+  atomicCorruptPending=broken.length>0;
   return pending.sort((a,b)=>(a.intent.at||0)-(b.intent.at||0)||(a.intent.seq||0)-(b.intent.seq||0)||a.k.localeCompare(b.k));
 }
 async function atomicDrain(){for(const {k,intent} of atomicPending()){await atomicCommit(atomicDB,intent,atomicNormalizeState);localStorage.removeItem(k);}}
@@ -208,6 +216,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 function paintSave() {
   const el = $('#saveState'); if (!el) return;
   const ok = S.store === 'db' && S.saving === 'Gespeichert';
+  if(atomicCorruptPending){el.textContent='⚠ Beschädigte ausstehende Speicherung – Original erhalten';return;}
   if(atomicRequired&&atomicBusy&&!S.saveErr){el.textContent='Speichert lokal …';return;}
   if (S.saveErr && (!ok||atomicRequired)) { el.textContent = '⚠ Nicht gespeichert – bitte exportieren'; return; }
   el.textContent = S.store === 'db' ? (S.saving ? S.saving + (S.saveErr ? ' · ' + (isApp() ? 'Gerätespeicher' : 'Browserspeicher') + ' voll' : '') : (isApp() ? 'Auf diesem Gerät gespeichert' : 'In deinem Konto gespeichert')) : 'Nur in diesem Browser gespeichert';
