@@ -715,6 +715,10 @@ function pushLog(e) { if (S.echtSum && Date.now() - S.echtSum < 3000 && e.sides 
   const owner = e.cid ? S.chars[e.cid] : cur(); const activeOwner = !e.cid || e.cid === S.cur;
   LOG_PUB.set(e, activeOwner && S.camp && S.share ? { room: S.camp, mode: S.secret ? 'secret' : 'public', ch: S.cur } : { room: '', mode: 'private', ch: e.cid || S.cur }); if (e.sides && !e.dset && typeof d3setOf === 'function') e.dset = d3setOf(owner); const d3on = typeof d3ok === 'function' && d3ok(e.sides); if (!d3on && e.sides === 20 && (e.nat === 20 || e.nat === 1) && typeof themeBurst === 'function') { const k = e.nat === 1 ? 'fumble' : 'crit'; setTimeout(() => themeBurst(k), 820); } /* nur ohne 3D-Würfel; themeBurst prüft selbst die Einstellung */ S.log.unshift(e); S.log = S.log.slice(0, 30); if (typeof histAdd === 'function') histAdd(e, e.cid && owner ? owner.name : undefined); showToast(e); const l = $('#log'); if (l) l.innerHTML = logHtml(); if ((e.sides || e.share) && !e.preview) shareRoll(e); }
 /* ---------- Würfelschale: viele Würfel über den Bildschirm ---------- */
+function hideRollToast(t, seq) {
+  if (seq !== showToast.seq) return;
+  clearTimeout(showToast.tm); t.hidden = true; t.onclick = null; t.replaceChildren();
+}
 function showMulti(e, flat, seq) {
   const t = $('#toast'); const tray = $('#tray'); if (seq === undefined) seq = showToast.seq = (showToast.seq || 0) + 1; showToast.hs = showToast.hs || [];
   clearTimeout(showMulti.fade); clearTimeout(showMulti.fade2); clearInterval(showMulti.iv); clearTimeout(showMulti.st);
@@ -752,7 +756,7 @@ function showMulti(e, flat, seq) {
   t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
   t.innerHTML = '<div class="tt">' + head + '<div class="tv dim">…</div></div>';
   const land = () => {
-    if (seq !== showToast.seq) return; clearInterval(showMulti.iv); t.onclick = () => { t.hidden = true; if (typeof histOpen === 'function') XA.histOpen(); };
+    if (seq !== showToast.seq) return; clearInterval(showMulti.iv); t.onclick = () => { hideRollToast(t, seq); if (typeof histOpen === 'function') XA.histOpen(); };
     /* Höchst- und Tiefstwert nur leise markieren: kein Krit, keine natürliche 20/1 */
     els.forEach((el, i) => { const d = list[i]; const pair = (e.pairVals || []).includes(d.v); const cls = pair ? ' pair' : d.v === d.sides ? ' max' : d.v === 1 ? ' min' : '';
       if (el.dataset.d3) { if (el._h) el._h.skip(); el.innerHTML = d3h(d, d.v, 'land' + cls + (d.neg ? ' neg' : '')); if (art && W3D.supports(d.sides, set)) { const dv = el.firstChild, svg = dv.innerHTML; if (!W3D.still(dv, d.sides, d.v, set, {})) dv.innerHTML = svg; } return; }
@@ -764,7 +768,7 @@ function showMulti(e, flat, seq) {
     let sb = tray.querySelector('.tsum'); if (!sb) { sb = document.createElement('div'); sb.className = 'tsum'; tray.appendChild(sb); }
     sb.innerHTML = '<span>' + esc(e.label) + '</span><b>' + esc(e.total) + '</b>';
     showMulti.fade = setTimeout(() => { tray.classList.add('fade'); showMulti.fade2 = setTimeout(() => { if (seq !== showToast.seq) return; tray.hidden = true; tray.innerHTML = ''; }, 600); }, 3600);
-    showToast.tm = setTimeout(() => { t.hidden = true; }, 7000);
+    showToast.tm = setTimeout(() => hideRollToast(t, seq), 7000);
   };
   if (reduce) return land();
   if (has3) { d3snd('roll', n, set); t.onclick = () => { if (seq !== showToast.seq) return; clearTimeout(showMulti.st); t.onclick = null; land(); }; }
@@ -795,15 +799,15 @@ function dieSvg(sides, n, cls) {
 function showToast(e) {
   const t = $('#toast'); clearTimeout(showToast.tm); clearInterval(showToast.iv); clearTimeout(showToast.st);
   /* Neue Anzeige: eigene Nummer; alte Animationen (Einzel- und Mehrfachwurf) dürfen das Ergebnis danach nicht mehr überschreiben */
-  const seq = showToast.seq = (showToast.seq || 0) + 1; const hsOld = showToast.hs || []; showToast.hs = []; hsOld.forEach((h) => { try { h && h.skip(); } catch (x) {} });
+  const seq = showToast.seq = (showToast.seq || 0) + 1; t.onclick = null; const hsOld = showToast.hs || []; showToast.hs = []; hsOld.forEach((h) => { try { h && h.skip(); } catch (x) {} });
   clearTimeout(showMulti.fade); clearTimeout(showMulti.fade2); clearInterval(showMulti.iv); clearTimeout(showMulti.st);
   document.querySelectorAll('.d3stage').forEach((x) => x.remove()); document.querySelectorAll('.d3quake').forEach((x) => x.classList.remove('d3quake')); /* neuer Wurf: alte grosse Effekte weg */
   const flat = (e.groups || []).flatMap((g) => g.rolls.map((v) => ({ v, sides: g.sides, neg: g.sign < 0 })));
   if (flat.length > 1) return showMulti(e, flat, seq);
-  { const tray = $('#tray'); if (tray && !tray.hidden) { tray.hidden = true; tray.innerHTML = ''; } } /* Schale eines früheren Mehrfachwurfs weg */
+  { const tray = $('#tray'); if (tray) { tray.hidden = true; tray.replaceChildren(); } } /* Schale eines früheren Mehrfachwurfs weg */
   const sides = e.sides || 0;
   if (!sides && !flat.length) { /* kein Würfelwurf (Ereignis, Hinweis): kleine Meldung statt Würfelfenster */
-    t.hidden = true; const tot = typeof e.total === 'number' || /^\d/.test(String(e.total)) ? ': ' + e.total : e.total === '✗' ? ' ✗' : '';
+    hideRollToast(t, seq); const tot = typeof e.total === 'number' || /^\d/.test(String(e.total)) ? ': ' + e.total : e.total === '✗' ? ' ✗' : '';
     return bannerToast(e.label + tot, String(e.detail || '').replace(/<[^>]*>/g, '').slice(0, 140));
   }
   const head = '<div class="tl">' + esc(e.label) + (e.pair ? ' <span class="mode">' + (e.adv ? 'Vorteil' : 'Nachteil') + '</span>' : '') + '</div>';
@@ -817,14 +821,14 @@ function showToast(e) {
   const wide = art && sides === 100 ? ' w100' : art && sides === 4 ? ' w4' : ''; /* W100 als Artefakt: Zehner- und Einerwürfel nebeneinander; W4 (Eckzahlen) und W100 auf dem Handy grösser */
   const dieH = (v, cls) => use3 ? '<span class="die d3 ' + cls + wide + '" style="--dg:' + D3_SETS[set].glow + '">' + d3svg(sides, v, set, { gold: / crit/.test(cls) && sides === 20, dead: / fum/.test(cls) && sides === 20, cracks: / fum/.test(cls) && sides === 20 }) + '</span>' : dieSvg(sides, v, cls);
   const final = () => {
-    if (seq !== showToast.seq) return; clearInterval(showToast.iv); t.onclick = (ev) => { if (ev.target.closest('[data-act]')) return; t.hidden = true; if (typeof histOpen === 'function') XA.histOpen(); };
+    if (seq !== showToast.seq) return; clearInterval(showToast.iv); t.onclick = (ev) => { if (ev.target.closest('[data-act]')) return; hideRollToast(t, seq); if (typeof histOpen === 'function') XA.histOpen(); };
     const dice = vals.map((v, i) => dieH(v, 'land' + (i === keep ? hl : ' drop'))).join('');
     const tip = typeof rollTip === 'function' ? rollTip(e) : '';
     t.innerHTML = '<div class="trow"><div class="dice' + wide + '">' + dice + '</div><div class="tt">' + head + '<div class="tv' + hl + '">' + esc(e.total) + '</div><div class="td">' + esc(e.detail) + (e.crit ? ' · Kritischer Treffer' + (nat && nat < 20 ? ' (erweiterter Bereich)' : '') + '!' : '') + '</div></div>' + (e.boost && !e.preview ? '<button class="tplus" data-act="boostOpen" data-arg="'+esc(String(e.boostToken||''))+'" aria-label="Nachbessern: Inspiration, Glückskind, Würfel von Verbündeten" title="Nachbessern">＋</button>' : '') + '</div>' + (tip ? '<div class="ttip">' + tip + '</div>' : '');
     if (art) t.querySelectorAll('.die.d3').forEach((el, i) => { const svg = el.innerHTML; if (!W3D.still(el, sides, vals[i], set, { gold: i === keep && nat === 20, dim: i !== keep || nat === 1 })) el.innerHTML = svg;
       else if (i === keep && nat === 1 && typeof d3cracks === 'function') el.insertAdjacentHTML('beforeend', '<svg class="d3s d3crkov" viewBox="0 0 100 100" aria-hidden="true">' + d3cracks(D3_SETS[set]) + '</svg>'); /* Risse im Würfel wie bisher */ });
     if (use3) { d3snd('land', 1, set); if (nat !== 20 && nat !== 1 && typeof vfxVibrate === 'function') vfxVibrate('land'); if (nat === 20 || nat === 1) { const el = t.querySelectorAll('.die')[keep]; d3effect(el, set, nat === 20 ? 'n20' : 'n1', crl); d3snd(nat === 20 ? 'n20' : 'n1'); if (typeof vfxVibrate === 'function') vfxVibrate(nat === 20 ? 'n20' : 'n1'); } }
-    showToast.tm = setTimeout(() => { t.hidden = true; }, tip ? 9000 : 6500);
+    showToast.tm = setTimeout(() => hideRollToast(t, seq), tip ? 9000 : 6500);
   };
   t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
   let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) {}
