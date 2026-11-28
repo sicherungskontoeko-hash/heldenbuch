@@ -1815,9 +1815,12 @@ function playerDoc(v) {
   const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
   p.char = str(v.char, 60) || '?'; p.pl = str(v.pl, 40); p.cls = str(v.cls, 20); p.clsName = str(v.clsName, 80); p.portrait = str(v.portrait, 40); p.pimg = safeImg(v.pimg);
   p.rolls = (Array.isArray(v.rolls) ? v.rolls : []).filter((r) => nvPlain(r) && Number.isFinite(r.t)).slice(-40).map((r) => ({ label: str(r.label, 200), detail: str(r.detail, 400), total: typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : typeof r.total === 'string' ? r.total.slice(0, 20) : '?', crit: r.crit === true, fumble: r.fumble === true, t: r.t, secret: r.secret === true, sides: Number.isInteger(r.sides) && r.sides >= 0 && r.sides <= 100 ? r.sides : 0, nat: Number.isFinite(r.nat) ? r.nat : undefined, dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : '' }));
-  for (const k of ['hp', 'hpMax', 'temp', 'ac', 'dex', 'level']) take(k, NV.num(-1e6, 1e6));
+  for (const k of ['hp', 'hpMax', 'temp']) take(k, NV.num(0, 1e6, true));
+  if(p.hp!==undefined&&p.hpMax!==undefined&&p.hp>p.hpMax)delete p.hp;
+  for (const k of ['ac', 'dex', 'level']) take(k, NV.num(-1e6, 1e6));
   take('cond', (x, q) => NV.arr(NV.text(60), 60)(x, q).slice(0, 30));
   take('init', NV.nul(NV.obj({ v: NV_N(-1000, 1000), cid: (x, q) => (x === '' ? '' : NV_I(x, q)), away: NV.bool }, [], false)));
+  if(p.init&&(!p.init.cid||!p.init.away&&!Number.isFinite(p.init.v)))delete p.init;
   take('pas', NV.nul(NV.arr(NV.num(-100, 100), 3)));
   take('dv', NV.num(0, 1000)); take('hpProtocol', NV.en([0,1,2,3,4,5,6]));
   take('rs', (x) => { if (!nvPlain(x)) return undefined; const n = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b ? v : null); const tri = (L, f) => (Array.isArray(L) ? L.slice(0, 12).map(f).filter(Boolean) : undefined);
@@ -1904,9 +1907,9 @@ function partyHtml() {
   const ps = players().sort((a, b) => cmpDe(a[1].char || '', b[1].char || '')); const dmP = S.meta.dm && S.table[S.meta.dm];
   const dmLine = dmP && dmOut(S.meta.dm) ? '<p class="hint pmdm">Spielleitung: <b>' + esc(dmP.pl || dmP.char || '?') + '</b>' + (S.meta.dm === UID ? ' (du)' : '') + '</p>' : '';
   if (!ps.length) return dmLine + '<p class="empty">Noch niemand am Tisch.</p>';
-  return dmLine + '<div class="party">' + ps.map(([uid, p]) => { const pct = p.hpMax ? Math.max(0, Math.min(100, (p.hp / p.hpMax) * 100)) : 0;
+  return dmLine + '<div class="party">' + ps.map(([uid, p]) => { const pct = p.hpMax && Number.isFinite(p.hp) ? Math.max(0, Math.min(100, (p.hp / p.hpMax) * 100)) : 0;
     return '<div class="pm' + (uid === UID ? ' me' : '') + '">' + psig(p) + '<div class="pmb"><b>' + esc(p.char) + plLabel(p) + (uid === UID ? ' <small>(du)</small>' : '') + '</b><small>' + esc(p.clsName) + ' ' + esc(p.level) + ' · ' + esc(p.species) + '</small>' +
-      (p.pas && (isDM() || !S.meta.dm) ? '<small class="pmpas" title="Passive Werte">Wahrn. <b>' + esc(p.pas[0]) + '</b> · Motiv <b>' + esc(p.pas[1]) + '</b> · Nachf. <b>' + esc(p.pas[2]) + '</b>' + (p.dv ? ' · Dunkelsicht <b>' + esc(p.dv) + ' m</b>' : '') + '</small>' + (isDM() && p.rs && ((p.rs.s || []).length || p.rs.p || (p.rs.r || []).length) ? '<details class="pmrs"><summary>Ressourcen</summary><small>' + [(p.rs.s || []).length ? 'Plätze ' + p.rs.s.map((e) => esc(e[0]) + ': ' + esc(e[1]) + '/' + esc(e[2])).join(' · ') : '', p.rs.p ? 'Pakt (Grad ' + esc(p.rs.p[2]) + '): ' + esc(p.rs.p[0]) + '/' + esc(p.rs.p[1]) : '', (p.rs.r || []).map((e) => esc(e[0]) + ' ' + esc(e[1]) + '/' + esc(e[2])).join(' · ')].filter(Boolean).join('<br>') + '</small></details>' : '') : '') + '<div class="pmhp"><span>TP ' + esc(p.hp) + '/' + esc(p.hpMax) + (p.temp ? ' +' + esc(p.temp) : '') + '</span><span>RK ' + esc(p.ac) + '</span></div><div class="hpbar"><i style="width:' + pct + '%"></i></div>' +
+      (p.pas && (isDM() || !S.meta.dm) ? '<small class="pmpas" title="Passive Werte">Wahrn. <b>' + esc(p.pas[0]) + '</b> · Motiv <b>' + esc(p.pas[1]) + '</b> · Nachf. <b>' + esc(p.pas[2]) + '</b>' + (p.dv ? ' · Dunkelsicht <b>' + esc(p.dv) + ' m</b>' : '') + '</small>' + (isDM() && p.rs && ((p.rs.s || []).length || p.rs.p || (p.rs.r || []).length) ? '<details class="pmrs"><summary>Ressourcen</summary><small>' + [(p.rs.s || []).length ? 'Plätze ' + p.rs.s.map((e) => esc(e[0]) + ': ' + esc(e[1]) + '/' + esc(e[2])).join(' · ') : '', p.rs.p ? 'Pakt (Grad ' + esc(p.rs.p[2]) + '): ' + esc(p.rs.p[0]) + '/' + esc(p.rs.p[1]) : '', (p.rs.r || []).map((e) => esc(e[0]) + ' ' + esc(e[1]) + '/' + esc(e[2])).join(' · ')].filter(Boolean).join('<br>') + '</small></details>' : '') : '') + '<div class="pmhp"><span>TP ' + esc(p.hp??'–') + '/' + esc(p.hpMax??'–') + (p.temp ? ' +' + esc(p.temp) : '') + '</span><span>RK ' + esc(p.ac) + '</span></div><div class="hpbar"><i style="width:' + pct + '%"></i></div>' +
       (p.cond && p.cond.length ? '<div class="pmc">' + p.cond.map((c) => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') +
       (uid === S.meta.dm ? '<div class="pmc dm"><span>Spielleitung</span></div>' : '') +
       (p.dead ? '<div class="pmdead"><b>Gefallen' + (p.deathFinal ? ' – Tod bestätigt' : ' – wartet auf Gnade') + '</b>' + (isDM() ? '<div class="chips"><button class="btn sm" data-act="mercy" data-arg="' + esc(uid) + '">Gnade zeigen</button>' + (p.deathFinal ? '' : '<button class="btn sm ghost" data-act="doom" data-arg="' + esc(uid) + '">Tod bestätigen</button>') + '</div>' : '') + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
@@ -2276,7 +2279,7 @@ async function saveCombat(c) {
 function setMyInit(v) { S.myInit = { v: +v, cid: S.combat.id }; if (S.modal === 'initcall') { S.modal = null; const m = $('#modal'); if (m) m.hidden = true; } queueMe(); setTimeout(paintCamp, 50); }
 /* Helden in der Initiative: TP auf einen Blick (wie bei den Gegnern) */
 function pcBits(x) {
-  if (!x.hpMax) return ''; const pct = Math.max(0, Math.min(100, (+x.hp / +x.hpMax) * 100)) || 0;
+  if (!x.hpMax || !Number.isFinite(x.hp)) return ''; const pct = Math.max(0, Math.min(100, (+x.hp / +x.hpMax) * 100)) || 0;
   const p = (S.table || {})[x.key.slice(2)] || {}; const cond = (p.cond || []).map((n) => '<span class="ncond">' + esc(n) + '</span>').join('');
   return '<span class="pchp' + (x.hp <= 0 ? ' down' : pct <= 25 ? ' crit' : pct <= 50 ? ' low' : '') + '"><i style="width:' + pct + '%"></i></span><span class="nhp">TP ' + esc(x.hp) + '/' + esc(x.hpMax) + (p.ac ? ' · RK ' + esc(p.ac) : '') + '</span>' + cond;
 }
