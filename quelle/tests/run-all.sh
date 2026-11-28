@@ -79,6 +79,7 @@ run "R124-03: Speicher-Recovery" node tests/r124-storage-recovery.test.js
 run "R132-01: Speicherwarteschlange nach fehlgeschlagener neuer Änderung" node tests/r132-storage-queue.test.js
 run "R124-04: gespeicherte Charakterkennung" node tests/r124-character-id.test.js
 run "R124-05: Rundenmonotonie trotz höherer Revision" node tests/r124-round.test.js
+run "R132-02: Zugfortschritt innerhalb derselben Runde" node tests/r132-turn.test.js
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
 run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js
 run "R108-08: gleichzeitige Effekte" node tests/r118-order.test.js

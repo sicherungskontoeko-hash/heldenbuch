@@ -2161,6 +2161,17 @@ function hpLifeGate(incoming){
     hpLifePersist(a);return {ok:true,changed:true};
   }catch(e){hpWarn();return {ok:false};}
 }
+// A higher transport revision does not prove a newer turn within a round.
+// Use only unambiguous, journal-proven transitions (not initiative sort order).
+// Competing branches or incomplete manifests still need structural reconciliation.
+function hpCompareTurnProgress(incoming,known){
+  if(!incoming?.active||!known?.active||incoming.id!==known.id||incoming.round!==known.round||incoming.turn===known.turn||incoming.hpManifest||known.hpManifest)return 0;
+  if(incoming.hpLifecycle&&known.hpLifecycle&&hpLifeCompare(incoming.hpLifecycle,known.hpLifecycle)!==0)return 0;
+  const edges=new Map();for(const op of [...(incoming.hpOps||[]),...(known.hpOps||[])]){const t=op.effectTurn;if(!t||t.fromRound!==known.round||t.round!==known.round)continue;const from=t.old||null,to=t.next;if(!edges.has(from))edges.set(from,new Set());edges.get(from).add(to);}
+  const reaches=(from,to)=>{const visited=new Set([from]),queue=[from];for(let i=0;i<queue.length;i++){for(const next of edges.get(queue[i])||[]){if(next===to)return true;if(!visited.has(next)){visited.add(next);queue.push(next);}}}return false;};
+  const forward=reaches(known.turn||null,incoming.turn||null),backward=reaches(incoming.turn||null,known.turn||null);
+  return forward===backward?0:forward?1:-1;
+}
 function hpAcceptCombat(incoming){
     hpRetryClosed();
     // Missing/cleared retained data is not a fight-end command. Only an
@@ -2186,11 +2197,13 @@ function hpAcceptCombat(incoming){
     const knownRound=sameRounds.length?Math.max(...sameRounds):0;
     const olderRound=!authority.changed&&incoming.active&&knownRound>incoming.round;
     const newerRound=!authority.changed&&incoming.active&&knownRound>0&&knownRound<incoming.round;
-    if(!authority.changed&&!newerRound&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound)){
+    const turnProgress=authority.changed||olderRound||newerRound?0:hpCompareTurnProgress(incoming,prev||remote||hpAwaitSnapshot);
+    const olderTurn=turnProgress<0,newerTurn=turnProgress>0;
+    if(!authority.changed&&!newerRound&&!newerTurn&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound||olderTurn)){
       if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
       // A still-pending local write may be reconciled with a concurrent remote
       // change, but never with a snapshot older than its confirmed merge base.
-      const p=S.combatPend,canMerge=!olderRound&&!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
+      const p=S.combatPend,canMerge=!olderRound&&!olderTurn&&!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
       if(!canMerge){
         // A late snapshot may contain valid independent TP operations. Merge
         // those only; never roll back round, turn, or other snapshot fields.
@@ -2209,7 +2222,7 @@ function hpAcceptCombat(incoming){
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
     if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
     S.combatRemote=d;
-    if(authority.changed||newerRound)S.combatPend=null;
+    if(authority.changed||newerRound||newerTurn)S.combatPend=null;
     const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
     S.combat=d;hpSync(d);hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
