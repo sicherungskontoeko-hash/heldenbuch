@@ -27,10 +27,11 @@ const W3D = (() => {
   let cv = null, gl = null, prog = null, sprog = null, dead = false, tex = null, sbuf = null; const U = {}; const A = {};
   const meshes = new Map(); const act = []; let raf = 0;
   /* Abschalten zum Testen: localStorage «hb_w3d» = «0». Zu langsames Gerät (zwei Würfe hintereinander unter 20 Bildern
-     pro Sekunde): für diese Sitzung die bisherige Darstellung. */
+     pro Sekunde): für diese Sitzung nur Artefakt-Standbilder. SVG bleibt der technische Notfallfallback. */
   let slow = 0, off = null;
   const isOff = () => { if (off === null) { try { off = localStorage.getItem('hb_w3d') === '0'; } catch (e) { off = false; } } return off; };
-  const supports = (sides, set) => !dead && slow < 2 && !isOff() && SIDES.includes(sides) && !!SETS[set] && typeof d3geo === 'function';
+  const supports = (sides, set) => !dead && !isOff() && SIDES.includes(sides) && !!SETS[set] && typeof d3geo === 'function';
+  const canAnimate = (sides, set) => supports(sides, set) && slow < 2;
   /* ---- Zahlen-Atlas: 8 × 8 Zellen ---- */
   const CELLS = 8; const C_TENS = 20, C_ZERO = 30, C_W4 = 31, C_RUNE = 35;
   /* Zahlengrösse je Würfelform: s = KS / Inkreisradius (Zellenbruchteil pro Längeneinheit) */
@@ -385,7 +386,7 @@ const W3D = (() => {
   }
   /* rollender Würfel; liefert { skip } oder null (dann übernimmt der bisherige Renderer) */
   function roll(holder, sides, value, set, opt) {
-    if (!supports(sides, set) || !init()) return null; opt = opt || {};
+    if (!canAnimate(sides, set) || !init()) return null; opt = opt || {};
     const item = { sides, set, holder, t0: performance.now(), dur: opt.dur || 850, finished: false };
     try { mount(holder, item); item.parts = plan(sides, value, set, item.low).map((p) => Object.assign(p, { ax: V.norm([vrand() - 0.5, vrand() - 0.5, vrand() - 0.5]), A: (2.2 + vrand() * 1.6) * Math.PI * 2 })); } catch (e) { return null; }
     if (typeof vfxBusy === 'function') vfxBusy(1);
@@ -395,6 +396,6 @@ const W3D = (() => {
     const endParts = () => item.parts.map((p) => ({ geom: p.geom, q: p.end, lift: 0 }));
     return { skip: () => { const i = act.indexOf(item); if (i >= 0) act.splice(i, 1); if (!item.finished) { try { if (!dead) drawOne(item, endParts()); else if (opt.fallback) opt.fallback(); } catch (e) { if (opt.fallback) opt.fallback(); } item.done(); } } };
   }
-  return { supports, still, roll, ok: () => init(), sets: () => Object.keys(SETS), _build: build, _pose: pose, _split: split, _dead: () => dead, _gl: () => gl, _active: () => act.length, _cache: () => meshes.size, _slow: (v) => { if (v !== undefined) slow = v; return slow; },
+  return { supports, canAnimate, still, roll, ok: () => init(), sets: () => Object.keys(SETS), _build: build, _pose: pose, _split: split, _dead: () => dead, _gl: () => gl, _active: () => act.length, _cache: () => meshes.size, _slow: (v) => { if (v !== undefined) slow = v; return slow; },
     _tris: (sides, set, low) => plan(sides, sides === 100 ? 55 : 1, set, low).reduce((s, p) => s + p.geom.tris, 0) };
 })();

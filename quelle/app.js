@@ -723,6 +723,9 @@ function showMulti(e, flat, seq) {
   const has3 = typeof d3ok === 'function'; const set = has3 ? (e.dset || d3setOf(cur())) : ''; const rollMs = typeof vfxRollMs === 'function' ? vfxRollMs() : 850; if (!rollMs) reduce = true;
   const live3 = has3 && n <= ({ eco: 2, balanced: 4, max: 6 }[typeof vfxTier === 'function' ? vfxTier() : 'balanced'] || 4); /* so viele Würfel drehen sich echt, sonst einfache Darstellung */
   const art = has3 && n <= 12 && typeof W3D !== 'undefined'; /* Artefaktwürfel (WebGL) bis 12 Würfel, sonst bisherige Darstellung */
+  /* Über dem Animationsbudget direkt das Artefakt-Ergebnis zeigen, nicht erst im alten Stil rollen. */
+  if (art && !reduce && list.every(d => d3ok(d.sides) && W3D.supports(d.sides, set)) &&
+      (!live3 || list.some(d => !W3D.canAnimate(d.sides, set))) && W3D.ok()) reduce = true;
   const d3h = (d, v, cls) => '<span class="die d3 ' + cls + '" style="--dg:' + D3_SETS[set].glow + '">' + d3svg(d.sides, v, set, { gold: / crit/.test(cls) && d.sides === 20, dead: / fum/.test(cls) && d.sides === 20, cracks: / fum/.test(cls) && d.sides === 20, thin: n > 6 }) + '</span>';
   const W = window.innerWidth, H = window.innerHeight;
   const areaW = W * 0.86, areaH = H * 0.52, top0 = H * 0.2;
@@ -740,9 +743,10 @@ function showMulti(e, flat, seq) {
     const fx = side === 0 ? -W * 0.6 : side === 1 ? W * 0.6 : (vrand() - 0.5) * W;
     const fy = side === 2 ? -H * 0.6 : side === 3 ? H * 0.6 : (vrand() - 0.5) * H;
     el.style.cssText = 'left:' + (x0 + col * cell + (cell - size) / 2 + jx) + 'px;top:' + (y0 + r * cell + (cell - size) / 2 + jy) + 'px;width:' + size + 'px;height:' + size + 'px;--fx:' + fx + 'px;--fy:' + fy + 'px;--rot:' + ((vrand() < 0.5 ? -1 : 1) * (360 + vrand() * 540)) + 'deg;--fr:' + ((vrand() - 0.5) * 30) + 'deg;animation-delay:' + (i * 28) + 'ms;animation-duration:' + Math.max(0.25, rollMs / 1000).toFixed(2) + 's';
+    tray.appendChild(el); /* Der Renderer benötigt die tatsächliche Layoutgrösse. */
     if (has3 && d3ok(d.sides)) { el.dataset.d3 = '1'; if (live3 && !reduce) { el.innerHTML = '<span class="die d3 rolling3" style="--dg:' + D3_SETS[set].glow + '"></span>'; const o = { dur: Math.round(rollMs * 0.82) + i * 60 }; el._h = (art && W3D.supports(d.sides, set) && W3D.roll(el.firstChild, d.sides, d.v, set, o)) || d3roll(el.firstChild, d.sides, d.v, set, o); showToast.hs.push(el._h); } else el.innerHTML = d3h(d, reduce ? d.v : 1 + Math.floor(vrand() * d.sides), 'rolling-x'); }
     else el.innerHTML = dieSvg(d.sides, reduce ? d.v : 1 + Math.floor(vrand() * d.sides), 'rolling-x');
-    tray.appendChild(el); return el;
+    return el;
   });
   const head = '<div class="tl">' + esc(e.label) + ' · ' + flat.length + ' Würfel</div>';
   t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
@@ -808,7 +812,7 @@ function showToast(e) {
   const hl = (e.crit ? ' crit' : e.fumble ? ' fum' : '');
   const use3 = typeof d3ok === 'function' && d3ok(sides); const set = use3 ? (e.dset || d3setOf(cur())) : ''; const rollMs = typeof vfxRollMs === 'function' ? vfxRollMs() : 850; const crl = use3 && typeof d3critLv === 'function' ? d3critLv() : 'aus';
   const nat = sides === 20 ? +vals[keep] : 0; /* natürliche 20/1 aus dem behaltenen W20, unabhängig vom Regel-Krit */
-  /* Artefaktwürfel (Standard): räumliche WebGL-Würfel; ohne WebGL, bei Kontextverlust oder auf zu langsamen Geräten die bisherige Darstellung */
+  /* Artefaktwürfel (Standard): räumliche WebGL-Würfel; bei langsamen Geräten Standbild, ohne WebGL oder bei Kontextverlust bisherige Darstellung */
   const art = use3 && typeof W3D !== 'undefined' && W3D.supports(sides, set);
   const wide = art && sides === 100 ? ' w100' : art && sides === 4 ? ' w4' : ''; /* W100 als Artefakt: Zehner- und Einerwürfel nebeneinander; W4 (Eckzahlen) und W100 auf dem Handy grösser */
   const dieH = (v, cls) => use3 ? '<span class="die d3 ' + cls + wide + '" style="--dg:' + D3_SETS[set].glow + '">' + d3svg(sides, v, set, { gold: / crit/.test(cls) && sides === 20, dead: / fum/.test(cls) && sides === 20, cracks: / fum/.test(cls) && sides === 20 }) + '</span>' : dieSvg(sides, v, cls);
@@ -825,7 +829,7 @@ function showToast(e) {
   t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
   let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) {}
   if (use3) {
-    if (!rollMs) return final();
+    if (!rollMs || reduce || (art && !W3D.canAnimate(sides, set))) return final();
     t.innerHTML = '<div class="trow"><div class="dice' + wide + '">' + vals.map(() => '<span class="die d3 rolling3' + wide + '" style="--dg:' + D3_SETS[set].glow + '"></span>').join('') + '</div><div class="tt">' + head + '<div class="tv dim">…</div></div></div>';
     d3snd('roll', vals.length, set); let left = vals.length; const hs = [];
     t.querySelectorAll('.die').forEach((el, i) => { const o = { dur: Math.round(rollMs * 0.9) + i * (rollMs > 400 ? 140 : 50), onDone: () => { if (--left === 0) final(); } }; hs.push((art && W3D.roll(el, sides, vals[i], set, o)) || d3roll(el, sides, vals[i], set, o)); });

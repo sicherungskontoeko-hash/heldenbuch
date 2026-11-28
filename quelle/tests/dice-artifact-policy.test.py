@@ -1,0 +1,21 @@
+"""Original normal app UI. WebGL routing uses an explicit renderer spy; actual WebGL failure is checked separately."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os, sys
+root=Path(__file__).resolve().parent.parent
+html=Path(sys.argv[1]) if len(sys.argv)>1 else root/'app/Heldenbuch.html'
+stub="""<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}window.__hbWelcomeTest=true;})();</script>"""
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox']);a=b.new_page(viewport={'width':390,'height':844});errors=[];checks=[];a.on('pageerror',lambda e:errors.append(str(e)));a.route('**/*',lambda r:r.abort());a.set_content(stub+html.read_text(),wait_until='domcontentloaded');a.wait_for_function("typeof S !== 'undefined' && !!document.querySelector('#view *')")
+ a.evaluate("""()=>{const c=sampleChar();c.dice='weltenhain';S.chars[c.id]=c;S.cur=c.id;S.view='sheet';render();window.probe={calls:[],original:{roll:W3D.roll,still:W3D.still,ok:W3D.ok}};W3D.ok=()=>true;W3D.still=(el,s,v,set)=>{probe.calls.push({kind:'still',v});el.innerHTML='<canvas class="w3dc"></canvas>';el.classList.add('w3d');return true;};W3D.roll=(el,s,v,set,o)=>{probe.calls.push({kind:'roll',v,mounted:el.isConnected,width:el.offsetWidth});el.innerHTML='<canvas class="w3dc"></canvas>';let done=false;return {skip:()=>{if(!done){done=true;o.onDone?.();}}};};window.runDice=(n,tier='balanced',slow=0)=>{vfxSet('profile',tier);vfxSet('roll','normal');W3D._slow(slow);probe.calls=[];showToast(n===1?{label:'Test',total:17,detail:'W20 [17]',sides:20,nat:17}:{label:'Test',total:n*3,detail:n+'W6',sides:6,groups:[{sides:6,sign:1,rolls:Array(n).fill(3)}]});};window.countDice=(kind)=>probe.calls.filter(x=>x.kind===kind).length;window.totalDice=()=>$('#toast .tv')?.textContent;window.finishDice=()=>$('#toast').click();}""")
+ def test(name,js):
+  ok=a.evaluate(js) is True;checks.append(ok);print(('PASS ' if ok else 'FAIL ')+name,flush=True)
+ test('Slow single: instant artifact result, no animation',"()=>{runDice(1,'balanced',2);return totalDice()==='17'&&countDice('still')===1&&countDice('roll')===0&&!!$('#toast canvas.w3dc')}")
+ test('Healthy single: artifact animation, tap completes same result',"()=>{runDice(1);const started=countDice('roll')===1;finishDice();return started&&totalDice()==='17'&&countDice('still')===1}")
+ test('Balanced five dice: artifact stills immediately',"()=>{runDice(5);return totalDice()==='15'&&countDice('still')===5&&countDice('roll')===0&&document.querySelectorAll('#tray canvas.w3dc').length===5}")
+ test('Eco three dice: artifact stills immediately',"()=>{runDice(3,'eco');return totalDice()==='9'&&countDice('still')===3&&countDice('roll')===0}")
+ test('Slow two dice: artifact stills immediately',"()=>{runDice(2,'balanced',2);return totalDice()==='6'&&countDice('still')===2&&countDice('roll')===0}")
+ test('Max six dice: mounted before animation, result unchanged',"()=>{runDice(6,'max');const ok=countDice('roll')===6&&probe.calls.filter(x=>x.kind==='roll').every(x=>x.mounted&&x.width>0);finishDice();return ok&&totalDice()==='18'&&countDice('still')===6}")
+ test('Large group retains existing 12-die cap and correct total',"()=>{runDice(14,'max');finishDice();return totalDice()==='42'&&countDice('still')===0&&countDice('roll')===0&&document.querySelectorAll('#tray .tdie').length===14}")
+ test('Renderer unavailable: actual SVG fallback and same total',"()=>{Object.assign(W3D,probe.original);const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...o){return t==='webgl'?null:orig.call(this,t,...o)};W3D._slow(0);vfxSet('roll','aus');showToast({label:'Test',total:17,detail:'W20 [17]',sides:20,nat:17});return totalDice()==='17'&&!!$('#toast .die svg')&&!$('#toast canvas.w3dc')}")
+ checks.append(not errors);print('Browser errors:',errors);b.close();print(f'{sum(checks)}/{len(checks)} passed');sys.exit(not all(checks))
