@@ -1,6 +1,7 @@
 'use strict';
 // E1 candidate only. Pure reducer; no I/O, clock, RNG, UI, MQTT or storage.
 // An adapter must authenticate actor/epoch, serialize commits and persist receipts.
+const npcDomain=require('./aplus-npc.cjs');
 const own=(o,k)=>Object.hasOwn(o,k);
 const id=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!['__proto__','prototype','constructor'].includes(k)&&!own(Object.prototype,k);
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
@@ -34,9 +35,9 @@ const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use
 function applyEffect(f,e,actor,leader){
   if(!e||!effectKinds.has(e.kind))err('unsupported effect');
   switch(e.kind){
-    case 'hp_delta':{const n=get(f.npcs,e.target);if(!int(e.amount,-1000000,1000000))err('invalid HP delta');n.hp=Math.max(0,Math.min(n.max,n.hp+e.amount));break;}
+    case 'hp_delta':{const n=get(f.npcs,e.target);if(!int(e.amount,-1000000,1000000))err('invalid HP delta');if(!int(n.max,1,1000000)||!int(n.hp,0,n.max))err('unknown HP');n.hp=Math.max(0,Math.min(n.max,n.hp+e.amount));npcDomain.pruneEffects(f);break;}
     case 'effect_add':get(f.npcs,e.target);if(!text(e.name,200))err('invalid effect');add(f.effects,e.effect,{target:e.target,name:e.name},300);break;
-    case 'effect_remove':get(f.effects,e.effect);delete f.effects[e.effect];break;
+    case 'effect_remove':get(f.effects,e.effect);delete f.effects[e.effect];npcDomain.pruneEffects(f);break;
     case 'recharge_use':{if(actor!==leader)err('SL required');const n=get(f.npcs,e.target);if(!id(e.ability)||own(n.recharge,e.ability))err('unavailable ability');n.recharge[e.ability]=true;break;}
   }
 }
@@ -85,7 +86,8 @@ function command(state,c){
       case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};break;
       case 'end':{sl();const f=fight();appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
       case 'npc_add':{sl();const f=fight();if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
-      case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];break;}
+      case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);break;}
+      case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':npcDomain.apply(fight(),c,c.actor===state.leader);break;
       case 'hp_delta':case 'effect_add':case 'effect_remove':case 'recharge_use':applyEffect(fight(),c,c.actor,state.leader);break;
       case 'simultaneous':{const f=fight(),ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
       case 'turn_next':{sl();const f=fight();if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
