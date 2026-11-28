@@ -2149,11 +2149,14 @@ function hpResolveOrder(ids){
   const c=S.combat;if(!c?.active||!hpLifeCurrent(c)||hpAwaitSnapshot||hpIncompatible())return false;
   try{const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(c,hpLocalOps(scope)),op=hpOrderMake(ready,ids,UID,hpNewId()),next=hpTxProject(ready,[op]);hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);saveCombat(next);return true;}catch(e){hpWarn();return false;}
 }
-function hpReusesTarget(previous,next){
+function hpReusesTarget(previous,next,allowRetiredProjection=false){
   if(!previous?.active||!next?.active||previous.id!==next.id)return false;
   const present=new Set((previous.npcs||[]).map(n=>n.id));
   const past=new Set((previous.hpOps||[]).flatMap(op=>[...(op.effectTargets||[]),...(op.retiredTargets||[])]));
-  return (next.npcs||[]).some(n=>!present.has(n.id)&&past.has(n.id));
+  // Explicitly retired targets can be filtered by the incoming journal projection.
+  // An unrelated retirement must not waive the guard for ambiguous legacy IDs.
+  const retired=allowRetiredProjection?new Set((previous.hpOps||[]).flatMap(op=>op.retiredTargets||[])):new Set();
+  return (next.npcs||[]).some(n=>!present.has(n.id)&&past.has(n.id)&&!retired.has(n.id));
 }
 // Shared room-code transport is a trusted-table model, not cryptographic per-user authentication.
 // Enforce SL boundaries for ordinary clients independently of the mutable snapshot writer.
@@ -2294,7 +2297,7 @@ function hpAcceptCombat(incoming){
     }
     // A snapshot may still list a retired target while carrying other valid events.
     // Retirements are replayed below; do not drop unrelated additions or damage.
-    if(hpReusesTarget(prev,incoming)&&!prev?.hpOps?.some(o=>o.retiredTargets?.length)){nvWarn('Kampfstand');return;}
+    if(hpReusesTarget(prev,incoming,true)){nvWarn('Kampfstand');return;}
     let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn(e);return;}
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);hpEndAck();
