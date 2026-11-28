@@ -8,7 +8,7 @@ const doc=(id,seq,t,owner='sl',closed,rev=1)=>({...base(id,rev),hpProtocol:6,hpL
 (async()=>{
 const A=device('sl'),B=device('p'),C=device('p2');
 await B.arg('saveCombat($ARG)',base('illegal'));T('Player cannot start a fight',B.state()===null&&B.run('writes.length')===0);
-await A.arg('saveCombat($ARG)',base('k1'));const s=A.state();T('SL start creates lifecycle 6',s?.hpLifecycle?.leader==='sl'&&s.hpProtocol===6);
+await A.arg('saveCombat($ARG)',base('k1'));const s=A.state();T('SL start creates lifecycle and structural protocol 7',s?.hpLifecycle?.leader==='sl'&&s.hpProtocol===7);
 B.push(s);C.push(s);T('Peers accept authorized lifecycle',B.state()?.id==='k1'&&C.state()?.id==='k1');
 await B.arg('saveCombat($ARG)',{id:'',active:false});T('Player cannot end fight',B.state()?.id==='k1');
 T('Player can book damage in same fight',B.run('hpSaveCombat(S.combat,[{target:"n1",kind:"delta",value:-3}])')&&B.state().npcs[0].hp===7&&B.state().hpLifecycle.token===s.hpLifecycle.token);

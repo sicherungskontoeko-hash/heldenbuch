@@ -24,5 +24,6 @@ await G.arg('saveCombat($ARG)',{...G.state(),npcs:[...G.state().npcs,npc('n4','D
 T('Concurrent retirement and addition survive both orders',[F,G,H].every(x=>ids(x)==='n1,n3,n4'));
 const x=H.state();H.arg('hpSaveCombat($ARG,[{target:"n1",kind:"set",value:6,newMax:10}])',{...x,npcs:x.npcs.map(n=>n.id==='n1'?{...n,hp:6,note:'Combined'}:n)});T('Combined metadata and HP edit survives projection',H.state().npcs.find(n=>n.id==='n1').note==='Combined'&&H.state().npcs.find(n=>n.id==='n1').hp===6);
 const I=device('p9');I.push(H.state());T('New join reconstructs structural journal',ids(I)==='n1,n3,n4'&&I.state().npcs.find(n=>n.id==='n1').note==='Combined');
+const SL=device('sl'),J=device('p10');await SL.arg('saveCombat($ARG)',base('initial'));const initial=SL.state();T('New fight records the initial NPC baseline',initial.hpProtocol===7&&initial.hpOps.some(o=>o.npcPatch?.some(p=>p.id==='n1')));J.push(initial);J.push({...initial,rev:9,w:'p10',npcs:[]});T('Initial NPC baseline survives incomplete later snapshot',ids(J)==='n1');
 console.log(n+'/'+n+' passed (isolated devices, real application functions; no broker)');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -2176,7 +2176,7 @@ function hpEndKey(camp,doc){return HP_END_OUT+camp+':'+doc.hpLifecycle.token;}
 function hpEndValidate(camp,doc){
   if(typeof camp!=='string'||!/^[a-z0-9-]{1,40}$/.test(camp))throw Error('Ungültiger Tisch für Kampfabschluss');
   const v=validateCombatDoc(true,doc),c=v.doc;
-  if(!v.ok||!c||c.active!==false||c.id!==''||c.hpProtocol!==6||!c.hpClosed||c.hpLifecycle?.leader!==c.w)throw Error('Ungültiger ausstehender Kampfabschluss');
+  if(!v.ok||!c||c.active!==false||c.id!==''||![6,7].includes(c.hpProtocol)||!c.hpClosed||c.hpLifecycle?.leader!==c.w)throw Error('Ungültiger ausstehender Kampfabschluss');
   return c;
 }
 function hpEndRecords(camp=null){const rows=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(HP_END_OUT))continue;const room=k.slice(HP_END_OUT.length).split(':')[0];if(camp!==null&&room!==camp)continue;const doc=hpEndValidate(room,JSON.parse(localStorage.getItem(k)));if(k!==hpEndKey(room,doc))throw Error('Widersprüchlicher Abschluss-Schlüssel');rows.push({camp:room,doc});}return rows;}
@@ -2346,11 +2346,16 @@ async function saveCombat(c) {
   if(S.combat?.active&&S.combat.id&&(!c.active||c.id!==S.combat.id)){const old=S.combat,scope=hpScopeOf(S.camp,old.id);c={...c,hpClosed:old.id};if(scope&&DB?.hpTransactions){hpClosing.set(scope,new Set((old.hpOps||[]).map(x=>x.id)));if(hpClosing.size>20)hpClosing.delete(hpClosing.keys().next().value);}}
   if(hpAuthorityMode()){
     try{if(boundary){const last=hpLifeLatest();const life={seq:(last?.seq||0)+1,token:hpNewId(),leader:UID,fight:c.id||'',active:!!c.active,...(c.hpClosed?{closed:c.hpClosed}:{})};
-      c={...c,hpLifecycle:hpLifecycleSchema(life,'Kampf-Lebenszyklus'),hpProtocol:6};
-    }else c={...c,hpLifecycle:S.combat.hpLifecycle,hpProtocol:6,...(S.combat.hpClosed?{hpClosed:S.combat.hpClosed}:{})};}catch(e){hpWarn();return;}
+      c={...c,hpLifecycle:hpLifecycleSchema(life,'Kampf-Lebenszyklus'),hpProtocol:7};
+    }else c={...c,hpLifecycle:S.combat.hpLifecycle,hpProtocol:7,...(S.combat.hpClosed?{hpClosed:S.combat.hpClosed}:{})};}catch(e){hpWarn();return;}
   }
-  try{c=hpPrepareEffects(S.combat,c);}catch(e){hpWarn();return;}
-  try { if(c?.active)c=hpTxProject({...c,hpProtocol:c.hpLifecycle?6:5},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
+  try{
+    if(boundary&&c.active&&hpAuthorityMode()&&c.npcs?.length){
+      const seed=hpTxMake(c,[],hpNewId(),[],null,null,null,null,hpNpcDiff([],c.npcs)),next=hpTxProject(c,[seed]);
+      hpWire(next,!!DB?.hpTransactions);hpWriteOp(hpScopeOf(S.camp,c.id),seed);c=next;
+    }else c=hpPrepareEffects(S.combat,c);
+  }catch(e){hpWarn();return;}
+  try { if(c?.active)c=hpTxProject({...c,hpProtocol:c.hpLifecycle?7:5},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
   let wire;try{wire=hpWire(c,!!DB?.hpTransactions);
     if(hpAuthorityMode()&&boundary&&c.active===false&&c.hpClosed){
       hpEndStore(S.camp,wire);bannerToast('Kampfabschluss ausstehend','Der Abschluss wird erneut gesendet, bis er empfangen wurde.');paintCamp();await hpRetryEnd();return;

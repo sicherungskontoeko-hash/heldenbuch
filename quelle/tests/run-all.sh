@@ -86,6 +86,7 @@ run "R136-03: Kampf- und Gegner-IDs aus allen Bedienwegen" node tests/r136-id-pa
 run "R136-04: Reihenfolge verschlüsselter Retained-Schreibvorgänge" node tests/r136-retained-order.test.js
 run "AUD141-02: Dauerhafter Kampfabschluss" node tests/aud141-close.test.js
 run "AUD141-01: Gegnerstruktur-Journal" node tests/aud141-structure.test.js
+run "AUD141-01: Gegnerstruktur über lokalen Socket" node tests/aud141-structure-network.test.js
 run "AUD141-06: Atomare Chronik (Modell)" node tests/aud141-chronik.test.js
 run "AUD141-06: Native Chronik-Mehrtab-Prüfung" node tests/aud141-chronik-browser.test.js
 run "R132-04: Spielerdokumente – TP und Initiative" node tests/r132-player-doc.test.js
