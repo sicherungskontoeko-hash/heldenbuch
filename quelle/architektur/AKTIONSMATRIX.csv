@@ -3,7 +3,7 @@ adventure.js,377,saveCombat,start,Teilmodell,Atomare Startanlage und Abenteuerko
 adventure.js,384,saveCombat,npc_register,Teilmodell,"Verbündete, Monsterreferenz und Initiativezuordnung"
 app.js,2136,hpSaveCombat,npc_hp / npc_hp_batch,Teilmodell,Aufrufer umstellen; alle alten TP-Arten und Folgeeffekte
 app.js,2142,saveCombat,Commit / Outbox,Offen,E2/E3
-app.js,2150,saveCombat,event_open / event_confirm / event_commit,Teilmodell,"Manifest, Quellenwahl und endgültige Mitgliederquittungen modelliert; tatsächliche Ereignisquelle, Ressourcen und Adapter offen"
+app.js,2150,saveCombat,event_open / event_confirm / event_commit,Teilmodell,Manifest und terminale Quittungen; Charakteradapter für erfasste Zähler als Kandidat; echte Ereignisquellen und Ressourcenauslösung offen
 app.js,2304,saveCombat,Replika,Teilmodell,alten Merge erst E5 entfernen
 app.js,2316,hpPrepareEffects,Effekt-/Strukturaktionen,Offen,kein Snapshot-Diff als Ersatz
 app.js,2335,saveCombat,Commit / Outbox,Offen,E2/E3; nur ein Writer
@@ -18,7 +18,7 @@ app.js,2657,saveCombat,surprise_set,Teilmodell,Explizite SL-Auswahl vor Zugbegin
 app.js,2661,saveCombat,npc_register,Teilmodell,echte UI-Bindung
 app.js,2662,saveCombat,npc_remove,Teilmodell,Quell-/Ziel-/Reminder-Bereinigung und historischer Zuganker modelliert; UI offen
 claudebr.js,133,saveCombat,attack_miss,Teilmodell,"Autoritative Treffer-/Fehlwurfreferenz, Heldenbindung und Quittung modelliert; realer Angriffskontext, privater HP-Commit, Rider und UI offen"
-claudebr.js,138,saveCombat,hit_notify,Teilmodell,"Autoritative Treffer-/Fehlwurfreferenz, Heldenbindung und Quittung modelliert; realer Angriffskontext, privater HP-Commit, Rider und UI offen"
+claudebr.js,138,saveCombat,hit_notify,Teilmodell,"Trefferbindung und privater Kandidat mit echter nicht tödlicher hpChange-Logik im VM-Test; echte Angriffskontexte, Rider, Reaktionen, UI, native Speicherung und Altfallklärung offen"
 claudebr.js,144,saveCombat,npc_hp / Folgeaktion,Teilmodell,keine verfrühte Erfolgsmeldung
 effects.js,15,effSave,Effektaktionen,Offen,semantische Aufrufer statt Patch
 effects.js,15,hpPrepareEffects,Effektaktionen,Offen,semantische Aufrufer statt Patch
@@ -42,11 +42,11 @@ encounter.js,102,saveCombat,npc_edit / npc_hp,Teilmodell,alle expliziten updNpc-
 encounter.js,107,saveCombat,npc_duplicate,Teilmodell,"Neue ID, TP, Gruppenzug, Ressourcenreset und Begleiterschutz modelliert; UI offen"
 encounter.js,111,hpSaveCombat,npc_hp_batch,Teilmodell,"UI-Auswahl, Logs, Befall-Weitergabe"
 encounter.js,131,saveCombat,npc_condition_batch,Teilmodell,Atomare Gruppen-Zustände modelliert; UI offen
-encounter.js,170,saveCombat,hit_notify,Teilmodell,"Autoritative Treffer-/Fehlwurfreferenz, Heldenbindung und Quittung modelliert; realer Angriffskontext, privater HP-Commit, Rider und UI offen"
+encounter.js,170,saveCombat,hit_notify,Teilmodell,"Trefferbindung und privater Kandidat mit echter nicht tödlicher hpChange-Logik im VM-Test; echte Angriffskontexte, Rider, Reaktionen, UI, native Speicherung und Altfallklärung offen"
 encounter.js,194,saveCombat,npc_activate_reserve,Teilmodell,Atomare Einzel-/Gruppenaktivierung mit validiertem W20 modelliert; UI offen
 encounter.js,215,saveCombat,save_request,Teilmodell,SL-Anforderung; Fenster schützt ausstehende Ziele; expliziter Abbruch; private Speicherung und UI offen
 encounter.js,225,saveCombat,save_result,Teilmodell,"Ergebnis einmal pro Ziel; Entrinnen-Vorschlag privat modelliert; Quittung nach privater Anwendung im Modell; Resistenz, HP-Commit, UI offen"
-extra.js,636,saveCombat,companion_join,Teilmodell,"Private TP-Hoheit, Besitzer/Held/Comp-ID und Initiative modelliert; private Projektion/Authentifizierung offen"
+extra.js,636,saveCombat,companion_join,Teilmodell,Private Begleiter-TP mit tatsächlicher compStat/compHpValue und stabiler compId im Kandidaten; Initiativeprojektion und Authentifizierung offen
 extra.js,638,hpSaveCombat,npc_hp,Teilmodell,"Begleiter, Logs und Todeseffekte"
 mechanics.js,29,effSave,area_conditions,Teilmodell,"Bestätigte Zustände pro Ziel, Wurzeleffekt und Farbenspray; Zielzahl-/Zauber-/UI-Adapter offen"
 mechanics.js,53,saveCombat,target_effect / npc_condition,Teilmodell,vollständige Zauber-/Zielregeln
@@ -54,7 +54,7 @@ mobfx.js,93,saveCombat,monster_attack_count,Teilmodell,"Kan. Zugtoken, Reset mod
 randenc.js,77,saveCombat,start_with_encounter,Teilmodell,Atomarer Start mit validierter Gegnerliste und Abenteuerkontext; Bestiariumadapter offen
 rules.js,742,effSave,npc_effect_register,Teilmodell,"Quelle, Dauer und Waffeneffekt"
 rules.js,757,saveCombat,npc_condition,Teilmodell,Zielbindung und Regelkontext
-rules.js,788,hpSaveCombat,npc_hp / cure,Teilmodell,Heilung plus Zustandsheilung; private Verbrauchs-/Ablehnungsgrenze modelliert; konkreter Charakteradapter offen
+rules.js,788,hpSaveCombat,npc_hp / cure,Teilmodell,Privater Kandidat mit tatsächlichem Charakterformat für Zähler; echte Heilungs-/Zustands-/Verbrauchspfadadapter und Speicherung offen
 rules.js,858,hpSaveCombat,npc_hp / area_resolve,Teilmodell,Bestätigte Einzel-/Gruppenschäden mit getrennten Rundungen; Trefferprompt und Befall-Folgeadapter offen
 savedmg.js,15,effSave,area_resolve,Teilmodell,"Typisierte Teilschäden, Modifikatoren, Zustandswahl, Eltern-Kind-Bindung; vollständiger Zauber-/Zieladapter offen"
 search.js,109,saveCombat,npc_register,Teilmodell,Bestiariumdaten und Initiativergebnis
