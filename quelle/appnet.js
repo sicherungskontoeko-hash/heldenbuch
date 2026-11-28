@@ -53,7 +53,7 @@ class HbMqtt {
   onState(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   setState(s) { if (this.state === s) return; this.state = s; this.listeners.forEach((f) => { try { f(s); } catch (e) {} }); }
   start() { this.want = true; if (this.ws && (this.state === 'online' || this.state === 'verbinde')) return; this.open(); }
-  stop() { this.want = false; clearTimeout(this.rt); clearInterval(this.ping); try { this.ws && this.ws.close(); } catch (e) {} this.ws = null; this.setState('offline'); }
+  stop() { this.want = false; clearTimeout(this.rt); clearTimeout(this.flushTimer); clearInterval(this.ping); try { this.ws && this.ws.close(); } catch (e) {} this.ws = null; this.setState('offline'); }
   open() {
     clearTimeout(this.rt); this.setState('verbinde');
     let ws; try { ws = new WebSocket(hbServer(), 'mqtt'); } catch (e) { return this.later(); }
@@ -81,7 +81,7 @@ class HbMqtt {
   }
   handle(type, body) {
     const t = type >> 4;
-    if (t === 2) { if (body[1] === 0) { this.retry = 0; this.setState('online'); clearInterval(this.ping); this.ping = setInterval(() => this.send(new Uint8Array([0xC0, 0])), 25000); for (const topic of this.subs.keys()) this.sub(topic); for (const [topic, [payload, retain]] of this.queue) this.pub(topic, payload, retain); this.queue.clear(); } else { this.setState('fehler'); try { this.ws.close(); } catch (e) {} } }
+    if (t === 2) { if (body[1] === 0) { this.retry = 0; this.setState('online'); clearInterval(this.ping); this.ping = setInterval(() => this.send(new Uint8Array([0xC0, 0])), 25000); for (const topic of this.subs.keys()) this.sub(topic); this.flushQueue(); } else { this.setState('fehler'); try { this.ws.close(); } catch (e) {} } }
     else if (t === 3) { const qos = (type >> 1) & 3; const tl = (body[0] << 8) | body[1]; const topic = new TextDecoder().decode(body.slice(2, 2 + tl)); let p = 2 + tl; if (qos > 0) { const id = [body[p], body[p + 1]]; p += 2; if (qos === 1) this.send(new Uint8Array([0x40, 2, id[0], id[1]])); } const msg = new TextDecoder().decode(body.slice(p)); this.dispatch(topic, msg); }
   }
   match(filter, topic) { const f = filter.split('/'), t = topic.split('/'); for (let i = 0; i < f.length; i++) { if (f[i] === '#') return true; if (f[i] !== '+' && f[i] !== t[i]) return false; } return f.length === t.length; }
@@ -92,7 +92,18 @@ class HbMqtt {
        Sonst kann der Server Abmelden und Anmelden in falscher Reihenfolge verarbeiten, und das Gerät bekäme nichts mehr (im Test mit aedes belegt). */
     return () => { const set = this.subs.get(topic); if (!set) return; set.delete(fn); if (!set.size) { this.subs.delete(topic); clearTimeout(this.unsubT.get(topic)); this.unsubT.set(topic, setTimeout(() => { this.unsubT.delete(topic); if (this.subs.has(topic)) return; const id = this.pid++ & 0xffff || 1; this.send(this.pkt(0xA2, [[id >> 8, id & 255]], [this.str(topic)])); }, 1500)); } }; }
   pub(topic, payload, retain) { const u = new TextEncoder().encode(payload); return this.send(this.pkt(0x30 | (retain ? 1 : 0), [this.str(topic)], [Array.from(u)])); }
-  publish(topic, payload, retain) { this.start(); if (this.state !== 'online' || !this.pub(topic, payload, retain)) this.queue.set(topic, [payload, retain]); }
+  flushQueue() {
+    clearTimeout(this.flushTimer);this.flushTimer=null;
+    if(this.state!=='online')return;
+    for(const [topic,entry] of this.queue){if(this.pub(topic,...entry)&&this.queue.get(topic)===entry)this.queue.delete(topic);}
+    if(this.queue.size)this.flushTimer=setTimeout(()=>this.flushQueue(),1000);
+  }
+  publish(topic, payload, retain) {
+    // Keep the latest retained write per topic, even if a previous attempt failed.
+    // A successful WebSocket send is NOT a broker delivery acknowledgement (QoS 0).
+    const entry=[payload,retain];this.queue.set(topic,entry);this.start();
+    if(this.state==='online')this.flushQueue();
+  }
 }
 const HBNET = new HbMqtt();
 
