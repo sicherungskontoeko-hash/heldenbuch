@@ -1,0 +1,41 @@
+# A+ — Umstellung, E0/E1-Kandidat
+
+PO-Freigabe 28.11.2026: SL als einzige schreibende Autorität für gemeinsame Tischdaten; lokale Charakterhoheit; Offlineaufträge dauerhaft vormerken und bei Wiederverbindung am aktuellen Zustand prüfen; SL-Wechsel manuell; bei Ablehnung Undo anbieten; inkompatible Tischversionen sperren; Gegnerlimit 300. Gleichzeitigkeit ist ein fachliches Ereignis, nicht Ankunftszeit. Wer am Zug ist entscheidet die Reihenfolge; bei Gegnerzügen die SL. Kein Deployment, keine neuen Spielfunktionen.
+
+## Ausführung
+
+Node 22.16.0:
+
+```
+node quelle/architektur/baseline-check.cjs
+node quelle/architektur/aplus-kernel.test.cjs
+```
+
+E0 prüft ausdrücklich die **Existenz** der sechs dev.150-Fehler. Der Test muss auf dev.150 6/6 Gegenbeispiele melden; das bedeutet nicht, dass der Anwendungscode korrigiert ist. Die vier Baseline-Skripte sind unveränderte Originale. E1 modelliert die sechs Fehler, das neue Ereignisprotokoll und die Replikation als isolierten Kern. Keine Aufnahme in den Standalone-/Web-/App-Build. Kein Parallelbetrieb zweier produktiver Schreiber.
+
+## Ereignisvertrag (Kandidat, noch kein produktives Format)
+
+- Aufträge: intentId, room, epoch, basisSeq, actor, kind, fight sowie typisierte Nutzdaten. Doppelte identische Aufträge liefern dieselbe Quittung; gleiche ID mit verändertem Inhalt wird abgewiesen. Fachlich unzulässige Aufträge erhalten eine negative Quittung mit Grund. Alte Kampf-ID oder entfernte Ziele werden am aktuellen Stand geprüft. Kein Rücksetzen auf basisSeq.
+- Getrennte Aktionen werden sequentiell angewendet. Ankunft ist nur eine technische Commit-Reihenfolge, nicht der Nachweis einer zeitlichen Spielreihenfolge. Nach Offlinephasen müssen nicht mehr gültige oder fachlich abhängige Aktionen abgelehnt werden. Keine pauschale Vertauschbarkeit von Schaden, Heilung, Todeseffekten oder Ressourcenauslösern annehmen.
+- Gleichzeitige Wirkungen: ereignisId, turnToken, Manifest (vollständige Mitgliedermenge, vom Ereigniserzeuger festgelegt), Mitglieder und explizite Reihenfolge. Fragmente können in beliebiger Reihenfolge eintreffen. Unvollständig → keine fachliche Buchung; widersprüchliche Dublette → Fehler. Eine vollständige Gruppe wird ganz oder gar nicht gebucht. Eine bereits verarbeitete ereignisId kann nicht nochmals mit neuer intentId ausgeführt werden.
+- Reihenfolgewahl: nur aktiver Zuginhaber; bei Gegnerzug SL. Im Modell gibt es einen ausdrücklich gewählten Standardmodus (keinen Zeitablauf). Modell-Standard: Effekt entfernen → Ressource verbrauchen → Schaden → Heilung → Effekt hinzufügen; Gleichstand nach der **vorab fachlich definierten** Manifestreihenfolge, niemals zufälliger ID oder Eingang. Das ist eine technische Modellentscheidung zur Prüfung und noch keine produktive neue D&D-Regel. Die UI muss die Standardreihenfolge sichtbar machen; für nicht modellierte Wirkungstypen ist die passende Regelreihenfolge vor Integration zu definieren.
+- Die autoritative Ereignisdefinition, Akteurauthentifizierung, Quittungen/Outbox und ein dauerhafter Fragmentpuffer sind Aufgaben des späteren Adapters. Er muss verhindern, dass die Reihenfolge wählende Person die Mitgliedschaft oder Werte fremder Wirkungen verändert. Unvollständige Ereignisse dürfen nicht versehentlich als endgültig abgelehnter Auftrag verbucht werden. Der aktuelle Kern testet vollständige Gruppen und eine reine Assemblierung, keine dauerhafte Fragmentverwaltung.
+- Replay/Übernahme: nur bestätigte Snapshots gleicher Autorität, monotone seq, gleiche seq mit anderem Inhalt ablehnen. Ein höheres epoch allein beweist keine sichere SL-Übernahme. Für E4 zuerst kontrollierte, dauerhaft gespeicherte Übergabe mit Stilllegung des alten Writers und Transfer der offenen Quittungen. Kein automatisches Failover. Bei Netzwerkpartition kann ein einzelner retained MQTT-Wert keinen globalen Schreiblock garantieren; ohne sichere Übergabe keine parallele schreibende Autorität behaupten. Rechte bleiben vertrauensbasiert, sofern keine zusätzliche Rollenabsicherung erfolgt.
+
+## Abnahmetore
+
+| Tor | Nachweis | Zustand |
+|---|---|---|
+| E0 | Originale D150-01..06 reproduzieren | 6/6 bestätigt |
+| E1 Modell | Originalprototyp 13/13; neuer reiner Kern 27/27; 1'000 Szenarien, 21'024 Vergleiche, inklusive 24 Permutationen | bestanden im Modell |
+| E1 Produktparität | Fachliche Zuordnung aller Mutationen, Effektquellen, Initiative, Konzentration, Zustände, temporäre TP, Begleiter, Aktionsökonomie, Monster-Reset, Effektdauer und Regeln. Keine Snapshot-Diff-Aufträge als Ersatz für semantische Aktionen. | offen |
+| E2 | Ein atomarer IDB-Commit Kampf + Chronik + Quittung; keine Erfolgsmeldung vor Commit; Ausfall/Reload, Quarantäne pro fehlerhaftem Eintrag | nicht begonnen |
+| E3 | Persistente Spieler-Outbox, Rollen und Wiederanlauf; echter MQTT-Broker 1 SL + 3 Spieler; Verlust/Duplikat/Umordnung | nicht begonnen |
+| E4 | Übergabe und Fencing mit zwei SL-Geräten, Partition/Absturz, keine doppelte Bestätigung | nicht begonnen |
+| E5 | Migration und Entfernung alter Schreibpfade erst nach Nachweis; native Browserpersistenz, vollständige Regression auf einem HEAD und echte Geräte | nicht begonnen |
+
+## Grenzen und nächste Arbeit
+
+Der Kern ist klein und absichtlich nicht der vollständige D&D-Reducer. Er kennt nur wenige Kampf- und Chronikaktionen, keine vollständige Initiative und keine native Speicherung. Er nutzt vollständige Kopien und unbegrenzte Quittungstabellen im Test; dies ist kein produktives Grössen- oder Laufzeitversprechen. Der separate ursprüngliche Prototyp besitzt Dateispeichertests, keine native IDB. Die sechs Produktbefunde bleiben offen. D150-03 (vergiftete Outbox) und D150-04/05 (falsche Quittung/Chronik) verschwinden nicht allein durch Zentralisierung. Persistenz, Quarantäne und Commit-Kopplung sind eigene Abnahmetore. Der alte Gegner-ID-Altfall bleibt offen.
+
+Die 59 textuellen Schreibpfad-Fundstellen (siehe Inventar im Kontrollpaket) müssen auf semantische Aufträge abgebildet werden; die Zahl ist keine vollständige Laufzeitabdeckung. Vor E2 eine vollständige Aktions-/Regelmatrix erstellen. Bei E1-Produktparitätslücken keine Aktivierung. Ein Feature-Flag ist kein Datenrollback: Migration erst nach Export/Recovery-Test, neue Writer nie gleichzeitig mit alten aktivieren. Kein Rückbau vorhandener Reparaturen vor bestandenen Abnahmetoren.
