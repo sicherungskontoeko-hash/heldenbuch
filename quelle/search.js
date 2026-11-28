@@ -23,7 +23,7 @@ const RULES = [
 const SRCH_CAT = { spell: 'Zauber', feat: 'Talent', cls: 'Klasse', sub: 'Unterklasse', feature: 'Klassenmerkmal', species: 'Spezies', item: 'Gegenstand', weapon: 'Waffe', armor: 'Rüstung', cond: 'Zustand', rule: 'Regel', monster: 'Monster', inv: 'Anrufung', option: 'Klassenoption', bg: 'Hintergrund', mastery: 'Meisterschaft', action: 'Aktion', home: 'Hausregel' };
 const SRC_DE = { srd: 'SRD 5.2.1', phb: 'Spielerhandbuch 2024 (nicht SRD)', eigen: '✦ eigene Erfindung', haus: 'Hausregel' };
 const fold = (s) => String(s || '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '');
-let SRCH_IDX = null;
+let SRCH_IDX = null, SRCH_HOME = null;
 function srchIndex() {
   if (SRCH_IDX) return SRCH_IDX;
   const L = []; const add = (cat, id, name, sub, text, src, extra) => L.push(Object.assign({ cat, id, name, sub: sub || '', text: text || '', src: src || 'srd' }, extra || {}));
@@ -50,12 +50,22 @@ function srchIndex() {
   RULES.forEach(([n, t], i) => add('rule', 'r' + i, n, 'Regel', t));
   if (typeof STD_ACTIONS !== 'undefined') STD_ACTIONS.forEach(([id, n, k, sub]) => add('action', id, n, 'Aktion', sub));
   L.forEach((e) => { e.fn = fold(e.name); e.fe = fold((e.en||'')+' '+(e.aliases||'')); e.ft = fold(e.sub + ' ' + e.text); });
-  SRCH_IDX = L; return L;
+  SRCH_IDX = L; SRCH_HOME = null; return L;
 }
 /* Standard-Ansicht: eigene Klassen, Unterklassen, Merkmale und Völker ausblenden */
-let SRCH_HOME = null;
 const srchHome = (e) => { if (!['cls', 'sub', 'feature', 'option', 'species'].includes(e.cat)) return false; const k = String(e.id).split(':')[0]; return e.cat === 'species' ? !!(SPECIES[k] || {}).home : !!(CLASSES[k] || {}).home; };
-function srchAll() { const L = (typeof rule === 'function' && !rule('homeview') ? srchIndex().filter((e) => !srchHome(e)) : srchIndex().slice()); for (const h of Object.values(S.hb || {})) { const e = { cat: 'home', id: h.id, name: h.name, sub: (typeof HB_KIND !== 'undefined' ? HB_KIND[h.kind] : h.kind) || '', text: h.text || '', src: 'haus', hbKind: h.kind }; e.fn = fold(e.name); e.fe = ''; e.ft = fold(e.sub + ' ' + e.text); L.push(e); } return L; }
+/* Read-only static index: reuse the filtered view until the source index is rebuilt.
+   House rules stay live; never append them to either cached list. */
+function srchAll() {
+  const index = srchIndex();
+  const base = typeof rule === 'function' && !rule('homeview') ? (SRCH_HOME || (SRCH_HOME = index.filter((e) => !srchHome(e)))) : index;
+  const custom = Object.values(S.hb || {});
+  if (!custom.length) return base;
+  return base.concat(custom.map((h) => {
+    const e = { cat: 'home', id: h.id, name: h.name, sub: (typeof HB_KIND !== 'undefined' ? HB_KIND[h.kind] : h.kind) || '', text: h.text || '', src: 'haus', hbKind: h.kind };
+    e.fn = fold(e.name); e.fe = ''; e.ft = fold(e.sub + ' ' + e.text); return e;
+  }));
+}
 function srchRun(q, cat, src) {
   const words = fold(q).split(/\s+/).filter(Boolean); const L = srchAll(); const vis=typeof itemVis==='function'?itemVis():()=>true;
   const out = [];

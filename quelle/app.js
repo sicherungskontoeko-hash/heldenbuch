@@ -2530,7 +2530,13 @@ const cvKey = (el) => { const b = el.querySelector('summary b'); return b ? b.te
 function cvKeep(v) {
   const items = v.querySelectorAll('.cvl>details'); if (!items.length) return null;
   const cs = getComputedStyle(items[0]); const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-  return Array.prototype.map.call(items, (el) => [cvKey(el), Math.max(0, el.getBoundingClientRect().height - pad)]);
+  const keep = []; let anchor = null;
+  for (let i = 0; i < items.length; i++) {
+    const el = items[i], key = cvKey(el), rect = el.getBoundingClientRect();
+    keep.push([key, Math.max(0, rect.height - pad)]);
+    if (!anchor && (rect.bottom > 0 || i === items.length - 1)) anchor = { i, k: key, top: rect.top };
+  }
+  return { keep, anchor };
 }
 function cvApply(v, keep) {
   const items = v.querySelectorAll('.cvl>details'); if (items.length !== keep.length) return;
@@ -2538,11 +2544,6 @@ function cvApply(v, keep) {
 }
 /* Zusätzlich: den obersten sichtbaren Eintrag festhalten. Zeichnet der Browser im nächsten Bild weitere Einträge mit ihrer
    echten Höhe, rückt ein ResizeObserver (läuft vor dem Malen) die Seite sofort zurück – man sieht keinen Sprung. */
-function cvAnchor(v) {
-  const items = v.querySelectorAll('.cvl>details'); if (!items.length) return null;
-  let i = items.length - 1; for (let k = 0; k < items.length; k++) if (items[k].getBoundingClientRect().bottom > 0) { i = k; break; }
-  return { i, k: cvKey(items[i]), top: items[i].getBoundingClientRect().top };
-}
 function cvFix(v, a) {
   const el = v.querySelectorAll('.cvl>details')[a.i]; if (!el || cvKey(el) !== a.k) return false;
   const d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) >= 0.5) window.scrollBy(0, d); return true;
@@ -2560,13 +2561,13 @@ function render0() {
   if (!cur()) { let first = false; try { first = !localStorage.getItem('hb_sample_done') && !Object.keys(S.chars).length; } catch (e) {} if (first) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; try { localStorage.setItem('hb_sample_done', '1'); } catch (e) {} } else { S.cur = Object.keys(S.chars)[0] || null; } }
   dpRefreshTurn();
   renderTop();
-  const v = $('#view'); const y = window.scrollY;
+  const v = $('#view'); const y = window.scrollY; cvStop();
   if (!cur() && (S.view === 'sheet' || S.view === 'build')) { sheetSearchReset(); v.innerHTML = noHeroView(); window.scrollTo(0, y); return; }
-  const c = cur() && ['sheet', 'build'].includes(S.view) ? derive(cur(), S.hb) : null; cvStop(); const keep = y > 0 ? cvKeep(v) : null; const anc = keep ? cvAnchor(v) : null;
+  const c = cur() && ['sheet', 'build'].includes(S.view) ? derive(cur(), S.hb) : null; const saved = y > 0 ? cvKeep(v) : null;
   v.innerHTML = S.view === 'camp' ? renderCamp() : S.view === 'heroes' ? renderHeroes() : S.view === 'build' ? slimBanner('erschaffen', 'Held erschaffen<small class="bstep">Schritt ' + ((+S.step || 0) + 1) + ' von ' + STEPS.length + ' · ' + esc(STEPS[+S.step || 0]) + '</small>', 'Schritt für Schritt von der Klasse bis zur Ausrüstung – die App rechnet alles mit.') + renderBuild(c) : S.view === 'spells' ? slimBanner('zauberbuch', 'Zauberbuch', 'Zauber des SRD 5.2.1 und Fablecrown-Eigeninhalte – nach Namen und Eigenschaften durchsuchbar.') + renderSpellBook() : S.view === 'hb' ? slimBanner('hausregeln', 'Hausregeln', 'Eigene Inhalte und Regeloptionen für deinen Tisch.') + renderHB() : S.view === 'mobs' ? '<div class="camp">' + bestiaryView() + '</div>' : S.view === 'adv' && typeof renderAdv === 'function' ? renderAdv() : S.view === 'help' ? helpView() : renderSheet(c);
   if (typeof sheetSearchRestore === 'function') sheetSearchRestore();
   if(S.view==='heroes')heroFilterRestore();
-  if (keep) cvApply(v, keep); window.scrollTo(0, y); if (anc) cvHold(v, anc);
+  if (saved) cvApply(v, saved.keep); window.scrollTo(0, y); if (saved?.anchor) cvHold(v, saved.anchor);
 }
 /* TP nie über dem Maximum speichern: Stufe senken oder Klasse/Spezies wechseln im Erschaffen kann das Maximum verkleinern.
    Sonst sähen andere am Tisch z. B. «44/38», bis der Bogen einmal geöffnet wird. */
