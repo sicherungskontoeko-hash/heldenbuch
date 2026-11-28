@@ -2094,7 +2094,7 @@ function hpPublish(scope,ops,force=false){
   }
 }
 function hpRepublish(){hpRetryClosed();hpRetryEnd();const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
-function hpStop(clearPending=true){if(hpUnsub)try{hpUnsub();}catch(e){}if(hpScope&&DB?.forgetHp)DB.forgetHp(hpScope);hpUnsub=null;hpScope='';hpSent.clear();hpInbox.clear();if(clearPending){hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}}
+function hpStop(clearPending=true){if(hpUnsub)try{hpUnsub();}catch(e){}if(hpScope&&DB?.forgetHp)DB.forgetHp(hpScope);hpUnsub=null;hpScope='';hpSent.clear();hpInbox.clear();if(clearPending){S.combatMergeBase=null;hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}}
 function hpWaitRetry(){
   clearTimeout(hpAwaitTimer);hpAwaitTimer=null;
   if(!hpAwaitSnapshot||typeof sendHello!=='function')return;
@@ -2283,12 +2283,15 @@ function hpAcceptCombat(incoming){
     const newerRound=!authority.changed&&incoming.active&&knownRound>0&&knownRound<incoming.round;
     const turnProgress=authority.changed||olderRound||newerRound?0:hpCompareTurnProgress(incoming,prev||remote||hpAwaitSnapshot);
     const olderTurn=turnProgress<0,newerTurn=turnProgress>0;
+    // Acknowledging our own snapshot must not erase its common ancestor.
+    const siblingBase=!authority.changed&&prev?.active&&incoming.active&&prev.id===incoming.id&&prev.rev===incoming.rev&&prev.w!==incoming.w&&incoming.w
+      ? [remote,S.combatMergeBase,S.combatPend?.base].find(b=>b?.active&&b.id===incoming.id&&b.rev===incoming.rev-1) : null;
     if(!authority.changed&&!newerRound&&!newerTurn&&incoming&&newest&&((+incoming.rev||0)<(+newest.rev||0)||olderRound||olderTurn)){
       if(incoming.id!==newest.id||!incoming.active||!newest.active)return;
       // A still-pending local write may be reconciled with a concurrent remote
       // change, but never with a snapshot older than its confirmed merge base.
       const p=S.combatPend,canMerge=!olderRound&&!olderTurn&&!hpAwaitSnapshot&&p&&p.base?.id===incoming.id&&p.ours?.id===incoming.id&&incoming.w&&incoming.w!==UID&&Date.now()-p.at<15000&&(+incoming.rev||0)>=(+p.base.rev||0)&&(+incoming.rev||0)>=(+remote?.rev||0);
-      if(!canMerge){
+      if(!canMerge&&!siblingBase){
         // A late snapshot may contain valid independent TP operations. Merge
         // those only; never roll back round, turn, or other snapshot fields.
         try{
@@ -2307,9 +2310,18 @@ function hpAcceptCombat(incoming){
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
     hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);hpEndAck();
     if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
+    if(authority.changed||!d.active||remote?.id!==d.id)S.combatMergeBase=null;
+    else if(remote.rev<d.rev)S.combatMergeBase=remote;
     S.combatRemote=d;
     if(authority.changed||newerRound||newerTurn)S.combatPend=null;
-    const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
+    const pend=S.combatPend;
+    const mergeBase=siblingBase||(!olderRound&&!olderTurn&&pend&&d.w&&d.w!==UID&&d.rev<=pend.ours.rev&&Date.now()-pend.at<15000?pend.base:null);
+    if(mergeBase){S.combatPend=null;let merged;try{
+      const ours=siblingBase?prev:pend.ours;
+      // Resolve turn progress before using a stable writer tie-break for other fields.
+      const incomingWins=siblingBase&&(newerRound||newerTurn||(!olderRound&&!olderTurn&&String(d.w)>String(ours.w)));
+      merged=incomingWins?mergeCombat(mergeBase,d,ours):mergeCombat(mergeBase,ours,d);
+    }catch(e){hpWarn(e);return;}if(combatSig(merged)!==combatSig(d)){S.combat={...d,rev:Math.max(d.rev||0,prev?.rev||0)};saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
     S.combat=d;hpSync(d);if(d?.active===false&&d.hpClosed&&typeof chrCombatClosed==='function'){const prior=[prev,remote,pend?.base].find(x=>x?.active&&x.id===d.hpClosed);if(prior)try{chrCombatClosed(prior,d);}catch(e){if(typeof chrWarn==='function')chrWarn();}}if(!d?.active&&prev?.active&&S.myInit?.cid===prev.id){S.myInit=null;if(typeof queueMe==='function')queueMe();}hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
     if(S.combat&&S.combat.active&&(!prev||!prev.active||prev.id!==S.combat.id)){if(!S.myInit||S.myInit.cid!==S.combat.id){if(!(typeof initCall==='function'&&initCall()))bannerToast('Kampf beginnt!','Würfelt Initiative.');}}
@@ -2328,16 +2340,22 @@ function hpPrepareEffects(previous,c,cause=null,turn=null){
   if(!hpLifeCurrent(previous))throw new NvErr('Kampf-Lebenszyklus veraltet');
   const oldIds=new Set((previous.hpOps||[]).map(x=>x.id));
   const hasNew=(c.hpOps||[]).some(x=>!oldIds.has(x.id));
-  const structuralBase=hasNew?hpTxProject(previous,c.hpOps):previous;
+  const structuralBase=hpTxProject(previous,c.hpOps);
+  // Direct snapshot edits also need a journal event; otherwise replay restores the old TP.
+  const changes=hasNew?[]:(c.npcs||[]).flatMap(n=>{
+    const old=(structuralBase.npcs||[]).find(x=>x.id===n.id);
+    if(!old||n.hp===old.hp&&n.hpMax===old.hpMax||!Number.isSafeInteger(n.hp)||!Number.isSafeInteger(n.hpMax)||n.hpMax<=0)return [];
+    return [old.hpMax===n.hpMax&&Number.isSafeInteger(old.hp)?{target:n.id,kind:'delta',value:n.hp-old.hp}:{target:n.id,kind:'set',value:n.hp,newMax:n.hpMax}];
+  });
   const npcPatch=hpNpcDiff(structuralBase.npcs,c.npcs);
   if(hasNew&&!npcPatch.length)return c;
   const nextNpcs=new Map((c.npcs||[]).map(n=>[n.id,n]));
   const targets=(previous.npcs||[]).filter(n=>!n.reserve&&!n.ally&&(!nextNpcs.has(n.id)||nextNpcs.get(n.id).reserve||nextNpcs.get(n.id).ally)).map(n=>n.id);
   const retired=(previous.npcs||[]).filter(n=>!nextNpcs.has(n.id)).map(n=>n.id);
-  const patch=turn||hasNew?[]:hpEffectDiff(previous.effects,c.effects);if(!patch.length&&!turn&&!targets.length&&!retired.length&&!npcPatch.length)return c;
+  const patch=turn||hasNew?[]:hpEffectDiff(previous.effects,c.effects);if(!patch.length&&!turn&&!targets.length&&!retired.length&&!npcPatch.length&&!changes.length)return c;
   if(hpIncompatible()){hpWarnLegacy();throw new NvErr('inkompatibles TP-Protokoll');}
-  const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(previous,hpLocalOps(scope));
-  const op=hpTxMake(ready,[],hpNewId(),patch,cause,turn,targets,retired,npcPatch),next=hpTxProject(c,ready.hpOps,[op]);
+  const scope=hpScopeOf(S.camp,c.id),ready=hpTxProject(structuralBase,hpLocalOps(scope));
+  const op=hpTxMake(ready,changes,hpNewId(),patch,cause,turn,targets,retired,npcPatch),next=hpTxProject(c,ready.hpOps,[op]);
   if(cause&&next.hpInvalidTransfers?.includes(op.id))throw new NvErr('Weitergabe ohne gültigen Tod');
   hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);return next;
 }
