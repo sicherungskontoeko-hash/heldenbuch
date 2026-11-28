@@ -19,6 +19,24 @@ function create(backend){
   async createRoom({room,leader,writer,epoch=1,legacyBackup=null}){const k=key('room',room);if(!id(writer))fail('invalid writer');return write(k,old=>{if(old!==undefined)fail('room exists; explicit recovery required');const value={v:1,type:'room',writer,state:K.initial({room,leader,epoch}),published:-1,legacyBackup};return {value,result:copy(value)};});},
   async room(room){return backend.read(key('room',room));},
   async commit(room,writer,authenticatedActor,c,{expectedSeq}={}){return write(key('room',room),old=>{assertRoom(old,room,writer);if(old.frozen)fail('authority frozen');if(authenticatedActor!==c?.actor||!id(authenticatedActor))fail('actor mismatch');if(expectedSeq!==undefined){if(!int(expectedSeq)||expectedSeq!==c.basisSeq)fail('invalid confirmed revision');if(old.state.seq!==expectedSeq&&!own(old.state.receipts,c.intentId))fail('stale confirmed revision');}const {state,receipt}=K.command(old.state,c);if(new TextEncoder().encode(JSON.stringify(state)).length>20*1024*1024)fail('snapshot wire capacity; no commit');const value={...old,state};return {value,result:{receipt:copy(receipt),state:copy(state),duplicate:state===old.state}};});},
+  // Local co-located SL + hero only. Both records commit or neither does.
+  // Remote players need their own authenticated, replay-safe private turn protocol.
+  async commitLocalTurn(room,writer,actor,c,{expectedSeq,hero,expectedVersion,transition,legacy}){
+   if(!['turn_begin','turn_advance'].includes(c?.kind)||!int(expectedSeq)||expectedSeq!==c.basisSeq||!int(expectedVersion)||typeof transition!=='function'||typeof backend.mutateMany!=='function')fail('invalid local turn transaction');
+   const rk=key('room',room),hk=key('hero',hero);return backend.mutateMany([rk,hk],rows=>{
+    const old=rows.get(rk),h=rows.get(hk);assertRoom(old,room,writer);assertHero(h,hero);
+    const l=h.state.ledger;if(old.frozen||actor!==old.state.leader||actor!==c.actor||l.room!==room||l.actor!==actor||l.leader!==actor||l.epoch!==old.state.epoch)fail('invalid local turn scope');
+    if(old.state.seq!==expectedSeq||h.state.version!==expectedVersion)fail('stale local turn revision');
+    const {state,receipt}=K.command(old.state,c);let privateState=h.state;const writes=new Map();
+    if(receipt.ok&&state!==old.state&&state.fight?.turnToken!==old.state.fight?.turnToken&&state.fight?.initiative.current==='p:'+actor){
+     if(state.fight.initiative.players[actor]?.hero!==hero)fail('local participant identity mismatch');
+     const candidate=copy(h.state.hero);if(transition(candidate,copy(state))!==true)fail('local turn reset rejected');
+     privateState=H.observe(h.state,h.state.version,candidate,legacy);const value={...h,state:privateState};json(value);writes.set(hk,value);
+    }
+    if(new TextEncoder().encode(JSON.stringify(state)).length>20*1024*1024)fail('snapshot wire capacity; no commit');const value={...old,state};json(value);writes.set(rk,value);
+    return {writes,result:{receipt:copy(receipt),state:copy(state),privateState:copy(privateState),duplicate:state===old.state}};
+   });
+  },
   async pendingPublication(room,writer){const r=await backend.read(key('room',room));assertRoom(r,room,writer);return r.state.seq>r.published?copy(r.state):null;},
   async markPublished(room,writer,epoch,seq){return write(key('room',room),old=>{assertRoom(old,room,writer);if(old.state.epoch!==epoch||!int(seq)||seq>old.state.seq)fail('invalid publication acknowledgement');const value={...old,published:Math.max(old.published,seq)};return {value,result:value.published};});},
   // Cooperative handoff: freeze the old durable writer BEFORE releasing its

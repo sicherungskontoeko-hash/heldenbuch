@@ -4,7 +4,7 @@ without flag, real isolated IndexedDB origin. Never open against live data."""
 import functools,http.server,os,pathlib,subprocess,sys,tempfile,threading
 from playwright.sync_api import sync_playwright
 HERE=pathlib.Path(__file__).resolve().parent
-MOCK='''<script>(()=>{const rows=new Map();window.FC_APLUS_TEST_BACKEND={read:async k=>structuredClone(rows.get(k)),mutate:async(k,f)=>{if(window.FC_APLUS_FAIL_WRITE)throw Error('injected storage failure');const o=f(structuredClone(rows.get(k)));rows.set(k,structuredClone(o.value));return structuredClone(o.result);}};for(const k of ['localStorage','sessionStorage']){const m=new Map();Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}})();</script>'''
+MOCK='''<script>(()=>{const rows=new Map();window.FC_APLUS_TEST_BACKEND={read:async k=>structuredClone(rows.get(k)),mutateMany:async(keys,f)=>{if(window.FC_APLUS_FAIL_WRITE)throw Error('injected storage failure');const o=f(new Map(keys.map(k=>[k,structuredClone(rows.get(k))])));for(const [k,v] of o.writes)rows.set(k,structuredClone(v));return structuredClone(o.result);},mutate:async(k,f)=>{if(window.FC_APLUS_FAIL_WRITE)throw Error('injected storage failure');const o=f(structuredClone(rows.get(k)));rows.set(k,structuredClone(o.value));return structuredClone(o.result);}};for(const k of ['localStorage','sessionStorage']){const m=new Map();Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}})();</script>'''
 with tempfile.TemporaryDirectory() as tmp:
  path=pathlib.Path(tmp)/'aplus-product-test.html'
  subprocess.run(['node',str(HERE/'build-aplus-product.cjs'),str(path)],check=True)
@@ -59,15 +59,28 @@ with tempfile.TemporaryDirectory() as tmp:
     page.locator('#initMan').fill('1.5');click('initSet');page.wait_for_function("document.querySelector('#fc-aplus-status').textContent.includes('ungültige Initiative')");check('Nicht ganzzahlige Initiative abgewiesen',page.evaluate('S.myInit.away'))
     page.locator('#initMan').fill('20');click('initSet',3);check('Manuelle Initiative bestätigt',page.evaluate('S.myInit.v')==20 and page.locator('#fightBox .order li.me').count()==1)
     click('fightGo',4);check('Held beginnt den Zug',page.evaluate("S.combat.turn==='p:'+UID") and 'Brann Eisenfaust' in page.locator('#fc-aplus-notes').inner_text())
+    if offline:
+     check('Erster Zug setzt private Aktionsökonomie atomar zurück',page.evaluate('FC_APLUS_TEST_PRIVATE().version===5 && cur().play.turn.a===0 && cur().play.turn.r===0'))
+    view('sheet')
+    for i,k in enumerate(['a','b','r'],6):
+     page.locator(f'[data-act="tPick"][data-arg="{k}"]:visible').first.click();page.locator(f'[data-act="tToggle"][data-arg="{k}"]').click();status(f'Privat bestätigt (Rev {i})');page.locator('#modal [data-act="closeModal"]').first.click()
+    check('Originale Aktionsschalter verbrauchen Aktion, Bonusaktion und Reaktion',page.evaluate('cur().play.turn.a===1 && cur().play.turn.b===1 && cur().play.turn.r===1'))
+    view('camp')
+    if offline:
+     page.evaluate('window.FC_APLUS_FAIL_WRITE=true');click('turnEnd');page.wait_for_function("document.querySelector('#fc-aplus-status').textContent.includes('injected storage failure')")
+     check('Fehlgeschlagener Zugwechsel lässt beide bestätigten Records unverändert',page.evaluate('FC_APLUS_TEST_PRIVATE().version===8 && FC_APLUS_TEST_VIEW().seq===4 && S.combat.round===1 && cur().play.turn.a===1'))
+     page.evaluate('window.FC_APLUS_FAIL_WRITE=false')
     click('turnEnd',5);check('Zugwechsel mit Teilnehmer',page.evaluate('S.combat.round')==2)
+    check('Aufeinanderfolgender eigener Zug setzt alle drei Aktionen zurück',page.evaluate('cur().play.turn.a===0 && cur().play.turn.b===0 && cur().play.turn.r===0'))
+    if offline:check('Genau eine private Revision je eigenem Zug',page.evaluate('FC_APLUS_TEST_PRIVATE().version===9'))
     click('fightEnd',6);check('Kampfabschluss lässt private Ressourcen bestehen',page.evaluate('cur().play.res.loh')==15 and page.evaluate('S.myInit===null'))
-    view('sheet');slot(1).click();status('Privat bestätigt (Rev 5)');check('Privater Schreibpfad funktioniert auch nach Kampf',page.evaluate('cur().play.slots[1]')==1)
-    page.locator('[data-act="pip"][data-path="res.pcd"][data-arg="1"]:visible').first.click();status('Privat bestätigt (Rev 6)');check('Klassenressource manuell verbucht',page.evaluate('cur().play.res.pcd')==1)
+    view('sheet');slot(1).click();status('Privat bestätigt (Rev 10)');check('Privater Schreibpfad funktioniert auch nach Kampf',page.evaluate('cur().play.slots[1]')==1)
+    page.locator('[data-act="pip"][data-path="res.pcd"][data-arg="1"]:visible').first.click();status('Privat bestätigt (Rev 11)');check('Klassenressource manuell verbucht',page.evaluate('cur().play.res.pcd')==1)
     check('Keine Browserfehler: '+repr(errors),not errors)
     if not offline:
      page.reload();page.wait_for_function("document.querySelector('#fc-aplus-status')?.textContent.startsWith('Bereit (Seq 6)')");check('Native private IDB nach Reload',page.evaluate('cur().play.res.loh===15 && cur().play.slots[1]===1'))
      stale=ctx.new_page();stale.goto(f'http://127.0.0.1:{server.server_port}/{path.name}?hero=1');stale.wait_for_function("document.querySelector('#fc-aplus-status')?.textContent.startsWith('Bereit (Seq 6)')")
-     view('sheet');slot(0).click();status('Privat bestätigt (Rev 7)');stale.locator('[data-act="view"][data-arg="sheet"]:visible').first.click();stale.locator('[data-act="mg"][data-arg="alle"]').click();stale.locator('[data-act="pip"][data-path="slots.1"][data-arg="0"]:visible').first.click();stale.wait_for_function("document.querySelector('#fc-aplus-status').textContent.includes('stale private revision')");check('Veralteter privater Tab abgewiesen',stale.evaluate('cur().play.slots[1]')==1)
+     view('sheet');slot(0).click();status('Privat bestätigt (Rev 12)');stale.locator('[data-act="view"][data-arg="sheet"]:visible').first.click();stale.locator('[data-act="mg"][data-arg="alle"]').click();stale.locator('[data-act="pip"][data-path="slots.1"][data-arg="0"]:visible').first.click();stale.wait_for_function("document.querySelector('#fc-aplus-status').textContent.includes('stale private revision')");check('Veralteter privater Tab abgewiesen',stale.evaluate('cur().play.slots[1]')==1)
    else:
     click('fightStart',1);check('Original Kampfbutton',page.locator('#fightBox').inner_text().startswith('Kampf · Runde 1'))
     click('encOpen');page.locator('[data-enc="mid"]').first.select_option('goblin');click('encGo',2)

@@ -43,10 +43,18 @@ for(const act of ['pip','resUse','pool']){
  if(/document\.|t\.dataset/.test(body))throw Error('uncaptured resource input: '+act);
  replace(original,'    '+act+': () => {'+capture+'return FC_AP.resource(ch=>{'+body+'});},\n');
 }
+const toggle="if(!['a','b','r'].includes(a))return;const st = turnSt(ch); if (a === 'a') st.a = st.a >= st.aMax ? 0 : st.aMax; else st[a] = st[a] ? 0 : 1; commit(); openTurnPicker(a);";
+replace(toggle,"if(!['a','b','r'].includes(a))return;return FC_AP.toggleAction(a,ch=>{"+toggle.slice(0,toggle.indexOf('commit();'))+"return true;});");
 replace("setMyInit(+v); pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });","return FC_AP.initiative(+v,false);");
 hook('initAway: () => {','return FC_AP.initiative(0,true);');
-// Turn-local action economy is not yet attached: never run the old asynchronous reset/commit.
-replace("if (mine && !wasMyTurn && S.chars[S.cur] && typeof turnReset === 'function') { const me = S.chars[S.cur]; setTimeout(() => { turnReset(me); if (S.chars[S.cur] === me) commit(); }, 0); }","/* A+ test: private turn reset not integrated; turn actions remain blocked. */");
+// The co-located turn reset is atomic; never run the old asynchronous reset/commit.
+replace("if (mine && !wasMyTurn && S.chars[S.cur] && typeof turnReset === 'function') { const me = S.chars[S.cur]; setTimeout(() => { turnReset(me); if (S.chars[S.cur] === me) commit(); }, 0); }","/* A+ test: co-located private turn reset commits with the room; remote and automated actions remain blocked. */");
+// The original reset is executed only on the detached candidate in the local
+// multi-record transaction. Never swallow a missing side effect or schedule undo.
+replace("if (!keepReaction && typeof startOfTurn === 'function') { try { startOfTurn(ch); } catch (e) {} }","if (!keepReaction && typeof startOfTurn === 'function') { if(FC_AP.inReset())startOfTurn(ch);else {try { startOfTurn(ch); } catch (e) {}} }");
+replace("if (!keepReaction && typeof turnMark === 'function') setTimeout(() => turnMark(ch), 40);","if (!keepReaction && typeof turnMark === 'function' && !FC_AP.inReset()) setTimeout(() => turnMark(ch), 40);");
+hook('function pushLog(e) {',"if(FC_AP.inReset())throw Error('Zugbeginn-Protokoll noch nicht integriert');");
+hook('function effConcEnd(spellId, effectId) {',"if(FC_AP.inReset())throw Error('Konzentrationsende noch nicht integriert');");
 // Block all unsupported handlers at the event boundary and every known old writer.
 hook('const act = t.dataset.act, arg = t.dataset.arg, path = t.dataset.path, ch = cur();','if(!FC_AP.allowed(t)){ev.preventDefault();return;}');
 for(const a of ['function persist(kind, id) {','function lsSet(keys) {','async function connectDb() {','function joinCamp(v, silent) {','function queueMe() {','async function writeMe() {','async function saveMeta(patch) {','function hpSaveCombat(c,changes){','function hpPrepareEffects(previous,c,cause=null,turn=null){','async function saveCombat(c) {','function chrTx(db,intent=null,init=false){','function atomicStage(keys){'])hook(a,"throw Error('legacy writer disabled in A+ product test');");
