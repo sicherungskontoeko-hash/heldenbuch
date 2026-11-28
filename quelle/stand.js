@@ -3,8 +3,17 @@
    Claude schreibt am Ende des Abends mit «abend_abschliessen» eine knappe Zusammenfassung und führt die Gesamtzusammenfassung nach.
    «lage» bringt danach zuerst «Bisher» und nur, was seit dem Abschluss neu ist. Ohne Claude: Entwurf aus der Chronik. */
 const ST_DB = 'hb_stand', ST_ABENDE = 30;
-function standDb() { try { const d = JSON.parse(localStorage.getItem(ST_DB) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
-function standSaveDb(d) { try { const raw=JSON.stringify(d); localStorage.setItem(ST_DB, raw); if(localStorage.getItem(ST_DB)!==raw)throw Error('verify'); return true; } catch (e) { if (typeof bannerToast === 'function') bannerToast('Speichern fehlgeschlagen', 'Der Speicher ist voll. Sichere jetzt über «Alles sichern».'); return false; } }
+let standUnreadable=false;
+function standReadStrict(raw=localStorage.getItem(ST_DB)){
+  const d=raw===null?{}:JSON.parse(raw),obj=x=>x&&typeof x==='object'&&!Array.isArray(x),entry=x=>obj(x)&&typeof x.x==='string'&&Number.isFinite(x.t);
+  if(!obj(d))throw Error('Ungültiger Spielstandspeicher');
+  for(const [key,v] of Object.entries(d)){
+    if(['__proto__','constructor','prototype'].includes(key)||!obj(v)||v.gesamt!=null&&!entry(v.gesamt))throw Error('Ungültiger Spielstand');
+    if(v.abende!==undefined){if(!Array.isArray(v.abende))throw Error('Ungültige Spielabende');const seen=new Set();for(const a of v.abende){if(!entry(a)||typeof a.id!=='string'||!a.id||seen.has(a.id))throw Error('Ungültiger Spielabend');seen.add(a.id);}}
+  }return d;
+}
+function standDb(){try{const d=standReadStrict();standUnreadable=false;return d;}catch(e){if(!standUnreadable&&typeof bannerToast==='function')bannerToast('Spielstand beschädigt','Originaldaten bleiben unverändert. Über «Alles sichern» lassen sich die Rohdaten retten.');standUnreadable=true;return {};}}
+function standSaveDb(d){try{standReadStrict();const raw=JSON.stringify(d);standReadStrict(raw);localStorage.setItem(ST_DB,raw);if(localStorage.getItem(ST_DB)!==raw)throw Error('verify');return true;}catch(e){if(typeof bannerToast==='function')bannerToast('Spielstand nicht gespeichert','Speicher beschädigt oder voll. Originaldaten bleiben erhalten; bitte Sicherung erstellen.');return false;}}
 function standOf(key) { const d = standDb()[key || kbKey()] || {}; return { gesamt: d.gesamt && d.gesamt.x ? d.gesamt : null, abende: Array.isArray(d.abende) ? d.abende : [] }; }
 function standPut(key, st) { const d = standDb(); d[key] = { gesamt: st.gesamt || null, abende: (st.abende || []).slice(-ST_ABENDE) }; return standSaveDb(d); }
 function standLastT(key) { const s = standOf(key); const a = s.abende[s.abende.length - 1]; return a ? a.t : 0; }
@@ -46,10 +55,10 @@ function standFileText(key) {
   return L.join('\n');
 }
 Object.assign(XA, {
-  spGesSave: () => { const key = kbKey(); const st = standOf(key); const v = ($('#stGes') || {}).value || ''; st.gesamt = v.trim() ? { x: v.slice(0, 4000), t: Date.now() } : null; standPut(key, st); bannerToast('Gespeichert', 'Gesamtzusammenfassung aktualisiert.'); },
+  spGesSave: () => { const key = kbKey(); const st = standOf(key); const v = ($('#stGes') || {}).value || ''; st.gesamt = v.trim() ? { x: v.slice(0, 4000), t: Date.now() } : null; if(standPut(key, st))bannerToast('Gespeichert', 'Gesamtzusammenfassung aktualisiert.'); },
   spDraft: () => { const d = standDraft(kbKey()); const el = $('#stNew'); if (el) el.value = d || '(Keine neuen Chronik-Einträge seit dem letzten Abschluss.)'; S.stNewOpen = true; },
   spAdd: () => { const el = $('#stNew'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } if (!standSave(kbKey(), { x: v, titel: ($('#stTit') || {}).value || '' })) return; S.stNewOpen = false; standRender(); },
-  spDel: (t, a) => { const key = kbKey(); const st = standOf(key); st.abende = st.abende.filter((x) => x.id !== a); standPut(key, st); standRender(true); },
+  spDel: (t, a) => { const key = kbKey(); const st = standOf(key); st.abende = st.abende.filter((x) => x.id !== a); if(standPut(key, st))standRender(true); },
   spHo: (t, a) => { const ab = standOf(kbKey()).abende.find((x) => x.id === a); if (!ab || !S.camp || !isDM()) return; saveMeta({ handouts: ((S.meta && S.meta.handouts) || []).concat([{ id: uidX(), title: 'Was bisher geschah' + (ab.titel ? ': ' + ab.titel : ''), text: ab.x, t: Date.now() }]).slice(-20) }); bannerToast('Handout geteilt', 'Die Zusammenfassung ist jetzt bei allen am Tisch.'); },
   spFile: async (t) => {
     const key = kbKey(); const txt = standFileText(key); const fn = ('Spielstand_' + kbKeyName(key)).replace(/[^\wäöüÄÖÜ -]/g, '').trim().replace(/\s+/g, '_') + '.md';

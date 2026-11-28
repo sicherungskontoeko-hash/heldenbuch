@@ -5,8 +5,17 @@
    Erledigte Ansagen markiert die Spielleitung (Meta ansSeen), die Spieler sehen „✓ gesehen“. Beides fliesst in die Claude-Lage. */
 const CHR_KEY = 'hb_chronik', CHR_MAX = 400;
 const CHR_ICON = { abend: '📅', szene: '📖', handout: '📜', kampf: '⚔', kende: '🏁', beute: '💰', wahl: '⚖', rast: '☾', ansage: '💬', notiz: '✎', stufe: '⬆', boden: '✚', tod: '✝', person: '☺', ort: '⌂', auftrag: '❖' };
-function chrDb() { try { const d = JSON.parse(localStorage.getItem(CHR_KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; } }
-function chrSaveDb(d) { try { const old=localStorage.getItem(CHR_KEY);localStorage.setItem(CHR_KEY, JSON.stringify(d));if(typeof vaultBookChanged==='function')vaultBookChanged('j',old,d);return true; } catch (e) {if(typeof bannerToast==='function')bannerToast('Chronik nicht gespeichert','Speicher prüfen und eine Sicherung erstellen.');return false;} }
+let chrUnreadable=false;
+function chrReadStrict(raw=localStorage.getItem(CHR_KEY)){
+  const d=raw===null?{}:JSON.parse(raw);
+  if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Ungültiger Chronikspeicher');
+  for(const [key,L] of Object.entries(d)){
+    if(['__proto__','constructor','prototype'].includes(key)||!Array.isArray(L))throw Error('Ungültiges Chronikbuch');
+    const seen=new Set();for(const e of L){if(!e||typeof e.id!=='string'||!e.id||seen.has(e.id)||!Number.isFinite(e.t)||typeof e.x!=='string')throw Error('Ungültiger Chronikeintrag');seen.add(e.id);}
+  }return d;
+}
+function chrDb(){try{const d=chrReadStrict();chrUnreadable=false;return d;}catch(e){if(!chrUnreadable&&typeof bannerToast==='function')bannerToast('Chronik beschädigt','Originaldaten bleiben unverändert. Über «Alles sichern» lassen sich die Rohdaten retten.');chrUnreadable=true;return {};}}
+function chrSaveDb(d){try{const old=localStorage.getItem(CHR_KEY);chrReadStrict(old);const raw=JSON.stringify(d);chrReadStrict(raw);localStorage.setItem(CHR_KEY,raw);if(localStorage.getItem(CHR_KEY)!==raw)throw Error('Speicherung nicht bestätigt');if(typeof vaultBookChanged==='function')vaultBookChanged('j',old,d);return true;}catch(e){if(typeof bannerToast==='function')bannerToast('Chronik nicht gespeichert','Speicher beschädigt oder voll. Originaldaten bleiben erhalten; bitte Sicherung erstellen.');return false;}}
 /* Wohin gehört ein Eintrag? Zum zuletzt geöffneten Abenteuer, sonst zum Tisch */
 function chrWhere(activeOnly) { if (!activeOnly && S.kbKey && S.modal === 'chronik' && typeof kbKeyName === 'function') return { key: S.kbKey, name: kbKeyName(S.kbKey) }; let a = ''; try { a = typeof advDb === 'function' ? advDb().last : ''; } catch (e) {} if (a && typeof advGet === 'function' && advGet(a)) return { key: 'adv:' + a, name: advGet(a).title }; if (S.camp) return { key: 'tisch:' + S.camp, name: 'Tisch ' + S.camp }; return { key: 'frei', name: 'Ohne Abenteuer' }; }
 function chrList(key) { const d = chrDb(); return Array.isArray(d[key || chrWhere().key]) ? d[key || chrWhere().key] : []; }

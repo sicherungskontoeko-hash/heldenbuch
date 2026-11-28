@@ -925,7 +925,7 @@ function exportData(list, full) { const d = { heldenbuch: 1, exportiert: new Dat
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
 function backupExtras() { const notes = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('heldenbuch_dm_') === 0 && localStorage.getItem(k)) notes[k.slice(14)] = localStorage.getItem(k); } } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrDb === 'function' ? chrDb() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standDb === 'function' ? standDb() : {}, hpJournal: hpJournalBackup(), hpClosed: hpClosedBackup(), hpLifecycle: hpLifeRecords() }; }
+  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrReadStrict === 'function' ? chrReadStrict() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standReadStrict === 'function' ? standReadStrict() : {}, hpJournal: hpJournalBackup(), hpClosed: hpClosedBackup(), hpLifecycle: hpLifeRecords() }; }
 // QA-01/MAX-09: optionaler Zusatz in v1-Sicherungen. Alte Dateien ohne Journal bleiben gültig.
 const hpJournalScopeOK=scope=>typeof scope==='string'&&/^camp\/[a-z0-9-]{1,40}\/hp\/[A-Za-z0-9_-]{1,40}\/ops$/.test(scope);
 function hpJournalEntry(scope,entry){
@@ -1006,8 +1006,11 @@ function backupLine(n) {
   return '<p class="backupline' + (warn ? ' warn' : '') + '">' + (days === null ? 'Noch keine Sicherung exportiert.' : 'Letzter Sicherungsexport: ' + (days === 0 ? 'heute' : 'vor ' + days + ' Tag' + (days === 1 ? '' : 'en')) + '.') + (warn ? ' Der Browser-Speicher ist kein Archiv – <button class="link" data-act="exportAll">jetzt alles sichern</button>.' : '') + '</p>';
 }
 function markExported() { try { localStorage.setItem('hb_lastExport', String(Date.now())); } catch (e) {} }
+// A recovery export is explicitly not a complete/valid import file. It retains
+// the exact unreadable strings for manual recovery without changing local data.
+function bookRecoveryData(){const raw={};for(const [key,read] of [[CHR_KEY,chrReadStrict],[ST_DB,standReadStrict]]){try{read();}catch(e){const text=localStorage.getItem(key);if(text!==null)raw[key]=text;}}return Object.keys(raw).length?JSON.stringify({fablecrownRecovery:1,raw},null,2):null;}
 async function doExport(list, fname, full) {
-  let data;try{data=exportData(list,full);}catch(e){bannerToast('Sicherung nicht erstellt','TP-Journal oder lokaler Speicher fehlerhaft. Vor dem Löschen Daten prüfen.');return;}
+  let data;try{data=exportData(list,full);}catch(e){let recovery=null;try{if(full)recovery=bookRecoveryData();}catch(ignore){}if(recovery){bannerToast('Keine vollständige Sicherung','Beschädigte Rohdaten werden separat zur Rettung angeboten. Originale nicht löschen.');try{const d=await window.claude.use('downloads');if(!d)throw Error('none');await d.save({filename:'Fablecrown_Rohdaten_Rettung.json',data:recovery});}catch(err){if(err?.code!=='declined')openModal('export',recovery);}return;}bannerToast('Sicherung nicht erstellt','TP-Journal oder lokaler Speicher fehlerhaft. Vor dem Löschen Daten prüfen.');return;}
   try { const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null); if (!d) throw new Error('none'); await d.save({ filename: fname, data }); if (full) markExported(); pushLog({ label: 'Exportiert', total: '✓', detail: fname + ' gespeichert' }); }
   catch (e) { if (e && e.code === 'declined') return; openModal('export', data); }
 }
