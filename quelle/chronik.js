@@ -174,10 +174,16 @@ document.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' || ev.isCo
 /* ---------- Automatisch mitschreiben: nach den Aktionen der Spielleitung ---------- */
 function chrScene() { try { const A = advCurA && advCurA(); if (!A) return ''; const st = advSt(A.id); if (st.tab !== 'ch') return ''; const C = advCh(A, st.ch); const Sc = advSc(C, st.sc); return (C.kicker || C.title) + ' · ' + Sc.title; } catch (e) { return ''; } }
 function chrFight(c) { const n = {}; (c.npcs || []).filter((x) => !x.reserve && !x.ally).forEach((x) => { const b = String(x.name).replace(/\s+\d+$/, ''); n[b] = (n[b] || 0) + 1; }); return Object.entries(n).map(([k, v]) => (v > 1 ? v + '× ' : '') + k).join(', '); }
-let chrPre = null;
+// Only an accepted explicit close may create a completed-fight entry.
+// An optimistic send or click is not a confirmed lifecycle transition.
+function chrCombatClosed(c,next){
+  if(!c?.active||next?.active!==false||next.hpClosed!==c.id||!chrMine())return false;
+  const foes=(c.npcs||[]).filter(x=>!x.reserve&&!x.ally&&x.hpMax),down=foes.filter(x=>x.hp<=0).length;
+  const pcs=typeof players==='function'?players().filter(([,p])=>p.hp<=0).map(([,p])=>p.char):[];
+  return chrAdd('kende','Kampf vorbei nach '+(c.round||1)+(c.round>1?' Runden':' Runde')+(foes.length?': '+down+' von '+foes.length+' Gegnern besiegt':'')+(pcs.length?'; am Boden: '+pcs.join(', '):''),false,undefined,'kende:'+encodeURIComponent(JSON.stringify([S.camp,c.id])));
+}
 document.addEventListener('click', (ev) => {
   const t = ev.target.closest && ev.target.closest('[data-act]'); if (!t) return; const a = t.dataset.act;
-  if (a === 'fightEnd' && S.combat && S.combat.active) chrPre = JSON.parse(JSON.stringify(S.combat));
   setTimeout(() => {
     try {
       if (!chrMine()) return;
@@ -185,9 +191,6 @@ document.addEventListener('click', (ev) => {
       else if (a === 'advHo' || a === 'hoAdd') { const h = ((S.meta && S.meta.handouts) || []).slice(-1)[0]; if (h && Date.now() - h.t < 5000) chrAdd('handout', 'Handout geteilt: ' + (h.title || 'ohne Titel')); }
       else if (a === 'fightGo' && S.combat && S.combat.active) { const pc = typeof players === 'function' ? players().filter(([u, p]) => p.init && p.init.cid === S.combat.id && !p.init.away).map(([, p]) => p.char) : []; const f = chrFight(S.combat); chrAdd('kampf', 'Kampf beginnt' + (pc.length ? ': ' + pc.join(', ') : '') + (f ? ' gegen ' + f : '')); }
       else if (a === 'advFight' && S.combat && S.combat.active && !S.camp) { const f = chrFight(S.combat); if (f) chrAdd('kampf', 'Kampf: ' + f); }
-      else if (a === 'fightEnd' && chrPre) { const c = chrPre; chrPre = null; const foes = (c.npcs || []).filter((x) => !x.reserve && !x.ally && x.hpMax); const down = foes.filter((x) => x.hp <= 0).length;
-        const pcs = typeof players === 'function' ? players().filter(([, p]) => p.hp <= 0).map(([, p]) => p.char) : [];
-        chrAdd('kende', 'Kampf vorbei nach ' + (c.round || 1) + (c.round > 1 ? ' Runden' : ' Runde') + (foes.length ? ': ' + down + ' von ' + foes.length + ' Gegnern besiegt' : '') + (pcs.length ? '; am Boden: ' + pcs.join(', ') : '')); }
       else if (a === 'gift') { const g = ((S.meta && S.meta.gifts) || []).slice(-1)[0]; if (g && Date.now() - g.t < 5000) chrAdd('beute', 'Beute an ' + (g.to === 'all' ? 'alle' : ((S.table[g.to] || {}).char || '?')) + ': ' + [g.xp && g.xp + ' EP', g.gm && g.gm + ' GM', g.item && MAGIC_ITEMS[g.item] && MAGIC_ITEMS[g.item].name, g.text && (g.text.length > 90 ? g.text.slice(0, 90).replace(/\s\S*$/, '') + ' …' : g.text)].filter(Boolean).join(', ')); }
       else if (a === 'grpRest') chrAdd('rast', t.dataset.arg === 'long' ? 'Lange Rast' : 'Kurze Rast');
       else if (a === 'advFlag') { const A = advCurA(); const f = A && (A.flags || []).find((x) => x.id === t.dataset.arg); const v = A && advSt(A.id).flags[t.dataset.arg]; if (f && v) chrAdd('wahl', f.label + ': ' + v); }

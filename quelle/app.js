@@ -2303,7 +2303,7 @@ function hpAcceptCombat(incoming){
     if(authority.changed||newerRound||newerTurn)S.combatPend=null;
     const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
-    S.combat=d;hpSync(d);if(!d?.active&&prev?.active&&S.myInit?.cid===prev.id){S.myInit=null;if(typeof queueMe==='function')queueMe();}hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
+    S.combat=d;hpSync(d);if(d?.active===false&&d.hpClosed&&typeof chrCombatClosed==='function'){const prior=[prev,remote,pend?.base].find(x=>x?.active&&x.id===d.hpClosed);if(prior)try{chrCombatClosed(prior,d);}catch(e){if(typeof chrWarn==='function')chrWarn();}}if(!d?.active&&prev?.active&&S.myInit?.cid===prev.id){S.myInit=null;if(typeof queueMe==='function')queueMe();}hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
     if(S.combat&&S.combat.active&&(!prev||!prev.active||prev.id!==S.combat.id)){if(!S.myInit||S.myInit.cid!==S.combat.id){if(!(typeof initCall==='function'&&initCall()))bannerToast('Kampf beginnt!','Würfelt Initiative.');}}
     paintCamp();
 }
