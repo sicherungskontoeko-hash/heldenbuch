@@ -1010,9 +1010,9 @@ function backupLine(n) {
 function markExported() { try { localStorage.setItem('hb_lastExport', String(Date.now())); } catch (e) {} }
 // A recovery export is explicitly not a complete/valid import file. It retains
 // the exact unreadable strings for manual recovery without changing local data.
-function bookRecoveryData(){const raw={};for(const [key,read] of [[CHR_KEY,chrReadStrict],[ST_DB,standReadStrict]]){try{read();}catch(e){const text=localStorage.getItem(key);if(text!==null)raw[key]=text;}}return Object.keys(raw).length?JSON.stringify({fablecrownRecovery:1,raw},null,2):null;}
+function bookRecoveryData(){const raw={};for(const [key,read] of [[CHR_KEY,chrReadStrict],[ST_DB,standReadStrict]]){try{read();}catch(e){const text=localStorage.getItem(key);if(text!==null)raw[key]=text;}}if(typeof CHR_OUT!=='undefined')for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(CHR_OUT))raw[k]=localStorage.getItem(k);}return Object.keys(raw).length?JSON.stringify({fablecrownRecovery:1,raw},null,2):null;}
 async function doExport(list, fname, full) {
-  let data;try{data=exportData(list,full);}catch(e){let recovery=null;try{if(full)recovery=bookRecoveryData();}catch(ignore){}if(recovery){bannerToast('Keine vollständige Sicherung','Beschädigte Rohdaten werden separat zur Rettung angeboten. Originale nicht löschen.');try{const d=await window.claude.use('downloads');if(!d)throw Error('none');await d.save({filename:'Fablecrown_Rohdaten_Rettung.json',data:recovery});}catch(err){if(err?.code!=='declined')openModal('recoveryExport',recovery);}return;}bannerToast('Sicherung nicht erstellt','TP-Journal oder lokaler Speicher fehlerhaft. Vor dem Löschen Daten prüfen.');return;}
+  let data;try{if(full&&typeof chrFlush==='function')await chrFlush();data=exportData(list,full);}catch(e){let recovery=null;try{if(full)recovery=bookRecoveryData();}catch(ignore){}if(recovery){bannerToast('Keine vollständige Sicherung','Beschädigte Rohdaten werden separat zur Rettung angeboten. Originale nicht löschen.');try{const d=await window.claude.use('downloads');if(!d)throw Error('none');await d.save({filename:'Fablecrown_Rohdaten_Rettung.json',data:recovery});}catch(err){if(err?.code!=='declined')openModal('recoveryExport',recovery);}return;}bannerToast('Sicherung nicht erstellt','TP-Journal oder lokaler Speicher fehlerhaft. Vor dem Löschen Daten prüfen.');return;}
   try { const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null); if (!d) throw new Error('none'); await d.save({ filename: fname, data }); if (full) markExported(); pushLog({ label: 'Exportiert', total: '✓', detail: fname + ' gespeichert' }); }
   catch (e) { if (e && e.code === 'declined') return; openModal('export', data); }
 }
@@ -2773,6 +2773,7 @@ Object.assign(XA, {
 (async function boot() {
   let l;
   if(atomicRequired){try{l=await atomicStart();}catch(e){l=lsGet();atomicError(e);}}else l=lsGet();
+  if(atomicRequired&&typeof chrAtomicStart==='function'){try{await chrAtomicStart(atomicDB);}catch(e){if(typeof chrWarn==='function')chrWarn();}}
   if (l && l.chars) { S.chars = charsSafe(l.chars, 'Gerät'); S.hb = nvPlain(l.hb) ? l.hb : {}; S.cur = l.cur; }
   if (S.broken.size || S.lsDefekt) setTimeout(() => bannerToast('Beschädigte Daten gefunden', S.lsDefekt === 'voll' ? 'Der gespeicherte Stand ist unlesbar und der Speicher voll. Bitte nichts ändern und Hilfe holen.' : S.broken.size ? S.broken.size + ' Held(en) sind beschädigt und werden nicht geöffnet. Sie bleiben gespeichert – unter «Helden» exportieren oder entfernen.' : 'Der gespeicherte Stand war unlesbar. Eine Kopie liegt unter «heldenbuch_defekt» im Browser.'), 600);
   if (!S.chars[S.cur]) S.cur = Object.keys(S.chars)[0] || null;

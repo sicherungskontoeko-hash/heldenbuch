@@ -85,6 +85,9 @@ run "R136-02: identische Initiative und entfernte Gegner" node tests/r136-init-t
 run "R136-03: Kampf- und Gegner-IDs aus allen Bedienwegen" node tests/r136-id-paths.test.js
 run "R136-04: Reihenfolge verschlüsselter Retained-Schreibvorgänge" node tests/r136-retained-order.test.js
 run "AUD141-02: Dauerhafter Kampfabschluss" node tests/aud141-close.test.js
+run "AUD141-01: Gegnerstruktur-Journal" node tests/aud141-structure.test.js
+run "AUD141-06: Atomare Chronik (Modell)" node tests/aud141-chronik.test.js
+run "AUD141-06: Native Chronik-Mehrtab-Prüfung" node tests/aud141-chronik-browser.test.js
 run "R132-04: Spielerdokumente – TP und Initiative" node tests/r132-player-doc.test.js
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
 run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js

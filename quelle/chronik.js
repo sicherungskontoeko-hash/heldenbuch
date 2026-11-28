@@ -1,12 +1,15 @@
 /* ==== Abenteuerverfolgung: Chronik der Spielleitung und Ansagen der Spieler ====
    Chronik: schreibt auf dem Gerät der Spielleitung automatisch mit, was passiert (Szenen, Handouts, Kämpfe, Beute,
-   Entscheidungen, Rasten, Helden am Boden, Stufenaufstiege, erledigte Ansagen) – je Abenteuer bzw. Tisch, in localStorage „hb_chronik“.
+   Entscheidungen, Rasten, Helden am Boden, Stufenaufstiege, erledigte Ansagen) – je Abenteuer bzw. Tisch, atomar in IndexedDB; „hb_chronik“ ist nur die Altdatenquelle.
    Ansagen: Spieler schreiben oder diktieren (Tastatur-Mikrofon) „Was tust du?“; das geht über ihr Tisch-Dokument (Feld ans) an die Spielleitung.
    Erledigte Ansagen markiert die Spielleitung (Meta ansSeen), die Spieler sehen „✓ gesehen“. Beides fliesst in die Claude-Lage. */
 const CHR_KEY = 'hb_chronik', CHR_MAX = 400;
 const CHR_ICON = { abend: '📅', szene: '📖', handout: '📜', kampf: '⚔', kende: '🏁', beute: '💰', wahl: '⚖', rast: '☾', ansage: '💬', notiz: '✎', stufe: '⬆', boden: '✚', tod: '✝', person: '☺', ort: '⌂', auftrag: '❖' };
 let chrUnreadable=false;
-function chrReadStrict(raw=localStorage.getItem(CHR_KEY)){
+const CHR_OUT='hb_chr_pending:';
+const chrBases=new WeakMap(),chrClone=d=>JSON.parse(JSON.stringify(d)),chrEqual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+let chrCache=null,chrDB=null,chrQueue=Promise.resolve(),chrBusy=0,chrFailed=false,chrBrokenPending=false,chrChannel=null,chrSeq=0,chrStamp=0,chrEpoch=0;
+function chrParse(raw){
   const d=raw===null?{}:JSON.parse(raw);
   if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Ungültiger Chronikspeicher');
   for(const [key,L] of Object.entries(d)){
@@ -14,8 +17,43 @@ function chrReadStrict(raw=localStorage.getItem(CHR_KEY)){
     const seen=new Set();for(const e of L){if(!e||typeof e.id!=='string'||!e.id||seen.has(e.id)||!Number.isFinite(e.t)||typeof e.x!=='string')throw Error('Ungültiger Chronikeintrag');seen.add(e.id);}
   }return d;
 }
-function chrDb(){try{const d=chrReadStrict();chrUnreadable=false;return d;}catch(e){if(!chrUnreadable&&typeof bannerToast==='function')bannerToast('Chronik beschädigt','Originaldaten bleiben unverändert. Über «Alles sichern» lassen sich die Rohdaten retten.');chrUnreadable=true;return {};}}
-function chrSaveDb(d){try{const old=localStorage.getItem(CHR_KEY);chrReadStrict(old);const raw=JSON.stringify(d);chrReadStrict(raw);localStorage.setItem(CHR_KEY,raw);if(localStorage.getItem(CHR_KEY)!==raw)throw Error('Speicherung nicht bestätigt');if(typeof vaultBookChanged==='function')vaultBookChanged('j',old,d);return true;}catch(e){if(typeof bannerToast==='function')bannerToast('Chronik nicht gespeichert','Speicher beschädigt oder voll. Originaldaten bleiben erhalten; bitte Sicherung erstellen.');return false;}}
+function chrNative(){return typeof atomicRequired!=='undefined'&&atomicRequired;}
+function chrReadStrict(raw){if(arguments.length)return chrParse(raw);if(!chrNative())return chrParse(localStorage.getItem(CHR_KEY));if(!chrCache)throw Error('Chronikdatenbank nicht bereit');return chrClone(chrCache);}
+function chrDb(){try{const d=chrReadStrict();chrBases.set(d,chrClone(d));chrUnreadable=false;return d;}catch(e){if(!chrUnreadable&&typeof bannerToast==='function')bannerToast('Chronik nicht lesbar','Originaldaten bleiben unverändert. Über «Alles sichern» lassen sich beschädigte Rohdaten retten.');chrUnreadable=true;return {};}}
+function chrIntent(base,mine,id){const patches=[];for(const key of new Set([...Object.keys(base),...Object.keys(mine)])){
+  const a=new Map((base[key]||[]).map(e=>[e.id,e])),b=new Map((mine[key]||[]).map(e=>[e.id,e]));
+  for(const k of new Set([...a.keys(),...b.keys()]))if(!chrEqual(a.get(k),b.get(k)))patches.push({book:key,id:k,base:a.get(k),mine:b.get(k)});
+}return {id,patches};}
+function chrIntentValid(x){if(!x||typeof x.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(x.id)||!Array.isArray(x.patches)||x.patches.length>20000)throw Error('Ungültige Chronikbuchung');const seen=new Set();for(const p of x.patches){if(!p||typeof p.book!=='string'||!p.book||['__proto__','constructor','prototype'].includes(p.book)||typeof p.id!=='string'||!p.id)throw Error('Ungültige Chronikbuchung');const k=JSON.stringify([p.book,p.id]);if(seen.has(k)||p.base===undefined&&p.mine===undefined)throw Error('Doppelte Chronikbuchung');seen.add(k);for(const e of [p.base,p.mine])if(e!==undefined){if(e.id!==p.id)throw Error('Chronik-ID stimmt nicht');chrParse(JSON.stringify({[p.book]:[e]}));}}return x;}
+function chrApply(state,intent){chrIntentValid(intent);const d=chrClone(state),conflicts=[];for(const p of intent.patches){const L=d[p.book]||(d[p.book]=[]),i=L.findIndex(e=>e.id===p.id),old=L[i];if(chrEqual(old,p.mine))continue;
+  if(chrEqual(old,p.base)){if(p.mine===undefined){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=chrClone(p.mine);else L.push(chrClone(p.mine));continue;}
+  // A concurrent edit or deletion is not silently overwritten. Keep the
+  // competing value as a separate, stable entry (deletion vs edit keeps edit).
+  conflicts.push({book:p.book,id:p.id});if(p.mine!==undefined){let id='chr_conflict_'+intent.id+'_'+conflicts.length;while(L.some(e=>e.id===id&&!chrEqual(e,{...p.mine,id})))id+='x';if(!L.some(e=>e.id===id))L.push({...chrClone(p.mine),id});}
+}for(const L of Object.values(d))L.sort((a,b)=>a.t-b.t||(a.k==='abend'?-1:0)-(b.k==='abend'?-1:0)||(a.id<b.id?-1:a.id>b.id?1:0));return {books:d,conflicts};}
+// One readwrite transaction reads the authoritative chronicle, applies entry
+// changes and records the intent ID. Crash/retry cannot apply an intent twice.
+function chrTx(db,intent=null,init=false){return new Promise((resolve,reject)=>{
+  const tx=db.transaction(intent?['data','applied']:['data'],intent||init?'readwrite':'readonly'),store=tx.objectStore('data'),r=store.get('chronik'),applied=intent?tx.objectStore('applied'):null,seen=applied?.get('chr:'+intent.id);let result,done=false;
+  const work=()=>{if(done||r.readyState!=='done'||seen&&seen.readyState!=='done')return;done=true;try{let books=r.result;if(books===undefined){if(!init)throw Error('Chronik nicht migriert');books=chrParse(localStorage.getItem(CHR_KEY));store.put(books,'chronik');}else books=chrParse(JSON.stringify(books));
+    result={books,conflicts:[]};if(intent&&!seen.result){result=chrApply(books,intent);store.put(result.books,'chronik');applied.put(true,'chr:'+intent.id);}
+  }catch(e){tx.abort();}};r.onsuccess=work;if(seen)seen.onsuccess=work;tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('Chroniktransaktion abgebrochen'));
+});}
+function chrPending(){const out=[];let broken=false;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(CHR_OUT))continue;const raw=localStorage.getItem(k);if(raw===null)continue;try{const x=chrIntentValid(JSON.parse(raw));if(k!==CHR_OUT+x.id)throw Error('Kennung');out.push({k,x});}catch(e){broken=true;}}if(broken&&!chrBrokenPending)bannerToast('Chronikbuchung beschädigt','Gültige Buchungen werden weiter verarbeitet. Beschädigte Rohdaten bleiben erhalten.');chrBrokenPending=broken;return out.sort((a,b)=>(a.x.at||0)-(b.x.at||0)||(a.x.seq||0)-(b.x.seq||0)||a.k.localeCompare(b.k));}
+function chrWarn(){chrFailed=true;if(typeof bannerToast==='function')bannerToast('Chronik nicht bestätigt','Ausstehende Änderungen bleiben zur Wiederholung gespeichert. Bitte nicht löschen.');}
+async function chrDrain(){for(const {k,x} of chrPending()){const r=await chrTx(chrDB,x);if(r.conflicts.length)bannerToast('Chronik: gleichzeitige Änderungen','Konkurrierende Einträge bleiben erhalten.');localStorage.removeItem(k);}return (await chrTx(chrDB)).books;}
+function chrRefresh(){if(!chrDB||chrBusy||chrFailed)return;const epoch=++chrEpoch;chrTx(chrDB).then(r=>{if(epoch===chrEpoch&&!chrBusy&&!chrFailed){chrCache=r.books;if(S.modal==='chronik')chrRefreshRows(chrWhere().key);}}).catch(chrWarn);}
+async function chrAtomicStart(db){if(!db)throw Error('Chronikdatenbank nicht verfügbar');const r=await chrTx(db,null,true);chrDB=db;chrCache=r.books;try{chrCache=await chrDrain();}catch(e){chrWarn();try{chrCache=(await chrTx(db)).books;}catch(ignore){}}if(typeof BroadcastChannel==='function'){chrChannel=new BroadcastChannel('fablecrown-chronik');chrChannel.onmessage=chrRefresh;}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chrRefresh();});}
+function chrEnqueue(){chrEpoch++;chrBusy++;chrQueue=chrQueue.then(async()=>{try{const books=await chrDrain();chrFailed=false;if(chrBusy===1)chrCache=books;chrChannel?.postMessage('changed');}catch(e){chrWarn();}finally{chrBusy--;if(!chrBusy&&!chrFailed&&S.modal==='chronik')chrRefreshRows(chrWhere().key);}});return chrQueue;}
+async function chrFlush(){if(!chrNative())return;if(!chrDB||!chrCache)throw Error('Chronikdatenbank nicht bereit');await chrEnqueue();if(chrFailed||chrBrokenPending)throw Error('Chronik nicht vollständig gespeichert');}
+function chrId(){return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():typeof crypto!=='undefined'&&crypto.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''):uidX();}
+function chrSaveDb(d){try{const mine=chrParse(JSON.stringify(d)),current=chrReadStrict(),base=chrBases.get(d)||current,id=chrId(),intent=chrIntent(base,mine,id);if(!intent.patches.length)return true;
+  if(!chrNative()){// Legacy about:blank fixture: merge by entry, no native transaction claim.
+    const old=localStorage.getItem(CHR_KEY),next=chrApply(chrParse(old),intent).books,raw=JSON.stringify(next);localStorage.setItem(CHR_KEY,raw);if(localStorage.getItem(CHR_KEY)!==raw)throw Error('Speicherung nicht bestätigt');if(typeof vaultBookChanged==='function')vaultBookChanged('j',old,next);return true;
+  }
+  if(!chrDB)throw Error('Chronikdatenbank nicht bereit');chrStamp=Math.max(Date.now(),chrStamp+1);intent.at=chrStamp;intent.seq=++chrSeq;const next=chrApply(current,intent).books,raw=JSON.stringify(intent),key=CHR_OUT+id;
+  if(localStorage.getItem(key)!==null)throw Error('Chronikbuchung bereits vorhanden');localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error('Chronikbuchung nicht bestätigt');chrCache=next;chrEnqueue();if(typeof vaultBookChanged==='function')vaultBookChanged('j',JSON.stringify(current),next);return true;
+}catch(e){if(typeof bannerToast==='function')bannerToast('Chronik nicht gespeichert','Speicher beschädigt oder voll. Originaldaten bleiben erhalten; bitte Sicherung erstellen.');return false;}}
 /* Wohin gehört ein Eintrag? Zum zuletzt geöffneten Abenteuer, sonst zum Tisch */
 function chrWhere(activeOnly) { if (!activeOnly && S.kbKey && S.modal === 'chronik' && typeof kbKeyName === 'function') return { key: S.kbKey, name: kbKeyName(S.kbKey) }; let a = ''; try { a = typeof advDb === 'function' ? advDb().last : ''; } catch (e) {} if (a && typeof advGet === 'function' && advGet(a)) return { key: 'adv:' + a, name: advGet(a).title }; if (S.camp) return { key: 'tisch:' + S.camp, name: 'Tisch ' + S.camp }; return { key: 'frei', name: 'Ohne Abenteuer' }; }
 function chrList(key) { const d = chrDb(); return Array.isArray(d[key || chrWhere().key]) ? d[key || chrWhere().key] : []; }
@@ -25,8 +63,8 @@ function chrAdd(k, x, force, bookKey) {
   const last = L[L.length - 1];
   if (k !== 'notiz' && last && last.k === k && last.x === x && now - last.t < 15 * 60000) return; /* doppelt */
   if (k === 'szene') { const ls = [...L].reverse().find((e) => e.k === 'szene'); if (ls && ls.x === x && !L.slice(L.indexOf(ls) + 1).some((e) => e.k === 'abend')) return; }
-  if (k !== 'abend' && (!last || now - last.t > 6 * 3600000)) L.push({ id: uidX(), t: now, k: 'abend', x: 'Spielabend · ' + new Date(now).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) });
-  L.push({ id: uidX(), t: now, k, x: String(x).slice(0, 400) }); if (L.length > CHR_MAX) L.splice(0, L.length - CHR_MAX);
+  if (k !== 'abend' && (!last || now - last.t > 6 * 3600000)) L.push({ id: chrId(), t: now, k: 'abend', x: 'Spielabend · ' + new Date(now).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) });
+  L.push({ id: chrId(), t: now, k, x: String(x).slice(0, 400) }); if (L.length > CHR_MAX) L.splice(0, L.length - CHR_MAX);
   d[w.key] = L; if (!chrSaveDb(d)) return false; if (S.modal === 'chronik' && (!S.kbTab || S.kbTab === 'chr')) chrRefreshRows(w.key); return true;
 }
 /* Text für Claude und zum Kopieren */
@@ -103,7 +141,7 @@ Object.assign(XA, {
   chrOpen: () => chrOpen(),
   chrDel: (t, a) => { const w = chrWhere(); const d = chrDb(); d[w.key] = (d[w.key] || []).filter((e) => e.id !== a); if(chrSaveDb(d))chrRefreshRows(w.key); },
   chrNote: () => { const el = $('#chrN'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } if(chrAdd('notiz', v, true)){el.value='';el.focus();} },
-  chrAbend: () => { const w = chrWhere(); const d = chrDb(); const L = d[w.key] || []; L.push({ id: uidX(), t: Date.now(), k: 'abend', x: 'Spielabend · ' + new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) }); d[w.key] = L.slice(-CHR_MAX); if(chrSaveDb(d))chrRefreshRows(w.key); },
+  chrAbend: () => { const w = chrWhere(); const d = chrDb(); const L = d[w.key] || []; L.push({ id: chrId(), t: Date.now(), k: 'abend', x: 'Spielabend · ' + new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) }); d[w.key] = L.slice(-CHR_MAX); if(chrSaveDb(d))chrRefreshRows(w.key); },
   chrCopy: async () => { const ok = typeof slCopy === 'function' && await slCopy('Chronik · ' + chrWhere().name + '\n' + chrText()); bannerToast(ok ? 'Chronik kopiert' : 'Kopieren nicht möglich', ''); },
   chrRecap: () => { S.slQ = 'Schreibe einen Rückblick «Was bisher geschah» zum Vorlesen am Anfang des Spielabends: 6–8 Sätze, lebendig erzählt, nur was die Helden selbst wissen (keine Geheimnisse der Spielleitung), mit einem Satz am Schluss, wo sie jetzt stehen. Grundlage ist die Chronik.'; if (typeof slOpen === 'function') slOpen(); },
   ansSend: () => { const el = $('#ansX'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; } ansMine(); S.myAns.push({ id: uidX(), t: Date.now(), x: v.slice(0, 400) }); S.myAns = S.myAns.slice(-10); try { localStorage.setItem(ansStoreKey(), JSON.stringify(S.myAns)); } catch (e) {}
