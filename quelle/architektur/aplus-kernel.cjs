@@ -27,7 +27,7 @@ const get=(o,k)=>id(k)&&own(o,k)?o[k]:err('unknown target');
 const add=(o,k,v,limit)=>{if(!id(k)||own(o,k))err('invalid or duplicate ID');if(Object.keys(o).length>=limit)err('capacity reached');o[k]=v;};
 function initial({room,leader,epoch=1}){
   if(!id(room)||!id(leader)||!int(epoch,1,Number.MAX_SAFE_INTEGER))err('invalid authority');
-  return {format:1,room,leader,epoch,seq:0,fight:null,closed:{},books:{},receipts:{}};
+  return {format:1,room,leader,epoch,seq:0,fight:null,closed:{},books:{},receipts:{},eventOutcomes:{},attackRecords:{}};
 }
 function envelope(s,c){
   if(!c||!id(c.intentId)||!id(c.actor)||!id(c.room)||!int(c.epoch,1,Number.MAX_SAFE_INTEGER)||!int(c.basisSeq,0,Number.MAX_SAFE_INTEGER)||!id(c.kind))err('invalid envelope');
@@ -35,12 +35,25 @@ function envelope(s,c){
   if(c.room!==s.room||c.epoch!==s.epoch)err('wrong room or epoch');
   return signature;
 }
-function appendNote(s,book,key,value){if(!id(book)||!id(key)||!text(value,400))err('invalid note');if(!own(s.books,book))s.books[book]={};add(s.books[book],key,{text:value},10000);}
+function appendNote(s,book,key,value,metadata={}){if(!id(book)||!id(key)||!text(value,400))err('invalid note');if(!own(s.books,book))s.books[book]={};add(s.books[book],key,{text:value,...metadata},10000);}
+// Pure confirmed-result record: no UI click, timer or wall clock drives the log.
+// The later commit adapter stores this candidate with state and receipt together.
+function combatNote(s,f,c,begin){
+ const book=f.context?.book||c.book;if(!book){if(begin)return;err('fight book required');}
+ if(c.book!==undefined&&book!==c.book)err('wrong fight book');
+ const foes=Object.values(f.npcs).filter(n=>!n.reserve&&!n.ally);
+ let value;
+ if(begin){const players=Object.values(f.initiative.players).filter(p=>!p.away).map(p=>p.name);const counts=new Map();for(const n of foes){const name=n.name.replace(/\s+\d+$/,'');counts.set(name,(counts.get(name)||0)+1);}const labels=[...counts].map(([name,n])=>(n>1?n+'× ':'')+name);value='Kampf beginnt'+(players.length?': '+players.join(', '):'')+(labels.length?' gegen '+labels.join(', '):'');}
+ else {const known=foes.filter(n=>n.max>0),down=known.filter(n=>n.hp<=0).length,pcs=Object.values(f.initiative.players).filter(p=>p.dead).map(p=>p.name);value='Kampf vorbei nach '+f.round+(f.round===1?' Runde':' Runden')+(known.length?': '+down+' von '+known.length+' Gegnern besiegt':'')+(pcs.length?'; am Boden/tot: '+pcs.join(', '):'');}
+ appendNote(s,book,c.intentId,value.slice(0,400),{kind:begin?'kampf':'kende',fight:f.id});
+}
 const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use']);
 function applyEffect(f,e,actor,leader,ref){
   if(f.initiative){
     if(e?.kind==='npc_hp'&&e.mode!=='set'){blight.hp(f,e,actor===leader,actor,ref);return;}
     if(['table_effect_add','table_effect_remove','concentration_end','monster_use','legendary_adjust'].includes(e?.kind)){turnDomain.apply(f,e,actor,leader);return;}
+    if(e?.kind==='area_resolve'){area.resolve(f,{...e,intentId:ref},actor,leader);return;}
+    if(e?.kind==='area_conditions'){area.conditions(f,e,actor,leader);return;}
     err('use typed event action');
   }
   if(!e||!effectKinds.has(e.kind))err('unsupported effect');
@@ -89,10 +102,18 @@ function priority(a){
   if(['monster_use','legendary_adjust'].includes(a.kind))return 1;
   if(a.kind==='npc_hp'&&['damage','halfDamage'].includes(a.mode))return 2;
   if(a.kind==='npc_hp'&&['heal','healFull'].includes(a.mode))return 3;
-  if(a.kind==='table_effect_add')return 4;
+  if(a.kind==='area_resolve')return 2;
+  if(a.kind==='table_effect_add'||a.kind==='area_conditions')return 4;
   err('unsupported event member');
 }
-function typedEvent(f,c,leader){
+// Terminal outcomes are retained outside the fight, including after reset/end.
+// The authenticated adapter must eventually implement safe receipt retention.
+function finishEvent(state,f,p,order,reason){
+  const byFight=state.eventOutcomes[f.id]??={};
+  if(own(byFight,p.id))err('event outcome already exists');
+  byFight[p.id]={seq:state.seq+1,turnToken:p.turn,ok:reason===null,error:reason,order:order.map(m=>m.memberId),members:Object.fromEntries(p.members.map(m=>[m.memberId,{actor:m.actor,hero:m.hero??null,actionSignature:sig(m.action),confirmation:p.confirmations[m.memberId]||null}]))};
+}
+function typedEvent(state,f,c,leader){
   if(!f.initiative?.started||!id(c.ereignisId)||c.turnToken!==f.turnToken)err('stale or invalid event');
   if(c.kind==='event_open'){
     if(c.actor!==leader||f.pendingEvent||own(f.events,c.ereignisId))err('event cannot be opened');
@@ -104,17 +125,17 @@ function typedEvent(f,c,leader){
       if(['actor','intentId','memberId','room','epoch','basisSeq','fight','ereignisId'].some(k=>own(m.action,k)))err('invalid member envelope');
       priority(m.action);ids.add(m.memberId);
     }
-    f.pendingEvent={id:c.ereignisId,turn:f.turnToken,decider:f.decider,members:copy(c.members),confirmed:{}};return;
+    f.pendingEvent={id:c.ereignisId,turn:f.turnToken,decider:f.decider,members:c.members.map(m=>({memberId:m.memberId,actor:m.actor,action:copy(m.action),hero:f.initiative.players[m.actor]?.hero??null})),confirmed:{},confirmations:{}};return;
   }
   const p=f.pendingEvent;if(!p||p.id!==c.ereignisId||p.turn!==f.turnToken)err('unknown event');
   if(c.kind==='event_confirm'){
     const m=p.members.find(m=>m.memberId===c.memberId);
     if(!m||m.actor!==c.actor||own(c,'action')||own(c,'members'))err('invalid member confirmation');
-    p.confirmed[m.memberId]=true;return;
+    p.confirmed[m.memberId]=true;if(!own(p.confirmations,m.memberId))p.confirmations[m.memberId]=c.intentId;return;
   }
   if(c.kind==='event_cancel'){
     if(c.actor!==leader||!text(c.reason,400))err('SL cancellation reason required');
-    f.events[p.id]={turnToken:p.turn,cancelled:true,reason:c.reason};f.pendingEvent=null;return;
+    finishEvent(state,f,p,[],c.reason);f.events[p.id]={turnToken:p.turn,cancelled:true,reason:c.reason};f.pendingEvent=null;return;
   }
   if(c.kind!=='event_commit')err('invalid event action');
   if(own(c,'members')||own(c,'manifest')||own(c,'action'))err('immutable event manifest');
@@ -129,7 +150,7 @@ function typedEvent(f,c,leader){
     order=[...p.members].sort((a,b)=>priority(a.action)-priority(b.action));
   }else err('order mode required');
   for(const m of order)applyEffect(f,m.action,m.actor,leader,c.intentId+':'+m.memberId);
-  f.events[p.id]={turnToken:p.turn,order:order.map(m=>m.memberId)};f.pendingEvent=null;
+  finishEvent(state,f,p,order,null);f.events[p.id]={turnToken:p.turn,order:order.map(m=>m.memberId)};f.pendingEvent=null;
 }
 function newFight(key,decider,token,typed){const f={id:key,round:1,decider,turnToken:token,usedTurns:{[token]:true},npcs:{},retired:{},effects:{},events:{}};if(typed){turnDomain.init(f);blight.init(f);tableDomain.init(f);}return f;}
 function command(state,c){
@@ -145,11 +166,11 @@ function command(state,c){
   try{
     if(c.basisSeq>state.seq)err('future basis');
     if(next.fight?.pendingEvent&&!eventKinds.has(c.kind))err('event resolution pending');
-    if(eventKinds.has(c.kind)){typedEvent(fight(),c,state.leader);}
+    if(eventKinds.has(c.kind)){typedEvent(next,fight(),c,state.leader);}
     else
     switch(c.kind){
       case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight=newFight(c.fight,c.decider,c.turnToken,c.initiative===true);if(c.initiative===true)structure.setup(next.fight,c,state.leader);break;
-      case 'end':{sl();const f=fight();if(f.context&&f.context.book!==c.book)err('wrong fight book');appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
+      case 'end':{sl();const f=fight();if(f.context&&f.context.book!==c.book)err('wrong fight book');if(f.initiative)combatNote(next,f,c,false);else appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
       case 'npc_add':{sl();const f=fight();if(f.initiative)err('use typed NPC registration');if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
       case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);if(f.initiative)turnDomain.pruneRemoved(f,'n:'+c.target);break;}
       case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':{const f=fight();if(f.initiative&&c.kind==='npc_effect_register')err('use typed table effect');if(f.initiative&&c.kind==='npc_hp')blight.hp(f,c,c.actor===state.leader,c.actor,c.intentId);else if(f.initiative&&c.kind==='npc_hp_batch'){if(!Array.isArray(c.changes)||!c.changes.length||c.changes.length>300||new Set(c.changes.map(x=>x?.target)).size!==c.changes.length)err('invalid HP batch');for(const [i,x] of c.changes.entries())blight.hp(f,x,c.actor===state.leader,c.actor,c.intentId+':'+i);}else npcDomain.apply(f,c,c.actor===state.leader);break;}
@@ -160,6 +181,8 @@ function command(state,c){
       case 'npc_duplicate':case 'surprise_set':case 'npc_activate_reserve':structure.apply(fight(),c,c.actor,state.leader);break;
       case 'area_conditions':area.conditions(fight(),c,c.actor,state.leader);break;
       case 'area_resolve':area.resolve(fight(),c,c.actor,state.leader);break;
+      case 'turn_begin':{const f=fight();turnDomain.apply(f,c,c.actor,state.leader);combatNote(next,f,c,true);break;}
+      case 'hit_notify':case 'attack_miss':case 'hit_applied':tableDomain.attack(next,fight(),c,c.actor,state.leader);break;
       case 'note':sl();appendNote(next,c.book,c.intentId,c.text);break;
       case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
       default:if(tableDomain.kinds.has(c.kind)){tableDomain.apply(fight(),c,c.actor,state.leader);break;}if(blight.kinds.has(c.kind)){blight.apply(fight(),c,c.actor,state.leader);break;}if(turnDomain.kinds.has(c.kind)){turnDomain.apply(fight(),c,c.actor,state.leader);break;}err('unknown command');

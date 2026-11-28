@@ -26,4 +26,27 @@ function apply(f,c,actor,leader){if(!f.initiative)fail('table domain not active'
  }
 }
 const kinds=new Set(['npc_register_batch','npc_condition_batch','companion_join','save_request','save_result','save_applied','save_cancel']);
-module.exports={init,apply,kinds};
+// Authoritative notices, separate from the actual private hero HP commit.
+// A committed attack can finish after a turn change, but never crosses a fight ID.
+// Retain archived unresolved notices for reconciliation, not automatic replay.
+function attack(state,f,c,actor,leader){
+ if(!f.initiative||!id(c.attack))fail('invalid attack reference');
+ const records=state.attackRecords[f.id]??={};
+ if(c.kind==='hit_applied'){
+  const r=own(records,c.attack)?records[c.attack]:null;
+  if(!r||r.kind!=='hit'||r.to!==actor||r.hero!==c.hero||r.intent!==c.hitIntent||!id(c.privateCommit)||!['applied','declined'].includes(c.outcome))fail('invalid hit acknowledgement');
+  if(r.ack){if(r.ack.commit!==c.privateCommit||r.ack.outcome!==c.outcome)fail('conflicting hit acknowledgement');return;}
+  r.ack={commit:c.privateCommit,outcome:c.outcome};return;
+ }
+ if(actor!==leader||own(records,c.attack)||!id(c.source)||!own(f.npcs,c.source)||f.npcs[c.source].reserve||!str(c.by,200)||!int(c.nat,1,20)||!int(c.total,-1000,1000))fail('invalid or duplicate attack');
+ if(c.kind==='attack_miss'){
+  if(c.nat===20)fail('natural twenty cannot miss');
+  records[c.attack]={kind:'miss',source:c.source,by:c.by,nat:c.nat,total:c.total,intent:c.intentId};return;
+ }
+ const player=id(c.to)&&own(f.initiative.players,c.to)?f.initiative.players[c.to]:null;
+ if(c.kind!=='hit_notify'||!player||player.away||!id(c.hero)||player.hero!==c.hero||c.nat===1||typeof c.crit!=='boolean'||c.nat===20&&!c.crit||!int(c.amount,0,1000000)||typeof c.dtype!=='string'||c.dtype.length>80)fail('invalid hit notice');
+ if(c.rider!==undefined&&c.rider!==null&&(!c.rider||typeof c.rider!=='object'||Array.isArray(c.rider)))fail('invalid rider');
+ if(Object.values(records).filter(r=>r.kind==='hit'&&!r.ack).length>=20)fail('outstanding hit capacity');
+ records[c.attack]={kind:'hit',source:c.source,by:c.by,nat:c.nat,total:c.total,crit:c.crit,amount:c.amount,dtype:c.dtype,to:c.to,hero:c.hero,intent:c.intentId,rider:structuredClone(c.rider??null),ack:null};
+}
+module.exports={init,apply,kinds,attack};
