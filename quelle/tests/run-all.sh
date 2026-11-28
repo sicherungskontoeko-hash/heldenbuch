@@ -83,6 +83,7 @@ run "R132-02: Zugfortschritt innerhalb derselben Runde" node tests/r132-turn.tes
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
 run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js
 run "R108-08: gleichzeitige Effekte" node tests/r118-order.test.js
+run "R132-03: auflösbare Gruppen gleichzeitiger Effekte" node tests/r132-order-groups.test.js
 run "R108-05: dauerhafte Gegneridentität" node tests/r118-identity.test.js
 run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
 run "MAX-02: geordnete Befall- und TP-Ereignisse" node tests/max-effects.test.js
