@@ -23,13 +23,22 @@ function undoBtnsRefresh(flash) {
 }
 /* Nach einer Änderung: Auf dem Bogen leuchtet der feste Rückgängig-Knopf kurz auf (keine schwebende Leiste, die Inhalt verdeckt).
    In anderen Ansichten erscheint die kleine Leiste unten für 6 Sekunden. */
+function hideUndoBar(el = document.getElementById('undoBar')) {
+  clearTimeout(undoBar.tm); clearTimeout(undoBar.fade);
+  if (el) { el.hidden = true; el.replaceChildren(); el.classList.remove('out'); delete el.dataset.hero; }
+}
+function undoBarSync() {
+  const el = document.getElementById('undoBar');
+  if (el && !el.hidden && (S.view === 'sheet' || el.dataset.hero !== S.cur || !undoN())) hideUndoBar(el);
+}
 function undoBar() {
   let el = document.getElementById('undoBar'); if (!el) { el = document.createElement('div'); el.id = 'undoBar'; document.body.appendChild(el); }
   S.undo = S.undo || []; const last = S.undo.filter((u) => u.id === S.cur).pop();
   const onSheet = undoBtnsRefresh(!!last) && S.view === 'sheet';
-  if (!last || onSheet) { el.hidden = true; return; }
+  if (!last || onSheet) { hideUndoBar(el); return; }
+  clearTimeout(undoBar.tm); clearTimeout(undoBar.fade); el.dataset.hero = S.cur;
   el.innerHTML = '<span>' + esc(last.label) + '</span><button data-act="undo">↶ Rückgängig</button>'; el.hidden = false; el.classList.remove('out'); void el.offsetWidth;
-  clearTimeout(undoBar.tm); undoBar.tm = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 350); }, 6000);
+  undoBar.tm = setTimeout(() => { el.classList.add('out'); undoBar.fade = setTimeout(() => hideUndoBar(el), 350); }, 6000);
 }
 function undoApply(ch, snap) { const d = JSON.parse(snap); Object.assign(ch, { play: d.play, items: d.items, inv: d.inv, comps: d.comps, xp: d.xp, level: d.level, multi: d.multi, hpRolls: d.hpRolls }); if (d.coins) ch.coins = d.coins; if (typeof orbPrompt === 'function') { S.dp = null; S.sa = null; orbPrompt(''); } }
 const undoN = () => (S.undo || []).filter((u) => u.id === S.cur).length, redoN = () => (S.redo || []).filter((u) => u.id === S.cur).length;
@@ -39,7 +48,7 @@ function undoDo() {
   if (i < 0) return; const u = S.undo.splice(i, 1)[0]; const ch = S.chars[u.id]; if (!ch) return;
   S.redo = S.redo || []; S.redo.push({ id: u.id, snap: undoSnap(ch), label: u.label, t: u.t }); if (S.redo.length > UNDO_MAX) S.redo.shift();
   undoApply(ch, u.snap); if (typeof vfxQuiet === 'function') vfxQuiet(); commit(); bannerToast('Rückgängig gemacht', u.label);
-  const el = document.getElementById('undoBar'); if (el) el.hidden = true;
+  hideUndoBar();
 }
 /* Wiederholen: den zuletzt zurückgenommenen Schritt wieder anwenden */
 function redoDo() {
