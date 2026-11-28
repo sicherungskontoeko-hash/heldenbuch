@@ -197,6 +197,13 @@ function accept(current,incoming){
   // Canonical compare unrestricted by envelope size (a full snapshot is much larger).
   const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
   if(incoming.seq===current.seq&&JSON.stringify(sort(incoming))!==JSON.stringify(sort(current)))err('conflicting authoritative snapshot');
-  return incoming.seq>current.seq?copy(incoming):current;
+  // Receipts are append-only until an explicit retention protocol exists. A
+  // higher signed sequence must not erase evidence used for private settlement.
+  if(incoming.seq>current.seq){
+    if(!incoming.receipts||typeof incoming.receipts!=='object'||Array.isArray(incoming.receipts))err('invalid receipt history');
+    for(const [key,r] of Object.entries(current.receipts))if(!own(incoming.receipts,key)||JSON.stringify(sort(incoming.receipts[key]))!==JSON.stringify(sort(r)))err('conflicting receipt history');
+    return copy(incoming);
+  }
+  return current;
 }
 module.exports={initial,command,accept,assembleGroup,signature:sig};
