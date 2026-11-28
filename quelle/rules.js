@@ -391,7 +391,16 @@ function hpNpcDiff(before,after){const prior=new Map((before||[]).map(n=>[n.id,n
   for(const k of ['hp','hpMax']){if(old[k]===undefined)delete a[k];else a[k]=old[k];}
   return J(old)===J(a)?[]:[{id:n.id,before:old,after:a}];});}
 function hpNpcProjection(npcs,ops){const m=new Map((npcs||[]).map(n=>[n.id,n]));const retired=new Set(ops.flatMap(x=>x.retiredTargets||[]));
-  for(const op of ops)for(const p of op.npcPatch||[]){if(retired.has(p.id))continue;const n=m.get(p.id);m.set(p.id,p.before?mergeFields(p.before,p.after,n||p.before):{...p.after});}
+  for(const op of ops)for(const p of op.npcPatch||[]){if(retired.has(p.id))continue;const n=m.get(p.id);if(!p.before){m.set(p.id,{...p.after});continue;}
+    const prior=n||p.before,next=mergeFields(p.before,p.after,prior);
+    // Recharge entries are independent abilities, but each entry (used/roll/back) is one value.
+    // Preserve concurrent edits to other abilities; an explicit removal only removes known keys.
+    if(J(p.before.rech)!==J(p.after.rech)){
+      const rech=mergeFields(p.before.rech||{},p.after.rech||{},prior.rech||{});
+      if(Object.keys(rech).length||p.after.rech!==undefined)next.rech=rech;else delete next.rech;
+    }
+    m.set(p.id,next);
+  }
   // stable ordering across delivery permutations (initiative has its own sort)
   const known=[...m.values()].filter(n=>!retired.has(n.id));return ops.some(o=>o.npcPatch?.length)?known.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0):known;
 }
