@@ -38,7 +38,7 @@ const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use
 function applyEffect(f,e,actor,leader,ref){
   if(f.initiative){
     if(e?.kind==='npc_hp'&&e.mode!=='set'){blight.hp(f,e,actor===leader,actor,ref);return;}
-    // Full mixed-event source authorisation is a later adapter contract.
+    if(['table_effect_add','table_effect_remove','concentration_end','monster_use','legendary_adjust'].includes(e?.kind)){turnDomain.apply(f,e,actor,leader);return;}
     err('use typed event action');
   }
   if(!e||!effectKinds.has(e.kind))err('unsupported effect');
@@ -78,6 +78,57 @@ function groupOrder(c,f,leader){
   }else err('order mode required');
   return order.map(k=>members.find(e=>e.memberId===k));
 }
+// Typed events: only the authority defines the immutable event membership and
+// values. Each source confirms its own registered member; the turn holder only
+// selects an order, never supplies effect data. Authentication remains an adapter duty.
+const eventKinds=new Set(['event_open','event_confirm','event_commit','event_cancel']);
+function priority(a){
+  if(['table_effect_remove','concentration_end'].includes(a.kind))return 0;
+  if(['monster_use','legendary_adjust'].includes(a.kind))return 1;
+  if(a.kind==='npc_hp'&&['damage','halfDamage'].includes(a.mode))return 2;
+  if(a.kind==='npc_hp'&&['heal','healFull'].includes(a.mode))return 3;
+  if(a.kind==='table_effect_add')return 4;
+  err('unsupported event member');
+}
+function typedEvent(f,c,leader){
+  if(!f.initiative?.started||!id(c.ereignisId)||c.turnToken!==f.turnToken)err('stale or invalid event');
+  if(c.kind==='event_open'){
+    if(c.actor!==leader||f.pendingEvent||own(f.events,c.ereignisId))err('event cannot be opened');
+    if(!Array.isArray(c.members)||c.members.length<2||c.members.length>100)err('invalid event manifest');
+    const ids=new Set();
+    for(const m of c.members){
+      if(!m||!id(m.memberId)||ids.has(m.memberId)||!id(m.actor)||m.actor!==leader&&!own(f.initiative.players,m.actor)||!m.action||typeof m.action!=='object'||Array.isArray(m.action))err('invalid event member');
+      // No envelope embedded in a member. The source is supplied exclusively by the manifest.
+      if(['actor','intentId','memberId','room','epoch','basisSeq','fight','ereignisId'].some(k=>own(m.action,k)))err('invalid member envelope');
+      priority(m.action);ids.add(m.memberId);
+    }
+    f.pendingEvent={id:c.ereignisId,turn:f.turnToken,decider:f.decider,members:copy(c.members),confirmed:{}};return;
+  }
+  const p=f.pendingEvent;if(!p||p.id!==c.ereignisId||p.turn!==f.turnToken)err('unknown event');
+  if(c.kind==='event_confirm'){
+    const m=p.members.find(m=>m.memberId===c.memberId);
+    if(!m||m.actor!==c.actor||own(c,'action')||own(c,'members'))err('invalid member confirmation');
+    p.confirmed[m.memberId]=true;return;
+  }
+  if(c.kind==='event_cancel'){
+    if(c.actor!==leader||!text(c.reason,400))err('SL cancellation reason required');
+    f.events[p.id]={turnToken:p.turn,cancelled:true,reason:c.reason};f.pendingEvent=null;return;
+  }
+  if(c.kind!=='event_commit')err('invalid event action');
+  if(own(c,'members')||own(c,'manifest')||own(c,'action'))err('immutable event manifest');
+  if(p.members.some(m=>!own(p.confirmed,m.memberId)))err('incomplete event');
+  let order;
+  if(c.orderMode==='chosen'){
+    if(c.actor!==p.decider||!Array.isArray(c.order)||c.order.length!==p.members.length||new Set(c.order).size!==p.members.length||c.order.some(k=>!p.members.some(m=>m.memberId===k)))err('invalid order decision');
+    order=c.order.map(k=>p.members.find(m=>m.memberId===k));
+  }else if(c.orderMode==='default'){
+    if(c.actor!==p.decider&&c.actor!==leader||own(c,'order'))err('invalid default decision');
+    // Stable sort preserves the authoritative manifest order for equal priorities.
+    order=[...p.members].sort((a,b)=>priority(a.action)-priority(b.action));
+  }else err('order mode required');
+  for(const m of order)applyEffect(f,m.action,m.actor,leader,c.intentId+':'+m.memberId);
+  f.events[p.id]={turnToken:p.turn,order:order.map(m=>m.memberId)};f.pendingEvent=null;
+}
 function command(state,c){
   const signature=envelope(state,c);
   // Replays are checked before current-state validation, even after a fight ended.
@@ -90,6 +141,9 @@ function command(state,c){
   const fight=()=>{if(!next.fight||next.fight.id!==c.fight)err('stale fight');return next.fight;};
   try{
     if(c.basisSeq>state.seq)err('future basis');
+    if(next.fight?.pendingEvent&&!eventKinds.has(c.kind))err('event resolution pending');
+    if(eventKinds.has(c.kind)){typedEvent(fight(),c,state.leader);}
+    else
     switch(c.kind){
       case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};if(c.initiative===true){turnDomain.init(next.fight);blight.init(next.fight);tableDomain.init(next.fight);}break;
       case 'end':{sl();const f=fight();appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
@@ -97,7 +151,7 @@ function command(state,c){
       case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);if(f.initiative)turnDomain.pruneRemoved(f,'n:'+c.target);break;}
       case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':{const f=fight();if(f.initiative&&c.kind==='npc_effect_register')err('use typed table effect');if(f.initiative&&c.kind==='npc_hp')blight.hp(f,c,c.actor===state.leader,c.actor,c.intentId);else if(f.initiative&&c.kind==='npc_hp_batch'){if(!Array.isArray(c.changes)||!c.changes.length||c.changes.length>300||new Set(c.changes.map(x=>x?.target)).size!==c.changes.length)err('invalid HP batch');for(const [i,x] of c.changes.entries())blight.hp(f,x,c.actor===state.leader,c.actor,c.intentId+':'+i);}else npcDomain.apply(f,c,c.actor===state.leader);break;}
       case 'hp_delta':case 'effect_add':case 'effect_remove':case 'recharge_use':applyEffect(fight(),c,c.actor,state.leader);break;
-      case 'simultaneous':{const f=fight();if(f.initiative&&!f.initiative.started)err('turn not started');const ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader,c.intentId+':'+e.memberId);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
+      case 'simultaneous':{const f=fight();if(f.initiative)err('use registered typed event');const ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader,c.intentId+':'+e.memberId);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
       case 'turn_next':{sl();const f=fight();if(f.initiative)err('use authoritative turn advance');if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
       case 'note':sl();appendNote(next,c.book,c.intentId,c.text);break;
       case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
@@ -115,4 +169,4 @@ function accept(current,incoming){
   if(incoming.seq===current.seq&&JSON.stringify(sort(incoming))!==JSON.stringify(sort(current)))err('conflicting authoritative snapshot');
   return incoming.seq>current.seq?copy(incoming):current;
 }
-module.exports={initial,command,accept,assembleGroup};
+module.exports={initial,command,accept,assembleGroup,signature:sig};

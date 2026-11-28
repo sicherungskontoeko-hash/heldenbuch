@@ -3,7 +3,7 @@ adventure.js,377,saveCombat,start,Teilmodell,Teilnahme und Start mit Abenteuerko
 adventure.js,384,saveCombat,npc_register,Teilmodell,"Verbündete, Monsterreferenz und Initiativezuordnung"
 app.js,2136,hpSaveCombat,npc_hp / npc_hp_batch,Teilmodell,Aufrufer umstellen; alle alten TP-Arten und Folgeeffekte
 app.js,2142,saveCombat,Commit / Outbox,Offen,E2/E3
-app.js,2150,saveCombat,simultaneous,Teilmodell,autoritatives Ereignismanifest und alle Wirkungstypen
+app.js,2150,saveCombat,event_open / event_confirm / event_commit,Teilmodell,"SL-Manifest und getrennte Quellen-/Reihenfolgeentscheidung im Modell; echte Ereignisquelle, Mitgliederquittung und Adapter offen"
 app.js,2304,saveCombat,Replika,Teilmodell,alten Merge erst E5 entfernen
 app.js,2316,hpPrepareEffects,Effekt-/Strukturaktionen,Offen,kein Snapshot-Diff als Ersatz
 app.js,2335,saveCombat,Commit / Outbox,Offen,E2/E3; nur ein Writer
@@ -44,8 +44,8 @@ encounter.js,111,hpSaveCombat,npc_hp_batch,Teilmodell,"UI-Auswahl, Logs, Befall-
 encounter.js,131,saveCombat,npc_condition_batch,Teilmodell,Atomare Gruppen-Zustände modelliert; UI offen
 encounter.js,170,saveCombat,hit_notify,Offen,Spielerziel und persönliche TP-Hoheit
 encounter.js,194,saveCombat,npc_activate_reserve,Teilmodell,Reserve plus Initiativergebnis
-encounter.js,215,saveCombat,save_request,Teilmodell,"SL-Anforderung, Ziele, SG, Fenster modelliert; UI und private Anwendung offen"
-encounter.js,225,saveCombat,save_result,Teilmodell,"Ergebnis einmal pro Ziel, Basisschaden und Folgezustände modelliert; Entrinnen, Resistenzen, private Quittung offen"
+encounter.js,215,saveCombat,save_request,Teilmodell,SL-Anforderung; Fenster schützt ausstehende Ziele; expliziter Abbruch; private Speicherung und UI offen
+encounter.js,225,saveCombat,save_result,Teilmodell,"Ergebnis einmal pro Ziel; Entrinnen-Vorschlag privat modelliert; Quittung nach privater Anwendung im Modell; Resistenz, HP-Commit, UI offen"
 extra.js,636,saveCombat,companion_join,Teilmodell,"Private TP-Hoheit, Besitzer/Held/Comp-ID und Initiative modelliert; private Projektion/Authentifizierung offen"
 extra.js,638,hpSaveCombat,npc_hp,Teilmodell,"Begleiter, Logs und Todeseffekte"
 mechanics.js,29,effSave,area_effect,Offen,"Kind-Effekte, Konzentration, mehrere Ziele"
@@ -54,7 +54,7 @@ mobfx.js,93,saveCombat,monster_attack_count,Teilmodell,"Kan. Zugtoken, Reset mod
 randenc.js,77,saveCombat,start_with_encounter,Offen,atomarer Start mit kompletter Gegnerliste
 rules.js,742,effSave,npc_effect_register,Teilmodell,"Quelle, Dauer und Waffeneffekt"
 rules.js,757,saveCombat,npc_condition,Teilmodell,Zielbindung und Regelkontext
-rules.js,788,hpSaveCombat,npc_hp / cure,Teilmodell,Heilung plus Zustandsheilung und lokale Ressourcen
+rules.js,788,hpSaveCombat,npc_hp / cure,Teilmodell,Heilung plus Zustandsheilung; private Verbrauchs-/Ablehnungsgrenze modelliert; konkreter Charakteradapter offen
 rules.js,858,hpSaveCombat,npc_hp,Teilmodell,Schadenskontext und Befall-Weitergabe
 savedmg.js,15,effSave,save_fail_effect,Offen,"Eltern-Kind-Bindung, Konzentration und Rettungswurf"
 search.js,109,saveCombat,npc_register,Teilmodell,Bestiariumdaten und Initiativergebnis
