@@ -1,7 +1,0 @@
-# dev.167 – E3 private Recovery: Fehlerisolation und sichere Sperre
-
-Reproduktion: defekter privater Outbox-Eintrag (`null`) eines Helden verhindert bislang die Verarbeitung der gültigen Quittung eines anderen Helden. Originalfehler im Log `private-before.log`.
-
-Korrektur am A+-Session-Kandidaten: private Helden getrennt validieren und quittieren, Fehler nach Abarbeitung der übrigen Helden explizit melden. Ungültige Einträge bleiben unverändert gespeichert. Bei nicht auflösbarem privatem Zustand wird der gesamte ausgehende Gameplay-Flush gesperrt, da Abhängigkeiten zwischen privaten und allgemeinen Aufträgen noch nicht ausreichend nachgewiesen sind. Kein automatisches Löschen, kein Refund, kein Überspringen abhängiger Aufträge. Private Transferoperation nutzt bereits vorhandene atomare Settlement-Logik. Kein neues Datenformat, keine neuen Speicherschlüssel. Vier neue Prüfgruppen mit tatsächlichen signierten Nachrichten und getrennten SQLite-Datenbanken; Wiederanlauf und expliziter Test-Reparaturpfad. Netzwerk 11/11, MQTT-Fixture 3/3, alle 26 JS-Skripte (inkl. Baseline) erfolgreich. Beschädigte Einträge desselben Helden werden nicht einzeln automatisch repariert; kein produktives Recovery-UI, keine allgemeine cross-queue Reihenfolgegarantie, kein vollständiger Integritätsnachweis für beliebig manipulierte Altstände. Keine Produktintegration oder Freigabe.
-
-Native IDB: separat protokolliert. E0 abgeschlossen; E1–E5 bleiben produktseitig offen. Die sechs Baseline-Fehler werden weiterhin im unveränderten Produkt reproduziert.

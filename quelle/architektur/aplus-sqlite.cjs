@@ -1,8 +1,0 @@
-'use strict';
-// Test backend: real disk transactions + process restart; NOT the browser implementation.
-const {DatabaseSync}=require('node:sqlite');
-function open(file,{afterPut}={}){const db=new DatabaseSync(file);db.exec('PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS records(k TEXT PRIMARY KEY,v TEXT NOT NULL)');const get=db.prepare('SELECT v FROM records WHERE k=?'),put=db.prepare('INSERT INTO records VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');const read=k=>{const row=get.get(k);return row?JSON.parse(row.v):undefined;};
- function tx(fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
- return {close:()=>db.close(),async read(k){return read(k);},async keys(prefix){return db.prepare('SELECT k FROM records ORDER BY k').all().map(x=>x.k).filter(k=>k.startsWith(prefix));},async mutate(k,f){return tx(()=>{const out=f(read(k));if(!out||typeof out.then==='function'||!Object.hasOwn(out,'value'))throw Error('synchronous transaction required');put.run(k,JSON.stringify(out.value));if(afterPut)afterPut(k);return out.result;});},
- async mutateMany(keys,f){if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>typeof k!=='string'||!k))throw Error('invalid transaction keys');return tx(()=>{const out=f(new Map(keys.map(k=>[k,read(k)])));if(!out||!(out.writes instanceof Map))throw Error('synchronous multi-record transaction required');for(const [k,v] of out.writes){if(!keys.includes(k)||v===undefined)throw Error('invalid transaction write');put.run(k,JSON.stringify(v));if(afterPut)afterPut(k);}return out.result;});}};}
-module.exports={open};
