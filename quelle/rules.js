@@ -221,6 +221,7 @@ function charShapeErrors(o) {
   const rec = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
   const isNumS = (v) => isNum(v) || (typeof v === 'string' && /^\s*[-+]?\d+(\.\d+)?\s*$/.test(v));
+  const usedCount = v => isNumS(v) && Number.isSafeInteger(Number(v)) && Number(v) >= 0;
   const has = (x, k) => x[k] !== undefined;
   const R = (x, k, p) => { if (has(x, k) && !rec(x[k])) bad(p + k, 'erwartet ein Objekt'); return has(x, k) && rec(x[k]); };
   const RN = (x, k, p) => { if (has(x, k) && x[k] !== null && !rec(x[k])) bad(p + k, 'erwartet ein Objekt oder leer'); };
@@ -250,8 +251,10 @@ function charShapeErrors(o) {
     const P = o.play, q = 'play.';
     N(P, 'hp', q, true); for(const k of ['hp','temp']) if(P[k]!==undefined && !(k==='hp'&&P[k]===null) && (!isNumS(P[k])||!Number.isSafeInteger(Number(P[k]))||Number(P[k])<0)) bad(q+k,'erwartet nichtnegative ganze TP'); N(P, 'rageLeft', q, true); for (const k of ['temp', 'hdUsed', 'pact', 'exh', 'deadAt', 'relRage']) N(P, k, q);
     for (const k of ['insp', 'raging', 'rageKeep', 'dead', 'deathFinal', 'stable', 'localFight','condDown']) B(P, k, q);
-    listOf(P, 'ds', q, isNumS, 'eine Zahl'); listOf(P, 'cond', q, (v) => typeof v === 'string', 'Text');for(const k of ['condManual','effCond','effOwn'])listOf(P,k,q,v=>typeof v==='string'&&ownKey(COND,v),'gültiger Zustand'); listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
-    recOf(P, 'slots', q, isNumS, 'eine Zahl'); recOf(P, 'res', q, prim, 'einen einfachen Wert'); recOf(P, 'camps', q, isNumS, 'eine Zahl');
+    for(const k of ['hdUsed','pact','exh'])if(has(P,k)&&!usedCount(P[k]))bad(q+k,'erwartet eine nichtnegative ganze Zahl');
+    listOf(P, 'ds', q, v=>usedCount(v)&&Number(v)<=3, 'eine ganze Zahl von 0 bis 3');if(Array.isArray(P.ds)&&P.ds.length!==2)bad(q+'ds','erwartet zwei Todesrettungswurfzähler'); listOf(P, 'cond', q, (v) => typeof v === 'string', 'Text');for(const k of ['condManual','effCond','effOwn'])listOf(P,k,q,v=>typeof v==='string'&&ownKey(COND,v),'gültiger Zustand'); listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
+    recOf(P, 'slots', q, usedCount, 'eine nichtnegative ganze Zahl'); recOf(P, 'res', q, usedCount, 'eine nichtnegative ganze Zahl'); recOf(P, 'camps', q, isNumS, 'eine Zahl');
+    if(rec(P.hdBy))for(const [k,v] of Object.entries(P.hdBy))if(!usedCount(v))bad(q+'hdBy.'+k,'erwartet eine nichtnegative ganze Zahl');
     for (const k of ['fx', 'fxSrc', 'fxDur', 'turn']) R(P, k, q); for (const k of ['hdBy', 'conc', 'ready']) RN(P, k, q);
   }
   return E;
