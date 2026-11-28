@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict'),{webcrypto}=require('crypto');const root=path.resolve(process.argv[2]||'/tmp/fc150audit/quelle'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+function device(name){const disk=new Map(),writes=[],warnings=[];const ctx=vm.createContext({console,crypto:webcrypto,COND:{},setTimeout,clearTimeout,localStorage:{get length(){return disk.size},key:i=>[...disk.keys()][i]??null,getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)},bannerToast:(...a)=>warnings.push(a),paintCamp:()=>{},initCall:()=>true});
+vm.runInContext(cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch')+'\n'+cut(read('effects.js'),'const hxBlightDie=','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath(')+`\nlet UID=${JSON.stringify(name)},S={camp:'audit',combat:null,meta:{dm:'sl'},combatMetaReady:true,table:{}};let callback;const writes=[];const DB={doc:()=>({set:async x=>writes.push(x),onSnapshot:f=>{callback=f;return ()=>{}}}),hpTransactions:()=>({doc:()=>({set:async()=>{},delete:async()=>{}}),onSnapshot:()=>()=>{}})};`+'\n'+cut(read('app.js'),'let combatUnsub =','function setMyInit('),ctx);const run=s=>vm.runInContext(s,ctx),arg=(s,x)=>run(s.replace('$ARG',`JSON.parse(${JSON.stringify(JSON.stringify(x))})`));run('subCombat()');return {run,arg,disk,writes,warnings,push:x=>arg('callback({exists:true,data:()=>$ARG})',x),state:()=>JSON.parse(run('JSON.stringify(S.combat)'))};}
+const base=(id,rev=1)=>({id,active:true,round:1,turn:'n:n1',npcs:[{id:'n1',name:'A',hp:10,hpMax:10}],rev,w:'sl'}),token=n=>n.toString(16).padStart(32,'0');
+const life=(id,seq,t,owner='sl',closed,active=true)=>({seq,token:token(t),leader:owner,fight:id,active,...(closed?{closed}:{})});
+const doc=(id,seq,t,owner='sl',closed,rev=1)=>({...base(id,rev),hpProtocol:6,hpLifecycle:life(id,seq,t,owner,closed),...(closed?{hpClosed:closed}:{})});let n=0;function T(name,v){assert(v,name);console.log('✔ '+name);n++;}
+(async()=>{
+const SL=device('sl');await SL.arg('saveCombat($ARG)',base('failed-close'));const before=SL.state();
+SL.run('var isDM=()=>true;var players=()=>[];var callbacks={};var document={addEventListener:(k,f)=>callbacks[k]=f};var originalTimer=setTimeout;var pendingTimer;');
+const chr=read('chronik.js');SL.run(cut(chr,'const CHR_KEY','/* Text für Claude')+'\n'+cut(chr,'let chrPre =','function chrWatch()'));
+SL.run('var originalWrite=localStorage.setItem;localStorage.setItem=(k,v)=>{if(k.startsWith(HP_END_OUT))throw Error("quota");originalWrite(k,v)};');
+SL.run('setTimeout=f=>{pendingTimer=f};callbacks.click({target:{closest:()=>({dataset:{act:"fightEnd"}})}});setTimeout=originalTimer;');
+await SL.arg('saveCombat($ARG)',{id:'',active:false});SL.run('pendingTimer()');
+console.log(JSON.stringify({test:'D150-05',expected:'No completed-fight chronicle entry after staging failed',actual:{fightActive:SL.state().active,closePending:SL.run('hpEndRecords().length'),chronicle:JSON.parse(SL.run('JSON.stringify(chrDb())'))}}));
+})().catch(e=>{console.error(e);process.exitCode=1});
