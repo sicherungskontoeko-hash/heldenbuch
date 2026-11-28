@@ -3,6 +3,7 @@
 // product. Trusted local rule callbacks only; no callback may publish or persist.
 // Caller must commit the returned hero + private ledger + outbound ack together.
 const P=require('./aplus-private.cjs'),{signature}=require('./aplus-kernel.cjs');
+const I=require('./aplus-item-cost.cjs');
 const own=Object.hasOwn,copy=structuredClone,fail=m=>{throw Error(m)};
 const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const id=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!own(Object.prototype,k)&&k!=='prototype';
@@ -28,11 +29,11 @@ function project(hero,legacy){
  return rows;
 }
 function counters(rows,revision){return Object.fromEntries(Object.entries(rows).map(([key,r])=>[key,{max:r.max,available:r.available,revision}]));}
-function open(hero,scope,legacy){const h=copy(hero);return {hero:h,version:0,ledger:P.initial({...scope,hero:h.id,resources:counters(project(h,legacy),0)}),hits:{}};}
+function open(hero,scope,legacy){const h=copy(hero);return {hero:h,version:0,itemRevision:0,ledger:P.initial({...scope,hero:h.id,resources:counters(project(h,legacy),0)}),hits:{}};}
 function guard(s,version,legacy){if(s.version!==version||s.hero.id!==s.ledger.hero)fail('stale private character');const rows=project(s.hero,legacy);if(Object.keys(rows).length!==Object.keys(s.ledger.resources).length)fail('private projection drift');for(const [k,r] of Object.entries(rows)){const q=s.ledger.resources[k];if(!q||q.max!==r.max||q.available!==r.available)fail('private projection drift');}return rows;}
 // Every committed external edit/rest must cross this boundary, even if the
 // numbers end up identical. Conservatively invalidate ALL previous refunds.
-function observe(s,version,hero,legacy){guard(s,version,legacy);if(hero.id!==s.hero.id)fail('wrong hero');const v=nextRev(version),n=copy(s);n.hero=copy(hero);n.version=v;n.ledger.resources=counters(project(n.hero,legacy),v);return n;}
+function observe(s,version,hero,legacy){guard(s,version,legacy);if(hero.id!==s.hero.id)fail('wrong hero');const v=nextRev(version),n=copy(s);n.hero=copy(hero);n.version=v;n.itemRevision=v;n.ledger.resources=counters(project(n.hero,legacy),v);return n;}
 function stage(s,version,{intent,transition,snapshot,action},legacy){
  const before=guard(s,version,legacy);if(!intent||!id(intent.intentId)||own(s.ledger.entries,intent.intentId)||Object.values(s.hits).some(x=>x.ack.intentId===intent.intentId))fail('already staged or invalid: resend existing intent');
  if(typeof transition!=='function'||s.hero.play.dead)fail('invalid local action');
@@ -43,17 +44,19 @@ function stage(s,version,{intent,transition,snapshot,action},legacy){
  // Do not silently stage costs in counters outside this adapter's scope.
  for(const kind of ['slots','res']){const a=s.hero.play[kind],b=hero.play[kind];for(const k of new Set([...Object.keys(a),...Object.keys(b)])){if((a[k]??0)!==(b[k]??0)&&!Object.values(before).some(r=>r.kind===kind&&String(r.field)===k))fail('untracked resource change');}}
  if((s.hero.play.pact??0)!==(hero.play.pact??0)&&!own(before,'pact'))fail('untracked pact change');
- if(JSON.stringify(s.hero.items)!==JSON.stringify(hero.items)||JSON.stringify(s.hero.inv)!==JSON.stringify(hero.inv))fail('inventory costs require explicit adapter');
+ if(JSON.stringify(s.hero.inv)!==JSON.stringify(hero.inv))fail('inventory costs require explicit adapter');
+ const itemDebits=I.debits(s.hero,hero,legacy.itemPolicy);
  const input={hero:hero.id,intent,costs};const ledger=intent.kind==='event_confirm'?P.stageMember(s.ledger,{...input,snapshot,action}):P.stage(s.ledger,input);
- return {...s,hero,version:nextRev(version),ledger};
+ const v=nextRev(version);if(itemDebits.length)Object.assign(ledger.entries[intent.intentId],{itemDebits,itemRevision:v});return {...s,hero,version:v,itemRevision:v,ledger};
 }
 function settle(s,version,key,snapshot,legacy){guard(s,version,legacy);const ledger=P.settle(s.ledger,key,snapshot);return ledger===s.ledger?s:{...s,version:nextRev(version),ledger};}
 function undo(s,version,key,confirmed,legacy){
  const rows=guard(s,version,legacy),ledger=P.undo(s.ledger,key,confirmed);if(ledger===s.ledger)return s;const hero=copy(s.hero),p=hero.play;
+ const e=s.ledger.entries[key];if(e.itemDebits?.length){if(s.itemRevision!==e.itemRevision)fail('item changed: manual reconciliation required');hero.items=I.refund(hero.items,e.itemDebits);}
  // Only counters actually debited are restored, never the entire old hero.
  let hd=false;for(const d of s.ledger.entries[key].debits){const r=rows[d.resource],used=r.max-ledger.resources[d.resource].available;if(r.kind==='pact')p.pact=used;else if(r.kind==='hd')hd=true;else p[r.kind][r.field]=used;}
  if(hd){p.hdBy={};p.hdUsed=0;for(const [k,r] of Object.entries(rows))if(r.kind==='hd'){const used=r.max-ledger.resources[k].available;p.hdBy[r.field]=used;p.hdUsed+=used;}}
- const n={...s,hero,version:nextRev(version),ledger};guard(n,n.version,legacy);return n;
+ const n={...s,hero,version:nextRev(version),itemRevision:nextRev(version),ledger};guard(n,n.version,legacy);return n;
 }
 function outbox(s){return [...Object.values(s.ledger.entries).filter(e=>e.status==='pending').map(e=>copy(e.intent)),...Object.values(s.hits).filter(e=>e.status==='pending').map(e=>copy(e.ack))];}
 // A private companion is located by persisted identity, never by its UI index.
@@ -67,6 +70,10 @@ function hit(s,version,{snapshot,attack,multiplier,privateCommit,intentId,transi
  const proposal=P.hitProposal(s.ledger,snapshot,attack,multiplier);if(!int(snapshot.seq,0,Number.MAX_SAFE_INTEGER)||Object.values(s.hits).some(x=>x.ack.privateCommit===privateCommit||x.ack.intentId===intentId)||own(s.ledger.entries,intentId))fail('invalid or duplicate commit identity');
  const h=copy(s.hero);if(multiplier!==0&&(typeof transition!=='function'||transition(h,copy(proposal))!==true||h.id!==s.hero.id))fail('private hit rejected');
  const ack={intentId,actor:s.ledger.actor,room:s.ledger.room,epoch:s.ledger.epoch,basisSeq:snapshot.seq,fight:proposal.fight,kind:'hit_applied',attack,hero:h.id,hitIntent:proposal.hitIntent,privateCommit,outcome:proposal.outcome};
+ // Only the exact pre-hit concentration instance may end. A later cast cannot
+ // be removed by a delayed hit acknowledgement. Keep the effect ID with the
+ // same private HP commit, rather than publishing from the legacy callback.
+ const ended=s.hero.play.concEff;if(multiplier!==0&&ended&&ended!==h.play.concEff&&own(f.effects,ended)){const fx=f.effects[ended];if(!fx.conc||fx.src!=='p:'+s.ledger.actor)fail('foreign concentration binding');ack.endedConcentration=ended;}
  const n=multiplier===0?{...s,version:nextRev(version)}:observe(s,version,h,legacy);n.hits={...s.hits,[key]:{ack:copy(ack),multiplier,notice:signature({...snapshot.attackRecords[f.id][attack],ack:null}),status:'pending'}};return {state:n,ack};
 }
 function settleHit(s,version,privateCommit,snapshot,legacy){

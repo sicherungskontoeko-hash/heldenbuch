@@ -187,7 +187,7 @@ function command(state,c){
       case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
       default:if(tableDomain.kinds.has(c.kind)){tableDomain.apply(fight(),c,c.actor,state.leader);break;}if(blight.kinds.has(c.kind)){blight.apply(fight(),c,c.actor,state.leader);break;}if(turnDomain.kinds.has(c.kind)){turnDomain.apply(fight(),c,c.actor,state.leader);break;}err('unknown command');
     }
-    if(next.fight?.initiative)turnDomain.clean(next.fight);
+    if(next.fight?.initiative){npcDomain.pruneEffects(next.fight);turnDomain.clean(next.fight);}
   }catch(e){error=e.message;next=copy(state);}
   const receipt={seq:++next.seq,ok:error===null,error,signature};next.receipts[c.intentId]=receipt;return {state:next,receipt};
 }

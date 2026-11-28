@@ -35,8 +35,9 @@ function attack(state,f,c,actor,leader){
  if(c.kind==='hit_applied'){
   const r=own(records,c.attack)?records[c.attack]:null;
   if(!r||r.kind!=='hit'||r.to!==actor||r.hero!==c.hero||r.intent!==c.hitIntent||!id(c.privateCommit)||!['applied','declined'].includes(c.outcome))fail('invalid hit acknowledgement');
-  if(r.ack){if(r.ack.commit!==c.privateCommit||r.ack.outcome!==c.outcome)fail('conflicting hit acknowledgement');return;}
-  r.ack={commit:c.privateCommit,outcome:c.outcome};return;
+  if(r.ack){if(r.ack.commit!==c.privateCommit||r.ack.outcome!==c.outcome||(r.ack.endedConcentration??null)!==(c.endedConcentration??null))fail('conflicting hit acknowledgement');return;}
+  if(c.endedConcentration!==undefined){const k=c.endedConcentration;if(c.outcome!=='applied'||!id(k)||!own(f.usedEffects,k))fail('invalid concentration acknowledgement');const e=f.effects[k];if(e){if(!e.conc||e.src!=='p:'+actor)fail('foreign concentration acknowledgement');delete f.effects[k];npc.pruneEffects(f);}}
+  r.ack={commit:c.privateCommit,outcome:c.outcome,...(c.endedConcentration!==undefined?{endedConcentration:c.endedConcentration}:{})};return;
  }
  if(actor!==leader||own(records,c.attack)||!id(c.source)||!own(f.npcs,c.source)||f.npcs[c.source].reserve||!str(c.by,200)||!int(c.nat,1,20)||!int(c.total,-1000,1000))fail('invalid or duplicate attack');
  if(c.kind==='attack_miss'){
