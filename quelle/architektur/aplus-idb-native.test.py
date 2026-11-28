@@ -21,6 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ctx=browser.new_context();a=ctx.new_page();b=ctx.new_page();url=f'http://127.0.0.1:{server.server_port}/index.html'
         try: a.goto(url,timeout=10000);b.goto(url,timeout=10000)
         except Exception as e:
+          if 'ERR_BLOCKED_BY_ADMINISTRATOR' not in str(e): raise
           print('BLOCKED native browser navigation:',e);sys.exit(77)
         init="""async()=>{window.db=await IDB.open(indexedDB);window.store=E2.create(db);window.legacy={derive:()=>({spell:{slots:[2]},res:[]})};window.cmd=(id,kind,fields={},actor='sl')=>({intentId:id,kind,room:'room',epoch:1,basisSeq:0,actor,fight:'f',...fields});}"""
         a.evaluate(init);b.evaluate(init)
