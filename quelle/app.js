@@ -925,7 +925,7 @@ function exportData(list, full) { const d = { heldenbuch: 1, exportiert: new Dat
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
 function backupExtras() { const notes = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('heldenbuch_dm_') === 0 && localStorage.getItem(k)) notes[k.slice(14)] = localStorage.getItem(k); } } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrReadStrict === 'function' ? chrReadStrict() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standReadStrict === 'function' ? standReadStrict() : {}, hpJournal: hpJournalBackup(), hpClosed: hpClosedBackup(), hpLifecycle: hpLifeRecords() }; }
+  return { mobs: typeof ownMobs === 'function' ? ownMobs() : [], enc: typeof encLoad === 'function' ? encLoad() : [], dmNotes: notes, player: typeof myName === 'function' ? myName() : '', adv: ad ? ad.list : [], advSt: ad ? ad.st : {}, advLast: ad ? ad.last : '', chr: typeof chrReadStrict === 'function' ? chrReadStrict() : {}, kb: typeof kbDb === 'function' ? kbDb() : {}, stand: typeof standReadStrict === 'function' ? standReadStrict() : {}, hpJournal: hpJournalBackup(), hpClosed: hpClosedBackup(), hpLifecycle: hpLifeRecords(), hpEndPending: hpEndRecords() }; }
 // QA-01/MAX-09: optionaler Zusatz in v1-Sicherungen. Alte Dateien ohne Journal bleiben gültig.
 const hpJournalScopeOK=scope=>typeof scope==='string'&&/^camp\/[a-z0-9-]{1,40}\/hp\/[A-Za-z0-9_-]{1,40}\/ops$/.test(scope);
 function hpJournalEntry(scope,entry){
@@ -947,6 +947,8 @@ function hpClosedBackup(){
     if(!hpJournalScopeOK(scope)||localStorage.getItem(k)!=='1')throw new NvErr('Ungültiger Kampfabschlussmarker');scopes.add(scope);}
   return [...scopes].sort();
 }
+function hpEndBackupErrors(L){if(L===undefined)return [];if(!Array.isArray(L))return ['extra.hpEndPending: Liste erwartet'];const errors=[],seen=new Set();for(const e of L){try{const doc=hpEndValidate(e.camp,e.doc),key=hpEndKey(e.camp,doc),raw=localStorage.getItem(key);if(seen.has(key)||raw!==null&&raw!==JSON.stringify(doc))throw Error('Widerspruch');if(e.camp===S.camp&&S.camp)throw Error('Tisch zuerst verlassen');seen.add(key);}catch(err){errors.push('extra.hpEndPending: '+err.message);if(errors.length>=30)break;}}return errors;}
+function hpEndRestore(L,done){if(!Array.isArray(L))return;let n=0;for(const e of L){try{hpEndStore(e.camp,e.doc);n++;}catch(err){done.failed.push('Ausstehender Kampfabschluss');}}if(n)done.push('Ausstehende Kampfabschlüsse ('+n+')');}
 function hpLifeBackupErrors(L){if(L===undefined)return [];if(!Array.isArray(L))return ['extra.hpLifecycle: Liste erwartet'];const errors=[],seen=new Set();for(const e of L){try{if(!nvPlain(e)||typeof e.camp!=='string'||!/^[a-z0-9-]{1,40}$/.test(e.camp))throw Error('Tisch');const life=hpLifecycleSchema(e.life,'Kampf-Lebenszyklus'),k=hpLifeKey(e.camp,life);if(seen.has(k))throw Error('doppelter Lebenszyklus');seen.add(k);const raw=localStorage.getItem(k);if(raw&&raw!==JSON.stringify(life))throw Error('Widerspruch');if(e.camp===S.camp&&S.combat?.active&&S.combat.hpLifecycle&&hpLifeCompare(life,S.combat.hpLifecycle)>0)throw Error('aktiver Kampf; Tisch zuerst verlassen');}catch(x){errors.push('extra.hpLifecycle: '+x.message);if(errors.length>=30)break;}}return errors;}
 function hpLifeRestore(L,done){if(!Array.isArray(L))return;let n=0;for(const e of L){try{hpLifePersist(hpLifecycleSchema(e.life,'Kampf-Lebenszyklus'),e.camp);n++;}catch(x){done.failed.push('Kampf-Lebenszyklus');}}if(n)done.push('Kampf-Lebenszyklen ('+n+')');}
 function hpClosedErrors(L){
@@ -996,7 +998,7 @@ function restoreExtras(x) {
   if (Array.isArray(x.adv) && x.adv.length && typeof advImport === 'function') { const n = advImport(x.adv); if (advImport.errs && advImport.errs.length) {done.failed.push('Abenteuer: '+advImport.errs.slice(0,3).join(' · '));bannerToast('Abenteuer nicht geladen', advImport.errs.slice(0, 3).join(' · '));} if (!n) done.failed.push('Abenteuer'); if (n) done.push(n === 1 ? 'das Abenteuer „' + String((x.adv.find((a) => a && a.title) || {}).title || '').slice(0, 40) + '“' : n + ' Abenteuer'); }
   if (x.advSt && typeof x.advSt === 'object' && typeof advDb === 'function') { const d = advDb(); let n = 0; Object.entries(x.advSt).forEach(([id, st]) => { if (!st || typeof st !== 'object' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || nvProto(id) || Array.isArray(st)) return; if (d.st[id] && (+d.st[id].t || 0) >= (+st.t || 0)) return; d.st[id] = st; n++; }); if (!d.last && typeof x.advLast === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.advLast) && advGet(x.advLast)) { d.last = x.advLast; n++; } if (n) { if(advSave(d))done.push('Abenteuer-Fortschritt'); else done.failed.push('Abenteuer-Fortschritt'); } }
   hpRestoreClosed(x.hpClosed,done);hpLifeRestore(x.hpLifecycle,done);
-  hpRestoreJournal(x.hpJournal,done);
+  hpRestoreJournal(x.hpJournal,done);hpEndRestore(x.hpEndPending,done);
   return done;
 }
 function backupLine(n) {
@@ -1018,13 +1020,13 @@ function fileName(ch) { return (ch.name || 'held').replace(/^Beispiel:\s*/, '').
 /* Import in zwei Schritten (GK-03): erst den ganzen Plan prüfen, ohne etwas zu verändern, dann übernehmen.
    Kein Teilimport: ein ungültiger Held, eine ungültige Hausregel oder ein ungültiger Zusatzteil verhindert alles. */
 const IMPORT_MAX = 60e6, IMPORT_CHARS = 500;
-const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string', hpJournal:'list', hpClosed:'list', hpLifecycle:'list' };
+const EXTRA_SHAPE = { player: 'string', mobs: 'list', enc: 'list', dmNotes: 'obj', chr: 'obj', kb: 'obj', stand: 'obj', adv: 'list', advSt: 'obj', advLast: 'string', hpJournal:'list', hpClosed:'list', hpLifecycle:'list', hpEndPending:'list' };
 function extraErrors(x) {
   if (x === undefined || x === null) return []; if (!nvPlain(x)) return ['extra: erwartet ein Objekt'];
   const E = jsonShapeErrors(x, 'extra', 2e6); if (E.length) return E;
   for (const [k, t] of Object.entries(EXTRA_SHAPE)) { const v = x[k]; if (v === undefined) continue; if (t === 'string' ? typeof v !== 'string' : t === 'list' ? !Array.isArray(v) : !nvPlain(v)) E.push('extra.' + k + ': erwartet ' + (t === 'string' ? 'Text' : t === 'list' ? 'eine Liste' : 'ein Objekt')); }
   if (!E.length) {
-    E.push(...hpJournalErrors(x.hpJournal),...hpClosedErrors(x.hpClosed),...hpLifeBackupErrors(x.hpLifecycle));
+    E.push(...hpJournalErrors(x.hpJournal),...hpClosedErrors(x.hpClosed),...hpLifeBackupErrors(x.hpLifecycle),...hpEndBackupErrors(x.hpEndPending));
     const bookKey=k=>/^(adv:[a-z0-9-]{1,40}|tisch:.{1,60}|frei)$/.test(k);
     const entry=e=>nvPlain(e)&&typeof e.id==='string'&&!!e.id&&Number.isFinite(e.t);
     if(x.dmNotes)for(const [k,v] of Object.entries(x.dmNotes))if(typeof v!=='string')E.push('extra.dmNotes.'+k+': Text erwartet');
@@ -1882,7 +1884,7 @@ function subHello() {
     hpRepublish(); helloSeen.add(v.id); while (helloSeen.size > 200) helloSeen.delete(helloSeen.values().next().value); /* Speicher begrenzen */
     if (helloReplyTm) return; /* viele Anfragen kurz nacheinander: eine gemeinsame Antwort */
     const camp = S.camp; const wait = Math.max(150 + Math.random() * 900, helloReplyLast + 3000 - Date.now());
-    helloReplyTm = setTimeout(() => { helloReplyTm = 0; if (S.camp !== camp) return; helloReplyLast = Date.now(); writeMe(); if (isDM()) { metaRef().set(S.meta).catch(() => {}); if (S.combat) combatRef().set(hpWire(S.combat,!!DB?.hpTransactions)).catch(() => {}); } }, wait);
+    helloReplyTm = setTimeout(() => { helloReplyTm = 0; if (S.camp !== camp) return; helloReplyLast = Date.now(); writeMe(); if (isDM()) { metaRef().set(S.meta).catch(() => {}); if (S.combat&&!hpEndBlocked()) combatRef().set(hpWire(S.combat,!!DB?.hpTransactions)).catch(() => {}); } }, wait);
   }, () => {}); } catch (e) { helloUnsub = null; }
 }
 if (typeof HBNET !== 'undefined' && HBNET.onState) HBNET.onState((st) => { if (st === 'online' && S.camp) setTimeout(() => { writeMe(); hpRepublish(); sendHello(true); }, 800); });
@@ -1909,6 +1911,7 @@ function miniToast(p, r) {
   while (m.children.length > 3) m.lastChild.remove();
 }
 function campStatus() {
+  if(hpEndBlocked())return '<p class="cstat bad">Kampfabschluss wartet auf Bestätigung. Nicht neu starten, bis der Abschluss übertragen wurde.</p>';
   if (isApp()) return appCampStatus();
   if (S.campErr === 'nodb') return '<p class="cstat bad">Der gemeinsame Tisch braucht eine Anmeldung bei Claude. In dieser Ansicht ist das nicht verfügbar – deine Würfe bleiben lokal.</p>';
   if (S.campErr === 'noaccess') return '<p class="cstat bad">Du kannst mitlesen, aber deine Würfe werden nicht geteilt: Dein Zugang erlaubt kein Schreiben. Die Person, die Fablecrown mit dir geteilt hat, muss dich als <b>Bearbeiter</b> einladen.</p>';
@@ -1984,7 +1987,7 @@ function subMeta() {
   const camp = S.camp;
   try { metaUnsub = metaRef().onSnapshot((snap) => { if (S.camp !== camp) return;
     const chk = validateMetaDoc(!!(snap && snap.exists), snap && snap.exists ? snap.data() : null); if (!chk.ok) { nvWarn('Rundenstand'); return; }
-    S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {}); S.combatMetaReady=true; const waiting=S.combatMetaWait||[];S.combatMetaWait=[];for(const c of waiting)hpAcceptCombat(c); applyMercy(); applyMeta(); paintCamp(); }, () => {}); } catch (e) { metaUnsub = null; }
+    S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {}); S.combatMetaReady=true; const waiting=S.combatMetaWait||[];S.combatMetaWait=[];for(const c of waiting)hpAcceptCombat(c); hpRetryEnd(); applyMercy(); applyMeta(); paintCamp(); }, () => {}); } catch (e) { metaUnsub = null; }
 }
 async function saveMeta(patch) {
   if(hpAuthorityMode()&&S.combat?.active&&Object.hasOwn(patch,'dm')&&patch.dm!==S.meta.dm){bannerToast('Spielleitung im laufenden Kampf','Bitte den Kampf zuerst abschliessen. Danach kann die Spielleitung wechseln.');return;}
@@ -2084,7 +2087,7 @@ function hpPublish(scope,ops,force=false){
     try{DB.hpTransactions(scope).doc(op.id).set(op).catch(()=>{hpSent.delete(key);hpWarn();});}catch(e){hpSent.delete(key);hpWarn();}
   }
 }
-function hpRepublish(){hpRetryClosed();const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
+function hpRepublish(){hpRetryClosed();hpRetryEnd();const c=hpAwaitSnapshot||S.combat;if(!hpScope||!c?.active||hpScope!==hpScopeOf(S.camp,c.id))return;try{hpPublish(hpScope,hpTxUnion(hpLocalOps(hpScope),c.hpOps),true);}catch(e){hpWarn();}}
 function hpStop(clearPending=true){if(hpUnsub)try{hpUnsub();}catch(e){}if(hpScope&&DB?.forgetHp)DB.forgetHp(hpScope);hpUnsub=null;hpScope='';hpSent.clear();hpInbox.clear();if(clearPending){hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;}}
 function hpWaitRetry(){
   clearTimeout(hpAwaitTimer);hpAwaitTimer=null;
@@ -2151,7 +2154,7 @@ function hpReusesTarget(previous,next){
 // Enforce SL boundaries for ordinary clients independently of the mutable snapshot writer.
 function hpAuthorityMode(){return !!DB?.hpTransactions&&!!S.meta;}
 function hpCanLead(){return !hpAuthorityMode()||!!(S.combatMetaReady&&UID&&S.meta.dm===UID);}
-function hpLifeCurrent(c){if(!hpAuthorityMode())return true;try{const life=hpLifeLatest();return !!(S.combatMetaReady&&c?.hpLifecycle&&life&&hpLifeCompare(c.hpLifecycle,life)===0);}catch(e){return false;}}
+function hpLifeCurrent(c){if(!hpAuthorityMode())return true;if(hpEndBlocked())return false;try{const life=hpLifeLatest();return !!(S.combatMetaReady&&c?.hpLifecycle&&life&&hpLifeCompare(c.hpLifecycle,life)===0);}catch(e){return false;}}
 const HP_LIFE_PREFIX='hb_combat_lifecycle_v1:';
 function hpLifeKey(camp,life){return HP_LIFE_PREFIX+camp+':'+life.seq+':'+life.token;}
 function hpLifeRecords(camp=null){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(HP_LIFE_PREFIX))continue;const room=k.slice(HP_LIFE_PREFIX.length).split(':')[0];if(camp!==null&&room!==camp)continue;
@@ -2159,6 +2162,44 @@ function hpLifeRecords(camp=null){const out=[];for(let i=0;i<localStorage.length
 function hpLifeRead(){return hpLifeRecords(S.camp).map(x=>x.life).sort((a,b)=>hpLifeCompare(b,a))[0]||null;}
 function hpLifeLatest(){const list=[hpLifeRead(),S.combat?.hpLifecycle,S.combatRemote?.hpLifecycle,hpAwaitSnapshot?.hpLifecycle].filter(Boolean);return list.sort((a,b)=>hpLifeCompare(b,a))[0]||null;}
 function hpLifePersist(life,camp=S.camp){const k=hpLifeKey(camp,life),raw=JSON.stringify(life),old=localStorage.getItem(k);if(old!==null&&old!==raw)throw Error('Widersprüchlicher Kampf-Lebenszyklus');localStorage.setItem(k,raw);if(localStorage.getItem(k)!==raw)throw Error('Kampf-Lebenszyklus nicht gespeichert');}
+// Durable close intent, distinct from the committed lifecycle. A transport
+// send (or local cache) is not a received/confirmed close. Keep the active
+// fight visible until the authoritative close snapshot actually arrives.
+const HP_END_OUT='hb_combat_end_pending_v1:';
+let hpEndRetryTimer=null;const hpEndSending=new Set();
+function hpEndKey(camp,doc){return HP_END_OUT+camp+':'+doc.hpLifecycle.token;}
+function hpEndValidate(camp,doc){
+  if(typeof camp!=='string'||!/^[a-z0-9-]{1,40}$/.test(camp))throw Error('Ungültiger Tisch für Kampfabschluss');
+  const v=validateCombatDoc(true,doc),c=v.doc;
+  if(!v.ok||!c||c.active!==false||c.id!==''||c.hpProtocol!==6||!c.hpClosed||c.hpLifecycle?.leader!==c.w)throw Error('Ungültiger ausstehender Kampfabschluss');
+  return c;
+}
+function hpEndRecords(camp=null){const rows=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(HP_END_OUT))continue;const room=k.slice(HP_END_OUT.length).split(':')[0];if(camp!==null&&room!==camp)continue;const doc=hpEndValidate(room,JSON.parse(localStorage.getItem(k)));if(k!==hpEndKey(room,doc))throw Error('Widersprüchlicher Abschluss-Schlüssel');rows.push({camp:room,doc});}return rows;}
+function hpEndStore(camp,doc){const c=hpEndValidate(camp,doc),key=hpEndKey(camp,c),raw=JSON.stringify(c),old=localStorage.getItem(key);if(old!==null&&old!==raw)throw Error('Widersprüchlicher Abschlussauftrag');localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error('Abschlussauftrag nicht gespeichert');return c;}
+function hpEndConfirmed(camp,doc){return localStorage.getItem(hpClosedDiskKey(hpScopeOf(camp,doc.hpClosed)))==='1';}
+function hpEndPending(){
+  const life=hpLifeRead();return hpEndRecords(S.camp).filter(({camp,doc})=>!hpEndConfirmed(camp,doc)&&(!life||hpLifeCompare(doc.hpLifecycle,life)>=0)).sort((a,b)=>hpLifeCompare(b.doc.hpLifecycle,a.doc.hpLifecycle))[0]||null;
+}
+function hpEndBlocked(){if(!hpAuthorityMode()||!S.camp)return false;try{return !!hpEndPending();}catch(e){hpWarn();return true;}}
+function hpEndAck(){try{for(const {camp,doc} of hpEndRecords(S.camp))if(hpEndConfirmed(camp,doc))localStorage.removeItem(hpEndKey(camp,doc));}catch(e){hpWarn();}}
+function hpRetryEnd(){
+  if(!hpAuthorityMode()||!S.camp||!hpCanLead())return Promise.resolve(false);
+  let entry;try{hpEndAck();entry=hpEndPending();
+    // dev.141 and earlier persisted the inactive lifecycle before publication.
+    // Reissue that same token if its completion was never confirmed; do not
+    // invent a new lifecycle or allow the older fight to reopen.
+    if(!entry){const life=hpLifeRead();if(life&&!life.active&&life.closed&&life.leader===UID&&!hpEndConfirmed(S.camp,{hpClosed:life.closed})){entry={camp:S.camp,doc:hpEndStore(S.camp,{id:'',active:false,rev:0,w:UID,hpProtocol:6,hpClosed:life.closed,hpLifecycle:life})};}}
+  }catch(e){hpWarn();return Promise.resolve(false);}
+  if(!entry||entry.doc.hpLifecycle.leader!==UID)return Promise.resolve(false);
+  const {camp,doc}=entry,key=hpEndKey(camp,doc);if(hpEndSending.has(key))return Promise.resolve(false);
+  hpEndSending.add(key);let sent;
+  try{sent=DB.doc('camp/'+camp+'/state/combat').set(doc,{cache:false});}catch(e){sent=Promise.reject(e);}
+  return Promise.resolve(sent).then(()=>true,()=>false).finally(()=>{
+    hpEndSending.delete(key);if(S.camp!==camp)return;
+    try{if(hpEndConfirmed(camp,doc)){hpEndAck();return;}}catch(e){hpWarn();}
+    clearTimeout(hpEndRetryTimer);hpEndRetryTimer=setTimeout(()=>{hpEndRetryTimer=null;if(S.camp===camp)hpRetryEnd();},5000);hpEndRetryTimer?.unref?.();
+  });
+}
 function hpLifeGate(incoming){
   if(!hpAuthorityMode())return {ok:true,changed:false};
   if(!S.combatMetaReady){const q=S.combatMetaWait||(S.combatMetaWait=[]);if(q.length<64)q.push(incoming);else hpWarn();return {ok:false};}
@@ -2188,7 +2229,7 @@ function hpCompareTurnProgress(incoming,known){
   return forward===backward?0:forward?1:-1;
 }
 function hpAcceptCombat(incoming){
-    hpRetryClosed();
+    hpRetryClosed();hpEndAck();
     // Missing/cleared retained data is not a fight-end command. Only an
     // explicit validated inactive snapshot can end a known fight.
     if(!incoming)return;
@@ -2249,13 +2290,13 @@ function hpAcceptCombat(incoming){
     if(hpReusesTarget(prev,incoming)){nvWarn('Kampfstand');return;}
     let d;try{d=hpMergeSnapshot(incoming,prev);}catch(e){hpWarn();return;}
     if(d===undefined){const first=!hpAwaitSnapshot||hpAwaitSnapshot.id!==incoming.id;hpAwaitSnapshot=incoming;hpSync(incoming);if(first){bannerToast('Kampfstand wird abgeglichen','Das vollständige TP-Journal fehlt noch. Neue Buchungen sind bis zum Abgleich gesperrt.');hpWaitRetry();}return;}
-    hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);
+    hpAwaitSnapshot=null;clearTimeout(hpAwaitTimer);hpAwaitTimer=null;hpConfirmClosed(incoming);hpEndAck();
     if(d?.active&&DB?.hpTransactions&&incoming?.hpOps)hpRemember(hpScopeOf(S.camp,d.id),incoming.hpOps,false);
     S.combatRemote=d;
     if(authority.changed||newerRound||newerTurn)S.combatPend=null;
     const pend=S.combatPend;if(pend&&d&&d.w&&d.w!==UID&&(+d.rev||0)<=(+pend.ours.rev||0)&&Date.now()-pend.at<15000){S.combatPend=null;let merged;try{merged=mergeCombat(pend.base,pend.ours,d);}catch(e){hpWarn();return;}if(combatSig(merged)!==combatSig(d)){S.combat=d;saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
-    S.combat=d;hpSync(d);hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
+    S.combat=d;hpSync(d);if(!d?.active&&prev?.active&&S.myInit?.cid===prev.id){S.myInit=null;if(typeof queueMe==='function')queueMe();}hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
     if(S.combat&&S.combat.active&&(!prev||!prev.active||prev.id!==S.combat.id)){if(!S.myInit||S.myInit.cid!==S.combat.id){if(!(typeof initCall==='function'&&initCall()))bannerToast('Kampf beginnt!','Würfelt Initiative.');}}
     paintCamp();
 }
@@ -2282,6 +2323,7 @@ function hpPrepareEffects(previous,c,cause=null,turn=null){
   hpWire(next,!!DB?.hpTransactions);hpWriteOp(scope,op);return next;
 }
 async function saveCombat(c) {
+  if(hpEndBlocked()){bannerToast('Kampfabschluss ausstehend','Bitte auf die bestätigte Übertragung warten.');hpRetryEnd();return;}
   if(hpAwaitSnapshot){hpWarn();return;}
   if(hpReusesTarget(S.combat,c)){hpWarn();return;}
   const base = S.combatRemote || S.combat;
@@ -2299,7 +2341,12 @@ async function saveCombat(c) {
   }
   try{c=hpPrepareEffects(S.combat,c);}catch(e){hpWarn();return;}
   try { if(c?.active)c=hpTxProject({...c,hpProtocol:c.hpLifecycle?6:5},S.combat?.id===c.id?S.combat.hpOps:null); } catch(e) { hpWarn(); return; } c = Object.assign({}, c, { rev: Math.max(+base?.rev||0,+S.combat?.rev||0) + 1, w: UID });
-  let wire;try{wire=hpWire(c,!!DB?.hpTransactions);if(hpAuthorityMode()&&boundary)hpLifePersist(c.hpLifecycle);}catch(e){hpWarn();return;}
+  let wire;try{wire=hpWire(c,!!DB?.hpTransactions);
+    if(hpAuthorityMode()&&boundary&&c.active===false&&c.hpClosed){
+      hpEndStore(S.camp,wire);bannerToast('Kampfabschluss ausstehend','Der Abschluss wird erneut gesendet, bis er empfangen wurde.');paintCamp();await hpRetryEnd();return;
+    }
+    if(hpAuthorityMode()&&boundary)hpLifePersist(c.hpLifecycle);
+  }catch(e){hpWarn();return;}
   S.combatPend = { base, ours: c, at: Date.now() };
   S.combat = c; hpSync(c); if(wire.hpManifest)hpPublish(hpScopeOf(S.camp,c.id),c.hpOps); paintCamp(); try { await combatRef().set(wire); } catch (e) { S.campErr = 'noaccess'; paintCamp(); }
 }
@@ -2585,12 +2632,12 @@ document.addEventListener('click', (ev) => {
     selfMercy: () => { const P = ch.play; P.dead = false; P.deathFinal = false; P.hp = 1; P.ds = [0, 0]; wakeUp(P); pushLog({ label: 'Gnade', total: '✓', detail: ch.name + ' kehrt mit 1 TP zurück' }); commit(); },
     logOpen: () => { S.logOpen = !S.logOpen; paintCamp(); },
     logFilter: () => { S.logFilter = arg; paintCamp(); },
-    fightStart: () => { if(!hpCanLead()){bannerToast('Nur die Spielleitung','Bitte zuerst die Spielleitung festlegen.');return;} S.myInit = null; const inv = S.modal === 'fightpick' && Array.isArray(S.fightInv) ? S.fightInv.slice() : null; if (S.modal === 'fightpick') { S.modal = null; $('#modal').hidden = true; } saveCombat(Object.assign({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }, inv ? { inv } : {})); setTimeout(() => { if (typeof initCall === 'function') initCall(); }, 300); },
+    fightStart: () => { if(hpEndBlocked()){hpRetryEnd();return;}if(!hpCanLead()){bannerToast('Nur die Spielleitung','Bitte zuerst die Spielleitung festlegen.');return;} S.myInit = null; const inv = S.modal === 'fightpick' && Array.isArray(S.fightInv) ? S.fightInv.slice() : null; if (S.modal === 'fightpick') { S.modal = null; $('#modal').hidden = true; } saveCombat(Object.assign({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }, inv ? { inv } : {})); setTimeout(() => { if (typeof initCall === 'function') initCall(); }, 300); },
     fightGo: () => { const o = order().filter((x) => !skipTurn(x)); if (o.length) saveCombat(Object.assign({}, S.combat, { turn: o[0].key, turnAt: { v: o[0].v, dex: o[0].dex, name: o[0].name }, round: 1, t: Date.now(), log: clog(S.combat, 'Kampf beginnt – Runde 1: ' + o[0].name + ' ist am Zug') })); },
-    fightReset: () => { if(!hpCanLead())return;const c = S.combat; if (!c) return; const gr = {}; const npcs = (c.npcs || []).filter((x) => !(x.hpMax > 0 && x.hp <= 0)).map((x) => { const r = x.grp ? (gr[x.grp] = gr[x.grp] || 1 + Math.floor(rnd() * 20)) : 1 + Math.floor(rnd() * 20); return Object.assign({}, x, { v: r + (+x.dex || 0) }); }); S.myInit = null; queueMe();
+    fightReset: () => { if(hpEndBlocked()){hpRetryEnd();return;}if(!hpCanLead())return;const c = S.combat; if (!c) return; const gr = {}; const npcs = (c.npcs || []).filter((x) => !(x.hpMax > 0 && x.hp <= 0)).map((x) => { const r = x.grp ? (gr[x.grp] = gr[x.grp] || 1 + Math.floor(rnd() * 20)) : 1 + Math.floor(rnd() * 20); return Object.assign({}, x, { v: r + (+x.dex || 0) }); }); S.myInit = null; queueMe();
       saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs, t: Date.now(), effects: [], rem: [], log: [{ t: Date.now(), x: 'Neue Begegnung – alle würfeln neu Initiative, besiegte Gegner entfernt' }] }); },
-    fightEnd: () => { if(!hpCanLead())return;saveCombat({ id: '', active: false, t: Date.now() }); S.myInit = null; queueMe(); },
-    turnEnd: () => { nextTurn(); if (typeof turnReset === 'function') { turnReset(ch, true); commit(); } },
+    fightEnd: () => { if(!hpCanLead())return;saveCombat({ id: '', active: false, t: Date.now() }); if(!hpAuthorityMode()){S.myInit = null; queueMe();} },
+    turnEnd: () => { if(hpEndBlocked()){hpRetryEnd();return;}nextTurn(); if (typeof turnReset === 'function') { turnReset(ch, true); commit(); } },
     initRoll: () => { const c = derive(ch, S.hb); if (!S.combat || !S.combat.active) return; if (S.modal === 'initcall') { S.modal = null; $('#modal').hidden = true; } d20(c.init, 'Initiative', { kind: 'init' }); },
     surpTog: () => { const c = S.combat; if (!c) return; const sp = (c.surp || []).slice(); const i = sp.indexOf(arg); if (i >= 0) sp.splice(i, 1); else sp.push(arg); saveCombat(Object.assign({}, c, { surp: sp, t: Date.now() })); },
     initAway: () => { if (!S.combat || !S.combat.active) return; if (S.modal === 'initcall') { S.modal = null; $('#modal').hidden = true; } S.myInit = { cid: S.combat.id, away: true }; queueMe(); pushLog({ label: 'Noch nicht im Kampf', total: '…', detail: ch.name + ' ist noch zu weit weg und greift später ein.', share: true }); setTimeout(paintCamp, 50); },

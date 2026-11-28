@@ -132,7 +132,7 @@ function hbDoc(path) {
   };
   return {
     id: path.split('/').pop(), path,
-    set: async (d) => { const value=JSON.parse(JSON.stringify(d)); HB_CACHE.set(path,value); return hbRetainedWrite(path,async()=>{const t=await hbTopic(path);HBNET.publish(t.topic,await hbSeal(t.key,value,hbHpContext(path,t.topic)),true);}); },
+    set: async (d,opts) => { const value=JSON.parse(JSON.stringify(d)); if(opts?.cache!==false)HB_CACHE.set(path,value); return hbRetainedWrite(path,async()=>{const t=await hbTopic(path);HBNET.publish(t.topic,await hbSeal(t.key,value,hbHpContext(path,t.topic)),true);}); },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */
     ping: async (d) => { const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d,hbHpContext(path,t.topic)), false); },
     delete: async () => { HB_CACHE.delete(path); return hbRetainedWrite(path,async()=>{const t=await hbTopic(path);HBNET.publish(t.topic,'',true);}); },
