@@ -8,15 +8,15 @@ app.js,2304,saveCombat,Replika,Teilmodell,alten Merge erst E5 entfernen
 app.js,2316,hpPrepareEffects,Effekt-/Strukturaktionen,Offen,kein Snapshot-Diff als Ersatz
 app.js,2335,saveCombat,Commit / Outbox,Offen,E2/E3; nur ein Writer
 app.js,2356,hpPrepareEffects,Effekt-/Strukturaktionen,Offen,kein Snapshot-Diff als Ersatz
-app.js,2403,saveCombat,turn_next,Teilmodell,"Initiative, Dauer, Aufladung und Reminder"
-app.js,2403,hpPrepareEffects,turn_next,Teilmodell,"Initiative, Dauer, Aufladung und Reminder"
+app.js,2403,saveCombat,turn_advance,Teilmodell,"Initiative, Runden, gewöhnliche Effekte, Aufladung und Reminder modelliert; Befall, autorisierte Ereignisgruppen, Adapter offen"
+app.js,2403,hpPrepareEffects,turn_advance,Teilmodell,"Initiative, Runden, gewöhnliche Effekte, Aufladung und Reminder modelliert; Befall, autorisierte Ereignisgruppen, Adapter offen"
 app.js,2650,saveCombat,start,Teilmodell,Einladungen und Initiativeruf
-app.js,2651,saveCombat,turn_begin,Offen,erster Zug anhand kanonischer Initiative
+app.js,2651,saveCombat,turn_begin,Teilmodell,"Erster Zug aus kanonischer Initiative modelliert; Einladung, UI offen"
 app.js,2653,saveCombat,fight_reset,Offen,atomarer Wechsel und neue Initiative
 app.js,2654,saveCombat,end,Teilmodell,E2 Commit mit Chronik
 app.js,2657,saveCombat,surprise_set,Offen,explizite Zustandsänderung
 app.js,2661,saveCombat,npc_register,Teilmodell,echte UI-Bindung
-app.js,2662,saveCombat,npc_remove,Teilmodell,Quell-/Ziel-/Reminder- und Zugbereinigung
+app.js,2662,saveCombat,npc_remove,Teilmodell,Quell-/Ziel-/Reminder-Bereinigung und historischer Zuganker modelliert; UI offen
 claudebr.js,133,saveCombat,attack_miss,Offen,verbindlicher Log und Angriffszähler
 claudebr.js,138,saveCombat,hit_notify,Offen,Spielerziel und persönliche TP-Hoheit
 claudebr.js,144,saveCombat,npc_hp / Folgeaktion,Teilmodell,keine verfrühte Erfolgsmeldung
@@ -29,13 +29,13 @@ effects.js,42,effSave,blight_follow,Offen,"Mehrfacheffekte, lokale Ressource, Sk
 effects.js,45,effSave,npc_effect_register,Teilmodell,"Besitzer, Erneuerung und Dauer"
 effects.js,68,effSave,blight_spread,Offen,Todbeleg und Verteilung
 effects.js,71,effSave,blight_tick,Offen,"höchster Würfel, einmal pro Zug"
-effects.js,96,effSave,spell_effect,Offen,"Quelle/Ziel, Konzentration, Ablauf"
-effects.js,104,effSave,class_effect,Offen,Konzentrationsbindung
-effects.js,113,effSave,effect_remove,Teilmodell,Besitzer und aktive Konzentration
-effects.js,153,effSave,reminder_resolve,Offen,Reminder-ID und Rettungswurfergebnis
-effects.js,205,effSave,npc_effect_register,Teilmodell,"allgemeine Ziele, Dauer, Rettungswurf"
-effects.js,207,effSave,effect_edit,Offen,"Dauer, Quelle, Ziel, Berechtigung"
-effects.js,208,effSave,effect_remove,Teilmodell,Reminder bereinigen und Berechtigung
+effects.js,96,effSave,table_effect_add,Teilmodell,"Quelle/Ziel/Dauer modelliert; Zauberkontext, Konzentrationsbindung und UI offen"
+effects.js,104,effSave,table_effect_add,Teilmodell,Konzentrationskennzeichnung modelliert; Klassenkontext und UI offen
+effects.js,113,effSave,concentration_end,Teilmodell,Exakte Effekt-ID und Eigentümer modelliert; private Heldenkopplung offen
+effects.js,153,effSave,reminder_resolve,Teilmodell,Erfolg/Misserfolg und Zielhoheit modelliert; Grauen-Folgeschaden und UI offen
+effects.js,205,effSave,table_effect_add,Teilmodell,"Allgemeine Ziele, Dauer und Rettungswurf modelliert; UI offen"
+effects.js,207,effSave,table_effect_edit,Teilmodell,"Ziel/Dauer, Eigentümer und Reminder modelliert; UI offen"
+effects.js,208,effSave,table_effect_remove,Teilmodell,"Eigentümer, Kind-Effekte, Reminder modelliert; UI offen"
 encounter.js,43,saveCombat,npc_register_batch,Offen,atomare Mehrfacherzeugung mit Kapazität
 encounter.js,102,hpSaveCombat,npc_edit / npc_hp,Teilmodell,alle expliziten updNpc-Aufrufer getrennt anbinden
 encounter.js,102,saveCombat,npc_edit / npc_hp,Teilmodell,alle expliziten updNpc-Aufrufer getrennt anbinden
@@ -50,7 +50,7 @@ extra.js,636,saveCombat,companion_join,Offen,"Charakterhoheit, Bindung, ID und I
 extra.js,638,hpSaveCombat,npc_hp,Teilmodell,"Begleiter, Logs und Todeseffekte"
 mechanics.js,29,effSave,area_effect,Offen,"Kind-Effekte, Konzentration, mehrere Ziele"
 mechanics.js,53,saveCombat,target_effect / npc_condition,Teilmodell,vollständige Zauber-/Zielregeln
-mobfx.js,93,saveCombat,monster_attack_count,Offen,kanonischer Zug und Reset
+mobfx.js,93,saveCombat,monster_attack_count,Teilmodell,"Kan. Zugtoken, Reset modelliert; UI offen"
 randenc.js,77,saveCombat,start_with_encounter,Offen,atomarer Start mit kompletter Gegnerliste
 rules.js,742,effSave,npc_effect_register,Teilmodell,"Quelle, Dauer und Waffeneffekt"
 rules.js,757,saveCombat,npc_condition,Teilmodell,Zielbindung und Regelkontext
@@ -62,6 +62,6 @@ claudebr.js,143,updNpc,npc_hp,Teilmodell,Bridge-Schaden/Heilung und Folgeeffekt
 claudebr.js,149,updNpc,npc_condition,Teilmodell,Bridge-Zustände
 encounter.js,105,updNpc,npc_condition,Teilmodell,SL-Dialog explizit setzen statt toggeln
 encounter.js,106,updNpc,npc_edit / npc_hp,Teilmodell,"atomare kombinierte Änderungen, Begleiterrechte"
-mobfx.js,52,updNpc,recharge_use,Teilmodell,Monsterdefinition und aktuelle Verfügbarkeit
-mobfx.js,58,updNpc,recharge_roll,Offen,"gültiger Wurf, Schwelle, erlaubter Auslöser"
-mobfx.js,63,updNpc,legendary_adjust,Offen,Ressourcenlimit und aktueller Zug
+mobfx.js,52,updNpc,monster_use,Teilmodell,Unabhängige Aufladungen mit Definition modelliert; Bestiariumadapter offen
+mobfx.js,58,updNpc,monster_recharge,Teilmodell,W6-Schwelle und manueller Wiederholungsentscheid modelliert; UI offen
+mobfx.js,63,updNpc,legendary_adjust,Teilmodell,Ressourcengrenzen und Zugreset modelliert; Bestiariumadapter offen

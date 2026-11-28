@@ -2,6 +2,7 @@
 // E1 candidate only. Pure reducer; no I/O, clock, RNG, UI, MQTT or storage.
 // An adapter must authenticate actor/epoch, serialize commits and persist receipts.
 const npcDomain=require('./aplus-npc.cjs');
+const turnDomain=require('./aplus-turn.cjs');
 const own=(o,k)=>Object.hasOwn(o,k);
 const id=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(k)&&!['__proto__','prototype','constructor'].includes(k)&&!own(Object.prototype,k);
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
@@ -33,6 +34,11 @@ function envelope(s,c){
 function appendNote(s,book,key,value){if(!id(book)||!id(key)||!text(value,400))err('invalid note');if(!own(s.books,book))s.books[book]={};add(s.books[book],key,{text:value},10000);}
 const effectKinds=new Set(['hp_delta','effect_add','effect_remove','recharge_use']);
 function applyEffect(f,e,actor,leader){
+  if(f.initiative){
+    if(e?.kind==='npc_hp'&&e.mode!=='set'){npcDomain.apply(f,e,actor===leader);return;}
+    // Full mixed-event source authorisation is a later adapter contract.
+    err('use typed event action');
+  }
   if(!e||!effectKinds.has(e.kind))err('unsupported effect');
   switch(e.kind){
     case 'hp_delta':{const n=get(f.npcs,e.target);if(!int(e.amount,-1000000,1000000))err('invalid HP delta');if(!int(n.max,1,1000000)||!int(n.hp,0,n.max))err('unknown HP');n.hp=Math.max(0,Math.min(n.max,n.hp+e.amount));npcDomain.pruneEffects(f);break;}
@@ -62,7 +68,7 @@ function groupOrder(c,f,leader){
   if(c.orderMode==='default'){
     if(c.actor!==f.decider&&c.actor!==leader)err('order decision required');
     if(own(c,'order'))err('default may not supply an order');
-    const priority=e=>e.kind==='effect_remove'?0:e.kind==='recharge_use'?1:e.kind==='hp_delta'?(e.amount<=0?2:3):4;
+    const priority=e=>e.kind==='effect_remove'?0:e.kind==='recharge_use'?1:e.kind==='hp_delta'?(e.amount<=0?2:3):e.kind==='npc_hp'?(['damage','halfDamage'].includes(e.mode)?2:3):4;
     order=[...members].sort((a,b)=>priority(a)-priority(b)||c.manifest.indexOf(a.memberId)-c.manifest.indexOf(b.memberId)).map(e=>e.memberId);
   }else if(c.orderMode==='chosen'){
     if(c.actor!==f.decider)err('order decision required');
@@ -83,18 +89,19 @@ function command(state,c){
   try{
     if(c.basisSeq>state.seq)err('future basis');
     switch(c.kind){
-      case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};break;
+      case 'start':sl();if(next.fight||!id(c.fight)||own(next.closed,c.fight)||!id(c.decider)||!id(c.turnToken))err('invalid fight start');next.fight={id:c.fight,round:1,decider:c.decider,turnToken:c.turnToken,usedTurns:{[c.turnToken]:true},npcs:{},retired:{},effects:{},events:{}};if(c.initiative===true)turnDomain.init(next.fight);break;
       case 'end':{sl();const f=fight();appendNote(next,c.book,c.intentId,'Kampf vorbei nach '+f.round+' Runde(n)');next.closed[f.id]=true;next.fight=null;break;}
-      case 'npc_add':{sl();const f=fight();if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
-      case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);break;}
-      case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':npcDomain.apply(fight(),c,c.actor===state.leader);break;
+      case 'npc_add':{sl();const f=fight();if(f.initiative)err('use typed NPC registration');if(!int(c.max,1,1000000)||own(f.retired,c.target))err('invalid NPC');add(f.npcs,c.target,{hp:c.max,max:c.max,recharge:{}},300);break;}
+      case 'npc_remove':{sl();const f=fight();get(f.npcs,c.target);delete f.npcs[c.target];f.retired[c.target]=true;for(const k of Object.keys(f.effects))if(f.effects[k].target===c.target)delete f.effects[k];npcDomain.pruneEffects(f);if(f.initiative)turnDomain.pruneRemoved(f,'n:'+c.target);break;}
+      case 'npc_register':case 'npc_edit':case 'npc_hp':case 'npc_hp_batch':case 'npc_condition':case 'npc_effect_register':{const f=fight();if(f.initiative&&c.kind==='npc_effect_register')err('use typed table effect');npcDomain.apply(f,c,c.actor===state.leader);break;}
       case 'hp_delta':case 'effect_add':case 'effect_remove':case 'recharge_use':applyEffect(fight(),c,c.actor,state.leader);break;
-      case 'simultaneous':{const f=fight(),ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
-      case 'turn_next':{sl();const f=fight();if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
+      case 'simultaneous':{const f=fight();if(f.initiative&&!f.initiative.started)err('turn not started');const ordered=groupOrder(c,f,state.leader);for(const e of ordered)applyEffect(f,e,c.actor,state.leader);f.events[c.ereignisId]={order:ordered.map(e=>e.memberId),turnToken:f.turnToken};break;}
+      case 'turn_next':{sl();const f=fight();if(f.initiative)err('use authoritative turn advance');if(c.expectedTurn!==f.turnToken||!id(c.turnToken)||own(f.usedTurns,c.turnToken)||!id(c.decider)||!int(c.round,f.round,f.round+1))err('stale or invalid turn');f.turnToken=c.turnToken;f.usedTurns[c.turnToken]=true;f.round=c.round;f.decider=c.decider;break;}
       case 'note':sl();appendNote(next,c.book,c.intentId,c.text);break;
       case 'announcement_done':sl();if(!id(c.announcement))err('invalid announcement');appendNote(next,c.book,c.announcement,c.text);break;
-      default:err('unknown command');
+      default:if(turnDomain.kinds.has(c.kind)){turnDomain.apply(fight(),c,c.actor,state.leader);break;}err('unknown command');
     }
+    if(next.fight?.initiative)turnDomain.clean(next.fight);
   }catch(e){error=e.message;next=copy(state);}
   const receipt={seq:++next.seq,ok:error===null,error,signature};next.receipts[c.intentId]=receipt;return {state:next,receipt};
 }
