@@ -2243,9 +2243,10 @@ function hpCompareTurnProgress(incoming,known){
 }
 function hpAcceptCombat(incoming){
     hpRetryClosed();hpEndAck();
-    // Missing/cleared retained data is not a fight-end command. Only an
-    // explicit validated inactive snapshot can end a known fight.
-    if(!incoming)return;
+    // A missing retained document is not a fight-end command. After an
+    // explicit closure, however, it is a valid deletion of the inactive state.
+    if(!incoming){if(S.combat?.active||S.combatRemote?.active||hpAwaitSnapshot?.active||hpEndBlocked())return;
+      S.combat=S.combatRemote=S.combatPend=S.combatMergeBase=null;hpSync(null);paintCamp();return;}
     if(incoming?.active&&hpIsClosed(hpScopeOf(S.camp,incoming.id)))return;
     const authority=hpLifeGate(incoming);if(!authority.ok)return;
     const prev=S.combat,remote=S.combatRemote;
@@ -2279,7 +2280,13 @@ function hpAcceptCombat(incoming){
     // Round is monotone within the same fight; only a new lifecycle resets it.
     const sameRounds=[prev,remote,hpAwaitSnapshot].filter(x=>x?.active&&x.id===incoming.id).map(x=>x.round||0);
     const knownRound=sameRounds.length?Math.max(...sameRounds):0;
-    const olderRound=!authority.changed&&incoming.active&&knownRound>incoming.round;
+    // Old, unjournaled documents can carry a corrected round and stats at
+    // the same revision from the same writer. Do not apply this exception to
+    // journalized fights, other writers or older transport revisions.
+    const legacyCorrection=!hpAuthorityMode()&&prev?.active&&incoming.active&&prev.id===incoming.id&&
+      !prev.hpProtocol&&!incoming.hpProtocol&&!prev.hpLifecycle&&!incoming.hpLifecycle&&!prev.hpOps?.length&&!incoming.hpOps?.length&&
+      prev.rev===incoming.rev&&prev.w===incoming.w&&Number.isFinite(prev.t)&&Number.isFinite(incoming.t)&&incoming.t>=prev.t;
+    const olderRound=!legacyCorrection&&!authority.changed&&incoming.active&&knownRound>incoming.round;
     const newerRound=!authority.changed&&incoming.active&&knownRound>0&&knownRound<incoming.round;
     const turnProgress=authority.changed||olderRound||newerRound?0:hpCompareTurnProgress(incoming,prev||remote||hpAwaitSnapshot);
     const olderTurn=turnProgress<0,newerTurn=turnProgress>0;
@@ -2323,9 +2330,22 @@ function hpAcceptCombat(incoming){
       merged=incomingWins?mergeCombat(mergeBase,d,ours):mergeCombat(mergeBase,ours,d);
     }catch(e){hpWarn(e);return;}if(combatSig(merged)!==combatSig(d)){S.combat={...d,rev:Math.max(d.rev||0,prev?.rev||0)};saveCombat(merged);return;}}
     if(pend&&Date.now()-pend.at>=15000)S.combatPend=null;
+    // Compatibility: a complete, newer snapshot may carry a valid text-only
+    // NPC name edit without a structural event. Only the SL translates it to
+    // the existing journal, and only with the identical confirmed history.
+    let nameEdits=null;
+    if(!mergeBase&&!authority.changed&&hpAuthorityMode()&&hpCanLead()&&prev?.active&&d.active&&prev.id===d.id&&
+       prev.rev<d.rev&&prev.round===d.round&&prev.turn===d.turn&&incoming.npcs?.length===d.npcs?.length&&
+       d.npcs.some(n=>incoming.npcs.some(x=>x.id===n.id&&x.name!==n.name))&&
+       J(hpTxUnion(incoming.hpOps))===J(d.hpOps)&&J(hpTxUnion(prev.hpOps))===J(d.hpOps)){
+      const raw=new Map(incoming.npcs.map(n=>[n.id,n]));
+      if(d.npcs.every(n=>raw.has(n.id)&&J(hpNpcValue({...n,name:''},'Gegner'))===J(hpNpcValue({...raw.get(n.id),name:''},'Gegner'))))
+        nameEdits=d.npcs.map(n=>({...n,name:raw.get(n.id).name}));
+    }
     S.combat=d;hpSync(d);if(d?.active===false&&d.hpClosed&&typeof chrCombatClosed==='function'){const prior=[prev,remote,pend?.base].find(x=>x?.active&&x.id===d.hpClosed);if(prior)try{chrCombatClosed(prior,d);}catch(e){if(typeof chrWarn==='function')chrWarn();}}if(!d?.active&&prev?.active&&S.myInit?.cid===prev.id){S.myInit=null;if(typeof queueMe==='function')queueMe();}hpRemoteDeath(prev,d);if(typeof hitCheck==='function')setTimeout(hitCheck,0);
     if(S.combat&&S.combat.active&&(!prev||!prev.active||prev.id!==S.combat.id)){if(!S.myInit||S.myInit.cid!==S.combat.id){if(!(typeof initCall==='function'&&initCall()))bannerToast('Kampf beginnt!','Würfelt Initiative.');}}
     paintCamp();
+    if(nameEdits&&S.combat===d)saveCombat({...d,npcs:nameEdits});
 }
 function subCombat(){
   if(combatUnsub){try{combatUnsub();}catch(e){}combatUnsub=null;}
