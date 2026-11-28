@@ -374,14 +374,14 @@ Object.assign(XA, {
     if (!(typeof isDM === 'function' && isDM())) { bannerToast('Nur die Spielleitung', 'Kämpfe startet die Spielleitung am Tisch.'); return; }
     const added = advMobsInstall(A); const mobs = e.mobs.filter((m) => BESTIARY[m.mid] && +m.n > 0); if (!mobs.length) { bannerToast('Keine Gegner', 'Die Monster dieses Kampfs fehlen im Bestiarium.'); return; }
     const o = { groupInit: S.encGrp !== false, rollHp: !!S.encRoll, surprised: false, reserve: false };
-    if (!(S.combat && S.combat.active)) { S.myInit = null; saveCombat({ id: 'k' + Date.now().toString(36), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); }
+    if (!(S.combat && S.combat.active)) { S.myInit = null; saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); }
     encInsert(mobs, r.b.title, o);
     const res = (e.reserve || []).filter((m) => BESTIARY[m.mid] && +m.n > 0); if (res.length) encInsert(res, r.b.title + ' · später', Object.assign({}, o, { reserve: true }));
     if (added) bannerToast('Bestiarium ergänzt', added + ' Kreaturen aus „' + A.title + '“ sind jetzt unter „✎ Eigene“.');
     S.view = 'camp'; render(); window.scrollTo(0, 0); },
   advAlly: (t, a) => { const A = advCurA(); const r = A && advBlockAt(A, a); const x = r && (r.b.allies || [])[+t.dataset.i]; const c = S.combat; if (!x || !c || !c.active) return;
     advMobsInstall(A); const M = BESTIARY[x.mid]; const ini = M ? +M[6] || 0 : 0; const d = 1 + Math.floor(rnd() * 20); const hp = +x.hp || (M ? M[3] : 10);
-    saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: uidX(), mid: M ? x.mid : undefined, name: x.name, v: d + ini, dex: ini, hp, hpMax: hp, ac: M ? M[2] : 10, ally: true, cond: [] }]), t: Date.now() }));
+    saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: encNewId(), mid: M ? x.mid : undefined, name: x.name, v: d + ini, dex: ini, hp, hpMax: hp, ac: M ? M[2] : 10, ally: true, cond: [] }]), t: Date.now() }));
     pushLog({ label: x.name + ': Initiative', total: d + ini, detail: 'W20 ' + d + ' ' + sgn(ini) + ' · kämpft auf eurer Seite', sides: 20, nat: d });
     S.view = 'camp'; render(); },
   advMob: (t, a) => { const A = advCurA(); if (A) advMobModal(A, a); },

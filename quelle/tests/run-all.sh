@@ -81,6 +81,8 @@ run "R124-04: gespeicherte Charakterkennung" node tests/r124-character-id.test.j
 run "R124-05: Rundenmonotonie trotz höherer Revision" node tests/r124-round.test.js
 run "R132-02: Zugfortschritt innerhalb derselben Runde" node tests/r132-turn.test.js
 run "R136-01: Zugfortschritt bei ausgelagerten Journalen" node tests/r136-manifest-turn.test.js
+run "R136-02: identische Initiative und entfernte Gegner" node tests/r136-init-tie.test.js
+run "R136-03: Kampf- und Gegner-IDs aus allen Bedienwegen" node tests/r136-id-paths.test.js
 run "R132-04: Spielerdokumente – TP und Initiative" node tests/r132-player-doc.test.js
 run "R108-06: native IndexedDB-Transaktionen in zwei Tabs" node tests/r118-indexeddb-browser.test.js
 run "R108-02: SL-Kampfautorität" node tests/r118-authority.test.js

@@ -74,7 +74,7 @@ Object.assign(XA, {
     E.mobs = r.mobs; E.rand = true; E.name = 'Zufall · ' + HABITATS[h] + ' (' + ER_DIFF[d] + ')'; E.scene = erPick(ER_SCENE[h] || ['']);
     encPlanner(); },
   encRandOpen: () => { S.enc = { name: '', mobs: [{ mid: '', n: 1 }], lv: (S.enc || {}).lv || '', np: (S.enc || {}).np || '' }; XA.encRand(); if (!$('#modal') || $('#modal').hidden) encPlanner(); },
-  encFight:()=>{const E=S.enc;if(!E||!S.camp||!encLead()||S.combat?.active)return false;E.name=($('#encName')||{}).value||E.name;const rows=encDraftRows(E.mobs),o=encOpts();const c={id:'k'+Date.now().toString(36),active:true,round:1,turn:null,npcs:[],t:Date.now()};const r=rows&&encBuild(rows,E.name,o,c);if(!r)return encWarn();S.modal=null;$('#modal').hidden=true;S.myInit=null;saveCombat(r.doc);pushLog({label:E.name||'Gegner',total:r.add.length+'×',detail:r.what+' · Initiative gewürfelt'});S.view='camp';render();return true;}
+  encFight:()=>{const E=S.enc;if(!E||!S.camp||!encLead()||S.combat?.active)return false;E.name=($('#encName')||{}).value||E.name;const rows=encDraftRows(E.mobs),o=encOpts();const c={id:'k'+hpNewId(),active:true,round:1,turn:null,npcs:[],t:Date.now()};const r=rows&&encBuild(rows,E.name,o,c);if(!r)return encWarn();S.modal=null;$('#modal').hidden=true;S.myInit=null;saveCombat(r.doc);pushLog({label:E.name||'Gegner',total:r.add.length+'×',detail:r.what+' · Initiative gewürfelt'});S.view='camp';render();return true;}
 
 });
 document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'erHab') S.erHab = ev.target.value; });
