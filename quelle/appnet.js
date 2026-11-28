@@ -98,6 +98,15 @@ const HBNET = new HbMqtt();
 
 /* ---------- Datenschicht mit derselben Form wie die Claude-Datenbank ---------- */
 const HB_CACHE = new Map();
+// Verschlüsselung kann asynchron in anderer Reihenfolge fertig werden. Retained
+// Schreibvorgänge desselben Dokuments müssen in Aufrufreihenfolge publiziert werden.
+const HB_RETAINED_WRITES = new Map();
+function hbRetainedWrite(path,fn){
+  const prev=HB_RETAINED_WRITES.get(path)||Promise.resolve();
+  const next=prev.catch(()=>{}).then(fn);HB_RETAINED_WRITES.set(path,next);
+  const cleanup=()=>{if(HB_RETAINED_WRITES.get(path)===next)HB_RETAINED_WRITES.delete(path);};
+  next.then(cleanup,cleanup);return next;
+}
 function hbLocalKeys(prefix) { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('hbdb:' + prefix + '/') && k.slice(('hbdb:' + prefix + '/').length).indexOf('/') < 0) out.push(k.slice(5)); } } catch (e) {} return out; }
 function hbSnapDoc(path, val) { return { id: path.split('/').pop(), exists: val !== undefined && val !== null, data: () => (val == null ? undefined : JSON.parse(JSON.stringify(val))) }; }
 const hbHpContext=(path,topic)=>/^camp\/[^/]+\/hp\/[^/]+\/ops\/[^/]+$/.test(path)?'fablecrown-hp-v2:'+topic:'';
@@ -112,10 +121,10 @@ function hbDoc(path) {
   };
   return {
     id: path.split('/').pop(), path,
-    set: async (d) => { HB_CACHE.set(path, d); const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d,hbHpContext(path,t.topic)), true); },
+    set: async (d) => { const value=JSON.parse(JSON.stringify(d)); HB_CACHE.set(path,value); return hbRetainedWrite(path,async()=>{const t=await hbTopic(path);HBNET.publish(t.topic,await hbSeal(t.key,value,hbHpContext(path,t.topic)),true);}); },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */
     ping: async (d) => { const t = await hbTopic(path); HBNET.publish(t.topic, await hbSeal(t.key, d,hbHpContext(path,t.topic)), false); },
-    delete: async () => { HB_CACHE.delete(path); const t = await hbTopic(path); HBNET.publish(t.topic, '', true); },
+    delete: async () => { HB_CACHE.delete(path); return hbRetainedWrite(path,async()=>{const t=await hbTopic(path);HBNET.publish(t.topic,'',true);}); },
     get: async () => hbSnapDoc(path, HB_CACHE.get(path)),
     onSnapshot: (fn) => {
       let first = true, off = null, dead = false, q = Promise.resolve();
