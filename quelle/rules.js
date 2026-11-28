@@ -476,7 +476,7 @@ function hpAssertEffectCapacity(c){if(c?.active&&((c.effects?.length||0)>300||(c
 function hpAssertCapacity(npcs){if(Array.isArray(npcs)&&npcs.length>300)throw new HpCapacityErr('Kampf: Gegnerlimit überschritten; konkurrierende Buchungen müssen abgeglichen werden');}
 function hpWire(c,individual=true){
   if(c.active){hpAssertCapacity(c.npcs);hpAssertEffectCapacity(c);}
-  const {hpOps,hpDeathKeys,hpTransferTurns,hpInvalidTransfers,hpSegments,hpManifest,...out}=c;
+  const {hpOps,hpDeathKeys,hpTransferTurns,hpInvalidTransfers,hpLegacyAbsent,hpSegments,hpManifest,...out}=c;
   if(c.active&&hpOps?.length){const segs=hpTxSegments(hpOps);
     if(segs.length===1)out.hpOps=segs[0];else out.hpSegments=segs;
     if(individual&&hpBytes(out)>HP_INLINE_BYTES){delete out.hpOps;delete out.hpSegments;out.hpManifest=[];for(let i=0;i<hpOps.length;i+=HP_TX_LIMIT)out.hpManifest.push(hpOps.slice(i,i+HP_TX_LIMIT).map(x=>x.id));}
@@ -496,7 +496,24 @@ function hpEffectAdvance(e,oldKey,newKey,round){
 function hpTxProject(c,...lists){
   if(!c?.active)return c;
   const ops=hpTxUnion(c.hpOps,...lists);if(!ops.length){hpAssertCapacity(c.npcs);hpAssertEffectCapacity(c);return c;}const execution=hpExecutionOrder(ops);
-  const structure=hpNpcProjection(c.npcs,ops);hpAssertCapacity(structure);
+  let structure=hpNpcProjection(c.npcs,ops);hpAssertCapacity(structure);
+  // Legacy effectTargets also describe reserve changes; only an actually
+  // observed absence establishes that the old identity is no longer present.
+  // Keep that evidence locally, not in the wire protocol. Modern retirements
+  // are already handled by hpNpcProjection and must never be resurrected.
+  const legacyAbsent=nvPlain(c.hpLegacyAbsent)?{...c.hpLegacyAbsent}:{},used=new Set(structure.map(n=>n.id));
+  const structuralIds=new Set(ops.flatMap(o=>(o.npcPatch||[]).map(p=>p.id)));
+  const retiredIds=new Set(ops.flatMap(o=>o.retiredTargets||[]));
+  for(const op of ops)for(const id of op.effectTargets||[]){
+    if(!used.has(id)&&!structuralIds.has(id)&&!retiredIds.has(id))legacyAbsent[id]=op.id;
+  }
+  for(const op of ops)for(const x of op.changes)used.add(x.target);
+  for(const id of [...structuralIds,...retiredIds,...Object.keys(legacyAbsent)])used.add(id);
+  structure=structure.map(n=>{
+    if(!nvOwn(legacyAbsent,n.id)||structuralIds.has(n.id)||retiredIds.has(n.id))return n;
+    let id='n'+legacyAbsent[n.id],i=0;while(used.has(id))id='n'+legacyAbsent[n.id]+(++i);used.add(id);
+    return {...n,id};
+  });
   const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map(structure.map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
   // Die heutige Gegnerliste darf einen nachweisbaren früheren Tod nicht
@@ -538,6 +555,7 @@ function hpTxProject(c,...lists){
   }
   const npcs=structure.filter(n=>!allRetired.has(n.id)).map(n=>{const q=state.get(n.id);return q&&q.hp!==null?{...n,hp:q.hp,...(q.max!==null?{hpMax:q.max}:{})}:n;});
   const out={...c,hpProtocol:c.hpLifecycle?(c.hpProtocol===7||ops.some(o=>o.npcPatch?.length)?7:6):5,hpOps:ops,npcs};
+  if(Object.keys(legacyAbsent).length)out.hpLegacyAbsent=legacyAbsent;
   if(seeded){prune(true);out.hpDeathKeys=[...deaths.keys()];out.hpTransferTurns=[...transferTurns];out.hpInvalidTransfers=invalidTransfers;out.effects=(c.effects||[]).filter(e=>!hpTrackedEffect(e)).concat([...tracked.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));}
   else if(c.effects&&typeof hxBlightPrune==='function')out.effects=hxBlightPrune(c,npcs);
   hpAssertEffectCapacity(out);return out;
@@ -579,7 +597,7 @@ function nvCheck(schema, exists, data, name) {
   try { return { ok: true, doc: schema(data, name) }; } catch (e) { if (e instanceof NvErr || e instanceof RangeError) return { ok: false, err: String(e.message || e).slice(0, 200) }; throw e; }
 }
 const validateCombatDoc = (exists, data) => {
-  const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;
+  const r=nvCheck(nvCombat, exists, data, 'Kampf');if(!r.ok||!r.doc)return r;const d=r.doc;delete d.hpLegacyAbsent;
   // Ein aktiver Snapshot ist ein vollständiger Kampfstand, kein Feld-Patch.
   if(d.active===true&&(!d.id||!Array.isArray(d.npcs)||!Number.isInteger(d.round)||d.round<1))return {ok:false,err:'Kampf: Pflichtfelder für aktiven Kampf fehlen'};
   if(d.hpLifecycle&&!hpLifeMatches(d.hpLifecycle,d)||[6,7].includes(d.hpProtocol)&&!d.hpLifecycle)return {ok:false,err:'Kampf: ungültige Lebenszykluskennung'};
@@ -630,7 +648,7 @@ function mergeCombat(base, ours, theirs) {
   if(base.id!==ours.id || base.active===false) return hpTxProject(theirs,ours.hpOps);
   const m = Object.assign({}, theirs);
   for (const k of Object.keys(ours)) {
-    if (['hpOps','hpProtocol','hpLifecycle','hpClosed','hpDeathKeys','hpTransferTurns','hpInvalidTransfers','hpSegments','hpManifest'].includes(k)) continue;
+    if (['hpOps','hpProtocol','hpLifecycle','hpClosed','hpDeathKeys','hpTransferTurns','hpInvalidTransfers','hpLegacyAbsent','hpSegments','hpManifest'].includes(k)) continue;
     if (k === 'rev' || k === 'w' || k === 't') continue; /* Verwaltungsfelder setzt saveCombat neu */
     if (['npcs', 'effects', 'rem'].includes(k)) m[k] = mergeById(base[k], ours[k], theirs[k]);
     else if (['hits', 'reqs', 'saveRes'].includes(k)) { const seen = new Set(); m[k] = (theirs[k] || []).concat(ours[k] || []).filter((x) => { const key = (x.id || '') + '|' + (x.uid || x.to || '') + '|' + x.t; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-30); }
