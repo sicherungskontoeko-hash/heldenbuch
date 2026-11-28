@@ -183,8 +183,8 @@ function lsExternal(e) {
 }
 /* Verzögerte Schreibvorgänge; beim Verlassen der Seite sofort ausführen. */
 const LATER = {};
-function later(key, ms, fn) { clearTimeout(timers[key]); LATER[key] = fn; timers[key] = setTimeout(() => { delete LATER[key]; fn(); }, ms); }
-function flushLater() { for (const k of Object.keys(LATER)) { const fn = LATER[k]; delete LATER[k]; clearTimeout(timers[k]); try { fn(); } catch (e) {} } }
+function later(key, ms, fn) { clearTimeout(timers[key]); LATER[key] = fn; timers[key] = setTimeout(() => { delete LATER[key]; delete timers[key]; fn(); }, ms); }
+function flushLater() { for (const k of Object.keys(LATER)) { const fn = LATER[k]; delete LATER[k]; clearTimeout(timers[k]); delete timers[k]; try { fn(); } catch (e) {} } }
 /* Ausstehende Einzelkopien: bis zur bestätigten Übertragung gilt beim Start der lokale Stand. */
 const PEND = 'hb_pend:';
 function pendMark(key) { if(atomicRequired&&typeof HBDB!=='undefined'&&DB===HBDB)return 0; if (!(window.claude && window.claude.use)) return 0; const t = Date.now() + Math.random(); try { localStorage.setItem(PEND + key, String(t)); } catch (e) {} return t; }
@@ -2691,7 +2691,7 @@ document.addEventListener('click', (ev) => {
     atk: () => weaponAttack(ch, +arg),
     dpT: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp[arg] = !S.dp[arg]; renderDmgPrompt(); } },
     dpR: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp['r_' + arg] = S.dp['r_' + arg] === false; renderDmgPrompt(); } },
-    dpX: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { const x = S.dp.xd || (S.dp.xd = []); const i = x.indexOf(arg); if (i >= 0) x.splice(i, 1); else {const z=derive(ch,S.hb).dmgExtras.find(y=>y.k===arg);if(z&&z.hxGroup){const group=derive(ch,S.hb).dmgExtras.filter(y=>y.hxGroup===z.hxGroup).map(y=>y.k);for(let j=x.length-1;j>=0;j--)if(group.includes(x[j]))x.splice(j,1);}x.push(arg);} renderDmgPrompt(); } },
+    dpX: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { const x = S.dp.xd || (S.dp.xd = []); const i = x.indexOf(arg); if (i >= 0) x.splice(i, 1); else {const extras=derive(ch,S.hb).dmgExtras,z=extras.find(y=>y.k===arg);if(z&&z.hxGroup){const group=new Set(extras.filter(y=>y.hxGroup===z.hxGroup).map(y=>y.k));for(let j=x.length-1;j>=0;j--)if(group.has(x[j]))x.splice(j,1);}x.push(arg);} renderDmgPrompt(); } },
     dpSmite: () => { if (pendingOwnerOK(S.dp, 'Schadenswurf')) { S.dp.smite = arg === '0' ? 0 : arg; renderDmgPrompt(); } },
     dpMiss: () => { if (!pendingOwnerOK(S.dp, 'Schadenswurf')||!damagePendingOK(S.dp,ch)) return; grazeMiss(ch); S.dp = null; orbPrompt(''); },
     dpCancel: () => { dpDiscard(S.dp);bannerToast('Angriff verworfen','Die verbrauchte Aktion bleibt verbraucht. Kein Schaden oder Fehlschlagseffekt.'); },

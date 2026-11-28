@@ -173,17 +173,20 @@ XA.renameDone = () => { S.modal = null; $('#modal').hidden = true; render(); };
 document.addEventListener('keydown', (ev) => { if (S.modal !== 'rename') return; if (ev.key === 'Enter' && ev.target && ev.target.id === 'rnIn') { ev.preventDefault(); XA.renameDone(); } if (ev.key === 'Escape') setTimeout(render, 0); });
 
 /* ==== Offene Punkte: ⚠ rechts am Rand, aufklappbar, Sprung zum Punkt ==== */
-let warnLastN = -1;
+let warnLastN = -1, warnHero = null, warnTimer = null;
 function paintWarn() {
   let el = document.getElementById('warnfab'); document.body.dataset.view = S.view || '';
   const ch = cur(); const show = ch && (S.view === 'build' || S.view === 'sheet') && !(ch.play && ch.play.dead);
   const c = show ? derive(ch, S.hb) : null; const n = c ? c.warn.length : 0;
+  const hero = show ? ch.id : null;
+  if (hero !== warnHero) { warnHero = hero; warnLastN = -1; S.warnOpen = false; }
+  clearTimeout(warnTimer); warnTimer = null;
   if (!el) { el = document.createElement('div'); el.id = 'warnfab'; document.body.appendChild(el); }
   const mw = document.querySelector('.mwarn'); if (mw) { mw.hidden = !(show && n); const bb = mw.querySelector('b'); if (bb) bb.textContent = n || ''; mw.classList.toggle('on', !!S.warnOpen); mw.dataset.act = S.warnOpen ? 'warnClose' : 'warnOpen'; }
   if (!show || (!n && warnLastN <= 0)) { el.innerHTML = ''; el.className = ''; warnLastN = show ? n : -1; S.warnOpen = false; return; }
   if (!n) { /* gerade alles erledigt: kurz grünes ✓ */
     el.className = 'wdone'; el.innerHTML = '<span class="wfb ok" role="status">✓ Alles ausgewählt</span>'; warnLastN = 0; S.warnOpen = false;
-    setTimeout(() => { if (warnLastN === 0) { el.innerHTML = ''; el.className = ''; } }, 1800); return;
+    warnTimer = setTimeout(() => { warnTimer = null; if (warnLastN === 0 && warnHero === hero) { el.innerHTML = ''; el.className = ''; } }, 1800); return;
   }
   warnLastN = n;
   el.className = S.warnOpen ? 'open' : '';
