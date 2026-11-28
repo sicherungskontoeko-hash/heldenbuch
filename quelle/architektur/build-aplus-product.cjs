@@ -27,6 +27,26 @@ replace("if(!npcKnownHp(x)||!['dmg','heal'].includes(mode)||n===null)return fals
 replace('if(!rows?.length)return encWarn();if(!encInsert(rows,E.name,encOpts()))return false;S.modal=null;','if(!rows?.length)return encWarn();return FC_AP.addNpcs(rows,E.name,encOpts());if(!encInsert(rows,E.name,encOpts()))return false;S.modal=null;');
 replace("S.modal=null;$('#modal').hidden=true;const effects=(c.effects||[]).map(x=>x.id===a?{...x,tgt:tg,left}:x)","return FC_AP.editEffect(a,tg,left);S.modal=null;$('#modal').hidden=true;const effects=(c.effects||[]).map(x=>x.id===a?{...x,tgt:tg,left}:x)");
 replace("if(!e)return; S.modal = null; $('#modal').hidden = true; effSave({ effects:","if(!e)return;return FC_AP.removeEffect(a); S.modal = null; $('#modal').hidden = true; effSave({ effects:");
+// Route manual counters through the actual original rules on a detached candidate.
+// No legacy commit or log publication from inside the private transaction.
+for(const act of ['pip','resUse','pool']){
+ const pattern=new RegExp('    '+act+':\\s*\\(\\)\\s*=>\\s*\\{([\\s\\S]*?)\\},\\n(?=    [A-Za-z0-9_]+:)','g');
+ const matches=[...html.matchAll(pattern)];if(matches.length!==1)throw Error('resource anchor not unique: '+act);
+ const original=matches[0][0];let body=matches[0][1];
+ if(act==='pool')body=body.replace(/pushLog\(\{ label: 'Pool ausgegeben',[^;]+\); commit\(\);/,'return true;');
+ else body=body.replace('commitChar(ch);','return true;');
+ if(!body.includes('return true;')||/commit(?:Char)?\(|pushLog\(/.test(body))throw Error('unhandled resource side effect: '+act);
+ // Capture inputs synchronously at the UI boundary; IDB callbacks may run later.
+ const capture=act==='pool'?"const raw=document.getElementById('pool_'+arg)?.value,owner=t.dataset.owner;":act==='resUse'?"const delta=t.dataset.d;":"";
+ if(act==='pool')body=body.replace("document.getElementById('pool_'+arg)?.value","raw").replaceAll('t.dataset.owner','owner');
+ if(act==='resUse')body=body.replace('t.dataset.d','delta');
+ if(/document\.|t\.dataset/.test(body))throw Error('uncaptured resource input: '+act);
+ replace(original,'    '+act+': () => {'+capture+'return FC_AP.resource(ch=>{'+body+'});},\n');
+}
+replace("setMyInit(+v); pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });","return FC_AP.initiative(+v,false);");
+hook('initAway: () => {','return FC_AP.initiative(0,true);');
+// Turn-local action economy is not yet attached: never run the old asynchronous reset/commit.
+replace("if (mine && !wasMyTurn && S.chars[S.cur] && typeof turnReset === 'function') { const me = S.chars[S.cur]; setTimeout(() => { turnReset(me); if (S.chars[S.cur] === me) commit(); }, 0); }","/* A+ test: private turn reset not integrated; turn actions remain blocked. */");
 // Block all unsupported handlers at the event boundary and every known old writer.
 hook('const act = t.dataset.act, arg = t.dataset.arg, path = t.dataset.path, ch = cur();','if(!FC_AP.allowed(t)){ev.preventDefault();return;}');
 for(const a of ['function persist(kind, id) {','function lsSet(keys) {','async function connectDb() {','function joinCamp(v, silent) {','function queueMe() {','async function writeMe() {','async function saveMeta(patch) {','function hpSaveCombat(c,changes){','function hpPrepareEffects(previous,c,cause=null,turn=null){','async function saveCombat(c) {','function chrTx(db,intent=null,init=false){','function atomicStage(keys){'])hook(a,"throw Error('legacy writer disabled in A+ product test');");
