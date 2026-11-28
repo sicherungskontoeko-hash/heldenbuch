@@ -637,7 +637,19 @@ function mergeCombat(base, ours, theirs) {
     else if (k === 'log') { const seen = new Set(); m.log = (theirs.log || []).concat(ours.log || []).filter((x) => { const key = x.t + x.x; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => a.t - b.t).slice(-25); }
     else if (JSON.stringify(base[k]) !== JSON.stringify(ours[k])) m[k] = ours[k];
   }
-  return hpTxProject(m, base.hpOps, ours.hpOps, theirs.hpOps);
+  const merged = hpTxProject(m, base.hpOps, ours.hpOps, theirs.hpOps);
+  // A concurrent reminder creation must not outlive a known removed or
+  // retargeted effect. Keep unrelated and unlinked historical reminders.
+  if (merged.rem?.length) {
+    const known = new Set([base, ours, theirs].flatMap(c => (c.effects || []).map(e => e.id)));
+    const live = new Map((merged.effects || []).map(e => [e.id, e]));
+    merged.rem = merged.rem.filter(r => {
+      if (!known.has(r.eff)) return true;
+      const e = live.get(r.eff);
+      return !!e && (!r.tgt || e.tgt === r.tgt);
+    });
+  }
+  return merged;
 }
 
 /* ---------- Kampfrausch (ein gemeinsamer Weg für Knopf und Zugleiste) ---------- */
