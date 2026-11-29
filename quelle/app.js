@@ -88,7 +88,10 @@ async function atomicStart(){
     // Older native app builds kept a secondary local DB copy. Recover only
     // when no canonical legacy snapshot exists; never resurrect deleted records.
     const recovered={v:2,chars:{},hb:{},cur:null};if(typeof hbUid==='function'){const prefix='hbdb:data/users/'+hbUid()+'/';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;try{const v=JSON.parse(localStorage.getItem(k)),o=JSON.parse(v.json);if(v.kind==='c'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.chars[o.id]=o;else if(v.kind==='h'&&nvPlain(o)&&typeof o.id==='string'&&!nvProto(o.id))recovered.hb[o.id]=o;}catch(e){/* original mirror remains intact */}}}return recovered;
-  }try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
+  }
+  // HB-25: same pre-migration backup as lsGet(); IndexedDB migration must not skip it.
+  if(typeof backupOnce==='function'&&/"v":\s*2/.test(raw)===false)backupOnce(raw);
+  try{const d=JSON.parse(raw);if(!nvPlain(d)||!nvPlain(d.chars))throw Error('form');return {...d,v:2,hb:nvPlain(d.hb)?d.hb:{}};}catch(e){try{localStorage.setItem('heldenbuch_defekt',raw);}catch(x){}throw Error('Altdaten beschädigt; Original bleibt erhalten');}};
   const opened=await atomicOpen(indexedDB,legacy,atomicNormalizeState);atomicDB=opened.db;
   // A failed outbox replay is not permission to display the obsolete localStorage
   // migration source. Read the latest committed DB even if replay partially failed.
