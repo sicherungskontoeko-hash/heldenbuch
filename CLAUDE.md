@@ -53,11 +53,16 @@ node tests/<name>.test.js    # einzelne Suite
 - Zweig: `claude/dev198` (oder davon abgeleitete Feature-Zweige). PR nach `main` erst nach PO-Freigabe.
 - Commit-Nachrichten Deutsch.
 
-## Nächste Schritte (Priorität)
-Erledigt 29.11.: Gesamttest auf dev.198 (213/216, Rest Windows-Umgebung: build-cleanup, fc-marke, desktop), HB-25, R108-05 (Verweise + Doku), ereignis-Effekte, veraltete Tests, Beispielheld. Windows-Testumgebung: `C:\Users\admin\.fc-testshim\` (gesamttest.sh, bauen.sh, suiten.sh); Repo mit `core.autocrlf=false`.
-3. **OFFLINE-15** (P1): bei langem Offline-Intervall mögliche Verluste → als Einschränkung dokumentieren + ehrlicher Status/Hinweis, kein Umbau (PO bestätigen lassen).
-4. **D150-02** (P1): nie einen ungültigen 301er-Stand zulassen.
-5. **Content/UX** (nach PO-Freigabe der 5 Stilbeispiele): Plan in `archive/claude-content-dev198:_rueckgabe/ARBEITSPLAN.md` (UX10 zuerst; 51 parserrelevante Texte und 5 Regelbefunde gesondert; 2 WebP-Ersatzbilder).
-6. **Abnahme:** integrierter Gesamttest, realer Spielabend (1 SL + ≥2 Spieler, Handy/Tablet, Gerätewechsel, Verbindungsabbruch, Backup) → RC1 erst nach PO-Freigabe.
+## Stand und feste Pendenzen (PO 29.11.)
+Erledigt 29.11.: Gesamttest auf dev.198 (218/221, Rest Windows-Umgebung), HB-25, R108-05 (Verweise + Doku), ereignis-Effekte, 16 veraltete Tests, Beispielheld entfernt, D150-02 erfüllt (Tests im Gesamttest), OFFLINE-15 (Hinweis + Doku), 💬 Rückmeldung (automatisch an die SL). **Veröffentlicht als 1.9.69** (PR #65, Merge cc5fc84). CI-Workflow «Gesamttest» (`.github/workflows/tests.yml`, ubuntu-24.04) läuft bei jedem Push auf Arbeitszweige. Windows-Testumgebung: `C:\Users\admin\.fc-testshim\` (gesamttest.sh, bauen.sh, suiten.sh); Repo mit `core.autocrlf=false`. Drehbuch Spielabend: `..\Spielabend-Drehbuch.md`.
+
+**Als Nächstes: realer Spielabend** (1 SL + ≥2 Spieler). Danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung).
+
+**Feste Pendenzen NACH dem Spielabend – in dieser Reihenfolge, nicht vergessen:**
+1. **Altlasten entfernen:** Kompatibilität alter Tisch-Protokolle (hpProtocol 5/6, Alt-IDs/hpLegacyAbsent), alter localStorage-Speicherweg (lsSet/lsExternal/extMerge ausser about:blank-Fixture), abgeschaltete Einzelkopie (hbdb:/hb_pend:, pendMark). Nur mit vollem Gesamttest; vorher PO bestätigen lassen, was genau weg darf.
+2. **Code formatieren:** Prettier o. ä. nur für Code-Dateien (nicht pics/mobpics/scenes/subpics/assets/Daten), ein rein mechanischer Commit, Verhalten unverändert (Gesamttest + identische Prüfungen).
+3. **Texte und UX einbauen:** 118 ChatGPT-Vorschläge als Korrekturliste, Texte selbst im freigegebenen bildhaften Stil schreiben; 51 parserrelevante Texte mit Vorher/Nachher-Mechanikvergleich, 5 Regelbefunde einzeln vom PO entscheiden lassen; 2 WebP-Ersatzbilder; UX10 vor UX09 – priorisiert nach dem, was am Spielabend gestört hat. Plan: `archive/claude-content-dev198:_rueckgabe/ARBEITSPLAN.md`.
+- Nebenbei prüfen: WebKit-Linux («Browser prüfen») war auf 1a560c1 einmal rot, auf 50c3653 grün – vermutlich Timing, nicht belegt. Mit dem CI-Gesamttest beobachten.
+- RC1 erst nach bestandenem Spielabend, integriertem Gesamttest und PO-Freigabe.
 
 Berichte und Historie: `berichte/`, Git-Log, `archive/*`-Zweige. Nur bei Bedarf lesen.
