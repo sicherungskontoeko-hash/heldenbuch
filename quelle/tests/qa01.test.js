@@ -11,7 +11,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 let n=0;function T(name,test){assert(test,name);console.log('✔ '+name);n++;}
 const copy=x=>JSON.parse(JSON.stringify(x)),id=i=>i.toString(16).padStart(32,'0');
 const base=(hp=10,max=10)=>({id:'k1',active:true,round:1,turn:null,npcs:[{id:'n1',name:'A',hp,hpMax:max},{id:'n2',name:'B',hp:10,hpMax:10}],effects:[]});
-const simple=vm.createContext({COND:{}});vm.runInContext(rules+'\n'+slice(read('effects.js'),'const hxBlightDie=','function hxBlightOwn(')+'\n'+slice(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath('),simple);
+const simple=vm.createContext({COND:{}});vm.runInContext(rules+'\n'+slice(read('effects.js'),'const hxBlightDie =','function hxBlightOwn(')+'\n'+slice(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath('),simple);
 const call=(name,...args)=>vm.runInContext(`${name}(...JSON.parse(${JSON.stringify(JSON.stringify(args))}))`,simple);
 const op=(c,value,i,target='n1')=>call('hpTxMake',c,[{target,kind:'delta',value}],id(i));
 const project=(c,...ops)=>call('hpTxProject',c,...ops),hp=(c,i=0)=>c.npcs[i].hp;

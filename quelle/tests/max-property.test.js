@@ -1,7 +1,7 @@
 'use strict';
 // Run against a clean source checkout, no application modifications.
 const fs=require('fs'),path=require('path'),vm=require('vm'),{webcrypto}=require('crypto');const root=process.argv[2]||path.join(__dirname,'..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
-const rules=cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch');const app=cut(read('app.js'),'let combatUnsub =','function setMyInit(');const effects=cut(read('effects.js'),'const hxBlightDie=','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath(');
+const rules=cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch');const app=cut(read('app.js'),'let combatUnsub =','function setMyInit(');const effects=cut(read('effects.js'),'const hxBlightDie =','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath(');
 const ctx=vm.createContext({console,crypto:webcrypto,TextEncoder,TextDecoder,atob,btoa,COND:{},setTimeout,clearTimeout,setInterval:()=>0,clearInterval:()=>{}});
 vm.runInContext(rules+'\n'+effects,ctx);
 vm.runInContext(`

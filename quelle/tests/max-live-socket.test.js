@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),{webcrypto}=require('node:crypto');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
-const rules=cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch'),effects=cut(read('effects.js'),'const hxBlightDie=','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath('),app=cut(read('app.js'),'let combatUnsub =','function setMyInit('),net=read('appnet.js');
+const rules=cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch'),effects=cut(read('effects.js'),'const hxBlightDie =','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath('),app=cut(read('app.js'),'let combatUnsub =','function setMyInit('),net=read('appnet.js');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'fc-live-'));const child=spawn('python',[path.join(__dirname,'local-mqtt-fixture.py')],{stdio:['ignore','pipe','pipe']});let n=0,devices=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));async function wait(f,why,ms=15000){let end=Date.now()+ms;while(Date.now()<end){if(f())return;await pause(30);}throw Error('Zeitüberschreitung: '+why);}
 function T(label,v){assert(v,label);n++;console.log('✔ '+label);}
