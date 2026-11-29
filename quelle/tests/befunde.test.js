@@ -62,7 +62,9 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     /* Kurze Pausen wie zwischen zwei echten Eingaben: Safari gleicht den Speicher zwischen Tabs verzögert ab */
     await p1.evaluate((a) => { S.chars[a].name = 'A1'; persist('c', a); }, ida); await p1.waitForTimeout(300);
     await p2.evaluate((bb) => { S.chars[bb].name = 'B1'; persist('c', bb); }, idb); await p2.waitForTimeout(300);
-    T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', await p1.evaluate(([a, bb]) => { const d = JSON.parse(localStorage.getItem('heldenbuch')); return d.chars[a].name === 'A1' && d.chars[bb].name === 'B1'; }, [ida, idb]), await p1.evaluate(() => Object.values(JSON.parse(localStorage.getItem('heldenbuch')).chars).map((c) => c.name)));
+    /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen (nach Abschluss ausstehender Speicherungen) */
+    await p1.waitForFunction(() => !atomicBusy); const gesamt = await p1.evaluate(() => atomicRead(atomicDB));
+    T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', gesamt.chars[ida].name === 'A1' && gesamt.chars[idb].name === 'B1', Object.values(gesamt.chars).map((c) => c.name));
     await p2.evaluate(() => window.addEventListener('storage', lsExternal));
     await p1.evaluate((a) => { S.chars[a].name = 'A2'; persist('c', a); }, ida); await p2.waitForTimeout(300);
     T('B-06: der andere Tab übernimmt die Änderung live', await p2.evaluate((a) => S.chars[a].name === 'A2', ida));
@@ -70,9 +72,10 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     T('B-06: Löschung kommt im anderen Tab an', await p2.evaluate((a) => !S.chars[a], ida));
 
     /* ---------- B-07: Import erst prüfen, dann übernehmen ---------- */
-    const r = await p1.evaluate(() => { const before = JSON.stringify(S.hb); const ok = { id: 'hgut', kind: 'feature', name: 'Gute Regel', text: '' }; const c0 = normChar(newChar({ name: 'Import', cls: 'fig' }));
+    await p1.waitForFunction(() => !atomicBusy);
+    const r = await p1.evaluate(async () => { const before = JSON.stringify(S.hb); const ok = { id: 'hgut', kind: 'feature', name: 'Gute Regel', text: '' }; const c0 = normChar(newChar({ name: 'Import', cls: 'fig' }));
       let msg = ''; try { importJson(JSON.stringify({ heldenbuch: 1, chars: [c0], hb: [ok, {}] })); } catch (e) { msg = e.message; }
-      return { msg, same: JSON.stringify(S.hb) === before && !JSON.parse(localStorage.getItem('heldenbuch')).hb.hgut, noHero: !Object.values(S.chars).some((c) => c.name === 'Import') }; });
+      return { msg, same: JSON.stringify(S.hb) === before && !(await atomicRead(atomicDB)).hb.hgut, /* seit dev.119 (dd76738, R108-06=B): bestätigter Stand aus IndexedDB */ noHero: !Object.values(S.chars).some((c) => c.name === 'Import') }; });
     T('B-07: fehlerhafte Hausregel → Import bricht ab, nichts übernommen', r.msg && /Hausregel 2/.test(r.msg) && r.same && r.noHero, r);
     T('B-07: fremde Helden-Kennung wird ersetzt', await p1.evaluate(() => { const c0 = normChar(newChar({ name: 'Kennung', cls: 'fig' })); c0.id = 'x"><b>'; importJson(JSON.stringify({ heldenbuch: 1, chars: [c0] })); const c = Object.values(S.chars).find((x) => x.name === 'Kennung'); return c && /^[A-Za-z0-9_-]+$/.test(c.id); }));
     await ctx.close();
