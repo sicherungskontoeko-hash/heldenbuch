@@ -37,7 +37,9 @@ function diceBoundsOK(f) {
   const id = await A.evaluate(() => { const a = sampleChar(); a.name = 'Ilva'; a.notes = ''; S.chars = { [a.id]: a }; S.cur = a.id; persist('c', a.id); return a.id; });
   const B = await tab(); await B.waitForTimeout(300);
   const typeIn = (p) => p.evaluate(() => { let i = document.getElementById('__typ'); if (!i) { i = document.createElement('input'); i.id = '__typ'; i.type = 'text'; document.body.appendChild(i); } i.focus(); });
-  const stored = (p) => p.evaluate((id) => JSON.parse(localStorage.getItem('heldenbuch')).chars[id], id);
+  /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen (nach Abschluss ausstehender Speicherungen) */
+  const idb = async (p) => { await p.waitForFunction(() => !atomicBusy); return p.evaluate(() => atomicRead(atomicDB)); };
+  const stored = async (p) => (await idb(p)).chars[id];
   /* FC68-01a: verschiedene Felder */
   await typeIn(A); await B.evaluate((id) => { S.chars[id].notes = 'Andere Änderung'; persist('c', id); }, id); await A.waitForTimeout(300);
   await A.evaluate((id) => { S.chars[id].name = 'A lokal'; persist('c', id); }, id); await A.waitForTimeout(200);
@@ -47,7 +49,7 @@ function diceBoundsOK(f) {
   await B.reload(); await B.waitForTimeout(700);
   await typeIn(A); await B.evaluate((id) => { S.chars[id].notes = 'Notiz B'; persist('c', id); }, id); await A.waitForTimeout(300);
   await A.evaluate((id) => { S.chars[id].notes = 'Notiz A'; persist('c', id); }, id); await A.waitForTimeout(200);
-  const all = await A.evaluate(() => Object.values(JSON.parse(localStorage.getItem('heldenbuch')).chars).map((c) => c.name + '|' + c.notes));
+  const all = Object.values((await idb(A)).chars).map((c) => c.name + '|' + c.notes);
   T('FC68-01 Gleiches Feld in zwei Tabs: hier gilt, Stand des anderen Tabs als Kopie erhalten, Hinweis', all.includes('A lokal|Notiz A') && all.some((x) => /anderer Tab\)\|Notiz B$/.test(x)) && /zwei Tabs/.test(await A.textContent('#mini')), all);
   /* FC68-01c: Löschen während Bearbeitung → bleibt, Hinweis */
   await B.reload(); await B.waitForTimeout(700);
