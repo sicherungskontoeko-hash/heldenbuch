@@ -1,0 +1,61 @@
+# Fablecrown – Projektgedächtnis für Claude Code
+
+Lies diese Datei zuerst. Sie ersetzt den langen Chatverlauf. Stand: 29.11.2026, Arbeitszweig `claude/dev198` (Basis `gpt/dev198-fix` @ 42d7d53, 1.9.68-dev.198). Veröffentlicht ist **1.9.68** auf `main`.
+
+## Produkt und Ziel
+- Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
+- Leitsatz **«Gespielt wird am Tisch»**. Rangfolge: Datenintegrität → Zuverlässigkeit → schnelle, einfache Bedienung → Regeltreue → Wartbarkeit → neue Funktionen (praktisch keine). Kein Feature Creep, keine Enterprise-Architektur.
+- Product Owner (PO): Manu. Antworte ihm auf Deutsch, kurz, direkt, kritisch; widersprich, wenn du anderer Meinung bist. Er hat ein begrenztes Kontingent: sparsam arbeiten, Tests im Hintergrund laufen lassen, keine langen Zusammenfassungen.
+
+## Rollen
+- **Claude:** Programmierung, Tests, technische Entscheide (vorschlagen, PO entscheidet).
+- **ChatGPT:** Texte, Bilder, UX-Vorschläge. Liegen vorbereitet im Zweig `archive/claude-content-dev198` (`_rueckgabe/`). Einbau nur nach PO-Freigabe, siehe «Nächste Schritte».
+
+## Verbote (immer)
+- Kein Push/Merge auf `main`, kein Release, kein Deployment ohne ausdrückliches «ja» des PO. **Push auf main löst über CI ein öffentliches Release aus.** Feature-Zweige pushen ist ok.
+- Keine Cloud-Infrastruktur, Konten oder Kosten. Vault bleibt lokal, `FC_VAULT_URL` leer (Vault V3 blockiert).
+- Keine Mechanik-, Spielwert- oder Balanceänderungen ohne PO. Keine neuen Inhalte/Funktionen auf Verdacht.
+- Technische Kennungen nie umbenennen: Speicherschlüssel `heldenbuch`, `heldenbuch_*`, `hb_*`, `hbdb:*`, IDs von Klassen/Zaubern/Gegenständen/Ressourcen, appId `ch.heldenbuch.app`, MQTT-Präfix/Salz, SW-Cache `heldenbuch-`, MCP-Name, Exportformat. Formatänderungen nur mit Migration und Freigabe.
+- Testerwartungen nicht ändern, nur damit ein Test grün wird (veraltete Tests: begründen, Ziel weiter prüfen).
+- Keine privaten Daten (z. B. D&D-Beyond-PDFs) ins Repo. Nichts als geprüft melden, was nicht ausgeführt wurde.
+- Schweizer Rechtschreibung (ss, nie ß), kein «&» in Prosa/Marke, Anrede «du».
+
+## Entscheide des PO (verbindlich)
+- Online-Tisch ist vertrauensbasiert (privater Raumcode, private Runden). In ANLEITUNG dokumentiert.
+- GK05-T08 = B: begonnener Angriff/Schadensdialog darf nach Zugwechsel abgeschlossen werden; neue Angriffe gesperrt; keine neue Aktionsökonomie belastet.
+- #15 = A Klassenwahl verdichten; #17 = B Bildbudget vorläufig akzeptieren, 32-KiB-Einzelgrenze bleibt, reale Messung vor neuem Budget.
+- QA-01/MAX-02/MAX-03 = B (TP-Journal, kausale Projektion Befall/TP, segmentiertes Journal, mit Migration). R108-06 = B (persistente Schreibabsichten/IndexedDB). R108-02 = A (SL-Autorität Kampflebenszyklus). R108-08 = A (gleichzeitige Effekte: Reihenfolge wählt, wer am Zug ist; bei Gegnerzug die SL; nie Nachrichteneingang).
+- 28.11. A+-Grundsatz (SL-Gerät schreibt gemeinsame Tischdaten, lokale Charakterhoheit) **akzeptiert, aber die A+-Umbauarchitektur ist eingefroren** (Zweig `archive/aplus-dev185`, nicht reaktivieren). Normale App, bisheriger Produktpfad; ein aktiver SL, ein aktives Gerät je Charakter, abwechselnder Gerätewechsel. Folgeentscheide: Offline-Aufträge vormerken und am aktuellen Stand prüfen; SL-Wechsel manuell; bei Ablehnung Undo anbieten; inkompatible Versionen sperren; Gegnerlimit 300.
+- Branding Fablecrown; Funktionsumfang erhalten; gezielte Verbesserungen statt Redesign.
+
+## Technik in Kürze
+- Vanilla JS, globale Skripte; `quelle/build.sh` hängt `FILES` in fester Reihenfolge an `shell.html` → `quelle/index.html` (Einzeldatei). `build_app.py` → `quelle/app/www` (PWA, Android/Electron). CI: `bash quelle/build_www.sh` mit `HB_VERSION`. Wurzel-`www/` und `Heldenbuch.html` sind Altartefakte – nicht als Quelle bearbeiten, nicht auf Verdacht löschen. Neue Datei: in `build.sh` und `build_app.py` eintragen.
+- Zustand `S`, `render()`, Aktionen über `data-act` + `XA`; jede dynamische Ausgabe über `esc()`. Regelkern `calc.js` (`derive`, `rollExpr`), Validierung `rules.js`, Aktionsökonomie `turn.js` (`tSpend`), Kampf `encounter.js`, Effekte `effects.js`, Klassenoptionen `extra.js` (`optUse`), Tisch/Netz `appnet.js` + Journal/Snapshot-Logik in `app.js`/`rules.js` (`hp*`), Speicher `atomicstore.js`, Chronik `chronik.js`, Vault `vault.js`/`vaultui.js`.
+- Texte werden teils als Mechanik **geparst** (`featureCost`, `optDice`, Zauber-Regex): Textänderung kann Regeln ändern → mechanische Daten vor/nach vergleichen.
+- Grundsatz aus dem Master-Audit: eine zustandsändernde Handlung = **ein** validierter Weg, keine knopfspezifischen Sonderpfade.
+
+## Bauen und testen
+```bash
+cd quelle && npm ci          # postinstall: Python-venv + Chromium (Download kann in Sandboxes gesperrt sein)
+bash build.sh && python3 build_app.py
+npm test                     # = bash tests/run-all.sh, seriell, 1–2 h; Ergebnis tests/RESULTS.md, Logs tests/run-logs/
+node tests/<name>.test.js    # einzelne Suite
+```
+- Tests seriell (feste Ports). Neue Suite in `tests/run-all.sh` eintragen. Auf Elemente warten statt fester Wartezeiten.
+- Sandbox-Hinweis: Falls `playwright install chromium` blockiert ist, vorhandenes Chromium über `PLAYWRIGHT_BROWSERS_PATH` auf die erwartete Revision mappen und das im Bericht vermerken.
+- Ergänzende dev.198-/D150-Prüfungen: `archive/claude-content-dev198:_rueckgabe/` (PRUEFEN_MASTER.py, Zusatzrepros).
+
+## Arbeitsweise
+- Eine Aufgabe pro Sitzung; ein Befund = ein Commit (Befund-ID in der Nachricht); vorher reproduzieren, Ursache beheben, betroffene + benachbarte Suiten laufen lassen.
+- Zweig: `claude/dev198` (oder davon abgeleitete Feature-Zweige). PR nach `main` erst nach PO-Freigabe.
+- Commit-Nachrichten Deutsch.
+
+## Nächste Schritte (Priorität)
+1. **Gesamttest** auf `claude/dev198` (`npm test`) – letzter vollständiger Lauf war auf 1.9.68-Stand; dev.198 nie komplett geprüft. Ergebnis als kurze Liste: Anwendungsfehler / veralteter Test / Umgebung.
+2. **R108-05** (P1): lokal neu vergebene Gegner-ID wird nicht repliziert, Referenzen bleiben alt; Remote zeigt evtl. 5 statt 10 TP. Kleinster Fix an der Anlagestelle, Regressionen R108/D150/encounter/GK/multi.
+3. **OFFLINE-15** (P1): bei langem Offline-Intervall mögliche Verluste → als Einschränkung dokumentieren + ehrlicher Status/Hinweis, kein Umbau (PO bestätigen lassen).
+4. **D150-02** (P1): nie einen ungültigen 301er-Stand zulassen.
+5. **Content/UX** (nach PO-Freigabe der 5 Stilbeispiele): Plan in `archive/claude-content-dev198:_rueckgabe/ARBEITSPLAN.md` (UX10 zuerst; 51 parserrelevante Texte und 5 Regelbefunde gesondert; 2 WebP-Ersatzbilder).
+6. **Abnahme:** integrierter Gesamttest, realer Spielabend (1 SL + ≥2 Spieler, Handy/Tablet, Gerätewechsel, Verbindungsabbruch, Backup) → RC1 erst nach PO-Freigabe.
+
+Berichte und Historie: `berichte/`, Git-Log, `archive/*`-Zweige. Nur bei Bedarf lesen.
