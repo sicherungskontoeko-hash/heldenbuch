@@ -58,7 +58,9 @@ Erledigt 29.11.: Gesamttest auf dev.198 (218/221, Rest Windows-Umgebung), HB-25,
 
 **Als Nächstes: realer Spielabend** (1 SL + ≥2 Spieler). Danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung).
 
-**Feste Pendenzen NACH dem Spielabend – in dieser Reihenfolge, nicht vergessen:**
+**Stand 30.11. (Nacht):** Pendenz 1 teilweise, Pendenz 2 erledigt auf Zweig `claude/aufraeumen` (d89bdc0 localStorage-Mehrtab-Abgleich entfernt, cb3b2e5 Prettier, 8afeb1d CI). Offene PO-Fragen: (1) Claude-Artifact-Fassung (index.html ohne appnet.js) noch nötig? Sie nutzt Einzelkopie/pendMark, Protokoll 5, legacyCorrection aktiv – nur bei «nein» entfernen. (2) Annahme von hpProtocol 6 entfernen (8 Testhelfer auf 7)? Bericht: `..\Nachtbericht-29-11.md`. Code ist jetzt Prettier-formatiert: vor Commits `npm run format` in quelle/.
+
+**Feste Pendenzen (PO 29.11.: dürfen auch VOR dem Spielabend erledigt werden) – in dieser Reihenfolge, nicht vergessen:**
 1. **Altlasten entfernen:** Kompatibilität alter Tisch-Protokolle (hpProtocol 5/6, Alt-IDs/hpLegacyAbsent), alter localStorage-Speicherweg (lsSet/lsExternal/extMerge ausser about:blank-Fixture), abgeschaltete Einzelkopie (hbdb:/hb_pend:, pendMark). Nur mit vollem Gesamttest; vorher PO bestätigen lassen, was genau weg darf.
 2. **Code formatieren:** Prettier o. ä. nur für Code-Dateien (nicht pics/mobpics/scenes/subpics/assets/Daten), ein rein mechanischer Commit, Verhalten unverändert (Gesamttest + identische Prüfungen).
 3. **Texte und UX einbauen:** 118 ChatGPT-Vorschläge als Korrekturliste, Texte selbst im freigegebenen bildhaften Stil schreiben; 51 parserrelevante Texte mit Vorher/Nachher-Mechanikvergleich, 5 Regelbefunde einzeln vom PO entscheiden lassen; 2 WebP-Ersatzbilder; UX10 vor UX09 – priorisiert nach dem, was am Spielabend gestört hat. Plan: `archive/claude-content-dev198:_rueckgabe/ARBEITSPLAN.md`.
