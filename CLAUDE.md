@@ -27,6 +27,9 @@ Lies diese Datei zuerst. Sie ersetzt den langen Chatverlauf. Stand: 29.11.2026, 
 - QA-01/MAX-02/MAX-03 = B (TP-Journal, kausale Projektion Befall/TP, segmentiertes Journal, mit Migration). R108-06 = B (persistente Schreibabsichten/IndexedDB). R108-02 = A (SL-Autorität Kampflebenszyklus). R108-08 = A (gleichzeitige Effekte: Reihenfolge wählt, wer am Zug ist; bei Gegnerzug die SL; nie Nachrichteneingang).
 - 28.11. A+-Grundsatz (SL-Gerät schreibt gemeinsame Tischdaten, lokale Charakterhoheit) **akzeptiert, aber die A+-Umbauarchitektur ist eingefroren** (Zweig `archive/aplus-dev185`, nicht reaktivieren). Normale App, bisheriger Produktpfad; ein aktiver SL, ein aktives Gerät je Charakter, abwechselnder Gerätewechsel. Folgeentscheide: Offline-Aufträge vormerken und am aktuellen Stand prüfen; SL-Wechsel manuell; bei Ablehnung Undo anbieten; inkompatible Versionen sperren; Gegnerlimit 300.
 - Branding Fablecrown; Funktionsumfang erhalten; gezielte Verbesserungen statt Redesign.
+- 29.11. **Textstil freigegeben: bildhaft und erzählerisch** – Leute sollen sich die Szene vorstellen können. Vergleiche erlaubt («trifft, als wäre das Holz aus Eisen geschmiedet»), aber keine falschen Regelversprechen (kein Materialwechsel, keine Zustandswörter wie «Furcht», «benommen», wenn kein Zustand entsteht). ChatGPT-Vorschläge (118) gelten als Liste der zu korrigierenden Stellen; Claude schreibt die Texte in diesem Ton. Freigegebene Beispiele: Shillelagh «Dein Knüppel oder Stab erwacht unter deiner Hand. Grünes Licht kriecht durch die Maserung, und jeder Hieb trifft, als wäre das Holz aus Eisen geschmiedet.»; Heiligtum «… muss erst gegen eine stille, heilige Macht ankämpfen – mancher wendet sich ab und sucht sich ein anderes Ziel.»
+- 29.11. Kein automatischer Beispielheld beim ersten Start (von Hand über loadSample weiter ladbar). Hinweis «in anderem Tab gelöscht» entfällt unter IndexedDB (Daten bleiben erhalten). Veraltete Tests: Ziel erhalten, Lesestelle auf IndexedDB umstellen; «Speicher voll» als scheiternder IndexedDB-Schreibvorgang prüfen.
+- 29.11. R108-05-Grenzfall (Alt-Journale vor dev.123) nur dokumentiert (ANLEITUNG), kein Umbau. Reihenfolge: D150-02 und OFFLINE-15 → echter Spielabend → Content/UX.
 
 ## Technik in Kürze
 - Vanilla JS, globale Skripte; `quelle/build.sh` hängt `FILES` in fester Reihenfolge an `shell.html` → `quelle/index.html` (Einzeldatei). `build_app.py` → `quelle/app/www` (PWA, Android/Electron). CI: `bash quelle/build_www.sh` mit `HB_VERSION`. Wurzel-`www/` und `Heldenbuch.html` sind Altartefakte – nicht als Quelle bearbeiten, nicht auf Verdacht löschen. Neue Datei: in `build.sh` und `build_app.py` eintragen.
@@ -51,8 +54,7 @@ node tests/<name>.test.js    # einzelne Suite
 - Commit-Nachrichten Deutsch.
 
 ## Nächste Schritte (Priorität)
-1. **Gesamttest** auf `claude/dev198` (`npm test`) – letzter vollständiger Lauf war auf 1.9.68-Stand; dev.198 nie komplett geprüft. Ergebnis als kurze Liste: Anwendungsfehler / veralteter Test / Umgebung.
-2. **R108-05** (P1): lokal neu vergebene Gegner-ID wird nicht repliziert, Referenzen bleiben alt; Remote zeigt evtl. 5 statt 10 TP. Kleinster Fix an der Anlagestelle, Regressionen R108/D150/encounter/GK/multi.
+Erledigt 29.11.: Gesamttest auf dev.198 (213/216, Rest Windows-Umgebung: build-cleanup, fc-marke, desktop), HB-25, R108-05 (Verweise + Doku), ereignis-Effekte, veraltete Tests, Beispielheld. Windows-Testumgebung: `C:\Users\admin\.fc-testshim\` (gesamttest.sh, bauen.sh, suiten.sh); Repo mit `core.autocrlf=false`.
 3. **OFFLINE-15** (P1): bei langem Offline-Intervall mögliche Verluste → als Einschränkung dokumentieren + ehrlicher Status/Hinweis, kein Umbau (PO bestätigen lassen).
 4. **D150-02** (P1): nie einen ungültigen 301er-Stand zulassen.
 5. **Content/UX** (nach PO-Freigabe der 5 Stilbeispiele): Plan in `archive/claude-content-dev198:_rueckgabe/ARBEITSPLAN.md` (UX10 zuerst; 51 parserrelevante Texte und 5 Regelbefunde gesondert; 2 WebP-Ersatzbilder).
