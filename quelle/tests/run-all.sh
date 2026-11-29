@@ -96,6 +96,13 @@ run "R108-08: gleichzeitige Effekte" node tests/r118-order.test.js
 run "R132-03: auflösbare Gruppen gleichzeitiger Effekte" node tests/r132-order-groups.test.js
 run "R108-05: dauerhafte Gegneridentität" node tests/r118-identity.test.js
 run "R108-05: Verweise folgen neu vergebener Alt-ID" node tests/dev198-r108-05-refs.test.js
+run "R108-01/05/09: Snapshot-Grenzen und Gegneridentität" node tests/r108-snapshot.test.js
+run "R108-05: gemischte Retirement-Historie" node tests/r108-mixed-retirement.test.js
+run "R108-01/02/03/09: drei Geräte über lokalen Socket" node tests/r108-network.test.js
+run "R108-06/07: Speicher und Kampfabschluss-Marker" node tests/r108-storage.test.js
+run "dev.198: Generationen wiederverwendeter Gegner-IDs" node tests/dev198-target-generation.test.js
+run "dev.198 D150-01: Snapshot- und TP-Abgleich" node tests/dev198-sync.test.js
+run "dev.198 GK07: gültige Altwerte, Text und Löschung" node tests/dev198-legacy.test.js
 run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
 run "MAX-02: geordnete Befall- und TP-Ereignisse" node tests/max-effects.test.js
 run "P0-186: Effekt-Speicherrueckmeldung (Modell)" node tests/effect-save-feedback.test.js
