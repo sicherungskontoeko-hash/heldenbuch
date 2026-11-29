@@ -73,7 +73,10 @@ async function until(p, fn, arg, ms) { const t0 = Date.now(); while (Date.now() 
   T('Lange Rast der SL heilt beide Handys', tL.every((t) => t >= 0), tL.map((t) => t + ' ms').join(' · '));
 
   /* Kampf */
-  await SL.p.evaluate(() => { S.combat = { id: 'k' + Date.now(), active: true, round: 1, turn: null, npcs: [] }; encInsert([{ mid: 'goblin', n: 2 }], '', {}); saveCombat(S.combat); S.view = 'camp'; render(); });
+  /* Kampf über den echten Startweg (Knopf «Kampf starten»): seit R108-02 braucht jeder Kampf einen SL-Lebenszyklus */
+  await SL.p.evaluate(() => { const t = document.createElement('button'); t.dataset.act = 'fightStart'; document.body.appendChild(t); t.click(); t.remove(); });
+  await SL.p.waitForFunction(() => !!(S.combat && S.combat.active && S.combat.hpLifecycle), null, { timeout: 15000 });
+  await SL.p.evaluate(() => { encInsert([{ mid: 'goblin', n: 2 }], '', {}); S.view = 'camp'; render(); });
   const tC = await Promise.all([P1, P2].map((d) => until(d.p, () => !!(S.combat && S.combat.active && (S.combat.npcs || []).length === 2), null, 15000)));
   T('Kampfstart der SL erscheint auf beiden Handys', tC.every((t) => t >= 0), tC.map((t) => t + ' ms').join(' · '));
   await Promise.all([P1, P2].map((d) => d.p.evaluate(() => { S.view = 'camp'; render(); })));
