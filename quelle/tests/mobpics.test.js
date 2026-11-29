@@ -9,7 +9,10 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { window.ADV_IDS = new Set([ADV_MACHTADER, ADV_KRUG].flatMap((A) => A.mobs.map((o) => 'u-' + o.id))); });
   T('Jeder Bestiarium-Eintrag hat ein Bild, keine Bilder ohne Eintrag', await p.evaluate(() => Object.keys(BESTIARY).every((k) => MOB_PIC[k]) && Object.keys(MOB_PIC).every((k) => BESTIARY[k] || ADV_IDS.has(k))), await p.evaluate(() => Object.keys(MOB_PIC).filter((k) => !BESTIARY[k] && !ADV_IDS.has(k))));
   T('Alle Kreaturen der eingebauten Abenteuer haben ein Bild', await p.evaluate(() => [ADV_MACHTADER, ADV_KRUG].every((A) => A.mobs.every((o) => MOB_PIC['u-' + o.id]))), await p.evaluate(() => [ADV_MACHTADER, ADV_KRUG].flatMap((A) => A.mobs.filter((o) => !MOB_PIC['u-' + o.id]).map((o) => o.id))));
-  T('Bilder bleiben klein (ausgeschnittene je höchstens 8 KB, neu gemalte 256 px je höchstens 32 KB)', await p.evaluate(() => Object.values(MOB_PIC).every((u) => u.length < 32 * 1024 * 4 / 3 + 40) && Object.values(MOB_PIC).filter((u) => u.length > 8 * 1024 * 4 / 3 + 40).length <= 50));
+  /* PO-Entscheid #17 = B (27.11.): bisheriges Bildbudget vorläufig akzeptiert, 32-KiB-Einzelgrenze bleibt; neue Anzahlgrenze erst nach realer Messung. Die alte Grenze «höchstens 50 Bilder über 8 KB» wird deshalb nur noch ausgegeben, nicht geprüft. */
+  const big8 = await p.evaluate(() => Object.values(MOB_PIC).filter((u) => u.length > 8 * 1024 * 4 / 3 + 40).length);
+  console.log('ℹ Bilder über 8 KB: ' + big8 + ' (alte Grenze 50, Budget offen gemäss #17 = B)');
+  T('Bilder bleiben klein (jedes Bild höchstens 32 KB)', await p.evaluate(() => Object.values(MOB_PIC).every((u) => u.length < 32 * 1024 * 4 / 3 + 40)));
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); advMobsInstall(ADV_KRUG); S.view = 'mobs'; render(); });
   T('Abenteuer-Kreatur im Bestiarium mit Bild', await p.evaluate(() => !!BESTIARY['u-krug-knut'] && [...document.querySelectorAll('details.mob.haspic')].some((d) => /Knut/.test(d.textContent))));
   T('Bestiarium: alle Einträge mit Bild', await p.evaluate(() => document.querySelectorAll('details.mob.haspic .mpic').length === Object.keys(BESTIARY).length));
