@@ -290,8 +290,8 @@ async function teil2() {
     const A = await mk('SL'), B = await mk('Spieler'), M = await mk('Schaddaten');
     const code = 'gk07-' + Math.random().toString(36).slice(2, 10);
     const wait = (ms) => A.waitForTimeout(ms);
-    await A.evaluate((c) => { cur().name = 'Aldric'; commit(false); joinCamp(c); setTimeout(() => saveMeta({ dm: UID }), 800); }, code);
-    await B.evaluate((c) => { cur().name = 'Bryn'; commit(false); joinCamp(c); }, code);
+    await A.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Aldric'; commit(false); joinCamp(c); setTimeout(() => saveMeta({ dm: UID }), 800); }, code);
+    await B.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Bryn'; commit(false); joinCamp(c); }, code);
     await wait(3200);
     await A.evaluate(() => { __act('fightStart'); }); await wait(1200);
     await A.evaluate(() => { encInsert([{ mid: 'goblin', n: 2 }], 'Hinterhalt', {}); }); await wait(1200);

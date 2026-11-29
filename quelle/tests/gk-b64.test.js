@@ -46,7 +46,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   const B = await mk('B');
   const code = 'GK' + Math.random().toString(36).slice(2, 6).toUpperCase();
   const N = 1200000;
-  await A.evaluate(async ([code, N]) => { const ch = cur(); const big = JSON.parse(JSON.stringify(ch)); big.notes = 'Notiz '.repeat(N / 6); window.__sent = JSON.stringify(big).length; await HBDB.doc('transfer/' + code).set({ heldenbuch: 1, chars: [big], hb: [], t: Date.now() }); }, [code, N]);
+  await A.evaluate(async ([code, N]) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ const ch = cur(); const big = JSON.parse(JSON.stringify(ch)); big.notes = 'Notiz '.repeat(N / 6); window.__sent = JSON.stringify(big).length; await HBDB.doc('transfer/' + code).set({ heldenbuch: 1, chars: [big], hb: [], t: Date.now() }); }, [code, N]);
   r = await B.evaluate(([code]) => new Promise((res) => { const off = HBDB.doc('transfer/' + code).onSnapshot((s) => { if (!s.exists) return; const d = s.data(); res({ len: JSON.stringify(d.chars[0]).length, notes: d.chars[0].notes.length }); setTimeout(off, 0); }); setTimeout(() => res(null), 8000); }), [code]);
   const sent = await A.evaluate(() => window.__sent);
   T('GK08-T06 Zwei Geräte: grosse Übertragung (~1,2 MB Text) kommt vollständig an', r && r.len === sent, { r, sent });

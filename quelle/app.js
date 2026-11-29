@@ -2602,7 +2602,8 @@ function cvHold(v, a) {
 ['wheel', 'touchmove', 'keydown'].forEach((t) => window.addEventListener(t, cvStop, { passive: true }));
 function render0() {
   applyTheme();
-  if (!cur()) { let first = false; try { first = !localStorage.getItem('hb_sample_done') && !Object.keys(S.chars).length; } catch (e) {} if (first) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; try { localStorage.setItem('hb_sample_done', '1'); } catch (e) {} } else { S.cur = Object.keys(S.chars)[0] || null; } }
+  /* PO 29.11.: kein automatischer Beispielheld mehr beim ersten Start (von Hand weiterhin über loadSample) */
+  if (!cur()) S.cur = Object.keys(S.chars)[0] || null;
   dpRefreshTurn();
   renderTop();
   const v = $('#view'); const y = window.scrollY; cvStop();
