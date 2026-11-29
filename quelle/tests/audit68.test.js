@@ -50,12 +50,13 @@ function diceBoundsOK(f) {
   await typeIn(A); await B.evaluate((id) => { S.chars[id].notes = 'Notiz B'; persist('c', id); }, id); await A.waitForTimeout(300);
   await A.evaluate((id) => { S.chars[id].notes = 'Notiz A'; persist('c', id); }, id); await A.waitForTimeout(200);
   const all = Object.values((await idb(A)).chars).map((c) => c.name + '|' + c.notes);
-  T('FC68-01 Gleiches Feld in zwei Tabs: hier gilt, Stand des anderen Tabs als Kopie erhalten, Hinweis', all.includes('A lokal|Notiz A') && all.some((x) => /anderer Tab\)\|Notiz B$/.test(x)) && /zwei Tabs/.test(await A.textContent('#mini')), all);
+  T('FC68-01 Gleiches Feld in zwei Tabs: hier gilt, Stand des anderen Tabs als Kopie erhalten, Hinweis', all.includes('A lokal|Notiz A') && all.some((x) => /anderer Tab\)\|Notiz B$/.test(x)) && /zwei (Tabs|Geräten)/.test(await A.textContent('#mini')), all); /* Hinweistext seit IndexedDB (dev.119): «Ein Feld wurde auf zwei Geräten geändert» */
   /* FC68-01c: Löschen während Bearbeitung → bleibt, Hinweis */
   await B.reload(); await B.waitForTimeout(700);
   await typeIn(A); await B.evaluate((id) => { delete S.chars[id]; persist('c', id); }, id); await A.waitForTimeout(300);
   await A.evaluate((id) => { S.chars[id].play.hp = 1; persist('c', id); }, id); await A.waitForTimeout(200); s = await stored(A);
-  T('FC68-01 In anderem Tab gelöscht, hier bearbeitet: Held bleibt mit eigener Änderung, Hinweis', s && s.play.hp === 1 && /anderen Tab gelöscht/.test(await A.textContent('#mini')), s && s.play.hp);
+  /* PO 29.11.: unter IndexedDB (dev.119) entfällt der eigene Hinweis «in einem anderen Tab gelöscht»; geprüft wird weiter, dass der Held mit der eigenen Änderung erhalten bleibt */
+  T('FC68-01 In anderem Tab gelöscht, hier bearbeitet: Held bleibt mit eigener Änderung', s && s.play.hp === 1, s && s.play.hp);
   /* FC68-01d: Tippen beendet → Änderung des anderen Tabs sofort übernommen */
   await B.reload(); await B.waitForTimeout(700);
   await typeIn(A); await B.evaluate((id) => { S.chars[id].play.hp = 7; persist('c', id); }, id); await A.waitForTimeout(300);
