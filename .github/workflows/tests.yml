@@ -42,14 +42,24 @@ jobs:
           step() { local t=$1; shift; "$@" > /tmp/step.log 2>&1 || { tail -n 25 /tmp/step.log; echo "::error title=$t::$(tail -c 1500 /tmp/step.log | tr '\n\r' '  ')"; exit 1; }; tail -n 5 /tmp/step.log; }
           step "npm ci" npm ci --no-audit --no-fund
           step "playwright install-deps" npx playwright install-deps chromium   # ruft apt-get selbst mit sudo auf
+          # Python der Testumgebung zuerst (websockets für die lokale MQTT-Testfixture, numpy/Pillow für fc-marke)
+          echo "$PWD/node_modules/.fc-python/bin" >> "$GITHUB_PATH"
+      - name: Code-Formatierung prüfen (npm run format behebt es)
+        working-directory: quelle
+        shell: bash
+        run: npm run format:check || { echo "::error title=Formatierung::Code ist nicht formatiert – in quelle/ «npm run format» ausführen und erneut hochladen."; exit 1; }
       - name: Gesamttest
+        if: success() || failure()
         working-directory: quelle
         shell: bash
         run: |
           export HB_VERSION="1.9.${{ github.run_number }}-test"
           rc=0; npm test || rc=$?
           # rote Suiten als Annotation, damit sie im PR ohne Protokoll-Download sichtbar sind
-          if [ -f tests/RESULTS.md ]; then grep -E '^\| ' tests/RESULTS.md | grep -vE '^\| Suite|^\|---' | grep -vE '^\|[^|]+\| 0 \|' | head -n 30 | while IFS= read -r l; do echo "::error title=Suite rot::$l"; done; fi
+          if [ -f tests/RESULTS.md ]; then grep -E '^\| ' tests/RESULTS.md | grep -vE '^\| Suite|^\|---' | grep -vE '^\|[^|]+\| 0 \|' | head -n 30 | while IFS= read -r l; do
+            log=$(printf '%s' "$l" | grep -oE 'tests/run-logs/[0-9]+\.log' | head -n 1)
+            detail=""; [ -n "$log" ] && [ -f "$log" ] && detail=$(grep -E '✘|Error|ABBRUCH|Traceback|not defined|Timeout' "$log" | head -n 6 | cut -c1-300 | tr '\n\r' '  ')
+            echo "::error title=Suite rot::$l ${detail}"; done; fi
           exit $rc
       - name: Zusammenfassung
         if: always()
