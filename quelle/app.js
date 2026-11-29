@@ -42,11 +42,14 @@ function atomicAdopt(d){
   // by switching S.cur or replacing its model while that input is being edited.
   if(atomicEditing()){atomicWanted=d;return;}
   atomicBase=atomicClone(d);atomicSeenRevision=d.atomicRevision||0;LS_LAST=JSON.stringify(d);
-  const selected=S.cur,old=S.chars;S.broken.clear();const next=charsSafe(atomicClone(d.chars),'Gerät');
+  const selected=S.cur,old=S.chars,view=S.view,hadBroken=S.broken.size;S.broken.clear();const next=charsSafe(atomicClone(d.chars),'Gerät');
   for(const [id,c] of Object.entries(next))if(atomicEqual(old[id],c))next[id]=old[id];
+  // Own confirmed write reads back the state already shown: re-rendering it would
+  // only replace the DOM and cut running feedback animations (damage, conditions).
+  const same=!hadBroken&&!S.broken.size&&Object.keys(old).length===Object.keys(next).length&&Object.entries(next).every(([id,c])=>old[id]===c)&&atomicEqual(S.hb,d.hb);
   S.chars=next;S.hb=atomicClone(d.hb);S.cur=S.chars[selected]?selected:Object.keys(S.chars)[0]||null;
   if(!S.cur&&(S.view==='sheet'||S.view==='build'))S.view='heroes';
-  atomicWanted=null;render();
+  atomicWanted=null;if(!same||S.cur!==selected||S.view!==view)render();
 }
 function atomicPending(){
   const pending=[],broken=[];
