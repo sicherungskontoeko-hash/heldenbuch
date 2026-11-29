@@ -38,7 +38,7 @@ jobs:
         working-directory: quelle
         run: |
           npm ci --no-audit --no-fund
-          sudo npx playwright install-deps chromium
+          npx playwright install-deps chromium   # ruft apt-get selbst mit sudo auf; «sudo npx» findet Node aus setup-node nicht
       - name: Gesamttest
         working-directory: quelle
         shell: bash
