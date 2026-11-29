@@ -1,0 +1,142 @@
+[
+  {
+    "id": "C06-01",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[dwarven-plate].text",
+    "alt": "+2 RK. Wirst du gegen deinen Willen über den Boden bewegt, verringert deine Reaktion das um bis zu 3 m.",
+    "neu": "+2 RK. Wirst du gegen deinen Willen über den Boden bewegt, kannst du die Distanz als Reaktion um bis zu 3 m verringern.",
+    "grund": "Bezug der Reaktion klarstellen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "f971f82e4457e9b1c58562ccea30c238b1b171d0a73b01ecd64b32e39fb3c3bc"
+  },
+  {
+    "id": "C06-02",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[ring-mind].text",
+    "alt": "Immun gegen Gedankenlesen, Lügenerkennung und Gesinnung erkennen. Telepathie nur mit deiner Erlaubnis.",
+    "neu": "Immun gegen Gedankenlesen sowie das Erkennen von Lügen und deiner Gesinnung. Telepathie nur mit deiner Erlaubnis.",
+    "grund": "Paralleler Satzbau.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "ca0a2c03914a6756c47eac8bc2744cf4fb2a7d9e2a8e034d2b4333ee8b15006e"
+  },
+  {
+    "id": "C06-03",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[ring-regeneration].text",
+    "alt": "Alle 10 Minuten 1W6 TP zurück (ab 1 TP). Verlorene Körperteile wachsen nach.",
+    "neu": "Alle 10 Minuten erhältst du 1W6 TP zurück (ab 1 TP). Verlorene Körperteile wachsen nach.",
+    "grund": "Vollständiger Satz ohne neue Bedingung.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "7009b5a9da28f6cd9f52cc4aff75c7f2da33271d3937a6eaaddc8b861260c7cd"
+  },
+  {
+    "id": "C06-04",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[ring-spell-storing].text",
+    "alt": "Speichert Zauber bis zu insgesamt 5 Graden; der Träger wirkt sie später.",
+    "neu": "Speichert Zauber mit insgesamt bis zu 5 Zaubergraden. Der Träger kann sie später wirken.",
+    "grund": "Gesamtkapazität klarer formulieren.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "3beac2a4c0a760cea6c21a497cb93bc2710de954de2bd69716c0e6cd420bc453"
+  },
+  {
+    "id": "C06-05",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[rod-security].text",
+    "alt": "Magieaktion: Du und bis zu 199 Gefährten verschwinden in eine sichere Halbebene, bis zu 200 Tage geteilt durch die Anzahl.",
+    "neu": "Magieaktion: Du und bis zu 199 Gefährten gelangen in eine sichere Halbebene. Die maximale Dauer beträgt 200 Tage geteilt durch die Anzahl der Anwesenden.",
+    "grund": "Dauerformel klarer lesbar; keine Änderung der Zahlen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "6dd235421236b422749627b5f5d141ba7aee9d3de52b48db7a6f5ba8bc3526f9"
+  },
+  {
+    "id": "C06-06",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[wand-enemy].text",
+    "alt": "7 Ladungen: 1 Minute lang die Richtung des nächsten feindseligen Wesens in 18 m.",
+    "neu": "7 Ladungen: Zeigt 1 Minute lang die Richtung des nächsten feindseligen Wesens innerhalb von 18 m an.",
+    "grund": "Verb und Reichweitenbezug ergänzt.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "2e66c1d8fbd6aa652bb742fb49096c5e6491544170fa8f06c4748270d7d5b5fb"
+  },
+  {
+    "id": "C06-07",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[boots-winter].text",
+    "alt": "Resistenz gegen Kälte, Eis und Schnee sind kein schwieriges Gelände für dich.",
+    "neu": "Resistenz gegen Kälte. Eis und Schnee gelten für dich nicht als schwieriges Gelände.",
+    "grund": "Schadensresistenz und Geländeregel trennen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "29067f5b118ff6207c4919e11c160bd3ba7159ee7cb6bebf595634e8151003b3"
+  },
+  {
+    "id": "C06-08",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[eversmoking-bottle].text",
+    "alt": "Geöffnet quillt dichter Rauch heraus (18 m und wachsend, stark verdeckt).",
+    "neu": "Aus der geöffneten Flasche quillt dichter Rauch (18 m und wachsend, stark verdeckt).",
+    "grund": "Klarer Bezug zur Flasche, unveränderte Kurzregel.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "6226b713ab60f48d13c60abd44707f304bcf8d6aa73499993fbd3122e809e196"
+  },
+  {
+    "id": "C06-09",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[eyes-eagle].text",
+    "alt": "Vorteil auf Wahrnehmung, die auf Sicht beruht; erkennt Details auf grosse Entfernung.",
+    "neu": "Vorteil auf Wahrnehmung, die auf Sicht beruht. Du erkennst Details auf grosse Entfernung.",
+    "grund": "Subjekt des zweiten Satzes ergänzt.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "0e47c809aa211033210cca91234bc89df9ffc85649352472fb641c71eef34074"
+  },
+  {
+    "id": "C06-10",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[elven-chain].text",
+    "alt": "+1 RK; du giltst als geübt darin, auch ohne Übung in mittlerer oder schwerer Rüstung.",
+    "neu": "+1 RK. Du giltst im Tragen dieser Rüstung als geübt, auch ohne Übung in mittlerer oder schwerer Rüstung.",
+    "grund": "Bezug auf diesen Gegenstand verdeutlichen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "23f0d5b88cca05ebf23c24006d19c6d4d1f67cf65f3c6d6918bd36532109257c"
+  },
+  {
+    "id": "C06-11",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[mastiff][8]",
+    "alt": "Biss: STÄ SG 11 oder liegend (nur höchstens mittelgrosse Ziele).",
+    "neu": "Biss: STÄ SG 11 oder liegend (nur Ziele bis einschliesslich mittelgross).",
+    "grund": "Grössenbedingung sprachlich präzisieren.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "49eecd48f2fef3271d18535f05368a8c547be22ab728d75f8c2d3d518cf42535"
+  },
+  {
+    "id": "C06-12",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[roc][8]",
+    "alt": "Mehrfachangriff: zwei Schnabelhiebe, einer kann Krallen sein. Krallen packen (Entkommen SG 19), festgesetzt, und tragen Beute fort.",
+    "neu": "Mehrfachangriff: zwei Schnabelhiebe, einer kann durch einen Krallenangriff ersetzt werden. Krallen packen (Entkommen SG 19), das Ziel ist festgesetzt. Der Roc trägt Beute fort.",
+    "grund": "Angriffsalternative und Zielzustand sprachlich trennen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "94898fd54e3401f2dba43eec67e928b74f4b746c87c61c5a6110c5044bdf4418"
+  },
+  {
+    "id": "C06-13",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[giant-octopus][8]",
+    "alt": "Tentakel packt (Entkommen SG 13), festgesetzt. Tintenwolke zur Flucht. Wasseratmer.",
+    "neu": "Tentakel packt (Entkommen SG 13), das Ziel ist festgesetzt. Tintenwolke zur Flucht. Wasseratmer.",
+    "grund": "Zustand einem Ziel zuordnen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "4675c975ec2edc3d8166ba7f9df97d21bc24de4c3ea131dc877a729a57ee02a8"
+  },
+  {
+    "id": "C06-14",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[pegasus][8]",
+    "alt": "Himmlisch. Lässt sich als Reittier zähmen.",
+    "neu": "Himmlisches Wesen. Lässt sich als Reittier zähmen.",
+    "grund": "Kreaturenbeschreibung lesbarer machen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "1bc25c51cc77344f3167a383b7636a6bcb9f46d78b4df900c6485e9d7953efa5"
+  }
+]

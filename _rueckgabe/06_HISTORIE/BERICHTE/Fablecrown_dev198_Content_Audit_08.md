@@ -1,0 +1,8 @@
+# Abschlussaudit 08
+Basis dev.198, unveränderte Quelldateien aus CLAUDE_FINAL.zip. Vorheriges Übergabepaket per ZIP-CRC und allen 35 manifestierten SHA256-Prüfsummen geprüft.
+
+- 52 zusätzliche Bildvorkommen auf Detailkontaktbögen betrachtet. Zusammen mit 338 eindeutigen vorherigen Detailprüflisten sind 390/390 dokumentiert. Kontaktbögen sind teilweise verkleinert; keine pixelgenaue Einzelabnahme. Favicon, Themenhintergründe, Klassen, Hintergründe, Banner und Ankheg in diesem Durchlauf. Kein Redesign.
+- Neuer Minotaurus mit Glefe statt Doppelaxt, generiert, auf 256 × 256 WebP optimiert, 12882 Byte. Alter Hash gegen eingebettetes Original geprüft. Ankheg aus Paket 01 bleibt zweiter Ersatz. Leichte Randstreifen und ähnliche Drachenmotive bleiben als optionale Hinweise bestehen; kein Austausch auf Verdacht.
+- 8 neue redaktionelle Vorschläge, 4 frühere Neutexte präzisiert. 118 Vorschläge im Index; Originaltexte mit tatsächlichen Quelldateien abgeglichen. Zahlenfolgen der 8 neuen Regelkurztexte unverändert. Markdown-Berichte 01–07 dokumentieren historische Fassungen; JSON ist autoritativ.
+- 8 gezielte Regelbefunde aus dem Abgleich mit offiziellen D&D Beyond Basic Rules 2024, Magic Items A–Z. Quelle: https://www.dndbeyond.com/sources/dnd/br-2024/magic-items-a-z. Keine vollständige externe Prüfung sämtlicher Zauber, Klassen, Monster oder Hausregeln; keine Parserprüfung oder mechanische Abnahme durch ChatGPT in diesem Lauf.
+- Keine App-Dateien oder Programmcode geändert. Kein Build oder native Browsertest in diesem Lauf. UX-Stichproben aus 07 gelten weiterhin mit ihren dokumentierten Grenzen. Bilder und Texte sind Vorschläge, nicht integriert oder freigegeben. Claude erhält ein kompaktes Paket; reale Abnahme bleibt offen.

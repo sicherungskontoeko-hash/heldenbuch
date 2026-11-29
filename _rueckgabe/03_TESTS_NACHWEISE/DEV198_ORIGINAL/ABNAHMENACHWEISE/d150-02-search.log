@@ -1,0 +1,8 @@
+✔ Limit: no roll, no ID, no save, no success
+✔ Inactive combat: no roll or save
+✔ Non-SL: hidden action cannot mutate
+✔ Stale room/fight context rejected
+✔ Invalid monster identifier is rejected before rolling
+✔ Rejected save does not announce success
+✔ Valid insertion only announces the accepted local state
+7/7 search insertion guard checks

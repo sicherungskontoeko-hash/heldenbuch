@@ -1,0 +1,14 @@
+{"id":"R108-01 same fight stale snapshot must not roll back round/revision","expect":{"rev":5,"round":3},"actual":{"rev":5,"round":3},"pass":true}
+{"id":"R108-02 competing fight snapshots with equal revision converge independently of delivery order","expect":true,"actual":true,"pass":true}
+{"id":"R108-03 late empty snapshot must not erase active fight","expect":"kc","actual":"kc","pass":true}
+{"id":"R108-04 unsuccessful close-marker write must be retried before forgetting closure","expect":true,"actual":true,"pass":true}
+{"id":"R108-04 failed marker protects old fight in memory, retains confirmed ops and retries on later snapshot","expect":{"id":"knew","kept":true,"marker":"1","removed":true},"actual":{"id":"knew","kept":true,"marker":"1","removed":true},"pass":true}
+{"id":"R108-05 old journal must not restore HP on reused target identity","expect":10,"actual":10,"pass":true}
+{"id":"R108-01 stale snapshot retains journal operations without rolling back structural state","expect":{"round":3,"rev":5,"hp":8},"actual":{"round":3,"rev":5,"hp":8},"pass":true}
+{"id":"R108-03 explicit closure still accepted","expect":false,"actual":false,"pass":true}
+{"id":"R108-05 observed removed target cannot be reused by a new snapshot","expect":0,"actual":0,"pass":true}
+{"id":"R108-05 real removal emits persistent retirement and survives new-client projection","expect":{"retired":["n1"],"gone":true,"fresh":10,"invalid":true},"actual":{"retired":["n1"],"gone":true,"fresh":10,"invalid":true},"pass":true}
+{"id":"R108-05 reserve change is NOT a retirement; later release preserves ID and TP","expect":{"retired":0,"hp":5},"actual":{"retired":0,"hp":5},"pass":true}
+{"id":"R108-05 reserve/ally with unchanged target identity is allowed","expect":5,"actual":5,"pass":true}
+{"id":"R108-08","initialHp":5,"max":10,"heal":8,"damage":8,"healFirst":2,"damageFirst":8,"classification":"PO rule/order decision; not necessarily a transport bug"}
+{"id":"R108-09","expected":{"valid":false,"npcs":1,"round":2},"actual":{"valid":false,"npcs":1,"round":2},"pass":true}

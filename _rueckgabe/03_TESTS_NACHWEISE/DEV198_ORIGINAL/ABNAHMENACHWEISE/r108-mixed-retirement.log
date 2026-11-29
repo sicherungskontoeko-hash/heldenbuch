@@ -1,0 +1,4 @@
+{"id":"mixed retirement must not bypass the observed ambiguous ID guard","expect":{"ids":[],"rev":2},"actual":{"ids":[],"rev":2},"pass":true}
+{"id":"mixed history still accepts a fresh ID","expect":{"ids":["n3"],"hp":10},"actual":{"ids":["n3"],"hp":10},"pass":true}
+{"id":"retired target projection preserves unrelated new ID","expect":{"ids":["n3"],"hp":10},"actual":{"ids":["n3"],"hp":10},"pass":true}
+{"id":"reserve transition preserves identity and HP even with another retirement","expect":5,"actual":5,"pass":true}

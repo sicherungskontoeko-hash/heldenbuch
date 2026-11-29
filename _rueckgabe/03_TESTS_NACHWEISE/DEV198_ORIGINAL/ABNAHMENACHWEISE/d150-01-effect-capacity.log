@@ -1,0 +1,8 @@
+PASS 300 effects accepted by sender and receiver
+PASS 301 effects rejected before state, journal or wire write
+PASS Wire refuses oversized effects
+PASS Effect UI receives synchronous rejection
+PASS Wire refuses oversized reminder list
+PASS Concurrent three-way merge cannot project 301 effects
+PASS Independent valid update at limit still works
+7/7 passed

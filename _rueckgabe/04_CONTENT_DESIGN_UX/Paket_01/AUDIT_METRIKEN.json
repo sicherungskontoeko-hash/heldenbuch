@@ -1,0 +1,19 @@
+{
+  "head": "42d7d53a6d6e4a04197c64adbeab9db91c046e9a",
+  "pwa_sha256": "9b84ebe62cffeef5b5d84f6a1e9bb2f84cb80083af24fae57161525283ca5ac6",
+  "embedded_image_occurrences": 390,
+  "webp": 389,
+  "inline_png": 1,
+  "unique_sha256": 390,
+  "classes": 22,
+  "species": 23,
+  "subclasses": 82,
+  "backgrounds": 5,
+  "illustration_key_matches": 132,
+  "spell_count": 368,
+  "spell_flavor_matches": 368,
+  "text_proposals": 16,
+  "new_images": 1,
+  "new_image_bytes": 13250,
+  "source_modified": false
+}

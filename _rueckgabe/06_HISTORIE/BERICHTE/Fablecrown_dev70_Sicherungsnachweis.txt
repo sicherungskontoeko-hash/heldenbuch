@@ -1,0 +1,11 @@
+FABLECROWN – SICHERUNG DES VERFÜGBAREN STANDS
+Branch: gpt/dev58-fix
+HEAD: 0dc4d8f5010fa273b371169e5a04be9aaa5a0fc3 (dev.70)
+220 erreichbare Commits, 61 Bundle-Referenzen inkl. HEAD.
+Originalbundle und neues Bundle: Referenzen identisch.
+Original und neu: git bundle verify erfolgreich; Spiegelklon des neuen Bundles: git fsck --full --strict erfolgreich.
+Auch das ältere Bundle aus dem Entwickler-ZIP geprüft; dev.162 in keinem der beiden Bundles vorhanden.
+Kontrollbericht dev.162 ist nur Dokumentation, kein Quellcode.
+Kein inkrementelles Bundle dev.70 -> dev.162 möglich ohne die fehlenden Git-Objekte.
+Keine Änderungen am Quellcode, keine neuen Commits, kein Push/Merge/Deployment.
+SHA256 des neuen Bundles: c376510925b490d5a36e9aff6ce78885cf3ea2a229fc42a595134bc8fa77e72b

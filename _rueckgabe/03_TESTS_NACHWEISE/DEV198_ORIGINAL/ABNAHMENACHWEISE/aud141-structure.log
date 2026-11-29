@@ -1,0 +1,10 @@
+✔ Local additions create structural events
+✔ Structural wire version announced
+✔ Concurrent additions retained at equal and different revisions
+✔ Independent fields on same NPC survive both orders
+✔ Concurrent retirement and addition survive both orders
+✔ Combined metadata and HP edit survives projection
+✔ New join reconstructs structural journal
+✔ New fight records the initial NPC baseline
+✔ Initial NPC baseline survives incomplete later snapshot
+9/9 passed (isolated devices, real application functions; no broker)

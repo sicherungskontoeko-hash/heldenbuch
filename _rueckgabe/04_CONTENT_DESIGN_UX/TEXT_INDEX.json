@@ -1,0 +1,946 @@
+[
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "animal-friendship",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "shillelagh",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "shocking-grasp",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "divine-smite",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "sanctuary",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "ray-of-enfeeblement",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "wall-of-fire",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "protection-from-poison",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "staggering-smite",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "cloudkill",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "blade-barrier",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "prismatic-wall",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "druidcraft",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "prestidigitation",
+    "quelle": "quelle/spellflav.js",
+    "selektor": "SPELL_FLAV",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "rog/thief",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "Paket_01/TEXTKORREKTUREN.json",
+    "id": "dru/land",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC",
+    "alt_vorkommen": 1,
+    "kategorie": "Flavour/Redaktion – einzeln prüfen"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-01",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.build[1][1]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-02",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.regeln[1][0]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-03",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.sub[1][1]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-04",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.effekt[1][0]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-05",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.effekt[1][2]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-06",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.zug[1][5]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-07",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.werte[1][2]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-08",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.attr[1][2]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-09",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.tisch[1][0]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-10",
+    "quelle": "quelle/help.js",
+    "selektor": "HELP.auto[1][2]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-11",
+    "quelle": "quelle/extra.js",
+    "selektor": "MAGIC_ITEMS[wand-war-2].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-12",
+    "quelle": "quelle/extra.js",
+    "selektor": "MAGIC_ITEMS[wand-war-3].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-13",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[potion-poison].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-14",
+    "quelle": "quelle/data.js",
+    "selektor": "FEATS[g-life].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-15",
+    "quelle": "quelle/data.js",
+    "selektor": "FEATS[g-warden].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-16",
+    "quelle": "quelle/data.js",
+    "selektor": "FEATS[o-herbs].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-17",
+    "quelle": "quelle/extra.js",
+    "selektor": "BESTIARY[gnoll][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-18",
+    "quelle": "quelle/extra.js",
+    "selektor": "BESTIARY[knight][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-19",
+    "quelle": "quelle/data.js",
+    "selektor": "FEATS[grappler].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-20",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[dagger-venom].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-21",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[javelin-lightning].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-22",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[luck-blade].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-23",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[oathbow].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-24",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HX_SPECIES.hxsilk.flavor",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-25",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HX_SPECIES.hxoculi.flavor",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-26",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC[mon/openhand]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_02.json",
+    "id": "C02-27",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC[sor/draconic]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-01",
+    "quelle": "quelle/flavor.js",
+    "selektor": "CLASS_FLAVOR.bw",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-02",
+    "quelle": "quelle/flavor.js",
+    "selektor": "CLASS_FLAVOR.fk",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-03",
+    "quelle": "quelle/flavor.js",
+    "selektor": "SPECIES_FLAVOR.dragonborn",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-04",
+    "quelle": "quelle/flavor.js",
+    "selektor": "SPECIES_FLAVOR.gnome",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-05",
+    "quelle": "quelle/subs2.js",
+    "selektor": "MORE_SUBS.bar/ahnen.desc",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-06",
+    "quelle": "quelle/subs.js",
+    "selektor": "NEW_SUBS.wlk.desc",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-07",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC[brd/stars]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-08",
+    "quelle": "quelle/subs2.js",
+    "selektor": "SUB_DESC[wiz/evoker]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-09",
+    "quelle": "quelle/subs2.js",
+    "selektor": "MORE_SUBS.wiz/schicksal.desc",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-10",
+    "quelle": "quelle/subs2.js",
+    "selektor": "MORE_SUBS.wiz/spiegel.desc",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_03.json",
+    "id": "C03-11",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HX_CLASSES.hxthread/swarm.desc",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Flavour"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-01",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/0/scenes/0/blocks/0/x",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-02",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/0/scenes/0/blocks/2/items/2",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-03",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/0/scenes/1/blocks/2/items/6",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-04",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/0/scenes/3/blocks/3/hint",
+    "alt_vorkommen": 2,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-05",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/5/intro/3/hint",
+    "alt_vorkommen": 2,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-06",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/5/scenes/2/blocks/1/items/2",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-07",
+    "quelle": "quelle/adv-krug.js",
+    "selektor": "/chapters/5/scenes/2/blocks/2/rows/4/1",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-08",
+    "quelle": "quelle/adv-machtader.js",
+    "selektor": "/chapters/1/scenes/2/blocks/3/rows/5/1",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-09",
+    "quelle": "quelle/adv-machtader.js",
+    "selektor": "/lore/mach-borka1/lore",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-10",
+    "quelle": "quelle/adv-machtader.js",
+    "selektor": "/chapters/5/scenes/1/blocks/1/x",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_04.json",
+    "id": "C04-11",
+    "quelle": "quelle/adv-machtader.js",
+    "selektor": "/chapters/5/scenes/1/blocks/5/x",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Abenteuer"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-01",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "RITES.bande[1]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-02",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HB_CLASSES.rk/shift/Weite Klinge",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-03",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HB_CLASSES.rk/guard/Unverrückbar",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-04",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HB_CLASSES.rk/guard/Runenbollwerk",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-05",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HX_CLASSES.hxmind/Telekinetische Hand",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-06",
+    "quelle": "quelle/hbclasses.js",
+    "selektor": "HX_CLASSES.hxthread/Fadengriff",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-07",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[giant-toad][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_05.json",
+    "id": "C05-08",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[swarm-of-rats][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-01",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[dwarven-plate].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-02",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[ring-mind].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-03",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[ring-regeneration].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-04",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[ring-spell-storing].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-05",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[rod-security].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-06",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[wand-enemy].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-07",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[boots-winter].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-08",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[eversmoking-bottle].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-09",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[eyes-eagle].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-10",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[elven-chain].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-11",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[mastiff][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-12",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[roc][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-13",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[giant-octopus][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_06.json",
+    "id": "C06-14",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[pegasus][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-01",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[gloves-swimming].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-02",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[cloak-displacement].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-03",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[ring-xray].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-04",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[gloves-snaring].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-05",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[oil-sharpness].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-06",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[robe-eyes].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-07",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[sword-wounding].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-08",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[ring-evasion].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-09",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[dragon-scale].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-10",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[staff-striking].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-11",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[orc][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-12",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[giant-goat][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-13",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[purple-worm][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-14",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[remorhaz][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-15",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[ghast][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-16",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[nightmare][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-17",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[shield-guardian][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-18",
+    "quelle": "quelle/monsters2.js",
+    "selektor": "BESTIARY[giant-crab][8]",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-19",
+    "quelle": "quelle/extra.js",
+    "selektor": "appJoinHtml / Intro",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – UI, keine Mechanikänderung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-20",
+    "quelle": "quelle/extra.js",
+    "selektor": "appJoinHtml / Raum erstellen",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – UI, keine Mechanikänderung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-21",
+    "quelle": "quelle/extra.js",
+    "selektor": "transferHtml / Anleitung",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – UI, keine Mechanikänderung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-22",
+    "quelle": "quelle/app.js",
+    "selektor": "Speicherfehler / bannerToast",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – UI, keine Mechanikänderung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_07.json",
+    "id": "C07-23",
+    "quelle": "quelle/app.js",
+    "selektor": "renderBuild / Klassensuche",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – UI, keine Mechanikänderung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-01",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[holy-avenger].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-02",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[frost-brand].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-03",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[sun-blade].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-04",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[sword-life].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-05",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[armor-invulnerability].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-06",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[armor-vulnerability].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-07",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[glamoured-studded].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  },
+  {
+    "datei_liste": "TEXTVORSCHLAEGE_08.json",
+    "id": "C08-08",
+    "quelle": "quelle/items2.js",
+    "selektor": "MAGIC_ITEMS[rod-rulership].text",
+    "alt_vorkommen": 1,
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung"
+  }
+]

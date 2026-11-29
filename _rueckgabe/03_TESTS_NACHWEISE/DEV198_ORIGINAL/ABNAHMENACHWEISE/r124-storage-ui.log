@@ -1,0 +1,6 @@
+✔ remote deletion must not retarget an active text input to a different hero
+✔ remote deletion may be adopted after focus leaves
+✔ legacy defaults must not prevent adoption of an external update
+✔ legacy normalization is deterministic and preserves original record
+✔ normalized database baseline accepts subsequent remote refresh
+5/5 passed (isolated app state, not native IndexedDB)

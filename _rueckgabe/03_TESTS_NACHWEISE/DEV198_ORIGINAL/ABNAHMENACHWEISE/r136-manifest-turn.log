@@ -1,0 +1,5 @@
+✔ Hydrated older same-round manifest retains damage but cannot roll back turn
+✔ Lower-revision complete manifest with proven progress advances turn
+✔ Delayed old manifest completes without reverting turn or leaving a hydration lock
+✔ Delayed lower-revision manifest is hydrated before deciding turn progress
+4/4 passed

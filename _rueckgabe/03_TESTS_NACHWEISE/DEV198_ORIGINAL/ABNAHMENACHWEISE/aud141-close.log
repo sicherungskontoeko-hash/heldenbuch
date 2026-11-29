@@ -1,0 +1,15 @@
+✔ Failed publication leaves active lifecycle and durable close request
+✔ New local damage blocked pending close
+✔ Restart with old retained snapshot shows still-active fight
+✔ Retry uses exact same durable lifecycle and bypasses optimistic cache
+✔ Transport promise alone does not commit closure
+✔ Observed closure converges and clears durable request after marker persisted
+✔ Old snapshot cannot reopen acknowledged close
+✔ Previously persisted unconfirmed closure recovered with original token
+✔ Recovered legacy close can be acknowledged
+✔ Failed durable staging leaves fight active and never sends unrecorded request
+✔ Failed staging never records a completed fight
+✔ Successful publication still waits for explicit received closure
+✔ Received accepted closure records the correct fight summary
+✔ Repeated closure or stale active snapshot does not duplicate chronicle entry
+14/14 passed (isolated devices; publication failure and received snapshot injected, not broker)

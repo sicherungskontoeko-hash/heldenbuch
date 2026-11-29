@@ -1,0 +1,13 @@
+✔ Transport tie alone remains deterministic (not a game-rule declaration)
+✔ Current player explicitly chooses damage before heal
+✔ Choice delivered first or duplicate gives same result
+✔ Missing selected op does not apply choice prematurely
+✔ Other participant cannot choose
+✔ Forged choice actor mismatch rejected by validation
+✔ Causally later operation cannot be reordered with earlier
+✔ Wrong turn context ignored after replay
+✔ NPC turn delegates choice to SL
+✔ Protocol 6 preserves choice through snapshot validation
+✔ Reordering cannot change an inconsistent starting HP basis
+✔ Local choice cannot omit a third concurrent event
+12/12 passed

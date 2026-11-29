@@ -1,0 +1,6 @@
+✔ Stale same-round high-revision snapshot cannot undo a journal-proven turn transition
+✔ Journal-proven turn transition wins even when the higher old revision arrived first
+✔ Late same-round snapshot contributes valid damage without undoing the turn
+✔ A two-transition journal path protects progress in both delivery orders
+✔ Cyclic history is not treated as proof of a unique transition
+5/5 passed (isolated protocol-6 clients)

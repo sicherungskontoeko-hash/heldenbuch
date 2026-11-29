@@ -1,0 +1,9 @@
+✔ Invalid negative or fractional current and temporary HP omitted
+✔ Current HP above max omitted without discarding participant
+✔ No initiative value is not a completed initiative roll
+✔ Null initiative is not a completed initiative roll
+✔ Away status remains valid without roll
+✔ Valid initiative and HP are preserved (including negative initiative)
+✔ Zero initiative remains a valid roll
+✔ No fight identifier is not a completed roll
+8/8 passed (isolated player document validation)

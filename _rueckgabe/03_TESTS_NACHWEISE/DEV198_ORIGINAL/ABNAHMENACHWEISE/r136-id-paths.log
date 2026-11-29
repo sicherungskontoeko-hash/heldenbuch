@@ -1,0 +1,5 @@
+✔ Adventure fights created at identical timestamps get distinct fight IDs
+✔ Random encounter starts also use collision-resistant fight identity
+✔ Search insertion does not reuse a historic NPC ID
+✔ Adventure ally insertion does not reuse an existing NPC ID
+4/4 passed (actual action implementations, isolated)

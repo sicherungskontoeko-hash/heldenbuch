@@ -1,0 +1,11 @@
+✔ Legacy correction retains negative initiative, zero and null
+✔ Older transport revision cannot replace legacy correction
+✔ Missing retained data cannot end active combat
+✔ Deletion after explicit close sets inactive combat to null
+✔ Journaled markup remains text data
+✔ Complete newer snapshot with a valid text-only name update is accepted
+✔ Valid text-only edit is durably journaled and reaches the other device
+✔ Compatibility does not accept unjournaled HP changes or mixed edits
+✔ Older text snapshot cannot overwrite the recorded name
+✔ Authorized close followed by deletion leaves no active state
+10/10 passed (isolated snapshot handling; no broker)

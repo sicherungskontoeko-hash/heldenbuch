@@ -1,0 +1,39 @@
+✔ Legacy-Migration: unveränderter alter Kampf ist gültig
+✔ Migration startet mit vorhandenen TP (nicht Maximum)
+✔ Gleichzeitiger Schaden 5 + 3: 10 → 2
+✔ Dreiwege-Merge in beiden Richtungen: 2 TP
+✔ Doppelte und vertauschte Nachrichten sind idempotent
+✔ Snapshot und Einzeltransaktion werden nicht doppelt gezählt
+✔ Unterschiedliche Gegner behalten beide Buchungen
+✔ Erst zusammen tödliche Buchungen entfernen nur Befall-Effekte
+✔ Überkill: Schaden vor Heilung wird pro Operation begrenzt
+✔ Heilung am Maximum vor folgendem Schaden wird nicht überhöht
+✔ Absolute Korrektur ist keine Delta-Buchung; spätere Aktion bleibt
+✔ Konkurrierende absolute Korrekturen haben dieselbe eindeutige Reihenfolge
+✔ Vollheilung berechnet fehlende TP im geordneten Journal
+✔ Halbierte Vollheilung rundet korrekt ab
+✔ Unbekannte TP können explizit initialisiert werden
+✔ Entfernte Gegner werden durch TP-Buchung nicht wiederhergestellt
+✔ Neuer Kampf wird im Dreiwege-Merge nicht mit alten Buchungen verändert
+✔ Validierung erhält vollständiges Journal im Snapshot
+✔ Ungültiger Protokollstand abgewiesen
+✔ Validator: falsche ID
+✔ Validator: negative Uhr
+✔ Validator: gebrochene TP
+✔ Validator: unbekannter Modus
+✔ Validator: doppeltes Ziel
+✔ Validator: unzulässiges Maximum
+✔ Journalgrenze verhindert stilles Abschneiden
+✔ Zwei Geräte buchen unabhängig auf demselben Altstand
+✔ Lokale Journale besitzen unterschiedliche, dauerhafte IDs
+✔ MQTT, AES-GCM, doppelte/umgekehrte Zustellung: beide Geräte 2 TP
+✔ Drittes Gerät rekonstruiert Journal beim Beitritt
+✔ Speicherfehler: Buchung abgewiesen, keine TP verändert
+✔ Offline-Buchung wird lokal erfasst
+✔ Offline: keine neue Transaktion beim Broker angekommen
+✔ Neustart mit gleichem Speicher: Offline-Buchung exakt einmal nachgesendet
+✔ Neuer Kampf mit gleichen Gegner-IDs bleibt bei 10 TP
+✔ Alte Journale sind nach Kampfwechsel nicht aktiv
+✔ Bestätigter Kampfabschluss räumt alte retained Topics auf
+✔ Bestätigte lokale Altbuchungen aufgeräumt
+38 / 38 bestanden

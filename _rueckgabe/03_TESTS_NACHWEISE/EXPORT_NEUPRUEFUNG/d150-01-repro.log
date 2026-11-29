@@ -1,0 +1,2 @@
+{"test":"D150-01","expected":["e1","e2"],"actual":[["e1","e2"],["e1","e2"]],"revisions":[2,2],"valid":[true,true]}
+PASS D150-01: beide Effekte erhalten

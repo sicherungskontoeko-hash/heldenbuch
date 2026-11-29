@@ -1,0 +1,277 @@
+[
+  {
+    "id": "C02-01",
+    "datei": "quelle/help.js",
+    "selector": "HELP.build[1][1]",
+    "alt": "Unterklassen werden ab Stufe 3 wählbar. Mit ✦ markierte Inhalte sind Eigenkreationen von Fablecrown, alles andere stammt aus dem SRD 5.2.",
+    "neu": "Unterklassen werden ab Stufe 3 wählbar. Das Zeichen ✦ kennzeichnet eigene Inhalte von Fablecrown. Bei offiziellen Inhalten ausserhalb des SRD 5.2.1 und bei älteren Regeln ist die jeweilige Quelle angegeben.",
+    "grund": "Die bisherige Pauschalaussage widerspricht den im Katalog vorhandenen SRD-5.1-Spezies und dem PHB-gekennzeichneten Talent Zäh.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "36023048e4b4ca4e2769bfad4b07d799ea926954857c21ad456a17d236507cc6"
+  },
+  {
+    "id": "C02-02",
+    "datei": "quelle/help.js",
+    "selector": "HELP.regeln[1][0]",
+    "alt": "Standard ist D&D 2024 nach SRD 5.2. Jede abweichende Einstellung ist eine Hausregel und wird so markiert.",
+    "neu": "Die Grundregeln folgen D&D 2024 (SRD 5.2.1). Abweichende Regeloptionen sind als Hausregeln gekennzeichnet.",
+    "grund": "Präzisiert die tatsächlich im App-Lizenzhinweis genannte SRD-Version; behauptet nicht, dass sämtliche Inhalte SRD sind.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "a9f82cacbd6c9c3685d8eb521c30f99cf1afbeaa3b2fc6416cf88641098c81ba"
+  },
+  {
+    "id": "C02-03",
+    "datei": "quelle/help.js",
+    "selector": "HELP.sub[1][1]",
+    "alt": "Die erste Unterklasse jeder SRD-Klasse stammt aus dem SRD 5.2. Alle mit ✦ markierten sind Eigenkreationen von Fablecrown – mit eigenen Ideen, Namen und Regeln. Frag deine Spielleitung, ob sie am Tisch erlaubt sind.",
+    "neu": "Die SRD-Unterklassen folgen dem SRD 5.2.1. Das Zeichen ✦ kennzeichnet eigene Unterklassen von Fablecrown. Kläre mit deiner Spielleitung, welche davon ihr am Tisch verwendet.",
+    "grund": "Quellenkennzeichnung statt unnötiger Aussage über die Reihenfolge in der Liste.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "cf3d85b93ec6110c7543acef777182f4e71cb7c5dab38c17b8fc7976d4fd2498"
+  },
+  {
+    "id": "C02-04",
+    "datei": "quelle/help.js",
+    "selector": "HELP.effekt[1][0]",
+    "alt": "Effekte sind laufende Zauber und Zustände mit Dauer, z. B. Segnen für 10 Runden. Die App zählt die Runden bei jedem „Nächster Zug“ herunter.",
+    "neu": "Effekte sind laufende Zauber und Zustände mit begrenzter Dauer, z. B. Segnen für 10 Runden. Beim Zugwechsel prüft die App, ob für den jeweiligen Effekt eine Runde abgelaufen ist.",
+    "grund": "effTick() zählt am zugeordneten Zugbeginn oder Zugende herunter, nicht bei jedem beliebigen Zugwechsel.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "3ff10d4b6e90519e8ae795e4022c0c2edd00f4b797029192577843402e650b44"
+  },
+  {
+    "id": "C02-05",
+    "datei": "quelle/help.js",
+    "selector": "HELP.effekt[1][2]",
+    "alt": "Erinnerungen an Rettungswürfe („am Ende des Zuges wiederholen“) erscheinen genau dann, wenn die betroffene Kreatur dran ist.",
+    "neu": "Erinnerungen an wiederholte Rettungswürfe erscheinen je nach Effekt zu Beginn oder am Ende des Zuges der betroffenen Kreatur.",
+    "grund": "effTick() unterscheidet ausdrücklich zwischen start und end.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "8954413ff72512b8659db6f653e2353c534e41d3a97f05ee318c3c60638736b8"
+  },
+  {
+    "id": "C02-06",
+    "datei": "quelle/help.js",
+    "selector": "HELP.zug[1][5]",
+    "alt": "„Neuer Zug“ setzt alles zurück. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.",
+    "neu": "«Neuer Zug» setzt die Zugressourcen zurück. Im Kampf am Tisch geschieht der Zugreset automatisch, wenn du an der Reihe bist.",
+    "grund": "«Alles» könnte auch TP, Zauberplätze und Klassenressourcen meinen; keine pauschale Rücksetzung suggerieren.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "efbe754b6bf5684cc58983042160860b9034e26a06077cb9e9303b78fd9482ec"
+  },
+  {
+    "id": "C02-07",
+    "datei": "quelle/help.js",
+    "selector": "HELP.werte[1][2]",
+    "alt": "Rettungswurf (RW): Du wehrst etwas ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Hervorgehobene Rettungswürfe sind geübt, dort zählt dein Übungsbonus mit.",
+    "neu": "Rettungswurf (RW): Du wehrst eine Gefahr ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Bei hervorgehobenen Rettungswürfen bist du geübt und addierst deinen Übungsbonus.",
+    "grund": "Verständlicher Satzbau ohne Änderung des Inhalts.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "597439a0ff3fbe4ecc0fe203fbc1a5bf4666238f7fe4ea0290af681d6d52a9ec"
+  },
+  {
+    "id": "C02-08",
+    "datei": "quelle/help.js",
+    "selector": "HELP.attr[1][2]",
+    "alt": "Der Modifikator (in Klammern) ist das, was bei Würfen zählt: (Wert − 10) ÷ 2, abgerundet.",
+    "neu": "Der Modifikator (in Klammern) wird bei Würfen verwendet: (Attributswert − 10) ÷ 2, abgerundet.",
+    "grund": "Attributswert und Modifikator werden sprachlich unterschieden.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "f803555886cc8210b7a044e35f492ab3bf93343ee87e847d3abcf01df3505aa9"
+  },
+  {
+    "id": "C02-09",
+    "datei": "quelle/help.js",
+    "selector": "HELP.tisch[1][0]",
+    "alt": "Am Tisch spielt ihr gemeinsam: Würfe, Initiative, Effekte und Handouts sind für alle sichtbar, die im selben Raum sind.",
+    "neu": "Am Tisch spielt ihr im selben Raum. Initiative, gemeinsame Effekte und freigegebene Handouts werden geteilt. Bei Würfen bestimmt die gewählte Sichtbarkeit, wer sie sehen kann.",
+    "grund": "Die bisherige Aussage, alle Würfe seien für alle sichtbar, widerspricht HELP.tisch Absatz 4 (verdeckt / nur SL).",
+    "kategorie": "Redaktion",
+    "alt_sha256": "722dacaef8a711b9a21cc8eac3e4f54e19d154b36656063580b2787ea2bfb2c5"
+  },
+  {
+    "id": "C02-10",
+    "datei": "quelle/help.js",
+    "selector": "HELP.auto[1][2]",
+    "alt": "Die App rät nie: Wo sie etwas nicht wissen kann, fragt sie nach oder zeigt den SG an.",
+    "neu": "Wenn der App Informationen für eine Regelentscheidung fehlen, überlasst ihr diese Entscheidung der Spielleitung. Achtet auf die Hinweise und angezeigten Schwierigkeitsgrade.",
+    "grund": "Entfernt die absolute, nicht nachgewiesene Zusicherung «Die App rät nie».",
+    "kategorie": "Redaktion",
+    "alt_sha256": "d3edb8b8618bf70e3631ad2c13d09883fb886c2a18853f872145288c903acdbe"
+  },
+  {
+    "id": "C02-11",
+    "datei": "quelle/extra.js",
+    "selector": "MAGIC_ITEMS[wand-war-2].text",
+    "alt": "+2 auf Zauberangriffe; ignoriert halbe Deckung.",
+    "neu": "+2 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung.",
+    "grund": "Wie die +1-Variante formulieren; klarstellen, dass der Zauberangriff und nicht jede Wirkung Deckung ignoriert.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "8b8ced15c9877a2a4743aad38c12feb3ec62b77a3520030ae3b3d2c9303ac508"
+  },
+  {
+    "id": "C02-12",
+    "datei": "quelle/extra.js",
+    "selector": "MAGIC_ITEMS[wand-war-3].text",
+    "alt": "+3 auf Zauberangriffe; ignoriert halbe Deckung.",
+    "neu": "+3 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung.",
+    "grund": "Wie die +1-Variante formulieren.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "651cc92953c32d8871c6f0e793d097c4c3938c3ae76794c84c21c2fc41011a47"
+  },
+  {
+    "id": "C02-13",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[potion-poison].text",
+    "alt": "Sieht aus wie ein Heiltrank. Getrunken: 4W6 Gift und KON SG 13, sonst 1 Stunde vergiftet.",
+    "neu": "Sieht aus wie ein Heiltrank. Beim Trinken erleidest du 4W6 Giftschaden. Misslingt ein KON-Rettungswurf gegen SG 13, bist du 1 Stunde vergiftet.",
+    "grund": "Das Wort «sonst» durch die eindeutige Bedingung ersetzen. Dies bleibt eine Kurzfassung; die vollständige Regel enthält weitere Rettungswürfe.",
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich",
+    "alt_sha256": "aef0ef7d9fece980948f754cbab678ce4f9c3171a0f025e0fb6f911b760e2ef6"
+  },
+  {
+    "id": "C02-14",
+    "datei": "quelle/data.js",
+    "selector": "FEATS[g-life].text",
+    "alt": "+1 auf KON, WEI oder CHA. Wenn du mit einem Zauber oder einer Fähigkeit heilst, heilt das Ziel zusätzlich TP in Höhe deines Übungsbonus.",
+    "neu": "+1 auf KON, WEI oder CHA. Wenn du mit einem Zauber oder einer Fähigkeit heilst, erhält das Ziel zusätzliche TP in Höhe deines Übungsbonus zurück.",
+    "grund": "Unnatürliche Formulierung «heilt das Ziel zusätzlich TP» korrigieren; keine neue Bedingung.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "53da1567b2bb5f6bfb714a542f67edc6bfa8fa3b7facc492169077889c37b289"
+  },
+  {
+    "id": "C02-15",
+    "datei": "quelle/data.js",
+    "selector": "FEATS[g-warden].text",
+    "alt": "+1 auf KON oder WEI. Dein TP-Maximum steigt um 1 pro Stufe. Du hast Vorteil auf Rettungswürfe gegen verängstigt.",
+    "neu": "+1 auf KON oder WEI. Dein TP-Maximum steigt um 1 pro Stufe. Du hast Vorteil auf Rettungswürfe gegen den Zustand Verängstigt.",
+    "grund": "Zustand als Regelbegriff klar benennen.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "e64a53598a5c5b65cf319832feb8e5ab79b38bf89b6256b31d6d8a7268f29a68"
+  },
+  {
+    "id": "C02-16",
+    "datei": "quelle/data.js",
+    "selector": "FEATS[o-herbs].text",
+    "alt": "Übung in einer zusätzlichen Fertigkeit (z. B. Heilkunde oder Naturkunde). Gibt eine Kreatur während einer kurzen Rast mit deiner Pflege einen Trefferwürfel aus, heilt sie zusätzlich 1W6. Nutzungen = ÜB pro langer Rast.",
+    "neu": "Übung in einer zusätzlichen Fertigkeit (z. B. Heilkunde oder Naturkunde). Gibt eine Kreatur während einer kurzen Rast mit deiner Pflege einen Trefferwürfel aus, erhält sie zusätzlich 1W6 TP zurück. Nutzungen = ÜB pro langer Rast.",
+    "grund": "Eindeutige Heilungsformulierung; Ressourcenwert unverändert.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "8e9f006786e379ba8c28b271efaa4cb8c35af6b471d42353992f7f4572ff7a84"
+  },
+  {
+    "id": "C02-17",
+    "datei": "quelle/extra.js",
+    "selector": "BESTIARY[gnoll][8]",
+    "alt": "Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich halb und greift als Bonusaktion an.",
+    "neu": "Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich bis zur Hälfte seiner Bewegungsrate und greift als Bonusaktion an.",
+    "grund": "«bewegt er sich halb» ist missverständlich; Änderung nur der Formulierung. Timing und vollständige SRD-Regel nicht abgenommen.",
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich",
+    "alt_sha256": "61ef52cc00e2823016da0125ed1fb5d1e1a567bdaa7a1279fa5d20b881a29645"
+  },
+  {
+    "id": "C02-18",
+    "datei": "quelle/extra.js",
+    "selector": "BESTIARY[knight][8]",
+    "alt": "Mehrfachangriff: zwei Angriffe. Mutig: Vorteil gegen verängstigt.",
+    "neu": "Mehrfachangriff: zwei Angriffe. Mutig: Vorteil auf Rettungswürfe gegen den Zustand Verängstigt.",
+    "grund": "Bisheriger Kurztext nennt nicht, auf welche Würfe der Vorteil wirkt.",
+    "kategorie": "Regelkurztext – Parserprüfung erforderlich",
+    "alt_sha256": "879e2a81ed166af1cb5a1e11c36f8ae01250af1cd568abc1e4a2e00e3a81e219"
+  },
+  {
+    "id": "C02-19",
+    "datei": "quelle/data.js",
+    "selector": "FEATS[grappler].text",
+    "alt": "+1 STÄ oder GES. Vorteil auf Angriffe gegen von dir gepackte Kreaturen; bei einem Treffer mit einem waffenlosen Schlag kannst du zugleich packen; gepackte Kreaturen ziehst du ohne zusätzliche Bewegungskosten mit.",
+    "neu": "+1 STÄ oder GES. Vorteil auf Angriffe gegen von dir gepackte Kreaturen. Triffst du mit einem waffenlosen Schlag als Teil deiner Angriffsaktion in deinem Zug, kannst du einmal pro Zug Schaden verursachen und zugleich packen. Bei gepackten Kreaturen deiner Grösse oder kleiner entfallen die zusätzlichen Bewegungskosten.",
+    "grund": "Im Ausgangstext fehlen die Einschränkung auf die Angriffsaktion und den eigenen Zug, das Nutzungslimit sowie die Grössenbedingung. Voraussetzungen des Talents separat prüfen.",
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest",
+    "alt_sha256": "5d236ed21a6b0156b227c567aa48e0748d8c759404e6587e568c6acc006f4938",
+    "quelle": "https://www.dndbeyond.com/sources/dnd/br-2024/feats#Grappler"
+  },
+  {
+    "id": "C02-20",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[dagger-venom].text",
+    "alt": "+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (1 Minute). Beim nächsten Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. 1× pro Tag.",
+    "neu": "+1 auf Angriff und Schaden. Bonusaktion: Klinge bis zu 1 Minute vergiften. Beim nächsten Treffer mit der Klinge muss das Ziel einen KON-Rettungswurf gegen SG 15 bestehen. Bei Misserfolg: 2W10 Giftschaden und 1 Minute vergiftet. Danach ist das Vergiften erst beim nächsten Morgengrauen wieder verfügbar.",
+    "grund": "Eindeutiger Misserfolg und präziser Reset statt «1× pro Tag».",
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest",
+    "alt_sha256": "72d42a25346b7b85734e307369eaf8e3fd392691032373804f6c48d9feae7131",
+    "quelle": "https://www.dndbeyond.com/sources/dnd/br-2024/magic-items-a-z#DaggerofVenom"
+  },
+  {
+    "id": "C02-21",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[javelin-lightning].text",
+    "alt": "Treffer wahlweise als Blitzschaden. 1× pro Tag geworfen als Blitzstrahl: 1,5 × 36 m, GES SG 13, 4W6 Blitz.",
+    "neu": "Treffer wahlweise als Blitzschaden statt Stichschaden. Beim Wurf auf ein Ziel in bis zu 36 m kannst du statt des Angriffswurfs einen 1,5 m breiten Blitz zwischen dir und dem Ziel erzeugen. Kreaturen in der Linie ausser dir: GES-Rettungswurf gegen SG 13; 4W6 Blitzschaden bei Misserfolg, sonst die Hälfte. Der Speer kehrt sofort in deine Hand zurück. Erneut verfügbar ab dem nächsten Morgengrauen.",
+    "grund": "Die bisherige Kurzfassung unterschlägt halben Schaden bei Erfolg und die Rückkehr des Speers.",
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest",
+    "alt_sha256": "4aea642c35b89b19bdc3f436c5cabea98576d81df8e031eb6e741954ed7d9a4d",
+    "quelle": "https://www.dndbeyond.com/sources/dnd/br-2024/magic-items-a-z#JavelinofLightning"
+  },
+  {
+    "id": "C02-22",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[luck-blade].text",
+    "alt": "+1 auf Angriff, Schaden und Rettungswürfe. 1× pro Tag einen W20-Wurf wiederholen. Manche Klingen gewähren Wünsche (1W4−1).",
+    "neu": "+1 auf Angriff und Schaden; +1 auf Rettungswürfe, solange du die Waffe bei dir trägst. Ein misslungener W20-Test darf ohne Aktion wiederholt werden, sofern du nicht kampfunfähig bist und die Klinge bei dir hast. Das zweite Ergebnis gilt; erneut ab dem nächsten Morgengrauen. Die Klinge besitzt 1W3 Wunschladungen, höchstens eine pro Morgengrauen einsetzbar, während du sie hältst. Sind alle verbraucht, verliert sie diese Eigenschaft.",
+    "grund": "Die App nennt noch 1W4−1 Wunschladungen; 2024 sind es 1W3. Auch die Wiederholung ist an einen misslungenen Test und weitere Bedingungen gebunden.",
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest",
+    "alt_sha256": "c70ac80cef01a6aa6bc553d5ade4519cb75991c92ea29436936caa311077f9e8",
+    "quelle": "https://www.dndbeyond.com/sources/dnd/br-2024/magic-items-a-z#LuckBlade"
+  },
+  {
+    "id": "C02-23",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[oathbow].text",
+    "alt": "Erkläre einen Feind zum geschworenen Feind: Vorteil gegen ihn, er hat keine Deckung, zusätzlich 3W6 Stich.",
+    "neu": "Beim Fernkampfangriff bestimmst du mit dem Befehlswort das Ziel als deinen geschworenen Feind, bis es stirbt oder sieben Tage später der Morgen anbricht. Nur ein geschworener Feind zugleich; nach dessen Tod darfst du ab dem nächsten Morgengrauen einen neuen bestimmen. Gegen ihn: Vorteil, keine Nachteile durch lange Reichweite, halbe und Dreivierteldeckung zählen nicht; Treffer verursachen zusätzlich 3W6 Stichschaden. Solange er lebt, hast du Nachteil auf Angriffe mit anderen Waffen.",
+    "grund": "«Keine Deckung» würde auch vollständige Deckung ausschliessen; wichtige Einschränkungen fehlen.",
+    "kategorie": "Regelbefund – fachliche Freigabe und Funktionstest",
+    "alt_sha256": "f40f2db046aada913f10a9dcb1d50326a4ab815b3f813428cab0072929ac52b6",
+    "quelle": "https://www.dndbeyond.com/sources/dnd/br-2024/magic-items-a-z#Oathbow"
+  },
+  {
+    "id": "C02-24",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HX_SPECIES.hxsilk.flavor",
+    "alt": "✦ Seidlinge sind ein mottenartiges Volk aus moosigen Wäldern und alten Seidenstädten. Ihre Flügel ermöglichen ihnen das Gleiten; mit zunehmender Erfahrung können sie für kurze Zeit fliegen. Fühler, Webkunst und Gastfreundschaft prägen ihre Erscheinung und viele ihrer Gemeinschaften.",
+    "neu": "✦ Seidlinge sind ein mottenartiges Volk aus moosigen Wäldern und alten Seidenstädten. Fühler und Flügel prägen ihre Erscheinung. Die Flügel helfen ihnen, einen Sturz in einen Gleitflug zu verwandeln; mit zunehmender Erfahrung lernen sie auch kurze Strecken zu fliegen. Webkunst und Gastfreundschaft prägen viele ihrer Gemeinschaften.",
+    "grund": "Trennt körperliche Merkmale und kulturelle Traditionen; Gleiten bleibt an einen Fall gebunden. Siehe Gleitflügel und Flügelschlag.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "d39ba9d8d87cdd9a0cdef9bce4162000c9332bc3ac95e3a178d7af7f95e8b3c5"
+  },
+  {
+    "id": "C02-25",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HX_SPECIES.hxoculi.flavor",
+    "alt": "✦ Oculi besitzen einen etwas grösseren Kopf mit drei Augen. Das dritte Auge nimmt feine magische Veränderungen wahr. Die Kunst der Beobachtung prägt ihre Handwerks- und Erzähltraditionen.",
+    "neu": "✦ Oculi besitzen einen etwas grösseren Kopf mit drei Augen. Mit konzentriertem Blick können sie wirkende Magie erkennen; die Kraft ihres dritten Auges offenbart ihnen vorübergehend auch Unsichtbares. Die Kunst der Beobachtung prägt ihre Handwerks- und Erzähltraditionen.",
+    "grund": "Kein permanentes magisches Gespür suggerieren. Arkaner Schimmer ist eine Aktion, Drittes Auge zeitlich und in der Nutzung begrenzt.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "c693cb42cde84d9b36dbc60c1a16514f25d08e1979c2c6e93f42a88ee52cc57f"
+  },
+  {
+    "id": "C02-26",
+    "datei": "quelle/subs2.js",
+    "selector": "SUB_DESC[mon/openhand]",
+    "alt": "Du meisterst den waffenlosen Kampf bis zur Vollendung. Deine Schläge werfen Gegner um, stossen sie fort oder unterbinden ihre Gelegenheitsangriffe – und dein Körper heilt sich selbst.",
+    "neu": "Du verfeinerst die Kunst des waffenlosen Kampfes. Ein gezielter Schlaghagel kann Gegner aus dem Gleichgewicht bringen, sie zurückstossen oder ihre Gelegenheitsangriffe unterbinden. Später lernst du, durch innere Konzentration deine eigenen Wunden zu lindern.",
+    "grund": "Technik der offenen Hand setzt Schlaghagel voraus; Umwerfen und Stossen hängen vom Rettungswurf ab. Selbstheilung ist eine aktive, begrenzte Fähigkeit.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "eb425a548093f198a3e175739b690497b872aa52b1a58340ddaa841b3eacf5aa"
+  },
+  {
+    "id": "C02-27",
+    "datei": "quelle/subs2.js",
+    "selector": "SUB_DESC[sor/draconic]",
+    "alt": "Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später wachsen dir Drachenflügel.",
+    "neu": "Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, und deine Zauber tragen die Kraft deines Ahnen. Mit wachsender Erfahrung kannst du Drachenflügel entfalten und dich für eine begrenzte Zeit in die Lüfte erheben.",
+    "grund": "Drachenflügel sind eine zeitlich begrenzte Fähigkeit; keine dauerhaft sichtbaren oder verwendbaren Flügel behaupten.",
+    "kategorie": "Redaktion",
+    "alt_sha256": "fca8b8c97a1304a410ecfb423a1aaf563690fca62b28b2e1018580f7a9724910"
+  }
+]

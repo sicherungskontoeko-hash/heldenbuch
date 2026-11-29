@@ -1,0 +1,2 @@
+{"interim":{"warn":true,"committed":"B","visible":"B changed"},"final":"B changed","warning":false}
+2/2 passed (queue failure and retry, simulated DB)

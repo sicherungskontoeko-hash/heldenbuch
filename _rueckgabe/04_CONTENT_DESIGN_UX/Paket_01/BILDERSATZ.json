@@ -1,0 +1,22 @@
+{
+  "id": "ankheg",
+  "target": "quelle/mobpics.js",
+  "object": "MOB_PIC",
+  "old_sha256": "f277f90838248db7388ec0c0f7aa41f0dd0347e8840871844fa579fc1da6d155",
+  "old_size": 4616,
+  "old_dimensions": [
+    135,
+    96
+  ],
+  "new_file": "bilder/ankheg.webp",
+  "new_sha256": "c94afc72b13d507af25cc96a30077f7b1226a9dca99ae268a8c427f461c897e3",
+  "new_size": 13250,
+  "new_dimensions": [
+    256,
+    256
+  ],
+  "exclude": [
+    "u-mach-ankheg"
+  ],
+  "status": "VORSCHLAG – nach Freigabe integrieren"
+}

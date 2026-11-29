@@ -1,0 +1,20 @@
+{
+  "id": "minotaur",
+  "target": "quelle/mobpics.js",
+  "object": "MOB_PIC",
+  "old_sha256": "72a82f05a08ce40eb14f816481f948c71d2145191a096042aca114daf690ef9b",
+  "old_size": 16602,
+  "old_dimensions": [
+    256,
+    256
+  ],
+  "new_file": "bilder/minotaur.webp",
+  "new_sha256": "ee80cb5a09993f98f02f7f4a3277b77457d1397a3cbb5334c2ac2cc373da9bc4",
+  "new_size": 12882,
+  "new_dimensions": [
+    256,
+    256
+  ],
+  "status": "VORSCHLAG – nach Freigabe integrieren",
+  "scope": "Nur generisches Bestiarium minotaur; keine Abenteuerfiguren oder Varianten ändern."
+}

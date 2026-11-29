@@ -1,0 +1,10 @@
+PASS Slow single: instant artifact result, no animation
+PASS Healthy single: artifact animation, tap completes same result
+PASS Balanced five dice: artifact stills immediately
+PASS Eco three dice: artifact stills immediately
+PASS Slow two dice: artifact stills immediately
+PASS Max six dice: mounted before animation, result unchanged
+PASS Large group retains existing 12-die cap and correct total
+PASS Renderer unavailable: actual SVG fallback and same total
+Browser errors: []
+9/9 passed

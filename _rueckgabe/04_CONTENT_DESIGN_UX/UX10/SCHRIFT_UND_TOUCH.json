@@ -1,0 +1,452 @@
+{
+  "stress": [
+    {
+      "view": "heroes",
+      "stress": {
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": null,
+        "small": [],
+        "pip": [],
+        "main": {
+          "x": 0,
+          "y": 69.953125,
+          "w": 390,
+          "h": 2176.546875
+        },
+        "turn": null
+      }
+    },
+    {
+      "view": "sheet",
+      "stress": {
+        "w": 433,
+        "h": 938,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": null,
+        "small": [
+          {
+            "act": "help",
+            "label": "Hilfe: Zugleiste",
+            "x": 261.625,
+            "y": 579.046875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "help",
+            "label": "Hilfe: Zustände",
+            "x": 326.515625,
+            "y": 1436.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "resInfo",
+            "label": "Erklärung: Zauberplätze",
+            "x": 125.75,
+            "y": 960.015625,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 31,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "2",
+            "x": 59,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "3",
+            "x": 87,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "4",
+            "x": 115,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 151,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "2",
+            "x": 179,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "3",
+            "x": 207,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 243,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "2",
+            "x": 271,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "3",
+            "x": 299,
+            "y": 1069.71875,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 31,
+            "y": 1136.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "2",
+            "x": 59,
+            "y": 1136.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "3",
+            "x": 87,
+            "y": 1136.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 123,
+            "y": 1136.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "resInfo",
+            "label": "Erklärung: Arkane Erholung",
+            "x": 147.765625,
+            "y": 1180.28125,
+            "w": 22,
+            "h": 22
+          },
+          {
+            "act": "pip",
+            "label": "1",
+            "x": 337,
+            "y": 1198.84375,
+            "w": 22,
+            "h": 22
+          }
+        ],
+        "pip": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        ],
+        "main": {
+          "x": 0,
+          "y": 65,
+          "w": 390,
+          "h": 1805.78125
+        },
+        "turn": {
+          "x": 255,
+          "y": 516.4375,
+          "w": 108,
+          "h": 49.421875
+        }
+      }
+    },
+    {
+      "view": "build",
+      "stress": {
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": null,
+        "small": [
+          {
+            "act": "help",
+            "label": "Hilfe: Unterklassen",
+            "x": 280.4375,
+            "y": 4152.25,
+            "w": 22,
+            "h": 22
+          }
+        ],
+        "pip": [],
+        "main": {
+          "x": 0,
+          "y": 65,
+          "w": 390,
+          "h": 7895.9375
+        },
+        "turn": null
+      }
+    },
+    {
+      "view": "spells",
+      "stress": {
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": null,
+        "small": [],
+        "pip": [],
+        "main": {
+          "x": 0,
+          "y": 69.953125,
+          "w": 390,
+          "h": 28057.5
+        },
+        "turn": null
+      }
+    },
+    {
+      "view": "camp",
+      "stress": {
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": null,
+        "small": [
+          {
+            "act": "help",
+            "label": "Hilfe: Am Tisch",
+            "x": 244.546875,
+            "y": 1093.875,
+            "w": 22,
+            "h": 22
+          }
+        ],
+        "pip": [],
+        "main": {
+          "x": 0,
+          "y": 69.953125,
+          "w": 390,
+          "h": 1500.75
+        },
+        "turn": null
+      }
+    },
+    {
+      "view": "more",
+      "stress": {
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "header": [],
+        "headerOutside": [],
+        "menu": {
+          "x": 0,
+          "y": 132,
+          "w": 390,
+          "h": 712,
+          "client": 711,
+          "scroll": 790,
+          "navTop": 57.390625
+        },
+        "small": [],
+        "pip": [],
+        "main": {
+          "x": 0,
+          "y": 69.953125,
+          "w": 390,
+          "h": 2184.546875
+        },
+        "turn": null
+      }
+    }
+  ],
+  "tap": {
+    "opened": true,
+    "after_spells": {
+      "view": "spells",
+      "more": false
+    },
+    "after_sheet": {
+      "view": "sheet",
+      "more": false
+    }
+  },
+  "pips": [
+    {
+      "path": "slots.1",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.1",
+      "name": "2",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.1",
+      "name": "3",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.1",
+      "name": "4",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.2",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.2",
+      "name": "2",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.2",
+      "name": "3",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.3",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.3",
+      "name": "2",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.3",
+      "name": "3",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.4",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.4",
+      "name": "2",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.4",
+      "name": "3",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "slots.5",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "path": "res.ar",
+      "name": "1",
+      "pressed": null,
+      "w": 22,
+      "h": 22
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,4 @@
+✔ Stored hero with mismatched ID is quarantined, not editable through another key
+✔ Legacy hero without ID uses original storage key rather than a new random ID
+✔ Matching ID remains editable
+3/3 passed (isolated stored-character identity)

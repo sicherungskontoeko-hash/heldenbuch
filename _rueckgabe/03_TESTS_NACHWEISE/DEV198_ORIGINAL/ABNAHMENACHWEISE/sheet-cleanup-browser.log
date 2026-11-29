@@ -1,0 +1,10 @@
+PASS Original character sheet has balanced columns and stable order
+PASS Repeated layout performs no child-list moves on unchanged original columns
+PASS Fixed-height fixture: same visible/hidden block ordering and no focus loss on repeat
+PASS Mobile restores original column ordering without losing blocks
+PASS Class search: empty, accent/case, multiple terms and zero hits equal previous algorithm
+PASS Class search normalizes each query once, not per row
+PASS Catalog filtering preserves groups, result count and selected entry; clearing restores all
+PASS Hero search updates all rows and count with multi-word query
+Browser errors: []
+9/9 passed

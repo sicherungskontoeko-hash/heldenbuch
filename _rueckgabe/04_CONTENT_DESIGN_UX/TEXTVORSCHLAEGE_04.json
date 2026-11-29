@@ -1,0 +1,112 @@
+[
+  {
+    "id": "C04-01",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/0/scenes/0/blocks/0/x",
+    "alt": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie auf Stufe 5 aufsteigen, das ist freiwillig. Der Ton ist Komödie: Niemand Wichtiges stirbt, Monster sind eher Hindernisse als Bedrohungen, und die beste Lösung ist oft die dümmste.",
+    "neu": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie freiwillig auf Stufe 5 aufsteigen. Der Ton ist komödiantisch: Monster sind eher Hindernisse als Bedrohungen, Kämpfe müssen nicht tödlich enden, und selbst absurde Ideen können zum Ziel führen. Barnabas’ Leben steht jedoch auf dem Spiel.",
+    "grund": "Widerspruch zur ausdrücklich beschriebenen Todesgefahr von Barnabas beseitigen; keine Änderung der Stufen oder Spielzeit.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "5c3c72d50db01595d86b1e951c3efd97fade49c78b7fa339e67f2a96327c8b3b"
+  },
+  {
+    "id": "C04-02",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/0/scenes/0/blocks/2/items/2",
+    "alt": "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und lass es klappen.",
+    "neu": "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen, gib ihnen mit einer passenden Probe die Chance, dass es klappt.",
+    "grund": "Kreative Lösungswege ermutigen, ohne einen garantierten Erfolg trotz misslungener Probe zu suggerieren.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "fc429a5ccff96644c21f54e117708250a2e7fc92e55e96ac3e20ae443305ec2f"
+  },
+  {
+    "id": "C04-03",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/0/scenes/1/blocks/2/items/6",
+    "alt": "- **Immer:** Kein Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es.",
+    "neu": "- **Bei Rückschlägen:** Ein misslungener Versuch muss das Abenteuer nicht beenden. Fallen die Helden bei der Prüfung durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es.",
+    "grund": "Unterscheidet überwindbare Rückschläge vom möglichen Scheitern des gesamten Abenteuers.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "aa8fc6f6007c304e603d7d881a7cd3048a3db8f879e7cb949a7aa8bd12f6ee9e"
+  },
+  {
+    "id": "C04-04",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/0/scenes/3/blocks/3/hint",
+    "alt": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten).",
+    "neu": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten).",
+    "grund": "Die bestehende Schwelle von 8 Punkten gilt ab 8; identischer Zählertext an beiden Stellen. Die separate Aushilfenregel bleibt unverändert.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "9fd79ac63c34662b071613170ebd4f1d9f75b24ee5886f4aedcf10d166b32e0a"
+  },
+  {
+    "id": "C04-05",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/5/intro/3/hint",
+    "alt": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten).",
+    "neu": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten).",
+    "grund": "Die bestehende Schwelle von 8 Punkten gilt ab 8; identischer Zählertext an beiden Stellen. Die separate Aushilfenregel bleibt unverändert.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "9fd79ac63c34662b071613170ebd4f1d9f75b24ee5886f4aedcf10d166b32e0a"
+  },
+  {
+    "id": "C04-06",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/5/scenes/2/blocks/1/items/2",
+    "alt": "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (bei 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen.",
+    "neu": "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (ab 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen.",
+    "grund": "Schwellenwert gemäss Zähler, keine Änderung an SG oder Schaden.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "1884f995152e25442f8fa5239a5d826970b2119d8627f015673d04d304c72f93"
+  },
+  {
+    "id": "C04-07",
+    "datei": "quelle/adv-krug.js",
+    "selector": "/chapters/5/scenes/2/blocks/2/rows/4/1",
+    "alt": "Nur bei 11 Sternepunkten",
+    "neu": "Ab 11 Sternepunkten",
+    "grund": "Konsistenz mit der Schwelle für Zwicks Unterstützung.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "b65d266a1401b95638d2a2edd3442da430eedce352c86169f1ed2676585bd032"
+  },
+  {
+    "id": "C04-08",
+    "datei": "quelle/adv-machtader.js",
+    "selector": "/chapters/1/scenes/2/blocks/3/rows/5/1",
+    "alt": "*„Im Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*",
+    "neu": "*„Auf dem Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*",
+    "grund": "Sprachliche Korrektur.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "0e5b6260a0c08aa975f942a40ddb85576586000623266468d2b057b753200bee"
+  },
+  {
+    "id": "C04-09",
+    "datei": "quelle/adv-machtader.js",
+    "selector": "/lore/mach-borka1/lore",
+    "alt": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit der Spalt im Dorfplatz offen liegt, ist sie stärker und schneller wütend.",
+    "neu": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit sich auf dem Dorfplatz der Spalt geöffnet hat, ist sie stärker und gerät schneller in Rage.",
+    "grund": "Grammatik und Satzfluss, bestehende Hintergrundgeschichte bleibt gleich.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "bce014e323dd81c3ba158b503941341dbd106c8e442bd48e79dd75008d4515c9"
+  },
+  {
+    "id": "C04-10",
+    "datei": "quelle/adv-machtader.js",
+    "selector": "/chapters/5/scenes/1/blocks/1/x",
+    "alt": "Wer eine passive Wahrnehmung von 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*",
+    "neu": "Wer eine passive Wahrnehmung von mindestens 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*",
+    "grund": "SG 15 als Mindestschwelle statt exaktem Wert formulieren.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "71c5530b925631f4a0b2b2de52d4f35901bc5d2959a5ab56d755efb38e90ad85"
+  },
+  {
+    "id": "C04-11",
+    "datei": "quelle/adv-machtader.js",
+    "selector": "/chapters/5/scenes/1/blocks/5/x",
+    "alt": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege befreit ihn:",
+    "neu": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Die folgenden Möglichkeiten helfen den Helden, ihn zu befreien oder seine Gegenwehr zu schwächen:",
+    "grund": "Die Option Erinnerung befreit ihn nicht unmittelbar, sondern begrenzt seinen nächsten Zug auf einen Angriff.",
+    "kategorie": "Redaktion – Abenteuer",
+    "alt_sha256": "fdcd338ab6e4e9818df1c1da0bec90e1fd6299ddc4b8cc4c2e06ce0cef7a339b"
+  }
+]

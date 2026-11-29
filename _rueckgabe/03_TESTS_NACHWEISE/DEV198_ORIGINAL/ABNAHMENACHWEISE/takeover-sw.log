@@ -1,0 +1,10 @@
+✔ Erfolgreiche App-Antwort wird gecacht
+✔ 404 überschreibt erfolgreichen Cache nicht
+✔ Offline: gespeicherte App verfügbar
+✔ Navigation darf HTML-Fallback nutzen
+✔ Fehlendes Icon liefert 503, nicht HTML
+✔ API bleibt ausserhalb des App-Caches
+✔ Fremder Ursprung nicht gecacht
+✔ POST nicht abgefangen
+✔ Nur alte eigene Caches entfernt
+9 / 9 bestanden

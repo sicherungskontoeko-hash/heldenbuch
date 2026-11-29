@@ -1,0 +1,13 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/fc198-final/quelle/index.html
+Call log:
+  - navigating to "file:///tmp/fc198-final/quelle/index.html", waiting until "load"
+
+    at /tmp/fc198-final/quelle/tests/handy.test.js:14:34 {
+  name: 'Error'
+}
+
+Node.js v22.16.0

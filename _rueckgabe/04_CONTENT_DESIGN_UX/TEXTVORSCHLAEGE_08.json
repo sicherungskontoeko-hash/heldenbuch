@@ -1,0 +1,82 @@
+[
+  {
+    "id": "C08-01",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[holy-avenger].text",
+    "alt": "+3 auf Angriff und Schaden, gegen Unholde und Untote +2W10 gleissend. Du und Verbündete in 3 m habt Vorteil auf Rettungswürfe gegen Zauber. Einstimmung nur für Paladine.",
+    "neu": "+3 auf Angriff und Schaden. Gegen Unholde und Untote zusätzlich +2W10 gleissender Schaden. Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen Zauber. Einstimmung nur für Paladine.",
+    "grund": "Schadensbezug und Satztrennung.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "5d029ae668ef43ecdd98e6d0060d2de8b12c9e6c3554f769e4ddc5049b80004e"
+  },
+  {
+    "id": "C08-02",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[frost-brand].text",
+    "alt": "Treffer: zusätzlich 1W6 Kälte. Resistenz gegen Feuer. Bei Frost leuchtet die Klinge, sie kann Feuer löschen.",
+    "neu": "Treffer: zusätzlich 1W6 Kälteschaden. Resistenz gegen Feuer. Bei Frost leuchtet die Klinge. Sie kann Feuer löschen.",
+    "grund": "Schadensart und Satzbau.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "13d91a02db3b18f56f437851a5a5c2517b7fc4bd8fa3b741873b8fc6c8c95202"
+  },
+  {
+    "id": "C08-03",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[sun-blade].text",
+    "alt": "Griff ohne Klinge: Bonusaktion erzeugt eine Klinge aus Licht. +2 auf Angriff und Schaden, gleissender Schaden, gegen Untote +1W8.",
+    "neu": "Griff ohne Klinge: Als Bonusaktion erzeugst du eine Klinge aus Licht. +2 auf Angriff und Schaden; die Klinge verursacht gleissenden Schaden. Gegen Untote zusätzlich +1W8.",
+    "grund": "Aktivierung und Schadensbezug lesbarer.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "55ae6b74e9729ade7bdb8db402db7325f58115b77150d08aea2a742eff10d27a"
+  },
+  {
+    "id": "C08-04",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[sword-life].text",
+    "alt": "Bei einer 20: zusätzlich 15 nekrotisch, du erhältst 15 temporäre TP (nicht gegen Konstrukte und Untote).",
+    "neu": "Bei einer 20: zusätzlich 15 nekrotischer Schaden; du erhältst 15 temporäre TP. Dies gilt nicht gegen Konstrukte und Untote.",
+    "grund": "Schadensart und Ausnahme lesbarer.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "c6c785fafbf0ed6f5a4505103da9d8b09560b12ee301083c294271ac287ac761"
+  },
+  {
+    "id": "C08-05",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[armor-invulnerability].text",
+    "alt": "Plattenpanzer: Resistenz gegen Wucht, Stich und Hieb. 1× pro Tag 10 Minuten Immunität dagegen.",
+    "neu": "Plattenpanzer: Resistenz gegen Wucht-, Stich- und Hiebschaden. 1× pro Tag für 10 Minuten Immunität gegen diese Schadensarten.",
+    "grund": "Bezug der Immunität verdeutlicht, keine Regelergänzung.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "9e909b9371e04669abf5c162a2fa0e159d7dbbd17e933e84439cf868e01f9098"
+  },
+  {
+    "id": "C08-06",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[armor-vulnerability].text",
+    "alt": "Resistenz gegen Wucht, Stich oder Hieb. Fluch: Gegen die beiden anderen Arten bist du verwundbar, und du willst die Rüstung nicht ablegen.",
+    "neu": "Resistenz gegen Wucht-, Stich- oder Hiebschaden. Fluch: Gegen die beiden anderen Schadensarten bist du verwundbar. Du willst die Rüstung nicht ablegen.",
+    "grund": "Bezug der Verwundbarkeit und Satzbau.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "2dee0bb97dc127ef2e9cec19b32859a5abced74125b5477a3af20c1b301638ca"
+  },
+  {
+    "id": "C08-07",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[glamoured-studded].text",
+    "alt": "+1 RK. Bonusaktion: Die Rüstung sieht aus wie gewöhnliche Kleidung oder eine andere Rüstung.",
+    "neu": "+1 RK. Als Bonusaktion lässt du die Rüstung wie gewöhnliche Kleidung oder eine andere Rüstung aussehen.",
+    "grund": "Aktive Formulierung, keine physische Verwandlung suggerieren.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "0cdb1c89d5deec695712893f9fe8e628cfb6d26365213714e28cb596aaea500f"
+  },
+  {
+    "id": "C08-08",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[rod-rulership].text",
+    "alt": "1× pro Tag: Kreaturen deiner Wahl in 36 m WEI SG 15, sonst 8 Stunden bezaubert.",
+    "neu": "1× pro Tag: Kreaturen deiner Wahl in 36 m legen einen WEI-Rettungswurf gegen SG 15 ab. Bei Misserfolg sind sie 8 Stunden bezaubert.",
+    "grund": "Rettungswurf und Misserfolg eindeutig benannt.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau; keine externe Regelbestätigung",
+    "alt_sha256": "53cee3a45e7ca5291b63d3b381e94e56c4a320f424b1c8c4836895295751fe83"
+  }
+]

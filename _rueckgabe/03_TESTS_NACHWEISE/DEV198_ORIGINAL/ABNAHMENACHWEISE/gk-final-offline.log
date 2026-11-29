@@ -1,0 +1,29 @@
+✔ Grundzustand: gültiger Kampf kommt über den Snapshot an
+✔ GK01-T01 Marker in round über den Snapshot: abgewiesen, letzter Stand bleibt, kein DOM-Marker
+✔ GK01-T01 Renderer ohne Validator (direkt gesetzt): round nur als Text in Kampfkopf, Zugleiste und Zugansage
+✔ GK01-T02 Marker in numerischen NPC-Feldern/IDs über den Snapshot: alle abgewiesen
+✔ GK01-T02 Direkte Renderer-Fallbacks: Initiative, Gegnerzeile, Dialog, Effekte, Anfragen, Treffer, Zusatzeffekt ohne Element/Attribut (Kennung bleibt reiner Attributwert)
+✔ GK01-T03 Security-Fixture mit Eventhandlern über alle Eingänge: kein Element, kein Skript, kein Dialog
+✔ GK01-T03 keine unerwarteten Netzanfragen (ausser den Schriften der Artefakt-Fassung)
+✔ GK01-T04 Namen mit Umlauten, Anführungszeichen und spitzen Klammern lesbar als Text
+✔ GK01-T05 SL: Initiative unverändert sortiert, TP/RK sichtbar
+✔ GK01-T05 Spieler: Gegner nur mit Zustand, ohne TP/RK
+✔ GK01-T06 Gültiges Porträt erscheint, ungültige Bildadressen werden verworfen
+✔ GK07-T01 npcs:{} bei gültigem Vorzustand: kein Absturz, letzter Stand bleibt, Hinweis, kein Speichern
+✔ GK07-T02 Fehlende optionale Listen: Dokument gilt, Anzeige mit Standardwerten
+✔ GK07-T02 Vorhandene falsche Typen/null nach Schema abgewiesen
+✔ GK07-T03 Ungültige/doppelte IDs, Runde, Initiative, Revision, gefährliche Schlüssel: keine Übernahme, keine Prototyp-Veränderung
+✔ GK07-T03 Negative Initiative, 0 TP und explizites null aus älteren Daten bleiben gültig
+✔ GK07-T04 Fehlerhafte effects/reqs/rem/log/saveRes/hits/mercy/Gaben/Rast/Handouts/Regeln: kein Absturz, keine Nebenwirkung
+✔ GK07-T04 Spielerdokument: unlesbare Felder fallen einzeln weg, Unbekanntes wird nicht übernommen
+✔ GK07-T05 Alle Erzeuger durchlaufen (40 Dokumente), jede Art von Feld kommt vor
+✔ GK07-T05 Jedes erzeugte Kampf-/Rundendokument gilt und bleibt unverändert
+✔ GK07-T05 Alte kompatible Kampfstände (ohne Listen, mit Altfeld init, eigenes Monster anderswo) vollständig erhalten
+✔ GK07 Grenzen: Freitext gekürzt (200/4000/1000), 300 Gegner gültig, 301 abgewiesen
+✔ GK07-T07 Ungültiger Eingang während ausstehender Zusammenführung: kein Überschreiben, keine Schleife, ein Hinweis
+✔ GK07-T07 Danach gültiger fremder Stand: normale Zusammenführung (beide Änderungen erhalten)
+✔ GK07-T08 Raumwechsel: kein alter Kampf sichtbar, verspätete Aufrufe aus dem alten Raum werden ignoriert
+✔ GK07-T09 Fuzzing 260 Dokumente: kein Absturz, kein eingeschleustes Element, kein Prototyp-Eingriff (7 gültig, 80 abgewiesen)
+✔ Keine JavaScript-Fehler und keine Dialoge (Teil 1)
+
+27 / 27 bestanden

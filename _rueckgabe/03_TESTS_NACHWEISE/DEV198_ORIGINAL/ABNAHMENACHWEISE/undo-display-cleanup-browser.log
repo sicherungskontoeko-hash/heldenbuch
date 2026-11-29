@@ -1,0 +1,9 @@
+PASS Initial floating notice appears
+PASS Initial notice begins fading
+PASS New notice survives previous fade timer
+PASS Character sheet removes floating notice, retains undo button
+PASS Switching heroes removes old notice
+PASS New notice on new hero works
+PASS Expired notice releases old controls
+Browser errors: []
+8/8 passed

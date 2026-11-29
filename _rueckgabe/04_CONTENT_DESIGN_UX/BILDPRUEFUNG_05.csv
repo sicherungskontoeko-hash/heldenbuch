@@ -1,0 +1,44 @@
+﻿index,asset_key,sha256,width,height,bewertung,befund
+26,pic-sp-dragonborn,7da06b4cd68bcf17dcccc2b3c5dc314b6437f67709926343707a098ec0fb41e1,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+27,pic-sp-dwarf,9c0e3ce75760841bcc28edf4fce26618d9b0b9c689112f0f8e448b2a9ed5b98f,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+28,pic-sp-elf,25d3ef542adba424043ac94a6c6139f1470154bb32021c59edc1ad7406f6eb0a,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+29,pic-sp-gnome,406cd0a1d4a39582c193d4abf4050398c2e5cefd19d34648629c6bc4078220d9,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+30,pic-sp-goliath,5d0d63d45e2e1d9897bfb5cc83d2843989fa50d5633528c8353628a3de50920b,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+31,pic-sp-halfelf,18cd29bb5863ee889dc126d1ab1d3faed26e81de993ee3f03f200ef745e9cf66,420,280,BEHALTEN,Halbelfen: andere Umgebung und Ausrüstung als Halborks.
+32,pic-sp-halfling,48fafc82bedf4a8ea3157533cd0550cdf6cc46f5a924b4e9d727b84f108a7e0f,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+33,pic-sp-halforc,d636ba018be294d42b92ce0219151ca41e8b096f388d2fcc5429a320be0c967d,420,280,BEHALTEN,"Halborks: Werkstatt statt Kriegerpose, gut unterscheidbar."
+34,pic-sp-human,341dd40963aa45a0d3af8b262fcda74a795863f7bc9d2aed58058acf75dfcbca,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+35,pic-sp-mykori,c0502d740fd562c1646b53040d617ce029bbb10043fdb699dab54e0bd59f21f4,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+36,pic-sp-orc,c4f1206fa53176012f79b6676bce47ef7caa69347dca27c0e53048d9e7d0f654,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+37,pic-sp-steinblut,64fbb30f2481f5a4ffdb6ed75b22829c070b76569115fd7a2d9fc1f5b990d685,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+38,pic-sp-tiefling,915e060116c4f1e7a99cd43c4654ae89f637c25b26a2a71033bdf69fb3ef9e7a,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+39,pic-sp-vesperkin,2d5eaf05cffa03f795fb79fa5002d56793dbc99ac279c39996fad203f63b7123,420,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+48,pic-cls-hxblight,5d65c196bccee2fb70a822966b35f205a97c8e55593d387bdc9debc49d38f91c,420,315,BEHALTEN,Seuchenträger: grüne Magie als Stilmittel; nicht als Beleg für Gift- oder Krankheitsschaden lesen.
+49,pic-cls-hxexec,ff77cb1611045ecefa74a2b1a00f4c871d5aafecb6361682d375daa636c0204d,420,315,BEHALTEN,Vollstrecker: Axt und Haltung passen; keine Änderung.
+50,pic-cls-hxform,1314ddfb27aec614380ab5e0802e2750be7d38f38683207fa26e4c22ee933beb,420,315,BEHALTEN,"Formwandler: sichtbare partielle Verwandlung, passend."
+51,pic-cls-hxguard,8c39fd20fdd8dc4b2c5b2015f70889cca88fb5748b6299ebd007238b818576f4,420,315,BEHALTEN,"Bollwerk: Schild schützt Gefährten, passend."
+52,pic-cls-hxmind,e7c3e4ae735adea24589e8787d1b13a0523b01d0b14e84b258eb0019a37877c3,420,315,BEHALTEN,Gedankenformer: psionische Kraft visualisiert.
+53,pic-cls-hxthread,ecd1eee87d7d9793494c49de8d47591f17f69d7df5907e2bf56e0ee59bc7267a,420,315,BEHALTEN,"Fadenlenker: Marionette als Beispielgestalt, nicht als eigenständige Kreatur."
+57,pic-sp-hxgolem,f46f2364824cb27f7ac54a25c8c135d229f76b591375e17fe53fa0ed05796864,420,280,BEHALTEN,Golem: zwei Bauarten sichtbar; keine Pflichtdarstellung aller Varianten.
+58,pic-sp-hxleaf,35c4c0fc7242d11e538d36d26eaa886f0efac37661b52296bff06465d0b6867a,420,280,BEHALTEN,"Hainhüter: lebende Pflanzenfasern, Blätter und Holzformen gut erkennbar."
+59,pic-sp-hxoculi,086da7de514b8572b516d0c9b84ec23ebc1e8c8862442e7776c5507ddc9abdaa,420,280,BEHALTEN,Oculi: bereits in Paket 01 genauer betrachtet; erneut bestätigt.
+60,pic-sp-hxrift,d58b4b3cf18e2621874206696e49d55302c9685e22b76cff26d370477b033806,420,280,BEHALTEN,"Höhlenwanderer: blasse Haut, grosse Augen, lange Finger."
+61,pic-sp-hxsilk,7602621a5a4ba02d2fcfa77953246b9ae15a12eea7093f9bafbc824bc6ca02d6,420,280,BEHALTEN,"Seidling: Fühler, mottenartige Flügel; Darstellung beibehalten."
+63,pic-sub-hxform-wild,603ad21a082963ef1fee469d14addfcf4f48be86f50d652c4bfa1ae0de8fec1f,280,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+64,pic-sub-hxform-horror,fd0472478c61f2028454886aacb1f82d0c94a3f4749cc79576af738e1ee8e01d,280,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+65,pic-sub-hxform-mimic,80f108e811919850a2b1ca429d99cdf708a63154e43131e51c3de0e91320c639,280,280,BEHALTEN,Fremdes Gesicht: anderes Gesicht im Spiegel als visuelle Metapher der Verwandlung.
+66,pic-sub-hxmind-kinetic,6502b7aece3d31b0da7130e4dfc34db552f9b4169aec7f6fc78c3c711ce104d4,280,280,BEHALTEN,Fernkraft: Schutz gegen Geschosse visualisiert.
+67,pic-sub-hxmind-dominion,9558f89e20180690677799baf2cb145608995487782713c2f2805638e0a1328b,280,280,BEHALTEN,Einflüsterung: Gedankenlesen angedeutet.
+68,pic-sub-hxmind-fracture,eae33c24b4d39c807526d57b880cf9ef572c56d107f91b6a23db5b36cd90becc,280,280,BEHALTEN,Gedankenbrecher: psychischer Angriff klar.
+69,pic-sub-hxguard-bastion,b9556c6e1e56738e6bc4ea2affdd7d89b6b8b72e37120d442b90de629aa7c0a9,280,280,BEHALTEN,Bastion: Schild im Fokus.
+70,pic-sub-hxguard-defier,b20d097336e41192e134e3415408f1c7e2223471bab04cbe2a8dc19f740b4859,280,280,BEHALTEN,Herausforderer: offensive Körperhaltung.
+71,pic-sub-hxguard-protector,1e323c24930b0861fa43bb9d811baff9c42665d89658d89ee1087a6b7289e8b2,280,280,BEHALTEN,Lebenswacht: Schutz einer anderen Person.
+72,pic-sub-hxthread-marionette,48234ec31526d4351a42c1fe6483864e4b415ae7d440173c77deb5174fc4570f,280,280,BEHALTEN,Marionettenkunst: keine mechanische Eigenaktion aus Illustration ableiten.
+73,pic-sub-hxthread-swarm,20362967ef9147d1ed9b1841e6b585dcf9a7f01e24d52afdddd052b690dd1c29,280,280,BEHALTEN,"Schwarm: magische Partikel und Schwarmwirkung, passend."
+74,pic-sub-hxthread-threads,4212a19157c97007fb7322976bc858036451b150fcb7408ee414117f3e5dabb5,280,280,BEHALTEN,"Freie Fäden: zeigt mehrere Figuren; kein Beleg für gleichzeitige Kontrolle, als Metapher vertretbar."
+75,pic-sub-hxexec-headsman,85c62a54e1ba9d04e2bfca710eece3ffd9b1900005379b3b1a1c3a8dfa6934c1,280,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+76,pic-sub-hxexec-reaper,7348190a6fbe3d95d21d965c5fd4148ca89864fb7dab2cbff2020d52dcdccbbb,280,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+77,pic-sub-hxexec-tormentor,05c8764dd4b5aba8da9424a82c7392f075f9e69fa796e2bcc15c8349b706dc79,280,280,BEHALTEN,Motiv und Stil plausibel; in eingebetteter Originalauflösung kein eindeutiger Austauschbedarf.
+78,pic-sub-hxblight-spread,b3c2ff9085808622d11f2257252f590f9c1bd399dd44137d4d89625687e508f7,280,280,BEHALTEN,"Ausbreitung: Seuchenmotiv, keine mechanische Giftwirkung ableiten."
+79,pic-sub-hxblight-decay,bc9a1fee98038ab5ed93cd83edadc8e12e23d98c3323cf61ca7c7abb2713fef0,280,280,BEHALTEN,Zersetzung: Berührung des Gegners durch Magie visualisiert.
+80,pic-sub-hxblight-defile,1d5073a6cf8049b0d3c8b6e4888e8a206a7cef2d9ae644f0cfa5344d2982989b,280,280,BEHALTEN,Schwächung: Gegner mit Fäden/Magie gebunden; Illustration nicht als regeltechnischen Zustand lesen.

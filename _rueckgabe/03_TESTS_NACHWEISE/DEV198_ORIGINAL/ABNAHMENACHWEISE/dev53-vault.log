@@ -1,0 +1,14 @@
+(node:15765) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Erster Stand dauerhaft gesichert
+✔ 413 statt 400 bei zu grossem Objekt
+✔ Abgelehnte Nutzlast verworfen, lokale Änderung vorgemerkt
+✔ Serverversion unverändert
+✔ Kleinere Fassung kann direkt gesichert werden
+✔ 507 als Speicherlimit erkennbar
+✔ Quota verwirft keine lokale Änderung
+✔ Quota lässt keine abgelehnte Fly-Version zurück
+✔ Quota bleibt nach erneutem Laden vorgemerkt
+✔ SQLite-Snapshot enthält alle bestätigten Revisionen
+✔ Wiederhergestellter Snapshot entschlüsselbar
+11/11 bestanden

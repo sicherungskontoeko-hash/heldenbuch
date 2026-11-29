@@ -1,0 +1,10 @@
+✔ Drei getrennte Instanzen über echte Loopback-WebSockets verbunden
+✔ Gleichzeitige unabhängige Buchung
+✔ Alle drei Geräte ergeben 2 TP
+✔ Offline-Buchung vor Prozess-/Instanzwechsel lokal gespeichert
+✔ Dateispeicher-Neuanmeldung: Buchung genau einmal nachgesendet
+✔ Verspätete frühere Heilung stellt Befall auf allen drei Instanzen wieder her
+✔ Segmentierter Kampfstand über echten Socket geladen
+✔ Parallele Grenzbuchungen akzeptiert
+✔ 2’049 Ereignisse auf allen Instanzen ohne Verlust
+9/9 bestanden

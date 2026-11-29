@@ -1,0 +1,214 @@
+[
+  {
+    "id": "animal-friendship",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Du sprichst leise zu dem Tier und lässt Magie in deine Stimme fliessen. Kann es dem Zauber nicht widerstehen, verliert es seine Scheu vor dir.",
+    "neu": "Du sprichst sanft zu dem Tier. Wenn es der Magie erliegt, begegnet es dir für eine Weile wie einem vertrauten Wesen.",
+    "grund": "Bezaubert bedeutet nicht allgemein furchtlos, zahm oder bereit, Befehlen zu folgen.",
+    "regelbezug": "Ein Tier: WEI-Rettungswurf oder bezaubert.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "shillelagh",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Dein Knüppel oder Stab erwacht unter deiner Hand. Die Maserung leuchtet grün, das Holz wird schwer und hart wie Eisen.",
+    "neu": "Magische Kraft sammelt sich in deinem Knüppel oder Kampfstab. Die Maserung schimmert, und jeder Hieb trägt die Kraft deines Zaubers.",
+    "grund": "Keine tatsächliche Gewichts- oder Materialänderung im Regeltext.",
+    "regelbezug": "Dein Knüppel oder Kampfstab nutzt dein Zauberattribut, Schaden W8 (W10 ab 5, W12 ab 11, 2W6 ab 17), wahlweise als Energieschaden.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "shocking-grasp",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Elektrische Funken tanzen über deine Hand. Bei einem Treffer fährt der Blitz durch dein Gegenüber und nimmt ihm für einen Moment die Gelegenheit, nach dir zu schlagen.",
+    "neu": "Funken springen zwischen deinen Fingern. Bei einem Treffer fährt ein Blitz durch dein Gegenüber; für einen Moment kann es keine Gelegenheitsangriffe mehr ausführen.",
+    "grund": "Die Sperre betrifft alle Gelegenheitsangriffe, nicht bloss einen Angriff gegen dich.",
+    "regelbezug": "Nahkampf-Zauberangriff: 1W8 Blitzschaden; das Ziel kann bis zu seinem nächsten Zug keine Gelegenheitsangriffe machen. Skaliert mit Stufe.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "divine-smite",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Im Moment des Treffers entlädt sich göttliche Macht durch deine Waffe. Ein gleissender Schlag, der Untote und Unholde besonders hart treffen kann.",
+    "neu": "Im Moment eines Nahkampftreffers bricht göttliche Kraft hervor – ein gleissender Schlag, der Untote und Unholde besonders hart treffen kann.",
+    "grund": "Die Beschreibung soll auch den ausdrücklich erlaubten waffenlosen Treffer abdecken.",
+    "regelbezug": "Nach einem Nahkampf- oder waffenlosen Treffer: +2W8 gleissender Schaden (+1W8 gegen Unholde und Untote). +1W8 pro höherem Grad.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "sanctuary",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Ein sanftes, heiliges Licht umgibt die Person. Wer sie angreifen will, spürt plötzlich Zweifel, Scham oder Furcht.",
+    "neu": "Ein sanftes Leuchten umgibt die geschützte Kreatur. Wer sie angreifen will, muss sich erst gegen den Einfluss der schützenden Magie behaupten.",
+    "grund": "Keine zusätzlichen Zustände oder erzwungenen Gefühle wie Furcht suggerieren.",
+    "regelbezug": "Wer das Ziel angreifen will, muss einen WEI-Rettungswurf schaffen. Endet, wenn das Ziel angreift.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "ray-of-enfeeblement",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Ein schwarzer Strahl trifft dein Ziel. Die Kraft fliesst aus seinen Muskeln, seine Schläge werden matt und schwach.",
+    "neu": "Ein schwarzer Strahl sucht sein Ziel. Wer seiner Magie nicht widersteht, spürt, wie die Kraft aus den Muskeln weicht und die eigenen Schläge schwächer werden.",
+    "grund": "Rettungswurf statt automatisch erfolgreichem Treffer; keine zusätzliche Bewegungsratenänderung behaupten.",
+    "regelbezug": "KON-Rettungswurf oder Nachteil auf Stärkewürfe und −1W8 Schaden; bei Erfolg nur bis zu deinem nächsten Zug.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "wall-of-fire",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Eine Mauer aus Flammen schiesst aus dem Boden empor, brüllend und knisternd, und versperrt den Weg.",
+    "neu": "Eine Mauer aus Flammen schiesst empor, brüllend und knisternd. Wer sich ihr nähert oder sie durchquert, setzt sich ihrer Hitze aus.",
+    "grund": "Die Feuerwand ist keine undurchdringliche physische Barriere.",
+    "regelbezug": "Wand 18 m lang: GES-Rettungswurf gegen 5W8 Feuerschaden, bei Erfolg die Hälfte. +1W8 pro höherem Grad.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "protection-from-poison",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Du berührst eine Person, und das Gift in ihrem Körper weicht. Neue Gifte greifen kaum noch.",
+    "neu": "Ein warmer Schimmer zieht durch den berührten Körper und vertreibt die Vergiftung. Gegen weitere Gifte bietet die Magie einen stärkeren Schutz.",
+    "grund": "Kein Eindruck einer Giftimmunität.",
+    "regelbezug": "Beendet vergiftet; das Ziel hat Vorteil gegen Gift und Resistenz gegen Giftschaden.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "staggering-smite",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Dein Treffer erschüttert den Geist deines Ziels, und es taumelt benommen zurück.",
+    "neu": "Beim Treffer entlädt sich ein psychischer Schlag. Dem Ziel kann für einen Augenblick jede Orientierung entgleiten.",
+    "grund": "Betäubung, aber kein Rückstoss oder erzwungener Positionswechsel.",
+    "regelbezug": "Dein Treffer verursacht +4W6 psychischen Schaden; WEI-Rettungswurf oder das Ziel ist bis zum Ende deines nächsten Zuges betäubt. +1W6 pro höherem Grad.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "cloudkill",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Eine giftige Wolke wälzt sich über den Boden. In ihrem Inneren drohen Atemnot und schwere Vergiftungen.",
+    "neu": "Eine giftige Wolke wälzt sich über den Boden. In ihrem Inneren greift die beissende Magie die Lebenskraft der Kreaturen an.",
+    "grund": "Giftschaden, aber kein zusätzlicher Zustand Vergiftet oder eigener Erstickungsmechanismus.",
+    "regelbezug": "6-m-Kugel aus Giftnebel: KON-Rettungswurf gegen 5W8 Giftschaden, bei Erfolg die Hälfte; die Wolke treibt 3 m pro Runde. +1W8 pro höherem Grad.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "blade-barrier",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Eine wirbelnde Wand aus unzähligen, rasiermesserscharfen Klingen entsteht und zerschneidet alle, die sie durchschreiten.",
+    "neu": "Eine Wand aus wirbelnden Klingen magischer Energie entsteht. Wer sie durchschreitet, riskiert schwere Schnitte.",
+    "grund": "Schaden ist vom Rettungswurf abhängig; keine automatische Verletzung aller Ziele suggerieren.",
+    "regelbezug": "Eine Wand aus wirbelnden Klingen magischer Energie (Dreivierteldeckung, schwieriges Gelände): GES-Rettungswurf gegen 6W10 Energieschaden (halb bei Erfolg) beim Betreten oder Zugende darin, höchstens einmal pro Zug.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "prismatic-wall",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Eine schillernde Wand aus sieben Farben erhebt sich, und jede Schicht birgt eine eigene, tödliche Magie.",
+    "neu": "Eine schillernde Wand aus sieben Farben erhebt sich. Jede Schicht birgt eine andere gefährliche magische Wirkung.",
+    "grund": "Nicht alle sieben Wirkungen sind unmittelbar tödlich.",
+    "regelbezug": "Eine Wand aus sieben Farbschichten mit je eigenem Effekt.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "druidcraft",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Du flüsterst der Welt etwas zu, und sie antwortet: Eine Knospe öffnet sich, ein Windhauch dreht, eine Kerze erlischt mit einem leisen Seufzer.",
+    "neu": "Du flüsterst der Welt etwas zu, und sie antwortet: Eine Knospe öffnet sich, ein Windhauch dreht sich oder eine Kerze erlischt.",
+    "grund": "Alternativen statt Eindruck mehrerer gleichzeitiger Natureffekte.",
+    "regelbezug": "Kleiner Natureffekt: Wetter vorhersagen, Blüte öffnen, harmloser Sinneseffekt, Feuer anzünden oder löschen.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "prestidigitation",
+    "datei": "quelle/spellflav.js",
+    "feld": "SPELL_FLAV",
+    "alt": "Ein Fingerschnippen: Funken stieben, Staub verschwindet, der kalte Eintopf dampft wieder. Kleine Magie für den Alltag.",
+    "neu": "Ein Fingerschnippen genügt: Funken stieben, Staub verschwindet oder der kalte Eintopf wird warm. Kleine Magie für den Alltag.",
+    "grund": "Alternativen statt Eindruck mehrerer gleichzeitiger Effekte; keine übertriebene Hitze.",
+    "regelbezug": "Kleine Zaubertricks: säubern, wärmen, würzen, Funken, kleines Symbol, Trugbild in der Hand.",
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "rog/thief",
+    "datei": "quelle/subs2.js",
+    "feld": "SUB_DESC",
+    "alt": "Einbrecher, Taschendieb, Schatzjäger. Du bist flinker mit den Fingern als andere, kletterst Fassaden hoch und kannst später fast jeden magischen Gegenstand benutzen.",
+    "neu": "Ob Einbruch, Kletterpartie oder Schatzsuche: Du nutzt deine flinken Finger und Beweglichkeit, um Hindernisse zu überwinden. Mit wachsender Erfahrung lernst du, magische Gegenstände und Schriftrollen besonders geschickt einzusetzen.",
+    "grund": "Stufe 13: vier Einstimmungen, Schriftrollen, Ladungserhalt; keine pauschale Aufhebung von Voraussetzungen.",
+    "regelbezug": [
+      [
+        3,
+        "Schnelle Finger",
+        "Bonusaktion: Fingerfertigkeit, Diebeswerkzeug oder Gegenstand benutzen."
+      ],
+      [
+        3,
+        "Fassadenkletterer",
+        "Kletterbewegung gleich deiner Bewegungsrate. Deine Sprungweite bestimmst du mit Geschicklichkeit statt Stärke."
+      ],
+      [
+        9,
+        "Meisterhafte Heimlichkeit",
+        "Neuer Gerissener Schlag: Heimlicher Angriff (1W6) – du bleibst nach dem Angriff verborgen, wenn du Deckung hast."
+      ],
+      [
+        13,
+        "Magische Gegenstände nutzen",
+        "Bis zu vier Einstimmungen; Schriftrollen mit INT wirken; verbrauchst du eine Ladung, würfle 1W6 – bei einer 6 bleibt sie erhalten."
+      ],
+      [
+        17,
+        "Diebesreflexe",
+        "In der ersten Kampfrunde zwei Züge (zweiter bei Initiative − 10)."
+      ]
+    ],
+    "status": "VORSCHLAG"
+  },
+  {
+    "id": "dru/land",
+    "datei": "quelle/subs2.js",
+    "feld": "SUB_DESC",
+    "alt": "Du bist mit einer Landschaft verbunden – Wüste, Eis, Wald oder Dschungel. Ihre Zauber sind dir immer zur Hand, und ihre Kraft schützt dich und deine Gefährten.",
+    "neu": "Deine Magie folgt einer Landschaft: den trockenen, polaren, gemässigten oder tropischen Regionen der Welt. Ihre Zauber begleiten dich, und mit wachsender Erfahrung lernst du, ihre Kraft auch zum Schutz deiner Gefährten zu nutzen.",
+    "grund": "Bezeichnungen stimmen mit den vier tatsächlichen Landschaftsoptionen überein.",
+    "regelbezug": [
+      [
+        3,
+        "Kreiszauber",
+        "Wähle eine Landschaft (Trocken, Polar, Gemässigt, Tropisch); ihre Zauber sind immer vorbereitet."
+      ],
+      [
+        3,
+        "Hilfe des Landes",
+        "Gib eine Tiergestalt aus: In einer 3-m-Kugel bis 18 m erleiden Feinde 2W6 nekrotischen Schaden (KON-Rettungswurf halbiert), eine Kreatur heilt 2W6 (3W6 ab 10, 4W6 ab 14)."
+      ],
+      [
+        6,
+        "Natürliche Erholung",
+        "Einen deiner Kreiszauber ab Grad 1 kannst du 1× pro langer Rast ohne Zauberplatz wirken. Ausserdem stellst du 1× pro langer Rast bei einer kurzen Rast Zauberplätze wieder her (Gesamtgrad bis zur halben Stufe, aufgerundet, keiner ab Grad 6)."
+      ],
+      [
+        10,
+        "Schutz der Natur",
+        "Immun gegen vergiftet; Resistenz gegen eine Schadensart deiner Landschaft."
+      ],
+      [
+        14,
+        "Heiligtum der Natur",
+        "Magieaktion, gib eine Tiergestalt aus: Ein 4,5-m-Würfel aus Geisterbäumen erscheint in 36 m (1 Minute). Du und Verbündete darin habt halbe Deckung, Verbündete auch die Resistenz deines Schutzes der Natur. Als Bonusaktion verschiebst du den Würfel um bis zu 18 m."
+      ]
+    ],
+    "status": "VORSCHLAG"
+  }
+]

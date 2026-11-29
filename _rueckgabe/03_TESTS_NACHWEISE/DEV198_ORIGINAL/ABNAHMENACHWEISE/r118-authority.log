@@ -1,0 +1,15 @@
+✔ Player cannot start a fight
+✔ SL start creates lifecycle and structural protocol 7
+✔ Peers accept authorized lifecycle
+✔ Player cannot end fight
+✔ Player can book damage in same fight
+✔ Unauthorized lifecycle rejected independent of revision
+✔ Concurrent SL starts converge by lifecycle token not snapshot revision
+✔ Persistent lifecycle rejects lower-ranked old fight after restart
+✔ Current retained lifecycle restores fight
+✔ Explicit SL closure dominates higher snapshot revision
+✔ Old active snapshot cannot reopen after close
+✔ Initial snapshot waits for metadata
+✔ Metadata arrival resumes valid snapshot
+✔ Mixed protocol active snapshot refused (upgrade between fights)
+14/14 passed (isolated role-aware clients; shared-room identity trust)

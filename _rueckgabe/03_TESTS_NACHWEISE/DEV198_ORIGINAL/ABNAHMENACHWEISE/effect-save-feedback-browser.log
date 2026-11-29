@@ -1,0 +1,8 @@
+PASS Rejected add keeps real form and input
+PASS Retry adds exactly one effect
+PASS Rejected edit keeps real form and previous duration
+PASS Retry saves duration
+PASS Rejected delete retains real form and effect
+PASS Retry deletes effect
+Browser errors: []
+7/7 passed

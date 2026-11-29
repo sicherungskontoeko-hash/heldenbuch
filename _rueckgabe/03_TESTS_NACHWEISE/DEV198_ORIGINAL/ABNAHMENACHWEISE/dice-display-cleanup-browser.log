@@ -1,0 +1,8 @@
+PASS Completed roll can open history
+PASS Next animated fallback has no previous click action
+PASS Next roll completes with correct result
+PASS Notice removes stale markup and click action
+PASS New result after notice still opens history
+PASS Notice clears previous multi-dice tray and sum
+Browser errors: []
+7/7 passed

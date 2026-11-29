@@ -1,0 +1,8 @@
+page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///tmp/fc198-final/quelle/index.html
+Call log:
+  - navigating to "file:///tmp/fc198-final/quelle/index.html", waiting until "load"
+
+    at teil1 (/tmp/fc198-final/quelle/tests/gk-netz.test.js:51:11)
+    at async /tmp/fc198-final/quelle/tests/gk-netz.test.js:39:15 {
+  name: 'Error'
+}

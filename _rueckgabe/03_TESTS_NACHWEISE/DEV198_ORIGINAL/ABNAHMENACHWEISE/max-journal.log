@@ -1,0 +1,18 @@
+✔ Original MAX-03: beide unabhängigen Buchungen jenseits 2048 bleiben erhalten
+✔ Segmentformat überträgt 2049 Operationen ohne Abschneiden
+✔ Jedes einzelne Segment hält Anzahl und UTF-8-Bytegrenze ein
+✔ Historisches übergrosses Einzelsegment bleibt ungültig
+✔ Doppelte IDs über Segmentgrenzen und gemischte Formate werden abgewiesen
+✔ Grosse Segmente nach Byte- statt Anzahlgrenze getrennt
+✔ Grosses Journal wird durch segmentierte Manifest-IDs referenziert
+✔ Doppelte IDs im Manifest werden abgewiesen
+✔ Unvollständiger Kampf-Snapshot wird nicht aktiviert
+✔ Während Hydrierung werden neue Buchungen nicht akzeptiert
+✔ Teilweise empfangene Segmente bleiben gespeichert, Kampf noch nicht aktiv
+✔ Nach vollständigem Empfang wird exakt der Sollzustand hergestellt
+✔ Empfangene Operationen sind dauerhaft vorhanden
+✔ Erneute Zustellung verändert keine TP
+✔ Wiederanmeldung mit vorhandenem Journal benötigt keinen erneuten Voll-Empfang
+✔ Alte, unsegmentierte Sicherung bleibt lesbar
+✔ Offene lokale Buchung wird beim bestätigten Kampfabschluss nicht entfernt
+17/17 bestanden

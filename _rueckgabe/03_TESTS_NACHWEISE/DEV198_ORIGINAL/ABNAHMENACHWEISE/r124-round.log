@@ -1,0 +1,6 @@
+✔ Same fight, equal revision, lower round cannot win by arrival order
+✔ Offline higher revision cannot roll a fight back to an earlier round
+✔ Higher gameplay round wins even if the offline stale revision arrived first
+✔ Pending older-round structural write cannot undo accepted round progress
+✔ Valid independent HP operation from older round is still applied
+5/5 passed (isolated authorized protocol-6 clients)

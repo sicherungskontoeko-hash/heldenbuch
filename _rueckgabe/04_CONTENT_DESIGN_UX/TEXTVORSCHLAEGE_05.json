@@ -1,0 +1,82 @@
+[
+  {
+    "id": "C05-01",
+    "datei": "quelle/hbclasses.js",
+    "selector": "RITES.bande[1]",
+    "alt": "Du kannst mit der Kreatur, die dein Roter Faden markiert, telepathisch sprechen (Reichweite 1,5 km).",
+    "neu": "Du kannst mit der durch deinen Roten Faden markierten Kreatur telepathisch sprechen (Reichweite 1,5 km).",
+    "grund": "Lesbarer Bezug auf die benannte Fähigkeit; Reichweite und Wirkung unverändert.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "951ca96714ccdf1fd88016796efab16e704faf9940e47e8a32684fd76086252e"
+  },
+  {
+    "id": "C05-02",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HB_CLASSES.rk/shift/Weite Klinge",
+    "alt": "Deine Nahkampfreichweite mit gerunten Waffen steigt um 1,5 m.",
+    "neu": "Deine Nahkampfreichweite mit runenbeschrifteten Waffen steigt um 1,5 m.",
+    "grund": "Gleiche Bezeichnung wie bei Versetzen und Runenklinge.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "45078fa0a1bb8cd4c06a738a73a4ca0a0902e3991ea2c77afe13b53524c6ce71"
+  },
+  {
+    "id": "C05-03",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HB_CLASSES.rk/guard/Unverrückbar",
+    "alt": "Du und Verbündete in 3 m habt Vorteil auf Rettungswürfe gegen verängstigt und gegen Umwerfen oder Verschieben.",
+    "neu": "Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen Verängstigt, Umwerfen oder Verschieben.",
+    "grund": "Bessere Lesbarkeit und einheitliche Zustandsbezeichnung.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "7a89f02dfbf75fb56948b573c6774e38c94f3ec924f6d708e82eaf651d24f30d"
+  },
+  {
+    "id": "C05-04",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HB_CLASSES.rk/guard/Runenbollwerk",
+    "alt": "Aktion, 1× pro langer Rast: 1 Minute lang haben Verbündete in 3 m (auch du) Resistenz gegen allen Schaden ausser psychischem.",
+    "neu": "Aktion, 1× pro langer Rast: 1 Minute lang haben du und deine Verbündeten in 3 m Resistenz gegen alle Schadensarten ausser psychischem Schaden.",
+    "grund": "Klarer Satzbau; Dauer, Reichweite, Zielgruppe und Resistenz unverändert.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "ef90dbdc569b2c8b5ab1091acb4d34fdb2ab96747318cf83a8b567620be65e7a"
+  },
+  {
+    "id": "C05-05",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HX_CLASSES.hxmind/Telekinetische Hand",
+    "alt": "Aktion: Bewege ein unbeaufsichtigtes Objekt bis 5 kg in 9 m um bis zu 3 m. Kein Angriff, keine Aktivierung magischer Gegenstände, keine Manipulation getragener Gegenstände.",
+    "neu": "Aktion: Bewege ein unbeaufsichtigtes Objekt von höchstens 5 kg in 9 m Reichweite um bis zu 3 m. Kein Angriff, keine Aktivierung magischer Gegenstände, keine Manipulation getragener Gegenstände.",
+    "grund": "Gewicht, Reichweite und Verschiebungsdistanz klar unterscheiden.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "cacf1d2411eb74114b7971503af69c233fd7ef8f2f34307da41c0d046202db69"
+  },
+  {
+    "id": "C05-06",
+    "datei": "quelle/hbclasses.js",
+    "selector": "HX_CLASSES.hxthread/Fadengriff",
+    "alt": "Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Keine Angriffe, keine magischen Gegenstände aktivieren.",
+    "neu": "Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Damit kannst du weder angreifen noch magische Gegenstände aktivieren.",
+    "grund": "Einschränkungen klarer formuliert; keine zusätzlichen Wirkungen.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "beccaa3469635a110d84f38e2f992ac15cc82d4688e448c1bba0a5edb529dc4f"
+  },
+  {
+    "id": "C05-07",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[giant-toad][8]",
+    "alt": "Biss packt (Entkommen SG 12) mittelgrosse Ziele. Verschlucken: blind, festgesetzt, 3W6 Säure pro Zug.",
+    "neu": "Biss packt mittelgrosse Ziele (Entkommen SG 12). Verschlucken: blind, festgesetzt, 3W6 Säure pro Zug.",
+    "grund": "Nur Satzstellung geändert, keine Aussage zu weiteren Grössenkategorien ergänzt.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "64687fa9442a5287a9bd919a99e2a8a4a109e356a2f4c5da60b18f2b8ea1219b"
+  },
+  {
+    "id": "C05-08",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[swarm-of-rats][8]",
+    "alt": "Schwarm: bei halben TP oder weniger nur 1W4 Schaden. Resistenz gegen Wucht/Stich/Hieb.",
+    "neu": "Schwarm: bei halben TP oder weniger nur 1W4 Schaden. Resistenz gegen Wucht-, Stich- und Hiebschaden.",
+    "grund": "Schadensarten ausgeschrieben; Schwellenwert und Würfel unverändert.",
+    "kategorie": "Redaktion – Regeltext, Parserprüfung vor Einbau",
+    "alt_sha256": "70204875e351a2a0744aab4a198785484ce3f36d5538b1d112bd94ccd32c138f"
+  }
+]

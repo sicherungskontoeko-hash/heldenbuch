@@ -1,0 +1,5 @@
+✔ R108-06 disjoint fields survive both commit orders
+✔ same-field conflict retains both values
+✔ concurrent delete does not destroy changed record
+✔ independent homebrew and character updates retained
+4/4 passed (pure merge model; not browser IndexedDB)

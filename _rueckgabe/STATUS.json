@@ -1,0 +1,84 @@
+{
+  "schema": "fablecrown-handoff/1",
+  "date": "2026-11-29",
+  "product": "Fablecrown",
+  "source": {
+    "version": "dev.198",
+    "head": "42d7d53a6d6e4a04197c64adbeab9db91c046e9a",
+    "base": "f5e03ec1a0de46b21231859ec0181b0820843c6d",
+    "branch": "gpt/dev198-fix",
+    "new_product_commits": 0,
+    "full_git_bundle": "02_GIT/Fablecrown_dev198_Vollstaendig.bundle",
+    "reachable_commits": 351,
+    "tracked_files": 432,
+    "tracked_test_directory_files": 220,
+    "fresh_build_equivalent_to_original_excluding_build_timestamp": true
+  },
+  "content": {
+    "integration": "NOT_APPLIED",
+    "package": "04_CONTENT_DESIGN_UX",
+    "text_proposals": 118,
+    "explicit_parser_relevant": 51,
+    "separate_rule_findings": 5,
+    "duplicate_old_text_occurrences": [
+      "C04-04",
+      "C04-05"
+    ],
+    "replacement_images": 2,
+    "ux_precedence": "UX10 supersedes overlapping UX09; no direct patch"
+  },
+  "tests": {
+    "export_recheck": {
+      "focused_models": "5/5 PASS",
+      "official_build": "PASS",
+      "original_technical_package_file_hashes": 154,
+      "original_content_package_file_hashes": 66,
+      "git_fsck_and_restore": "PASS"
+    },
+    "previous_chatgpt_report": {
+      "selected_suites": "52/52 PASS; not all tests",
+      "native": "OFFEN in ChatGPT environment"
+    },
+    "independent_claude_user_supplied_report": {
+      "multi": "PASS 3 x 18/18",
+      "gk-netz": "PASS 3 x 37/37",
+      "native": [
+        "IndexedDB",
+        "Chronik",
+        "net",
+        "3D-Würfel",
+        "Handy"
+      ],
+      "source_build": "reconstructed dev198 from dev197 by exact app.js/rules.js replacement",
+      "raw_logs_available": false,
+      "actual_devices": "OFFEN"
+    }
+  },
+  "remaining": [
+    {
+      "id": "R108-05",
+      "priority": "P1",
+      "status": "OPEN",
+      "detail": "locally reassigned ID not propagated; old turn/effect references remain; remote HP may be 5 instead of 10 for reused legacy IDs"
+    },
+    {
+      "id": "OFFLINE-15",
+      "priority": "P1 documentation",
+      "status": "KNOWN_LIMITATION",
+      "detail": "changes may be lost after extended offline periods; no broad architecture rewrite"
+    },
+    {
+      "id": "CONTENT",
+      "status": "PENDING_INTEGRATION"
+    },
+    {
+      "id": "UX",
+      "status": "PENDING_INTEGRATION"
+    },
+    {
+      "id": "RC1",
+      "status": "NOT_RELEASED",
+      "requires": "integrated HEAD tests and real device/game session + PO release decision"
+    }
+  ]
+}

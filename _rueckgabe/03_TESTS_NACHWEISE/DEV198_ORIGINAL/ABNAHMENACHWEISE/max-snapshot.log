@@ -1,0 +1,7 @@
+✔ actual snapshot callback: old journal must not appear in new fight
+✔ stale previous fight cannot reactivate after newer fight
+✔ invalid hp > hpMax rejected
+✔ conflicting same-ID payloads must be surfaced as conflict
+✔ exact duplicate still idempotent
+✔ confirmed old fight remains closed after local restart
+✔ current new fight still accepted after restart

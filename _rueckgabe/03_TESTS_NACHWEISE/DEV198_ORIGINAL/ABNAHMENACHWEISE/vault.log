@@ -1,0 +1,44 @@
+✔ Wiederherstellungsschlüssel: 26 Zeichen in Vierergruppen, wieder einlesbar
+✔ Ungültige Zeichen und falsche Länge werden abgelehnt (ein vertippter gültiger Schlüssel führt zu «unbekannt», siehe V-10)
+✔ V-02 Anlegen scheitert am Server: Fehler gemeldet, nichts eingerichtet, lokale Daten unverändert
+✔ V-02 Erste Sicherung scheitert (503): Status «später», nicht «gesichert», lokal unverändert
+✔ V-02 Erste Sicherung danach vollständig: 3 Objekte, Status gesichert
+✔ Gerät speichert weder Wiederherstellungsschlüssel noch -berechtigung (nur Gerätezugang)
+✔ V-03 Handy über Kopplungscode verbunden, Bestand vollständig da
+✔ V-03 Tablet übernimmt exakt: TP, Zauberplätze, Ressourcen, Inventar, Notizen
+✔ V-03 Zurück aufs Handy: wieder gleich, ohne Konflikt
+✔ V-12 Dienst sieht keine Namen, IDs, Notizen, Werte, Gerätenamen
+✔ V-05 Verschiedene Helden geändert: beide Stände überall, kein Konflikt
+✔ V-04 Offline-Änderungen beider Geräte: Status offline, danach Konflikt statt Verlust, beide Stände erhalten
+✔ Während offenem Konflikt: weitere Änderung lädt nicht still hoch
+✔ V-04 Auflösen «beide behalten»: Handy-Stand gilt, Tablet-Stand als Kopie, auf beiden Geräten
+✔ V-06 Parallel, gleiche Basis, Uhr falsch: genau ein Gerät gewinnt, das andere meldet Konflikt
+✔ Auflösen «anderes Gerät gilt»: alle drei Geräte gleich
+✔ V-07 Timeout nach Ausführung: Status offline, Wiederholung ohne zweite Änderung, danach gesichert
+✔ V-07 Timeout, dann weitere Änderung: alte Version bestätigt, neue folgt, kein falscher Konflikt
+✔ V-08 Neustart nach abgebrochener Sicherung: Warteschlange erhalten, genau einmal hochgeladen
+✔ V-09 Wiederherstellung ohne altes Gerät: alle Helden und Hausregeln, Verweise intakt
+✔ V-10 Falscher Schlüssel: kein Zugriff, nichts eingerichtet
+✔ V-10 Verändertes Chiffrat: abgelehnt, gemeldet, lokale Daten unverändert, nicht «gesichert»
+✔ V-10 Vertauschte Objekte / falsche Revision (AAD): beide abgelehnt, lokal unverändert
+✔ V-11 Fremder Vault mit eigenem Gerätezugang: verweigert
+✔ V-11 Kopplungscode wiederverwendet bzw. nach 10 Minuten: verweigert (kein Dauerzugang)
+✔ Geräteliste zeigt Namen (verschlüsselt beim Dienst) und markiert dieses Gerät
+✔ V-11 Widerrufenes Gerät: gesperrt, kein Upload, lokale Daten bleiben (Änderung lokal erhalten)
+✔ V-13 Verlauf: früherer Stand wiederhergestellt als neue Revision, anderes Gerät übernimmt
+✔ V-14 Löschung erreicht andere Geräte; altes Gerät mit Offline-Änderung: Konflikt statt Wiederbeleben
+✔ Konflikt «anderes Gerät gilt» bei Löschung: Held auch dort entfernt
+✔ V-14 Entkoppeln: dieses Gerät aus dem Vault entfernt, lokale Daten unverändert
+✔ V-15 Unbekannte Formatversion und ungültige Felder: nicht übernommen, gemeldet, Bestand unverändert
+✔ V-16 Objekt zu gross: gemeldet, Status nicht «gesichert», übrige Helden gesichert
+✔ V-19 Verbinden mit eigenem Bestand: gleicher Held → Konflikt (nichts ersetzt), eigener Held hochgeladen, fehlende ergänzt
+✔ V-20 429 mit Serverfrist, Offline mit wachsender, gedeckelter Wartezeit, danach gesichert
+✔ V-20 401: gesperrt, kein Endlosfeuer (keine geplanten Wiederholungen)
+✔ V-21 200 Änderungen → 5 Uploads gebündelt, < 1 s, Datenmenge klein
+✔ V-22 Löschen: Vault beim Dienst weg (auch mit Schlüssel nicht mehr erreichbar), lokale Daten unverändert
+✔ FC68-02 Lokale Änderung ohne Änderungsmarke: wird erkannt und hochgeladen, nicht fälschlich «gesichert»
+✔ FC68-03 Löschung ohne Änderungsmarke gegen neuere Änderung: Konflikt, kein stilles Wiederbeleben
+✔ FC68-03 Löschung bestätigt («dieses Gerät gilt»): auch auf dem anderen Gerät entfernt
+✔ FC68-09 «Beide behalten» ohne gelungene Kopie: Konflikt bleibt offen; mit Kopie (Hausregel): beide Stände überall
+
+42 / 42 bestanden

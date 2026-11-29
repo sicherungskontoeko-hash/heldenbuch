@@ -1,0 +1,10 @@
+✔ Both independently legal additions retained locally
+✔ Local overflow rejected before journal or snapshot write
+✔ Oversized raw snapshot rejected before wire emission
+✔ Concurrent overflow does not replace last legal state p2
+✔ Conflicting remote operation retained for reconciliation p2
+✔ Concurrent overflow does not replace last legal state p1
+✔ Conflicting remote operation retained for reconciliation p1
+✔ Last accepted state remains reconstructable on fresh device
+✔ Known conflicting journal blocks additional structural writes
+9/9 capacity containment; no conflict resolution claimed

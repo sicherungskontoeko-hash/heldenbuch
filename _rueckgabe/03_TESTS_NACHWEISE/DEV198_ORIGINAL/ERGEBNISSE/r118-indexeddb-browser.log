@@ -1,0 +1,7 @@
+page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:46417/
+Call log:
+  - navigating to "http://127.0.0.1:46417/", waiting until "load"
+
+    at /tmp/fc198-final/quelle/tests/r118-indexeddb-browser.test.js:10:23 {
+  name: 'Error'
+}

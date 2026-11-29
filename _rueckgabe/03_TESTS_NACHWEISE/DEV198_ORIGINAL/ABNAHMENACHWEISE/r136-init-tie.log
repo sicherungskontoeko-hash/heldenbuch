@@ -1,0 +1,4 @@
+✔ Identical initiatives, names and modifiers sort identically on all devices
+✔ Next turn after removing tied active NPC does not skip another tied NPC
+✔ If the last tied NPC was removed, the next round starts at first NPC
+3/3 passed (isolated actual initiative functions)

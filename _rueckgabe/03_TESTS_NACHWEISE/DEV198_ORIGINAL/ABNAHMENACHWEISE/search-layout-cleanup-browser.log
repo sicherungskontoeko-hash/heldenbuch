@@ -1,0 +1,10 @@
+PASS Filtered index equals the prior filter, and reuses it
+PASS Expanded index includes the full extension; toggle back excludes it
+PASS House rules added, edited and removed immediately; no contamination of index
+PASS Index invalidation also discards the cached filtered view
+PASS Search scoring and result ordering equal the previous algorithm
+PASS List snapshot retains the former height and first-visible anchor in one pass
+PASS If all entries are above the viewport, the last entry remains the anchor
+PASS Actual spell book renders and retains its scroll position on repaint
+Browser errors: []
+9/9 passed

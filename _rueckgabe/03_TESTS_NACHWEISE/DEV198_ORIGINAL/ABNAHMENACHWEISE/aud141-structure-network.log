@@ -1,0 +1,4 @@
+✔ Concurrent additions converge on three actual socket clients
+✔ Concurrent removal and addition converge
+✔ New client reconstructs all structural events
+3/3 passed (loopback WebSockets, minimal local MQTT fixture; not full broker)

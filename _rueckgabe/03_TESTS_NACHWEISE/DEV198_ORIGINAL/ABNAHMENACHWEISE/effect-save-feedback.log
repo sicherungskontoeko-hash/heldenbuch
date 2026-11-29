@@ -1,0 +1,12 @@
+PASS Rejected reminder retains result, reminder, effect and does not report success
+PASS Rejected failed saving throw never triggers follow-up damage
+PASS Accepted success removes reminder and effect, duplicate ignored
+PASS Accepted failed saving throw triggers follow-up damage once
+PASS Local rejection after prepare must not report success (wire size)
+PASS Rejected add preserves entered form
+PASS Accepted add closes form
+PASS Rejected update preserves entered form
+PASS Accepted update closes form
+PASS Rejected deletion preserves form and effect
+PASS Accepted deletion closes form and removes reminder
+11/11 passed

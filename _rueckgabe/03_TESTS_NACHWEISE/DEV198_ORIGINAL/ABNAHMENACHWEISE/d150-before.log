@@ -1,0 +1,2 @@
+{"test":"D150-01","expected":["e1","e2"],"actual":[["e2"],["e1"]],"revisions":[2,2],"valid":[true,true]}
+FAIL D150-01: gleichzeitige Effekte verloren; erwartet ["e1","e2"] je Gerät, tatsächlich [["e2"],["e1"]]

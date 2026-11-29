@@ -1,0 +1,36 @@
+(node:15752) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Client erstellt Vault und sichert
+✔ Keine unautorisierte Metadatenabfrage
+✔ Falscher Geräteschlüssel abgewiesen
+✔ Metadaten nur IDs und Revisionen
+✔ Server erhält nur Chiffrat
+✔ Identische Wiederholung idempotent
+✔ Veraltete Revision abgelehnt
+✔ Klartext als Nutzdaten abgelehnt
+✔ Zweites Gerät übernimmt den Helden
+✔ Kopplung nur einmal nutzbar
+✔ Kopplung läuft ab
+✔ Neustart erhält verschlüsselte Daten
+✔ Gerätewechsel synchronisiert Änderung
+✔ Konflikt statt Überschreiben
+✔ Konfliktauflösung
+✔ Historie auf drei Versionen begrenzt
+✔ Historie entschlüsselbar
+✔ Wiederherstellung als neue Revision
+✔ Vault-Bytequote greift
+✔ Recovery nach Neustart
+✔ Gerät widerrufen
+✔ Widerrufenes Gerät gesperrt
+✔ Fremde Geräte sehen keine Zugangshashes
+✔ SQL-artige Pfade abgewiesen
+✔ Ungültiges Token bei Erstellung abgewiesen
+✔ Parallele Sync-Aufrufe ohne Web Locks serialisiert
+✔ Warteschlange nach Fehler weiter verwendbar
+✔ HTTP Origin nicht freigegeben
+✔ HTTP authentifiziert und ohne Cache
+✔ HTTP Rate-Limit
+✔ Vault löschen
+✔ Gelöschter Vault nicht mehr erreichbar
+HTTP geprüft
+32/32 bestanden

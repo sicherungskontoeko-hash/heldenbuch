@@ -1,0 +1,8 @@
+PASS Removed effect cannot leave a concurrent save reminder A
+PASS Removed effect cannot leave a concurrent save reminder B
+PASS Retargeted effect cannot leave a reminder for old target A
+PASS Retargeted effect cannot leave a reminder for old target B
+PASS New unrelated effect and reminder retained
+PASS Unlinked historical reminder not silently removed
+PASS Original snapshot path removes orphan, keeps other reminder and emits valid wire
+7/7 passed

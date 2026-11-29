@@ -1,0 +1,11 @@
+# Content-Audit 07 – konsolidierte gestalterische Übergabe
+Basis dev.198 HEAD 42d7d53a, Quelldateien aus unverändertem CLAUDE_FINAL.zip.
+
+## Ergebnisse
+- 23 neue Alt-/Neutextpaare: 10 magische Gegenstände, 8 Bestiarium-Kurztexte, 5 Bedienhinweise. Kumulativ 110 Vorschläge. Alle 23 neuen Alttexte genau einmal im jeweiligen Original vorhanden. Sämtliche 110 Listenpositionen erneut gegen die Basis abgeglichen: 108 eindeutige Treffer; C04-04 und C04-05 haben denselben Alttext an zwei unterschiedlichen JSON-Pfaden und müssen pfadbezogen übernommen werden. Keine neuen Überschneidungen. Ziffernfolgen der 18 neuen Regelkurztexte unverändert; dies ist kein Ersatz für Parser-/Regelprüfung.
+- 263 Bildvorkommen in diesem Durchlauf auf Detailkontaktbögen betrachtet (64 Unterklassen, 122 Abenteuer-/Bestiarium-Assets, 77 weitere Monster-/Begleiter-/Logo-Assets). Teilweise verkleinert, nicht durchgehend pixelgenaue Prüfung; mögliche Überschneidungen mit früheren Audits. 255 ohne zwingenden Austauschbedarf, 8 optionale gestalterische Hinweise. Kein zusätzliches Ersatzbild erforderlich. Bei der Abenteuer-Chimäre bestätigt die eigene Beschreibung Mandibelbiss und Sichelbeine; die Abweichung von der SRD-Chimäre ist beabsichtigt.
+- Die in Paket 01 vorgeschlagene Ankheg-WebP-Datei ist unverändert, SHA256 und Grösse verifiziert. Aktuell geliefertes reduziertes Claude-Prüf-ZIP enthält `mobpics.js` nicht als Quelldatei; der Ersatz gehört in das autoritative Asset des vollständigen Repositories, nicht als manuelle Änderung des Release-HTML.
+- 16 gerenderte UI-Stichproben in Chromium, 0 horizontaler Dokumentüberlauf. Sechs fokussierte Designempfehlungen (siehe UI_UX_AUDIT_07.md). Native Navigation weiter ERR_BLOCKED_BY_ADMINISTRATOR; Offline-Render über flüchtiges Testfixture, keine echte Speicherung, keine externen Webfonts und keine vollständige Interaktion.
+
+## Abgrenzung
+Kein Programmcode, keine App-Datei und keine Spielwerte verändert. Keine vollständige externe SRD-5.2.1-Regelprüfung, keine vollständige pixelgenaue Anatomieprüfung aller 390 Bildvorkommen, keine vollständige UI-Interaktionsprüfung. Regelbefunde, Parserrelevanz, bestehende Freigaben und fünf Stilbeispiele vor breitem Einbau bleiben verbindlich. Claude erhält ausschliesslich das vorbereitete Inhalts-/Designpaket; finale Umsetzung und Regression liegen bei Claude.

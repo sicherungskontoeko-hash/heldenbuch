@@ -1,0 +1,6 @@
+✔ Same-path retained writes preserve invocation order despite delayed encryption
+✔ Delete after delayed write stays deleted
+✔ Different document paths are independent
+✔ Failed encryption does not poison the next write
+✔ Input mutation after set does not mutate the queued write
+5/5 passed (actual adapter, controlled crypto/transport)

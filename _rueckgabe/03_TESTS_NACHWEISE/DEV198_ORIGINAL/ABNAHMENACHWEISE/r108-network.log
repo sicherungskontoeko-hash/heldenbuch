@@ -1,0 +1,7 @@
+✔ R108-01 delayed old snapshot preserves round on all three devices
+✔ Late snapshot retains valid TP journal without round rollback
+✔ R108-02 lower-ranked competing fight cannot replace higher-ranked one
+✔ R108-03 empty document does not remove active fight
+✔ Explicit close still propagates
+✔ R108-09 incomplete active document rejected
+6/6 bestanden

@@ -1,0 +1,23 @@
+✔ MAX-02 Original: verspätete frühere Heilung stellt Befall wieder her
+✔ Tatsächlicher Tod mit späterer Heilung lässt alten Befall erloschen
+✔ Doppelte, umgekehrte Zustellung ergibt identisches Ergebnis
+✔ Nicht-Befall-Effekt bleibt bestehen
+✔ Explizite Entfernung wird nicht durch spätere Reprojektion rückgängig
+✔ Wiederbelebung und erneute ausdrückliche Markierung zulässig
+✔ Unabhängige Änderungen an Dauer und Verbrauch bleiben erhalten
+✔ Halbe Heilung wird zur geordneten Zeit ausgewertet
+✔ Halbe Vollheilung rundet fehlende TP ab
+✔ Weitergabe nur bei im Journal nachweisbarem Tod, späterer Replay kann sie zurücknehmen
+✔ Migration aus historischem Journal erhält aktuellen Befall
+✔ Echte effSave-Funktion schreibt add/update/remove als eigene Ereignisse
+✔ Echter Speicherpfad akzeptiert Befall und späteren Schaden ohne doppelte Löschung
+✔ Speicherfehler bei neuer Markierung wird abgewiesen, Zustand bleibt unverändert
+✔ Ungültige Effekt-ID wird verworfen
+✔ Zugwechsel bei vorläufigem Tod zählt wiederhergestellten Befall korrekt herunter
+✔ Ablauf eines wiederhergestellten Effekts im verbuchten Zug
+✔ Zwei Meldungen desselben Zugwechsels verkürzen Dauer nur einmal
+✔ Zielzug-Aussetzer wird bei verspäteter Heilung nachvollzogen
+✔ Weitergabe: eine pro Verursacher und Zug, selbst mit zwei gültigen Todesursachen
+✔ Wegfall eines Gegnerziels ist ein Ereignis und belebt den Befall nicht beim Wiedereinfügen
+✔ Entfernen eines gefallenen Gegners annulliert keine gültige frühere Weitergabe
+22/22 bestanden

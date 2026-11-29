@@ -1,0 +1,3 @@
+✔ failed pending replay must still expose authoritative committed DB, not stale legacy
+✔ next successful stage after unstaged storage failure includes all unsaved records
+2/2 passed (isolated simulated DB and storage errors)

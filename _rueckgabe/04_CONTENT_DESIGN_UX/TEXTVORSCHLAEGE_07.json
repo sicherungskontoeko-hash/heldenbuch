@@ -1,0 +1,232 @@
+[
+  {
+    "id": "C07-01",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[gloves-swimming].text",
+    "alt": "Kletter- und Schwimmbewegung gleich deiner Bewegungsrate, +5 auf Athletik dafür.",
+    "neu": "Deine Kletter- und Schwimmbewegung entsprechen deiner Bewegungsrate. +5 auf Athletik beim Klettern oder Schwimmen.",
+    "grund": "Bezug des Bonus explizit.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "8195cb83e67b740233f8d8caf4880ebead42f8d63944ead1384ad0ef537ab417"
+  },
+  {
+    "id": "C07-02",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[cloak-displacement].text",
+    "alt": "Angriffe gegen dich haben Nachteil. Erleidest du Schaden, wirkt er bis zu deinem nächsten Zug nicht.",
+    "neu": "Angriffe gegen dich haben Nachteil. Erleidest du Schaden, setzt diese Wirkung bis zu deinem nächsten Zug aus.",
+    "grund": "Pronomenbezug klären.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "582e38df36319a159a9f5656c5b6e534ccc758c2992f590dad2d0a6c36adbe3f"
+  },
+  {
+    "id": "C07-03",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[ring-xray].text",
+    "alt": "Magieaktion: 1 Minute durch feste Stoffe sehen (9 m). Mehrmals täglich: KON SG 15, sonst Erschöpfung.",
+    "neu": "Magieaktion: 1 Minute durch feste Stoffe sehen (9 m). Bei mehrmaliger täglicher Nutzung: KON SG 15, sonst Erschöpfung.",
+    "grund": "Bedingung lesbarer, keine konkrete neue Schwelle festlegen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "5681ccf11f81bfcbadf9b4684a35f00f9939292ac34890d58886b9c4635b4d7c"
+  },
+  {
+    "id": "C07-04",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[gloves-snaring].text",
+    "alt": "Reaktion: Fernkampfschaden um 1W10 + GES verringern; bei 0 fängst du das Geschoss.",
+    "neu": "Reaktion: Fernkampfschaden um 1W10 + GES verringern. Bei 0 Schaden fängst du das Geschoss.",
+    "grund": "0 bezieht sich auf den verbleibenden Schaden.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "ba95c54b48796b61c0881fde615f3d196d7bf49e77642e77c82b3a72d57d55e9"
+  },
+  {
+    "id": "C07-05",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[oil-sharpness].text",
+    "alt": "Waffe oder 20 Geschosse werden 1 Stunde zu +3.",
+    "neu": "Waffe oder 20 Geschosse erhalten für 1 Stunde einen Bonus von +3.",
+    "grund": "Verständlicher Satz; keine zusätzlichen Wirkungen definieren.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "0c1b01077ad08f74ff19d905538e0ee25ab10e37d61ab213a9825c0231d038dd"
+  },
+  {
+    "id": "C07-06",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[robe-eyes].text",
+    "alt": "Vorteil auf Wahrnehmung (Sicht), Dunkelsicht 36 m, siehst Unsichtbares und Ätherisches.",
+    "neu": "Vorteil auf Wahrnehmung (Sicht), Dunkelsicht 36 m. Du siehst Unsichtbares und Ätherisches.",
+    "grund": "Satzbau.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "ebf2648687d6472cdcf363ed93fde784bd1c58f409242b6b0f766473cc0b85b3"
+  },
+  {
+    "id": "C07-07",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[sword-wounding].text",
+    "alt": "Treffer: +2W6 nekrotisch und KON SG 15, sonst keine Heilung bis zum Beginn deines nächsten Zuges.",
+    "neu": "Treffer: +2W6 nekrotischer Schaden. Misslingt der KON-Rettungswurf gegen SG 15, kann das Ziel bis zum Beginn deines nächsten Zuges keine Heilung erhalten.",
+    "grund": "Rettungswurf und Folge klar trennen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "cae138074219be3b331f3cc177abf7b895bbffdb2bb4e3f3c65ba8793f422de9"
+  },
+  {
+    "id": "C07-08",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[ring-evasion].text",
+    "alt": "3 Ladungen: Reaktion, um einen misslungenen GES-Rettungswurf in einen Erfolg zu verwandeln.",
+    "neu": "3 Ladungen: Als Reaktion kannst du einen misslungenen GES-Rettungswurf in einen Erfolg verwandeln.",
+    "grund": "Vollständiger Satz.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "2d3b977a6a32787859b8ef86a5d615221dd51b4742ff90fdff6704766e2f57ba"
+  },
+  {
+    "id": "C07-09",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[dragon-scale].text",
+    "alt": "+1 RK, Vorteil auf Rettungswürfe gegen Drachenodem und Resistenz gegen die Schadensart des Drachen. 1× pro Tag nächsten Drachen dieser Art spüren.",
+    "neu": "+1 RK, Vorteil auf Rettungswürfe gegen Drachenodem und Resistenz gegen die Schadensart des Drachen. 1× pro Tag kannst du den nächsten Drachen dieser Art spüren.",
+    "grund": "Vollständiger Satz.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "fed0b73f6f2e9e4dd747a60292f41281dd908a1e7b033a2c44d282209c732dc0"
+  },
+  {
+    "id": "C07-10",
+    "datei": "quelle/items2.js",
+    "selector": "MAGIC_ITEMS[staff-striking].text",
+    "alt": "Kampfstab +3. 10 Ladungen: Treffer +1W6 Energie pro Ladung (bis 3).",
+    "neu": "Kampfstab +3. 10 Ladungen: Bei einem Treffer +1W6 Energieschaden pro Ladung (bis 3).",
+    "grund": "Art der Zusatzwirkung verständlich benennen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "325ba4f5451965bcd20bf813cf0efc5ccaa5bd201a8ae647e6f901bac63df7b2"
+  },
+  {
+    "id": "C07-11",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[orc][8]",
+    "alt": "Aggressiv: Bonusaktion bis zur Bewegungsrate auf einen Feind zu.",
+    "neu": "Aggressiv: Als Bonusaktion bewegt er sich bis zu seiner Bewegungsrate auf einen Feind zu.",
+    "grund": "Handlung und Akteur klar.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "26846b5b665ef98212cbf6a51592f6a8f95a1d3f14edf4951b6df1aef9c3b779"
+  },
+  {
+    "id": "C07-12",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[giant-goat][8]",
+    "alt": "Rammen nach 6 m Anlauf: +2W4 Wucht und liegend. Trittsicher.",
+    "neu": "Rammen nach 6 m Anlauf: +2W4 Wuchtschaden; das Ziel liegt am Boden. Trittsicher.",
+    "grund": "Zustand bezieht sich auf Ziel.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "ad9001fbde3a4c37358cc107942f445c17b1980eb0c2d87adec8671195cb4c9d"
+  },
+  {
+    "id": "C07-13",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[purple-worm][8]",
+    "alt": "Mehrfachangriff: Biss und Schwanzstachel. Biss packt (Entkommen SG 19), festgesetzt. Verschlucken: STÄ SG 19, Säure pro Zug.",
+    "neu": "Mehrfachangriff: Biss und Schwanzstachel. Biss: Das Ziel wird gepackt (Entkommen SG 19) und festgesetzt. Verschlucken: STÄ SG 19, Säure pro Zug.",
+    "grund": "Zielzustände eindeutig.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "a08d9a2dbcb59969803412178231eb142b91a2810fc3ba0421021bdc1a80c23b"
+  },
+  {
+    "id": "C07-14",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[remorhaz][8]",
+    "alt": "Biss packt (Entkommen SG 17), festgesetzt. Hitzeaura: Berührung 3W6 Feuer. Verschlucken: STÄ SG 19.",
+    "neu": "Biss: Das Ziel wird gepackt (Entkommen SG 17) und festgesetzt. Hitzeaura: Berührung 3W6 Feuerschaden. Verschlucken: STÄ SG 19.",
+    "grund": "Zielzustände und Schadensart eindeutig.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "53827fc5659066a8c3772e95b637d54d69b0c98b2eb4568c7a95d4b17af2d03e"
+  },
+  {
+    "id": "C07-15",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[ghast][8]",
+    "alt": "Klaue: KON SG 10 oder gelähmt (bis zum Ende seines nächsten Zuges, nicht Untote). Gestank: KON SG 10 oder vergiftet.",
+    "neu": "Klaue: KON SG 10 oder gelähmt (bis zum Ende seines nächsten Zuges; ausgenommen Untote). Gestank: KON SG 10 oder vergiftet.",
+    "grund": "Ausnahme verständlich; Bezug des Zuges bewusst nicht geändert.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "761466d9bef9313b19ef12fd072664682d04823b32ad5dfa7dd2f25280af7cf3"
+  },
+  {
+    "id": "C07-16",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[nightmare][8]",
+    "alt": "Ätherischer Schritt mit Reiter. Verleiht Licht 3 m.",
+    "neu": "Ätherischer Schritt mit Reiter. Strahlt Licht in 3 m aus.",
+    "grund": "Unnatürliche Formulierung korrigieren.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "1ae2867b73f65e3f337ab8bc674dd19ccc4fe8eb5eedd8615ad9f0bd7ac159e2"
+  },
+  {
+    "id": "C07-17",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[shield-guardian][8]",
+    "alt": "Mehrfachangriff: zwei Fäuste. Schützt seinen Träger (Schaden geteilt), speichert einen Zauber.",
+    "neu": "Mehrfachangriff: zwei Faustangriffe. Schützt seinen Träger (Schaden geteilt) und speichert einen Zauber.",
+    "grund": "Angriff statt Körperteil benennen.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "c50f4c398d1ecafbf27ba444d8297333e829b4ab5b603bf060f40e4091db2740"
+  },
+  {
+    "id": "C07-18",
+    "datei": "quelle/monsters2.js",
+    "selector": "BESTIARY[giant-crab][8]",
+    "alt": "Schere packt (SG 11). Amphibisch.",
+    "neu": "Schere: Das Ziel wird gepackt (SG 11). Amphibisch.",
+    "grund": "Ziel klar benennen, SG unverändert.",
+    "kategorie": "Redaktion – Regelkurztext, Parserprüfung vor Einbau",
+    "alt_sha256": "73dafffb5679397cc45ca6fc6481d64365706cfdc93618cee6de524ea6a90407"
+  },
+  {
+    "id": "C07-19",
+    "datei": "quelle/extra.js",
+    "selector": "appJoinHtml / Intro",
+    "alt": "Handys und PCs spielen zusammen: Alle im selben Raum sehen Würfe, Initiative und die Gruppe live. Kein Konto nötig.",
+    "neu": "Handy, Tablet und PC spielen zusammen. Bei bestehender Verbindung werden Initiative und gemeinsame Gruppendaten synchronisiert. Bei Würfen bestimmt die gewählte Sichtbarkeit, wer sie sehen kann. Kein Konto nötig.",
+    "grund": "Keine Live-Garantie ohne Verbindung; private Würfe bleiben privat, konsistent mit C02-09.",
+    "kategorie": "Redaktion – UI, keine Mechanikänderung",
+    "alt_sha256": "e81c7e16412710c7ce7e53543b1929217e3981969fc440a5436b9ede683388b5"
+  },
+  {
+    "id": "C07-20",
+    "datei": "quelle/extra.js",
+    "selector": "appJoinHtml / Raum erstellen",
+    "alt": "Gib deiner Runde einen Namen – die App hängt einen Zufallscode an, damit niemand Fremdes hineinfindet.",
+    "neu": "Gib deiner Runde einen Namen. Die App ergänzt einen Zufallscode. Teile den vollständigen Raumcode nur mit deiner Gruppe.",
+    "grund": "Keine absolute Sicherheitsgarantie.",
+    "kategorie": "Redaktion – UI, keine Mechanikänderung",
+    "alt_sha256": "dae67527acffaf180dbbc75ed071947202b9683a94bcd55cc9071c83e203fa48"
+  },
+  {
+    "id": "C07-21",
+    "datei": "quelle/extra.js",
+    "selector": "transferHtml / Anleitung",
+    "alt": "Vom Handy auf den PC oder umgekehrt: Auf dem alten Gerät „Senden“ tippen, auf dem neuen Gerät den Code eingeben. Beide Geräte brauchen Internet.",
+    "neu": "Tippe auf dem bisherigen Gerät auf „Aktiven Helden senden“. Gib den Code auf dem anderen Gerät ein und tippe auf „Empfangen“. Beide Geräte brauchen Internet.",
+    "grund": "Tatsächliche Schaltflächen verwenden; geräteneutral.",
+    "kategorie": "Redaktion – UI, keine Mechanikänderung",
+    "alt_sha256": "c777ca2925f7c60289e4b7153d1f0c67f29ec23bbdf76175a418aaf96213e67e"
+  },
+  {
+    "id": "C07-22",
+    "datei": "quelle/app.js",
+    "selector": "Speicherfehler / bannerToast",
+    "alt": "Sichere deine Helden jetzt über „Exportieren“.",
+    "neu": "Öffne die Heldenübersicht und tippe auf „Alles sichern“.",
+    "grund": "Tatsächlich vorhandene Aktion für alle Helden benennen.",
+    "kategorie": "Redaktion – UI, keine Mechanikänderung",
+    "alt_sha256": "aea22ff56ca8f0be87365d8ac349c6d5d922cb66c95bdc174feb87d12b61abfe"
+  },
+  {
+    "id": "C07-23",
+    "datei": "quelle/app.js",
+    "selector": "renderBuild / Klassensuche",
+    "alt": "Klasse wählen / suchen",
+    "neu": "Klasse suchen",
+    "grund": "Die Beschriftung eines Suchfelds nicht mit einer Auswahlaktion vermischen.",
+    "kategorie": "Redaktion – UI, keine Mechanikänderung",
+    "alt_sha256": "2f2b7824a4f27a6f457ef6dbdf14bd49ccf5483784057c8710069995ba035228"
+  }
+]

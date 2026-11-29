@@ -1,0 +1,1739 @@
+{
+ "stand": "2026-11-26",
+ "branch": "audit-68",
+ "commit": "9b4fdb6",
+ "hinweis": "Restrisiko generell: Gesamtlauf nach Master-Änderungen fehlt.",
+ "befunde": [
+  {
+   "audit": "Technisch",
+   "id": "FC68-01",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "app.js: merge3, extMerge, lsExternal",
+   "tests": "tests/audit68.test.js"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-02",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "vault.js: scan, sync0",
+   "tests": "tests/vault.test.js FC68-02"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-03",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "vault.js: scan, sync0",
+   "tests": "tests/vault.test.js FC68-03"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-04",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "vaultui.js: vaultStore, vaultApply; vault.js save",
+   "tests": "statisch"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-05",
+   "status": "Bewusst nicht umgesetzt",
+   "aenderung_dateien_funktionen": "ANLEITUNG.md (Vertrauensmodell dokumentiert)",
+   "tests": "–"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-06",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "app.js: hxFormsClean, normChar",
+   "tests": "tests/audit68.test.js"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-07",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "app.js: importPlan",
+   "tests": "tests/audit68.test.js"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-08",
+   "status": "Teilweise behoben",
+   "aenderung_dateien_funktionen": "calc.js: rollExpr (Grenzen; Text um Ausdruck bewusst toleriert)",
+   "tests": "tests/audit68.test.js"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-09",
+   "status": "Behoben und getestet",
+   "aenderung_dateien_funktionen": "vault.js: resolve; vaultui.js: vaultCopy",
+   "tests": "tests/vault.test.js FC68-09"
+  },
+  {
+   "audit": "Technisch",
+   "id": "FC68-10",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "vaultui.js: vaultApi (AbortController 20 s)",
+   "tests": "statisch"
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-01",
+   "titel": "Schadensdialog kann falschen Helden verletzen",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "encounter.js: hitPrompt, XA.hitApply, npcHit (Ziel-ID h.cid)",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/encounter.js:162–170, hitPrompt / XA.hitApply; app.js:1760 play",
+   "loesung_vorschlag": "Empfänger-ID und Kampf-ID im Pending-Objekt speichern, beim Wechsel Dialog schliessen/zuordnen, keine impliziten cur()-Zugriffe."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-02",
+   "titel": "Mehrzielheilung heilt denselben Helden unbegrenzt",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "rules.js: healPrompt, XA.healGo (einmal je Ziel, max Ziele)",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/rules.js:542–557 healPrompt / XA.healGo",
+   "loesung_vorschlag": "Eindeutige Ziel-IDs, bereits angewandte Ziele deaktivieren und server-/handlerseitig prüfen; Zauberprofil maxTargets."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-03",
+   "titel": "Heiltrank umgeht Bonusaktionsbudget im Inventar",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: itDrink (tSpend b); turn.js kind it",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/extra.js:117,439 XA.itDrink; turn.js:294 kind it",
+   "loesung_vorschlag": "Eine zentrale useItem-Transaktion; alle Pfade nutzen sie. Kein doppeltes tSpend im Zugleistenpfad."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-04",
+   "titel": "Bewusstloser Held trinkt selbst einen Trank",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: itDrink über tSpend/canAct",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/extra.js:439 XA.itDrink",
+   "loesung_vorschlag": "Zentraler Item-Ablauf mit Anwender/Ziel und canAct; SL-Override ausdrücklich statt implizit."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-05",
+   "titel": "Maschinist umgeht Aktionskosten bei Klassenoptionen",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optUse (zentral, tSpend via optAct); turn.js kind opt",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/extra.js:407,410–419,459 optUse; turn.js:292",
+   "loesung_vorschlag": "Ein zentraler validierter Ausführungsweg; passive und aktive Mechanik als Datenfelder statt regex."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-06",
+   "titel": "Nicht verfügbare Option kann ausgeführt werden",
+   "schweregrad": "S2",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optUse prüft use und min",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/extra.js:410–414 optUse; calc.js:321–324 optSets",
+   "loesung_vorschlag": "Ausführung anhand o.use und Stufe validieren."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-07",
+   "titel": "Nicht bezahlbare Option verbraucht dennoch eine Aktion",
+   "schweregrad": "S2",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optUse prüft Ressource vor Aktionsverbrauch",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/turn.js:292; extra.js:410–414",
+   "loesung_vorschlag": "Alle Voraussetzungen vor gemeinsamer Zustandsänderung prüfen."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-08",
+   "titel": "Schutzrune unterschlägt Übungsbonus",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optDice (+ÜB, Schadensminderung)",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/extra.js:387–400 optDice; hbclasses.js:6 Schutzrune",
+   "loesung_vorschlag": "Strukturierte Formel je Option und passender Ergebnistyp; keine Änderung des Regeltexts nötig."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-09",
+   "titel": "Runenaktivierungen sind nur gemeinsamer Pool",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optUse P.runeUse je Rune; doRest setzt zurück",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/hbclasses.js:75–77; extra.js:410–419 optUse",
+   "loesung_vorschlag": "Per-Rune-Zähler, Rast, Wechsel und Unterklassengrant ausdrücklich modellieren."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-10",
+   "titel": "Glutrune kostet laut Parser irrtümlich eine Aktion",
+   "schweregrad": "S2",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "extra.js: optAct (Aktivierungsklausel); turn.js Zugleiste",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/turn.js:233,250,292 featureCost; hbclasses.js:7 Glutrune",
+   "loesung_vorschlag": "Explizites cost/trigger-Feld; 53 Optionen einzeln gegen Tabelle prüfen."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-11",
+   "titel": "Effektablauf entfernt unabhängig bestehenden Zustand",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "effects.js: effSyncMine (P.effOwn Herkunft)",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/effects.js:49–58 effSyncMine",
+   "loesung_vorschlag": "Zustände nach Quellen modellieren; sichtbare Liste als Vereinigung. Bestehende Daten migrieren."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-12",
+   "titel": "Mehrere eingehende Treffer verlieren Schadensarten und Zusatzeffekte",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "encounter.js: hitFlush/hitCheck (einzeln, Warteschlange)",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/encounter.js:171–173 hitCheck",
+   "loesung_vorschlag": "Queue mit eindeutiger Ereignis-ID und Einzeltreffern; gebündelte UI darf Ereignisse nicht verschmelzen."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-13",
+   "titel": "Meteoritenschwarm: erfolgreicher Rettungswurf ergibt null Schaden",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "spells.js Text; spelldata.js meteor-swarm half",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/spells.js:168; app.js:1176; savedmg.js:14",
+   "loesung_vorschlag": "Regeltext ergänzen; strukturierte zwei Schadenskomponenten, save=dex, half=true und Ziel-Deduplikation."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-14",
+   "titel": "Hexenblitz skaliert auch Folgeschaden",
+   "schweregrad": "S1",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "rules.js FOLLOW witch-bolt 1W12",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/rules.js:566 FOLLOW witch-bolt; spells.js Hexenblitz",
+   "loesung_vorschlag": "Folgeformel konstant 1W12, Text präzisieren; Reichweite/Deckung SL bestätigen."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-15",
+   "titel": "Heilung (Heal) wird beim Hochstufen nicht berechnet",
+   "schweregrad": "S2",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "app.js castSpell: heal 70+10/Grad",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/app.js:1072,1082–1094,1177–1179; spells.js Heal",
+   "loesung_vorschlag": "Feste Heilwerte als eigener Effekttyp, Lebensdomäne und Zustandsende korrekt anwenden."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-16",
+   "titel": "Falsches Leben würfelt, trägt aber keine temporären TP ein",
+   "schweregrad": "S2",
+   "status": "Behoben, aber noch nicht getestet",
+   "aenderung_dateien_funktionen": "app.js castSpell: false-life temporäre TP",
+   "tests": "keine (Reproduktion im Masteraudit-ZIP)",
+   "fundstelle": "quelle/app.js:1086,1177; HEAL_SPELLS",
+   "loesung_vorschlag": "Expliziter temporärer-TP-Effekt und Auswahl bei vorhandenen höheren TP."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-17",
+   "titel": "Gefahrengespür trotz Kampfunfähigkeit",
+   "schweregrad": "S1",
+   "status": "Noch offen",
+   "aenderung_dateien_funktionen": "",
+   "tests": "",
+   "fundstelle": "quelle/app.js:156; data.js:61",
+   "loesung_vorschlag": "Gemeinsame incap-Prüfung (einschliesslich impliziter Zustände)."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-18",
+   "titel": "Tollkühner Angriff: falscher Zeitpunkt und falsche Angriffsart",
+   "schweregrad": "S1",
+   "status": "Noch offen",
+   "aenderung_dateien_funktionen": "",
+   "tests": "",
+   "fundstelle": "quelle/app.js:163; turn.js:88; data.js:62",
+   "loesung_vorschlag": "An erste Angriffswahl binden; Stärke-Fernangriffe einschliessen; Gegenseite separat prüfen."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-19",
+   "titel": "PWA-Cache speichert HTTP-Fehler und gibt HTML als beliebige Ressource zurück",
+   "schweregrad": "S2",
+   "status": "Noch offen",
+   "aenderung_dateien_funktionen": "",
+   "tests": "",
+   "fundstelle": "www/sw.js:7–9; quelle/build_app.py:83–92",
+   "loesung_vorschlag": "r.ok und Response-Typ prüfen; version.json network-only/gezielt; Navigation-Fallback isolieren."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-20",
+   "titel": "Rebranding: ausgeliefertes Manifest im Paket trägt alten Namen",
+   "schweregrad": "S3",
+   "status": "Weitere Untersuchung erforderlich",
+   "aenderung_dateien_funktionen": "Ursache: Wurzel-www/ ist Altartefakt; build_app.py erzeugt korrekt «Fablecrown». Altordner entfernen oder Test auf CI-Artefakt.",
+   "tests": "",
+   "fundstelle": "www/manifest.webmanifest:2–3; quelle/build_app.py:73",
+   "loesung_vorschlag": "Frischen CI-Output prüfen; Manifest- und Versionstest auf finalem Artefakt."
+  },
+  {
+   "audit": "Master",
+   "id": "MA68-21",
+   "titel": "Befall ist SL-Würfelhilfe statt zielgebundener Effekt",
+   "schweregrad": "S4",
+   "status": "Noch offen",
+   "aenderung_dateien_funktionen": "",
+   "tests": "",
+   "fundstelle": "quelle/turn.js:453–455 hx_blight_tick",
+   "loesung_vorschlag": "Gemeinsame Effektverwaltung erst nach MA68-11/12; nie automatische Treffer oder willkürliche Ziele erzwingen."
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-001",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 10,
+   "anker": "guidance",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-002",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 20,
+   "anker": "resistance",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-003",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 21,
+   "anker": "sacred-flame",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-004",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 23,
+   "anker": "shocking-grasp",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-005",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 24,
+   "anker": "spare-the-dying",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-006",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 29,
+   "anker": "alarm",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-007",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 35,
+   "anker": "command",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-008",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 38,
+   "anker": "detect-magic",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-009",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 52,
+   "anker": "hunters-mark",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-010",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 53,
+   "anker": "identify",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-011",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 57,
+   "anker": "mage-armor",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-012",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 58,
+   "anker": "magic-missile",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-013",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 63,
+   "anker": "sleep",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-014",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 69,
+   "anker": "aid",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-015",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 92,
+   "anker": "scorching-ray",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-016",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 105,
+   "anker": "counterspell",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-017",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 111,
+   "anker": "fireball",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-018",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 117,
+   "anker": "remove-curse",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-019",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 124,
+   "anker": "water-breathing",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-020",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 126,
+   "anker": "arcane-eye",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-021",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 132,
+   "anker": "freedom-of-movement",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-022",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 131,
+   "anker": "fire-shield",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-023",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 137,
+   "anker": "stoneskin",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-024",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 148,
+   "anker": "mass-cure-wounds",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-025",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 153,
+   "anker": "wall-of-force",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-026",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 157,
+   "anker": "heal",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-027",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 158,
+   "anker": "true-seeing",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-028",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 165,
+   "anker": "power-word-stun",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-029",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 171,
+   "anker": "power-word-kill",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-030",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 180,
+   "anker": "starry-wisp",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-031",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 185,
+   "anker": "armor-of-agathys",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-032",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 188,
+   "anker": "color-spray",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-033",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 196,
+   "anker": "ice-knife",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-034",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 212,
+   "anker": "arcane-lock",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-035",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 216,
+   "anker": "enlarge-reduce",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-036",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 217,
+   "anker": "find-traps",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-037",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 223,
+   "anker": "locate-object",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-038",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 226,
+   "anker": "phantasmal-force",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-039",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 247,
+   "anker": "nondetection",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-040",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 244,
+   "anker": "magic-circle",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-041",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 251,
+   "anker": "sending",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-042",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 261,
+   "anker": "compulsion",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-043",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 271,
+   "anker": "locate-creature",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-044",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 277,
+   "anker": "private-sanctum",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-045",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 287,
+   "anker": "cloudkill",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-046",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 285,
+   "anker": "antilife-shell",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-047",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 322,
+   "anker": "mass-suggestion",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-048",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 330,
+   "anker": "wall-of-ice",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-049",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 327,
+   "anker": "programmed-illusion",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-050",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 326,
+   "anker": "planar-ally",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-051",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 340,
+   "anker": "finger-of-death",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-052",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 363,
+   "anker": "glibness",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-053",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 370,
+   "anker": "foresight",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-054",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 372,
+   "anker": "imprisonment",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-055",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 173,
+   "anker": "wish",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-056",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 380,
+   "anker": "mind-spike",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-057",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/spellflav.js",
+   "zeile": 387,
+   "anker": "instant-summons",
+   "kategorie": "Flavour / Regelassoziation"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-058",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells.js",
+   "zeile": 91,
+   "anker": "prayer-of-healing",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-059",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells.js",
+   "zeile": 23,
+   "anker": "sacred-flame",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-060",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells.js",
+   "zeile": 55,
+   "anker": "identify",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-061",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells.js",
+   "zeile": 119,
+   "anker": "remove-curse",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-062",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells2.js",
+   "zeile": 38,
+   "anker": "ice-knife",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-063",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/spells.js",
+   "zeile": 107,
+   "anker": "counterspell",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-064",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 3,
+   "anker": "bar",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-065",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 4,
+   "anker": "brd",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-066",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 5,
+   "anker": "cle",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-067",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 6,
+   "anker": "dru",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-068",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 7,
+   "anker": "fig",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-069",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 8,
+   "anker": "mon",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-070",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 9,
+   "anker": "pal",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-071",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 10,
+   "anker": "ran",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-072",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 11,
+   "anker": "rog",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-073",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 12,
+   "anker": "sor",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-074",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 13,
+   "anker": "wlk",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-075",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 14,
+   "anker": "wiz",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-076",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 15,
+   "anker": "rk",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-077",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 16,
+   "anker": "bw",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-078",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 17,
+   "anker": "fk",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-079",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 18,
+   "anker": "ma",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-080",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 275,
+   "anker": "hxform",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-081",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 310,
+   "anker": "hxmind",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-082",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 346,
+   "anker": "hxguard",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-083",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 381,
+   "anker": "hxthread",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-084",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 416,
+   "anker": "hxexec",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-085",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 449,
+   "anker": "hxblight",
+   "kategorie": "Klassenflavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-086",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 21,
+   "anker": "dragonborn",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-087",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 22,
+   "anker": "dwarf",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-088",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 23,
+   "anker": "elf",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-089",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 24,
+   "anker": "gnome",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-090",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 25,
+   "anker": "goliath",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-091",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 26,
+   "anker": "halfling",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-092",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 27,
+   "anker": "human",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-093",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 28,
+   "anker": "orc",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-094",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 29,
+   "anker": "tiefling",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-095",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 30,
+   "anker": "halfelf",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-096",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 31,
+   "anker": "halforc",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-097",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 512,
+   "anker": "hxoculi",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-098",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 509,
+   "anker": "hxleaf",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-099",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 515,
+   "anker": "hxbone",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-100",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 521,
+   "anker": "hxtail",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-101",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 518,
+   "anker": "hxfey",
+   "kategorie": "Volkslore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-102",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/help.js",
+   "zeile": 5,
+   "anker": "zug",
+   "kategorie": "UI"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-103",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/help.js",
+   "zeile": 8,
+   "anker": "zug",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-104",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hilfe.js",
+   "zeile": 12,
+   "anker": "neu",
+   "kategorie": "UI"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-105",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/help.js",
+   "zeile": 7,
+   "anker": "zug",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-106",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 6,
+   "anker": "Schutzrune",
+   "kategorie": "Homebrew-Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-107",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 313,
+   "anker": "Geistimpuls",
+   "kategorie": "Homebrew-Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-108",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 285,
+   "anker": "Gefestigte Form",
+   "kategorie": "Homebrew-Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-109",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 516,
+   "anker": "Stachelwehr",
+   "kategorie": "Homebrew-Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-110",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 291,
+   "anker": "Pfad der Wildgestalt",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-111",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 476,
+   "anker": "Pfad der Versehrung",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-112",
+   "prioritaet": "P3",
+   "status": "Noch offen",
+   "datei": "quelle/hbclasses.js",
+   "zeile": 510,
+   "anker": "Lichternte",
+   "kategorie": "Lore"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-113",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 445,
+   "anker": "Unholdes Erbe",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-114",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 62,
+   "anker": "Tollkühner Angriff",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-115",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 59,
+   "anker": "Ungerüstete Verteidigung",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-116",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 69,
+   "anker": "Unbändiger Kampfrausch",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-117",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/flavor.js",
+   "zeile": 41,
+   "anker": "custom",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-118",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/subs2.js",
+   "zeile": 221,
+   "anker": "bar/berserker",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-119",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/subs2.js",
+   "zeile": 231,
+   "anker": "mon/openhand",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-120",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/subs2.js",
+   "zeile": 239,
+   "anker": "sor/draconic",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-121",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/subs2.js",
+   "zeile": 243,
+   "anker": "wiz/chrono",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-122",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/subs2.js",
+   "zeile": 254,
+   "anker": "ma/field",
+   "kategorie": "Flavour"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-123",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/info.js",
+   "zeile": 13,
+   "anker": "ins",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-124",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/info.js",
+   "zeile": 5,
+   "anker": "ath",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-125",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/info.js",
+   "zeile": 62,
+   "anker": "reach",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-126",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/info.js",
+   "zeile": 63,
+   "anker": "ammo",
+   "kategorie": "Regelhilfe"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-127",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 572,
+   "anker": "invisible",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-128",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/extra.js",
+   "zeile": 30,
+   "anker": "rod-pact-2",
+   "kategorie": "Gegenstand"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-129",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/extra.js",
+   "zeile": 31,
+   "anker": "rod-pact-3",
+   "kategorie": "Gegenstand"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-130",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/extra.js",
+   "zeile": 22,
+   "anker": "stone-luck",
+   "kategorie": "Gegenstand / UI"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-131",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/extra.js",
+   "zeile": 55,
+   "anker": "potion-giant",
+   "kategorie": "Gegenstand"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-132",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/items2.js",
+   "zeile": 12,
+   "anker": "ammo-slaying",
+   "kategorie": "Gegenstand"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-133",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/items2.js",
+   "zeile": 13,
+   "anker": "berserker-axe",
+   "kategorie": "Gegenstand"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-134",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/monsters2.js",
+   "zeile": 13,
+   "anker": "panther",
+   "kategorie": "Bestiarium"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-135",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/vaultui.js",
+   "zeile": 99,
+   "anker": "vSyncNow",
+   "kategorie": "UI / Datenintegrität"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-136",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 485,
+   "anker": "boon-recall",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-137",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 486,
+   "anker": "boon-night",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-138",
+   "prioritaet": "P0",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 481,
+   "anker": "boon-combat",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-139",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 482,
+   "anker": "boon-dim",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-140",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/data.js",
+   "zeile": 483,
+   "anker": "boon-fate",
+   "kategorie": "Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-141",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/abenteuer/machtader/story.js",
+   "zeile": 328,
+   "anker": "Galafeier – Gemälde",
+   "kategorie": "Lore / Kontinuität"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-142",
+   "prioritaet": "P1",
+   "status": "Noch offen",
+   "datei": "quelle/abenteuer/krug/krug-story1.js",
+   "zeile": 128,
+   "anker": "Portal Sternenleere",
+   "kategorie": "Abenteuer / Regeltext"
+  },
+  {
+   "audit": "Text",
+   "id": "TXT-143",
+   "prioritaet": "P2",
+   "status": "Noch offen",
+   "datei": "quelle/abenteuer/krug/krug-story1.js",
+   "zeile": 36,
+   "anker": "Anspielung Spanferkel",
+   "kategorie": "Lore / Kontinuität"
+  }
+ ]
+}

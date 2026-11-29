@@ -1,0 +1,9 @@
+PASS Debounce releases completed keys and retains only the last callback
+PASS Flush executes pending work once and releases timer keys
+PASS Reentrant debounce remains scheduled after callback
+PASS Warning success timer from old hero cannot remove new success message
+PASS Warning completion is not carried across heroes
+PASS Damage option group reuses one derivation and keeps mutually exclusive options
+PASS No JavaScript errors
+Browser errors: []
+7/7 passed

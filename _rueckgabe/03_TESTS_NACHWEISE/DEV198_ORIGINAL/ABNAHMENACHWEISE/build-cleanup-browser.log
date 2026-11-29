@@ -1,0 +1,6 @@
+PASS Valid build contains standalone and PWA files
+PASS Successful build leaves no temporary syntax-check files
+PASS Invalid JavaScript fails the build
+PASS Previously valid standalone and PWA remain byte-identical
+PASS Failed build leaves no temporary syntax-check files
+5/5 passed

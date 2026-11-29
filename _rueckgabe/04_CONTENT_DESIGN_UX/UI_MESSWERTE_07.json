@@ -1,0 +1,1728 @@
+[
+  {
+    "width": 390,
+    "view": "heroes",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "jetzt alles sichern",
+        "width": 99.6,
+        "height": 26.3,
+        "cls": "link"
+      },
+      {
+        "label": "Spielen",
+        "width": 161,
+        "height": 42.8,
+        "cls": "btn"
+      },
+      {
+        "label": "Bearbeiten",
+        "width": 161,
+        "height": 42.8,
+        "cls": "btn ghost"
+      },
+      {
+        "label": "Exportieren",
+        "width": 62.3,
+        "height": 32,
+        "cls": ""
+      },
+      {
+        "label": "Duplizieren",
+        "width": 62.5,
+        "height": 32,
+        "cls": ""
+      },
+      {
+        "label": "Löschen",
+        "width": 44.3,
+        "height": 32,
+        "cls": "del"
+      },
+      {
+        "label": "txCode",
+        "width": 194.7,
+        "height": 42.8,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "11RK\n56TP\n+1Init",
+        "size": "13.6px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Vom Handy auf den PC oder umgekehrt: Auf dem alten Gerät „Senden“ tipp",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Deine Spieldaten liegen auf diesem Gerät. Für einen Gerätewechsel «All",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "build",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 158.5,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "9",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mwarn"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 37.5,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "1\nKlasse",
+        "width": 38,
+        "height": 38,
+        "cls": "on"
+      },
+      {
+        "label": "2\nHerkunft",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "3\nAttribute",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "4\nFertigkeiten und Talente",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "5\nZauber",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "6\nAusrüstung",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "7\nAbschluss",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "▾",
+        "width": 34,
+        "height": 34,
+        "cls": "sumtg"
+      },
+      {
+        "label": "⚠ 9",
+        "width": 45.3,
+        "height": 38.8,
+        "cls": "swarn"
+      }
+    ],
+    "fonts": [
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "sheet",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 158.5,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "9",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mwarn"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 37.5,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Ilva\n✎",
+        "width": 57.4,
+        "height": 21.5,
+        "cls": "hrn"
+      },
+      {
+        "label": "Nachteil",
+        "width": 94.5,
+        "height": 31.2,
+        "cls": ""
+      },
+      {
+        "label": "Normal",
+        "width": 94.5,
+        "height": 31.2,
+        "cls": "on"
+      },
+      {
+        "label": "Vorteil",
+        "width": 94.5,
+        "height": 31.2,
+        "cls": ""
+      },
+      {
+        "label": "Kampf",
+        "width": 67.8,
+        "height": 39.1,
+        "cls": "on"
+      },
+      {
+        "label": "Werte",
+        "width": 65,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Zauber",
+        "width": 70.7,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Fähigkeiten",
+        "width": 96.9,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "−",
+        "width": 36,
+        "height": 36,
+        "cls": "tm"
+      },
+      {
+        "label": "+",
+        "width": 36,
+        "height": 36,
+        "cls": "tm"
+      },
+      {
+        "label": "⚔ Kampfmodus aus",
+        "width": 122.3,
+        "height": 29.2,
+        "cls": "chip"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "+7",
+        "width": 56,
+        "height": 38.8,
+        "cls": "rb"
+      },
+      {
+        "label": "4 Wucht",
+        "width": 71.3,
+        "height": 38.8,
+        "cls": "rb dmgb"
+      },
+      {
+        "label": "ⓘ",
+        "width": 22,
+        "height": 22,
+        "cls": "rii"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "4",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "ⓘ",
+        "width": 22,
+        "height": 22,
+        "cls": "rii"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      }
+    ],
+    "fonts": []
+  },
+  {
+    "width": 390,
+    "view": "spells",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Suche",
+        "width": 358,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "Alle Grade\nZaubertricks\nGrad 1\nGrad 2\nGrad 3\nGrad 4\nGrad 5\nGrad 6",
+        "width": 180,
+        "height": 36,
+        "cls": ""
+      },
+      {
+        "label": "Alle Klassen\nBarde\nKleriker\nDruide\nPaladin\nWaldläufer\nZauberer\nHe",
+        "width": 180,
+        "height": 36,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "368 Zauber · SRD 5.2.1 und gekennzeichnete Fablecrown-Eigeninhalte. We",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "mobs",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Begegnung planen",
+        "width": 157,
+        "height": 36,
+        "cls": "btn sm"
+      },
+      {
+        "label": "🎲 Zufalls­begegnung",
+        "width": 157,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "+ Eigenes Monster",
+        "width": 157,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "Monster laden",
+        "width": 157,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "mq",
+        "width": 156,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "alle Stufen\nStufe 1\nStufe 2\nStufe 3\nStufe 4\nStufe 5\nStufe 6\nStufe",
+        "width": 156,
+        "height": 39.4,
+        "cls": ""
+      },
+      {
+        "label": "Alle Fundorte",
+        "width": 109.4,
+        "height": 36.1,
+        "cls": "chip on"
+      },
+      {
+        "label": "Stadt, Strasse und Lager",
+        "width": 165.9,
+        "height": 36.1,
+        "cls": "chip"
+      }
+    ],
+    "fonts": []
+  },
+  {
+    "width": 390,
+    "view": "camp",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "roomName",
+        "width": 324,
+        "height": 42.8,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Gib deiner Runde einen Namen – die App hängt einen Zufallscode an, dam",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Den Raumcode bekommst du von deiner Spielleitung, z. B. per WhatsApp. ",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "adv",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Fünf Helden · Stufe 3, 5 und 11 · rund zehn Stunden",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Fünf Helden · Stufe 4 (5) · rund acht Stunden",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Weitere Abenteuer lädst du wie eine Sicherung: Helden → Sicherung oder",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "help",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Einsteiger bekommen alles erklärt, Erfahrene sehen nur ihren Bogen. Gi",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Regeln nach dem SRD 5.2.1, eigene deutsche Zusammenfassung. Mit ✦ mark",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "This work includes material from the System Reference Document 5.2.1 (",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Version 1.9.68-dev.198",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "heroes",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "jetzt alles sichern",
+        "width": 99.6,
+        "height": 26.3,
+        "cls": "link"
+      },
+      {
+        "label": "Exportieren",
+        "width": 62.6,
+        "height": 24.6,
+        "cls": ""
+      },
+      {
+        "label": "Duplizieren",
+        "width": 62.8,
+        "height": 24.6,
+        "cls": ""
+      },
+      {
+        "label": "Löschen",
+        "width": 43.3,
+        "height": 24.6,
+        "cls": "del"
+      },
+      {
+        "label": "txCode",
+        "width": 362.5,
+        "height": 42.8,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "11RK\n56TP\n+1Init",
+        "size": "13.6px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Vom Handy auf den PC oder umgekehrt: Auf dem alten Gerät „Senden“ tipp",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Deine Spieldaten liegen auf diesem Gerät. Für einen Gerätewechsel «All",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "build",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "9",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mwarn"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "1\nKlasse",
+        "width": 38,
+        "height": 38,
+        "cls": "on"
+      },
+      {
+        "label": "2\nHerkunft",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "3\nAttribute",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "4\nFertigkeiten und Talente",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "5\nZauber",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "6\nAusrüstung",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "7\nAbschluss",
+        "width": 38,
+        "height": 38,
+        "cls": ""
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "i",
+        "width": 26,
+        "height": 18,
+        "cls": "ii"
+      },
+      {
+        "label": "▾",
+        "width": 34,
+        "height": 34,
+        "cls": "sumtg"
+      },
+      {
+        "label": "⚠ 9",
+        "width": 45.3,
+        "height": 38.8,
+        "cls": "swarn"
+      }
+    ],
+    "fonts": [
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      },
+      {
+        "text": "4 Unterklassen",
+        "size": "12.8px",
+        "color": "rgb(138, 120, 99)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "sheet",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "9",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mwarn"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Ilva\n✎",
+        "width": 57.4,
+        "height": 21.5,
+        "cls": "hrn"
+      },
+      {
+        "label": "Nachteil",
+        "width": 220.5,
+        "height": 31.2,
+        "cls": ""
+      },
+      {
+        "label": "Normal",
+        "width": 220.5,
+        "height": 31.2,
+        "cls": "on"
+      },
+      {
+        "label": "Vorteil",
+        "width": 220.5,
+        "height": 31.2,
+        "cls": ""
+      },
+      {
+        "label": "Kampf",
+        "width": 67.8,
+        "height": 39.1,
+        "cls": "on"
+      },
+      {
+        "label": "Werte",
+        "width": 65,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Zauber",
+        "width": 70.7,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Fähigkeiten",
+        "width": 96.9,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Ausrüstung",
+        "width": 95.1,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Begleiter",
+        "width": 81.8,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Notizen",
+        "width": 74.9,
+        "height": 39.1,
+        "cls": ""
+      },
+      {
+        "label": "Alles",
+        "width": 58,
+        "height": 39.1,
+        "cls": "mall"
+      },
+      {
+        "label": "−",
+        "width": 30,
+        "height": 30,
+        "cls": "tm"
+      },
+      {
+        "label": "+",
+        "width": 30,
+        "height": 30,
+        "cls": "tm"
+      },
+      {
+        "label": "Neuer Zug",
+        "width": 234,
+        "height": 38,
+        "cls": "btn sm ghost tnew"
+      },
+      {
+        "label": "⚔ Kampfmodus aus",
+        "width": 122.3,
+        "height": 29.2,
+        "cls": "chip"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "Heldeninspiration",
+        "width": 119.1,
+        "height": 32.2,
+        "cls": "chip"
+      },
+      {
+        "label": "+ Gesegnet",
+        "width": 81.7,
+        "height": 32.2,
+        "cls": "chip"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "Du siehst nichts und scheiterst an Proben, die Sicht erfordern. D",
+        "width": 60.3,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Du kannst den Bezauberer nicht angreifen oder ihm mit Fähigkeiten",
+        "width": 88.7,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Du hörst nichts und scheiterst an Proben, die Gehör erfordern.",
+        "width": 58.1,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "keine\nStufe 1 (−2 auf W20)\nStufe 2 (−4 auf W20)\nStufe 3 (−6 auf W",
+        "width": 149,
+        "height": 26,
+        "cls": ""
+      },
+      {
+        "label": "+7",
+        "width": 56,
+        "height": 38.8,
+        "cls": "rb"
+      },
+      {
+        "label": "4 Wucht",
+        "width": 71.3,
+        "height": 38.8,
+        "cls": "rb dmgb"
+      },
+      {
+        "label": "ⓘ",
+        "width": 22,
+        "height": 22,
+        "cls": "rii"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "4",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "2",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "3",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      },
+      {
+        "label": "1",
+        "width": 22,
+        "height": 22,
+        "cls": "pip"
+      }
+    ],
+    "fonts": []
+  },
+  {
+    "width": 768,
+    "view": "spells",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Suche",
+        "width": 360,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "Alle Grade\nZaubertricks\nGrad 1\nGrad 2\nGrad 3\nGrad 4\nGrad 5\nGrad 6",
+        "width": 180,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "Alle Klassen\nBarde\nKleriker\nDruide\nPaladin\nWaldläufer\nZauberer\nHe",
+        "width": 180,
+        "height": 42.8,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "368 Zauber · SRD 5.2.1 und gekennzeichnete Fablecrown-Eigeninhalte. We",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "mobs",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "Begegnung planen",
+        "width": 346,
+        "height": 36,
+        "cls": "btn sm"
+      },
+      {
+        "label": "🎲 Zufalls­begegnung",
+        "width": 346,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "+ Eigenes Monster",
+        "width": 346,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "Monster laden",
+        "width": 346,
+        "height": 36,
+        "cls": "btn sm ghost"
+      },
+      {
+        "label": "mq",
+        "width": 345,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "alle Stufen\nStufe 1\nStufe 2\nStufe 3\nStufe 4\nStufe 5\nStufe 6\nStufe",
+        "width": 345,
+        "height": 39.4,
+        "cls": ""
+      },
+      {
+        "label": "Alle Fundorte",
+        "width": 109.4,
+        "height": 36.1,
+        "cls": "chip on"
+      },
+      {
+        "label": "Stadt, Strasse und Lager",
+        "width": 165.9,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Wald und Wildnis",
+        "width": 132.4,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Gebirge und Hügel",
+        "width": 137.6,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Höhlen und Unterreich",
+        "width": 161.1,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Sumpf und Moor",
+        "width": 125.6,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Gruft, Ruine und Friedhof",
+        "width": 173.6,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Küste und Gewässer",
+        "width": 143.7,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Wüste und Ödland",
+        "width": 136.6,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Eis und Hoher Norden",
+        "width": 155.8,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Andere Ebenen",
+        "width": 117.7,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "Magierturm und Verliese",
+        "width": 172,
+        "height": 36.1,
+        "cls": "chip"
+      }
+    ],
+    "fonts": []
+  },
+  {
+    "width": 768,
+    "view": "camp",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "roomName",
+        "width": 686,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "campCode",
+        "width": 686,
+        "height": 42.8,
+        "cls": ""
+      },
+      {
+        "label": "",
+        "width": 144.4,
+        "height": 36.1,
+        "cls": "chip on"
+      },
+      {
+        "label": "",
+        "width": 112.4,
+        "height": 36.1,
+        "cls": "chip"
+      },
+      {
+        "label": "",
+        "width": 112.1,
+        "height": 36.1,
+        "cls": "chip"
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Gib deiner Runde einen Namen – die App hängt einen Zufallscode an, dam",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Den Raumcode bekommst du von deiner Spielleitung, z. B. per WhatsApp. ",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "adv",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "?",
+        "width": 22,
+        "height": 22,
+        "cls": "hlp"
+      },
+      {
+        "label": "",
+        "width": 13,
+        "height": 18,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Fünf Helden · Stufe 3, 5 und 11 · rund zehn Stunden",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Fünf Helden · Stufe 4 (5) · rund acht Stunden",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Weitere Abenteuer lädst du wie eine Sicherung: Helden → Sicherung oder",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "help",
+    "overflow": 0,
+    "targets": [
+      {
+        "label": "Fablecrown",
+        "width": 160.9,
+        "height": 30,
+        "cls": "brand"
+      },
+      {
+        "label": "Würfelbecher",
+        "width": 38,
+        "height": 38,
+        "cls": "mbtn mdice"
+      },
+      {
+        "label": "Suchen",
+        "width": 38,
+        "height": 38,
+        "cls": "tbtn tsearch"
+      },
+      {
+        "label": "Helden wechseln",
+        "width": 38,
+        "height": 38,
+        "cls": "curhero"
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      },
+      {
+        "label": "",
+        "width": 18,
+        "height": 18,
+        "cls": ""
+      }
+    ],
+    "fonts": [
+      {
+        "text": "Einsteiger bekommen alles erklärt, Erfahrene sehen nur ihren Bogen. Gi",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Regeln nach dem SRD 5.2.1, eigene deutsche Zusammenfassung. Mit ✦ mark",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "This work includes material from the System Reference Document 5.2.1 (",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      },
+      {
+        "text": "Version 1.9.68-dev.198",
+        "size": "15.04px",
+        "color": "rgb(185, 165, 135)"
+      }
+    ]
+  }
+]

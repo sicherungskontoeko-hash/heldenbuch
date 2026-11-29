@@ -1,0 +1,5 @@
+{"kind":"property","initialSeed":2247801857,"scenarios":10000,"opsCount":138815,"comparisons":60076,"mismatch":0,"first":null}
+{"kind":"targeted","name":"cross-fight baseline merge: old fight operations must never change new fight","expect":7,"actual":7,"pass":true}
+{"kind":"targeted","name":"same ordered journal must preserve same effects across delivery order","expect":{"hp":5,"effects":["e1"]},"actual":{"hp":5,"effects":["e1"]},"pass":true}
+{"kind":"targeted","name":"journal saturation concurrent locally accepted transactions","actual":{"left":2048,"right":2048,"union":2049},"pass":true}
+{"kind":"fuzz-invalid","count":1000,"accepted":0,"rejected":1000}

@@ -1,0 +1,7 @@
+/* UX10 test-only reference, not a product patch. */
+@media(max-width:820px){
+ #bnav .bmore{position:absolute;bottom:100%;left:0;right:0;background:var(--bg);max-height:calc(100dvh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line2)}
+ #view .sheet button.pip{width:32px;height:32px;flex:0 0 32px;min-width:32px;min-height:32px}
+}
+/* Separate action gradient tokens; leave warning reds and other theme colours intact. */
+html[data-theme="blutig"] :is(.btn:not(.ghost),.tabs button.on,.chip.on,.steps button.on span,.seg button.on,.mnav button.on){background:linear-gradient(180deg,#FF7B7B,#E34C54);color:#140507}

@@ -1,0 +1,21 @@
+{
+  "quelle/adv-krug.js": {
+    "chapters": 8,
+    "scenes": 37,
+    "blocks": 253,
+    "item_links": 75,
+    "identical_item_rule_pairs": 75,
+    "flag_links": 21,
+    "enc_links": 12,
+    "custom_mob_links": 11
+  },
+  "quelle/adv-machtader.js": {
+    "chapters": 7,
+    "scenes": 20,
+    "blocks": 130,
+    "flag_links": 13,
+    "enc_links": 8,
+    "item_links": 13,
+    "custom_mob_links": 20
+  }
+}

@@ -1,0 +1,6 @@
+✔ Equal-revision siblings after own echo and on observer: additions survive, removal stays removed
+✔ Merged siblings do not keep raising revisions
+✔ Explicit TP journal and direct snapshot TP delta both survive
+✔ Direct delta is recorded once
+✔ Proven turn advancement and independent save result survive
+5/5 passed (isolated snapshot and journal functions; no browser/broker)

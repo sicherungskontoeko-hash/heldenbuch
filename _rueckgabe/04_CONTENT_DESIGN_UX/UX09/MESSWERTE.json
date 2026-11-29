@@ -1,0 +1,4256 @@
+[
+  {
+    "width": 320,
+    "view": "heroes",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 444,
+        "w": 126,
+        "h": 42.8
+      },
+      "create": {
+        "x": 16,
+        "y": 239,
+        "w": 288,
+        "h": 76.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 363,
+        "w": 126,
+        "h": 44
+      },
+      "create": {
+        "x": 16,
+        "y": 464,
+        "w": 288,
+        "h": 68.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 16
+  },
+  {
+    "width": 320,
+    "view": "build",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 166,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 163,
+        "y": 309,
+        "w": 124,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 178,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 163,
+        "y": 315,
+        "w": 124,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 37
+  },
+  {
+    "width": 320,
+    "view": "sheet",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 166,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 135,
+        "w": 71.2,
+        "h": 31.2
+      },
+      "turn": {
+        "x": 209,
+        "y": 338,
+        "w": 86,
+        "h": 44
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 174,
+          "w": 67.8,
+          "h": 39.1
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 174,
+          "w": 65,
+          "h": 39.1
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 174,
+          "w": 70.7,
+          "h": 39.1
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 174,
+          "w": 96.9,
+          "h": 39.1
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 174,
+          "w": 95.1,
+          "h": 39.1
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 174,
+          "w": 81.8,
+          "h": 39.1
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 174,
+          "w": 74.9,
+          "h": 39.1
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 174,
+          "w": 58,
+          "h": 39.1
+        },
+        {
+          "text": "Aktion\nFREI",
+          "x": 25,
+          "y": 288,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "Bonusaktion\nFREI",
+          "x": 117,
+          "y": 288,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "Reaktion\nFREI",
+          "x": 209,
+          "y": 288,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 233,
+          "y": 467,
+          "w": 56,
+          "h": 38.8
+        },
+        {
+          "text": "4 Wucht",
+          "x": 31,
+          "y": 511,
+          "w": 71.3,
+          "h": 38.8
+        }
+      ]
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 178,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 141,
+        "w": 71.2,
+        "h": 44
+      },
+      "turn": {
+        "x": 209,
+        "y": 362,
+        "w": 86,
+        "h": 44
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 193,
+          "w": 67.8,
+          "h": 44
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 193,
+          "w": 65,
+          "h": 44
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 193,
+          "w": 70.7,
+          "h": 44
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 193,
+          "w": 96.9,
+          "h": 44
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 193,
+          "w": 95.1,
+          "h": 44
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 193,
+          "w": 81.8,
+          "h": 44
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 193,
+          "w": 74.9,
+          "h": 44
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 193,
+          "w": 58,
+          "h": 44
+        },
+        {
+          "text": "Aktion\nFREI",
+          "x": 25,
+          "y": 312,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "Bonusaktion\nFREI",
+          "x": 117,
+          "y": 312,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "Reaktion\nFREI",
+          "x": 209,
+          "y": 312,
+          "w": 86,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 233,
+          "y": 490,
+          "w": 56,
+          "h": 44
+        },
+        {
+          "text": "4 Wucht",
+          "x": 31,
+          "y": 540,
+          "w": 71.3,
+          "h": 44
+        }
+      ]
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 142
+  },
+  {
+    "width": 320,
+    "view": "spells",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 189,
+        "w": 288,
+        "h": 42.8
+      },
+      "sl": {
+        "x": 16,
+        "y": 240,
+        "w": 180,
+        "h": 36
+      },
+      "sc": {
+        "x": 16,
+        "y": 284,
+        "w": 180,
+        "h": 36
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 195,
+        "w": 288,
+        "h": 44
+      },
+      "sl": {
+        "x": 16,
+        "y": 247,
+        "w": 288,
+        "h": 44
+      },
+      "sc": {
+        "x": 16,
+        "y": 299,
+        "w": 288,
+        "h": 44
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 5
+  },
+  {
+    "width": 320,
+    "view": "mobs",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 21
+  },
+  {
+    "width": 320,
+    "view": "camp",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 33,
+        "y": 941,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 33,
+        "y": 577,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 31,
+        "y": 434,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 31,
+        "y": 783,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 11
+  },
+  {
+    "width": 320,
+    "view": "adv",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 320,
+    "view": "help",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 320,
+    "view": "more",
+    "before": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 0,
+        "reachable": true,
+        "top": 83,
+        "height": 617
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 266,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 444,
+        "w": 126,
+        "h": 42.8
+      },
+      "create": {
+        "x": 16,
+        "y": 239,
+        "w": 288,
+        "h": 76.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 129,
+        "reachable": true,
+        "top": 132,
+        "height": 568
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 260,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 450,
+        "w": 126,
+        "h": 44
+      },
+      "create": {
+        "x": 16,
+        "y": 245,
+        "w": 288,
+        "h": 76.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 27
+  },
+  {
+    "width": 320,
+    "view": "empty",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 15,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 116,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 322,
+        "w": 288,
+        "h": 76.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 18,
+          "w": 38,
+          "h": 28
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 66,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 122,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 328,
+        "w": 288,
+        "h": 76.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 10
+  },
+  {
+    "width": 390,
+    "view": "heroes",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 407,
+        "w": 161,
+        "h": 42.8
+      },
+      "create": {
+        "x": 16,
+        "y": 212,
+        "w": 358,
+        "h": 66
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 337,
+        "w": 161,
+        "h": 44
+      },
+      "create": {
+        "x": 16,
+        "y": 438,
+        "w": 358,
+        "h": 58
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 16
+  },
+  {
+    "width": 390,
+    "view": "build",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 158.5,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 186,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 236,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 286,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 37.5,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 198,
+        "y": 287,
+        "w": 159,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 128,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 156,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 212,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 268,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 198,
+        "y": 293,
+        "w": 159,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 37
+  },
+  {
+    "width": 390,
+    "view": "sheet",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 158.5,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 186,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 236,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 286,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 37.5,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 136,
+        "w": 94.5,
+        "h": 31.2
+      },
+      "turn": {
+        "x": 255,
+        "y": 353,
+        "w": 108,
+        "h": 44
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 181,
+          "w": 67.8,
+          "h": 39.1
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 181,
+          "w": 65,
+          "h": 39.1
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 181,
+          "w": 70.7,
+          "h": 39.1
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 181,
+          "w": 96.9,
+          "h": 39.1
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 181,
+          "w": 95.1,
+          "h": 39.1
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 181,
+          "w": 81.8,
+          "h": 39.1
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 181,
+          "w": 74.9,
+          "h": 39.1
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 181,
+          "w": 58,
+          "h": 39.1
+        },
+        {
+          "text": "Aktion\nFREI",
+          "x": 27,
+          "y": 303,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "Bonusaktion\nFREI",
+          "x": 141,
+          "y": 303,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "Reaktion\nFREI",
+          "x": 255,
+          "y": 303,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 226,
+          "y": 505,
+          "w": 56,
+          "h": 38.8
+        },
+        {
+          "text": "4 Wucht",
+          "x": 288,
+          "y": 505,
+          "w": 71.3,
+          "h": 38.8
+        }
+      ]
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 128,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 156,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 212,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 268,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 142,
+        "w": 94.5,
+        "h": 44
+      },
+      "turn": {
+        "x": 255,
+        "y": 377,
+        "w": 108,
+        "h": 44
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 200,
+          "w": 67.8,
+          "h": 44
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 200,
+          "w": 65,
+          "h": 44
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 200,
+          "w": 70.7,
+          "h": 44
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 200,
+          "w": 96.9,
+          "h": 44
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 200,
+          "w": 95.1,
+          "h": 44
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 200,
+          "w": 81.8,
+          "h": 44
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 200,
+          "w": 74.9,
+          "h": 44
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 200,
+          "w": 58,
+          "h": 44
+        },
+        {
+          "text": "Aktion\nFREI",
+          "x": 27,
+          "y": 327,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "Bonusaktion\nFREI",
+          "x": 141,
+          "y": 327,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "Reaktion\nFREI",
+          "x": 255,
+          "y": 327,
+          "w": 108,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 226,
+          "y": 529,
+          "w": 56,
+          "h": 44
+        },
+        {
+          "text": "4 Wucht",
+          "x": 288,
+          "y": 529,
+          "w": 71.3,
+          "h": 44
+        }
+      ]
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 142
+  },
+  {
+    "width": 390,
+    "view": "spells",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 189,
+        "w": 358,
+        "h": 42.8
+      },
+      "sl": {
+        "x": 16,
+        "y": 240,
+        "w": 180,
+        "h": 36
+      },
+      "sc": {
+        "x": 16,
+        "y": 284,
+        "w": 180,
+        "h": 36
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 195,
+        "w": 358,
+        "h": 44
+      },
+      "sl": {
+        "x": 16,
+        "y": 247,
+        "w": 175,
+        "h": 44
+      },
+      "sc": {
+        "x": 199,
+        "y": 247,
+        "w": 175,
+        "h": 44
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 5
+  },
+  {
+    "width": 390,
+    "view": "mobs",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 21
+  },
+  {
+    "width": 390,
+    "view": "camp",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 33,
+        "y": 874,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 33,
+        "y": 533,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 31,
+        "y": 385,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 31,
+        "y": 713,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 11
+  },
+  {
+    "width": 390,
+    "view": "adv",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 390,
+    "view": "help",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 390,
+    "view": "more",
+    "before": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 0,
+        "reachable": true,
+        "top": 227,
+        "height": 617
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 336,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 407,
+        "w": 161,
+        "h": 42.8
+      },
+      "create": {
+        "x": 16,
+        "y": 212,
+        "w": 358,
+        "h": 66
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 0,
+        "reachable": true,
+        "top": 147,
+        "height": 697
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 330,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 31,
+        "y": 413,
+        "w": 161,
+        "h": 44
+      },
+      "create": {
+        "x": 16,
+        "y": 218,
+        "w": 358,
+        "h": 66
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 27
+  },
+  {
+    "width": 390,
+    "view": "empty",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 273,
+        "w": 358,
+        "h": 66
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 279,
+        "w": 358,
+        "h": 66
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 10
+  },
+  {
+    "width": 768,
+    "view": "heroes",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 467,
+        "y": 577,
+        "w": 90,
+        "h": 44.8
+      },
+      "create": {
+        "x": 16,
+        "y": 309,
+        "w": 360,
+        "h": 366.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 91,
+        "y": 583,
+        "w": 90,
+        "h": 44.8
+      },
+      "create": {
+        "x": 392,
+        "y": 315,
+        "w": 360,
+        "h": 366.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 16
+  },
+  {
+    "width": 768,
+    "view": "build",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 289,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 387,
+        "y": 287,
+        "w": 348,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 301,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": {
+        "x": 387,
+        "y": 293,
+        "w": 348,
+        "h": 44
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 37
+  },
+  {
+    "width": 768,
+    "view": "sheet",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 289,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 136,
+        "w": 220.5,
+        "h": 31.2
+      },
+      "turn": {
+        "x": 507,
+        "y": 355,
+        "w": 234,
+        "h": 38
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 181,
+          "w": 67.8,
+          "h": 39.1
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 181,
+          "w": 65,
+          "h": 39.1
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 181,
+          "w": 70.7,
+          "h": 39.1
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 181,
+          "w": 96.9,
+          "h": 39.1
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 181,
+          "w": 95.1,
+          "h": 39.1
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 181,
+          "w": 81.8,
+          "h": 39.1
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 181,
+          "w": 74.9,
+          "h": 39.1
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 181,
+          "w": 58,
+          "h": 39.1
+        },
+        {
+          "text": "A\nAktion\nFREI",
+          "x": 27,
+          "y": 305,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "B\nBonusaktion\nFREI",
+          "x": 267,
+          "y": 305,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "R\nReaktion\nFREI",
+          "x": 507,
+          "y": 305,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 604,
+          "y": 501,
+          "w": 56,
+          "h": 38.8
+        },
+        {
+          "text": "4 Wucht",
+          "x": 666,
+          "y": 501,
+          "w": 71.3,
+          "h": 38.8
+        }
+      ]
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Offene Punkte",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 301,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": {
+        "x": 17,
+        "y": 142,
+        "w": 220.5,
+        "h": 44
+      },
+      "turn": {
+        "x": 507,
+        "y": 378,
+        "w": 234,
+        "h": 44
+      },
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": [
+        {
+          "text": "Kampf",
+          "x": 16,
+          "y": 200,
+          "w": 67.8,
+          "h": 44
+        },
+        {
+          "text": "Werte",
+          "x": 90,
+          "y": 200,
+          "w": 65,
+          "h": 44
+        },
+        {
+          "text": "Zauber",
+          "x": 161,
+          "y": 200,
+          "w": 70.7,
+          "h": 44
+        },
+        {
+          "text": "Fähigkeiten",
+          "x": 237,
+          "y": 200,
+          "w": 96.9,
+          "h": 44
+        },
+        {
+          "text": "Ausrüstung",
+          "x": 340,
+          "y": 200,
+          "w": 95.1,
+          "h": 44
+        },
+        {
+          "text": "Begleiter",
+          "x": 442,
+          "y": 200,
+          "w": 81.8,
+          "h": 44
+        },
+        {
+          "text": "Notizen",
+          "x": 529,
+          "y": 200,
+          "w": 74.9,
+          "h": 44
+        },
+        {
+          "text": "Alles",
+          "x": 610,
+          "y": 200,
+          "w": 58,
+          "h": 44
+        },
+        {
+          "text": "A\nAktion\nFREI",
+          "x": 27,
+          "y": 328,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "B\nBonusaktion\nFREI",
+          "x": 267,
+          "y": 328,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "R\nReaktion\nFREI",
+          "x": 507,
+          "y": 328,
+          "w": 234,
+          "h": 44
+        },
+        {
+          "text": "+7",
+          "x": 604,
+          "y": 530,
+          "w": 56,
+          "h": 44
+        },
+        {
+          "text": "4 Wucht",
+          "x": 666,
+          "y": 530,
+          "w": 71.3,
+          "h": 44
+        }
+      ]
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 142
+  },
+  {
+    "width": 768,
+    "view": "spells",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 189,
+        "w": 360,
+        "h": 42.8
+      },
+      "sl": {
+        "x": 384,
+        "y": 189,
+        "w": 180,
+        "h": 42.8
+      },
+      "sc": {
+        "x": 572,
+        "y": 189,
+        "w": 180,
+        "h": 42.8
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": {
+        "x": 16,
+        "y": 195,
+        "w": 360,
+        "h": 44
+      },
+      "sl": {
+        "x": 384,
+        "y": 195,
+        "w": 180,
+        "h": 44
+      },
+      "sc": {
+        "x": 572,
+        "y": 195,
+        "w": 180,
+        "h": 44
+      },
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 5
+  },
+  {
+    "width": 768,
+    "view": "mobs",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 21
+  },
+  {
+    "width": 768,
+    "view": "camp",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 41,
+        "y": 754,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 41,
+        "y": 470,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": {
+        "x": 39,
+        "y": 735,
+        "w": 116.7,
+        "h": 53.2
+      },
+      "room": {
+        "x": 39,
+        "y": 465,
+        "w": 156.5,
+        "h": 53.2
+      },
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 11
+  },
+  {
+    "width": 768,
+    "view": "adv",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 768,
+    "view": "help",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": null,
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 8
+  },
+  {
+    "width": 768,
+    "view": "more",
+    "before": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 0,
+        "reachable": true,
+        "top": 407,
+        "height": 617
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 714,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": {
+        "x": 467,
+        "y": 577,
+        "w": 90,
+        "h": 44.8
+      },
+      "create": {
+        "x": 16,
+        "y": 309,
+        "w": 360,
+        "h": 366.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": {
+        "maxScroll": 0,
+        "reachable": true,
+        "top": 327,
+        "height": 697
+      },
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Helden wechseln",
+          "x": 708,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": {
+        "x": 467,
+        "y": 583,
+        "w": 90,
+        "h": 44.8
+      },
+      "create": {
+        "x": 16,
+        "y": 315,
+        "w": 360,
+        "h": 366.4
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 27
+  },
+  {
+    "width": 768,
+    "view": "empty",
+    "before": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 14,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        },
+        {
+          "text": "Suchen",
+          "x": 239,
+          "y": 10,
+          "w": 38,
+          "h": 38
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 273,
+        "w": 360,
+        "h": 250
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 59
+      },
+      "targets": []
+    },
+    "after": {
+      "overflow": 0,
+      "menu": null,
+      "head": [
+        {
+          "text": "Fablecrown",
+          "x": 16,
+          "y": 17,
+          "w": 160.9,
+          "h": 30
+        },
+        {
+          "text": "Würfelbecher",
+          "x": 189,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        },
+        {
+          "text": "Suchen",
+          "x": 245,
+          "y": 10,
+          "w": 44,
+          "h": 44
+        }
+      ],
+      "play": null,
+      "create": {
+        "x": 16,
+        "y": 279,
+        "w": 360,
+        "h": 250
+      },
+      "join": null,
+      "room": null,
+      "sq": null,
+      "sl": null,
+      "sc": null,
+      "roll": null,
+      "turn": null,
+      "classInput": null,
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 768,
+        "h": 65
+      },
+      "targets": []
+    },
+    "aktion_identisch": true,
+    "aktionsanzahl": 10
+  }
+]

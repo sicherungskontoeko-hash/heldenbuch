@@ -1,0 +1,18 @@
+✔ Migration retains old record
+✔ Both stale-baseline intents are durably staged
+✔ Concurrent additions retained
+✔ Concurrent deletion and addition survive
+✔ Same-entry conflict retains both edits
+✔ Failed commit retains durable outbox
+✔ Restart replays failed staged note exactly once
+✔ Second replay does not duplicate
+✔ Malformed pending item does not block valid records
+✔ Incomplete backup explicitly rejected
+✔ Inherited-key pending item isolated without discarding raw data
+✔ Chronicle recovers after isolated invalid entry is resolved
+✔ Failed staging leaves announcement open and unacknowledged
+✔ Aborted commit leaves announcement open
+✔ Retry records once and only then acknowledges
+✔ Distinct announcements with identical text are each recorded once
+✔ Legacy source is not overwritten
+17/17 passed (simulated transactional database and actual application functions)
