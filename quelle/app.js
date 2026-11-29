@@ -111,81 +111,16 @@ async function atomicStart(){
 const atomicRequired=typeof location!=='undefined'&&location.href!=='about:blank';
 function lsGet() { let raw = null; try { raw = localStorage.getItem('heldenbuch'); LS_LAST = raw; if (raw && typeof backupOnce === 'function' && /"v":\s*2/.test(raw) === false) backupOnce(raw); const d = JSON.parse(raw || 'null'); if (raw && (!d || typeof d !== 'object' || (d.chars != null && !nvPlain(d.chars)))) throw new Error('form'); return d; }
   catch (e) { /* Unlesbarer Gesamtstand: Rohtext aufbewahren, bevor ihn ein Speichern überschreibt (GK-03) */ if (raw) { try { if (localStorage.getItem('heldenbuch_defekt') !== raw) localStorage.setItem('heldenbuch_defekt', raw); S.lsDefekt = true; } catch (x) { S.lsDefekt = 'voll'; } } return null; } }
-/* FC68-01: Änderungen eines anderen Tabs am gerade bearbeiteten Helden werden nicht verworfen, sondern beim nächsten
-   Speichern feldweise zusammengeführt (Drei-Wege: gemeinsamer Stand, hier, dort). Echter Widerspruch im selben Feld:
-   hier gilt, der Stand des anderen Tabs bleibt als Kopie erhalten. */
-const EXT_HOLD = {};
-function merge3(b, m, t) {
-  const J = (x) => JSON.stringify(x); if (J(m) === J(t) || J(b) === J(t)) return { v: m, clash: false }; if (J(b) === J(m)) return { v: t, clash: false };
-  const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-  if (obj(b) && obj(m) && obj(t)) { const out = {}; let clash = false; for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(t)])) { if (nvProto(k)) continue; const r = merge3(b[k], m[k], t[k]); if (r.v !== undefined) out[k] = r.v; clash = clash || r.clash; } return { v: out, clash }; }
-  return { v: m, clash: true };
-}
-function extMerge(i) {
-  const h = EXT_HOLD[i]; delete EXT_HOLD[i]; const mine = S.chars[i]; if (!h || !mine) return [];
-  if (h.theirs === undefined) { if (JSON.stringify(h.base) === JSON.stringify(mine)) { delete S.chars[i]; return ['c_' + i]; } bannerToast('In einem anderen Tab gelöscht', '„' + (mine.name || 'Held') + '“ wurde hier noch bearbeitet und bleibt deshalb erhalten.'); return ['c_' + i]; }
-  const r = merge3(h.base, mine, h.theirs); let n = null; try { if (nvPlain(r.v) && !charShapeErrors(r.v).length) n = normChar(r.v); } catch (e) {}
-  const keys = ['c_' + i];
-  if (n) S.chars[i] = n;
-  if (!n || r.clash) { try { const k = normChar(JSON.parse(JSON.stringify(h.theirs))); k.id = freshId(); k.name = String(k.name || 'Held').slice(0, 50) + ' (anderer Tab)'; S.chars[k.id] = k; keys.push('c_' + k.id); } catch (e) {}
-    bannerToast('Gleichzeitig in zwei Tabs geändert', '„' + (mine.name || 'Held') + '“: Der Stand aus dem anderen Tab liegt als Kopie in deinen Helden.'); }
-  return keys;
-}
 function lsSet(keys) {
   if(atomicRequired)return atomicStage(keys);
-  // Storage-Events treffen asynchron ein. Vor dem Schreiben auch den bereits
-  // persistierten Stand vergleichen, selbst wenn das Event noch aussteht.
-  if(keys&&!S.saveErr){try{
-    const raw=localStorage.getItem('heldenbuch');
-    if(raw&&raw!==LS_LAST){const latest=JSON.parse(raw),last=JSON.parse(LS_LAST||'null');
-      if(latest?.v===2&&nvPlain(latest.chars)&&last?.v===2&&nvPlain(last.chars)){
-        for(const i of new Set([...Object.keys(last.chars),...Object.keys(latest.chars)])){
-          if(nvProto(i))continue;const b=last.chars[i],t=latest.chars[i];
-          if(JSON.stringify(b)===JSON.stringify(t))continue;
-          if(S.chars[i]){const h=EXT_HOLD[i];EXT_HOLD[i]={base:h?h.base:b,theirs:t};}
-          else if(keys.includes('c_'+i)&&t){const n=charSafe(i,t,'anderer Tab');if(n){S.chars[i]=n;bannerToast('Gleichzeitig in zwei Tabs geändert','Der inzwischen geänderte Held bleibt erhalten. Bitte die Löschung erneut prüfen.');}}
-          else if(t){const n=charSafe(i,t,'anderer Tab');if(n)S.chars[i]=n;}
-        }
-      }
-    }
-  }catch(e){/* vorhandene Defekt-/Speicherprüfung bleibt zuständig */}}
-  if (keys) for (const i of Object.keys(EXT_HOLD)) keys = keys.concat(extMerge(i));
+  /* Nur noch die about:blank-Testfixture schreibt den Gesamtstand direkt in localStorage. Der frühere Mehrtab-Abgleich
+     über localStorage (EXT_HOLD/merge3/extMerge/lsExternal, FC68-01) ist seit IndexedDB (dd76738, dev.119) in der App
+     nie mehr erreicht worden und wurde entfernt (PO 29.11.); Mehrtab-Zusammenführung leistet atomicCommit. */
   let chars = S.chars, hb = S.hb;
-  if (keys && !S.saveErr) {
-    try {
-      const raw = localStorage.getItem('heldenbuch');
-      if (raw && raw !== LS_LAST) { const o = JSON.parse(raw);
-        if (o && o.v === 2 && o.chars && typeof o.chars === 'object') {
-          chars = Object.assign({}, o.chars); hb = Object.assign({}, o.hb && typeof o.hb === 'object' ? o.hb : {});
-          for (const k of keys) { const i = k.slice(2), src = k[0] === 'c' ? S.chars : S.hb, dst = k[0] === 'c' ? chars : hb; if (src[i]) dst[i] = src[i]; else delete dst[i]; }
-        } }
-    } catch (e) { chars = S.chars; hb = S.hb; }
-  }
   if (S.broken && S.broken.size) { chars = Object.assign({}, chars); for (const [i, b] of S.broken) if (!Object.prototype.hasOwnProperty.call(chars, i)) Object.defineProperty(chars, i, { value: b.c, enumerable: true, writable: true, configurable: true }); } /* beschädigte Helden bleiben gespeichert */
   const data = JSON.stringify({ v: 2, chars, hb, cur: S.cur });
   try { localStorage.setItem('heldenbuch', data); if (localStorage.getItem('heldenbuch') !== data) throw new Error('verify'); LS_LAST = data; if (S.saveErr) { S.saveErr = false; paintSave(); } }
   catch (e) { if (!S.saveErr) { S.saveErr = true; bannerToast('Speichern im Browser fehlgeschlagen', (e && /quota/i.test(e.name + e.message) ? 'Der Speicher ist voll. ' : '') + 'Sichere deine Helden jetzt über „Exportieren“.'); } paintSave(); }
-}
-/* Ein anderer Tab hat gespeichert: dessen Stand übernehmen, ausser dem Helden, an dem hier gerade getippt wird. */
-function lsExternal(e) {
-  if (atomicRequired || !e || e.key !== 'heldenbuch' || !e.newValue) return;
-  try { if(localStorage.getItem('heldenbuch')!==e.newValue)return; } catch(x){return;} // verspäteten, bereits überholten Event ignorieren
-  let d; try { d = JSON.parse(e.newValue); } catch (x) { return; }
-  if (!d || d.v !== 2 || !d.chars || typeof d.chars !== 'object') return;
-  const a = document.activeElement, typing = !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|file)$/.test(a.type)));
-  const keep = (kind, i) => typing && kind === 'c' && i === S.cur;
-  let changed = false;
-  let base0 = null; const baseOf = (i) => { if (base0 === null) { try { base0 = (JSON.parse(LS_LAST || '{}') || {}).chars || {}; } catch (x) { base0 = {}; } } return base0[i]; };
-  const hold = (i, v) => { const old = EXT_HOLD[i]; EXT_HOLD[i] = { base: old ? old.base : baseOf(i), theirs: v }; };
-  for (const [kind, src, dst] of [['c', d.chars, S.chars], ['h', d.hb && typeof d.hb === 'object' ? d.hb : {}, S.hb]]) {
-    for (const i of Object.keys(dst)) if (!(i in src)) { if (keep(kind, i)) hold(i, undefined); else { delete dst[i]; changed = true; } }
-    if (kind === 'c' && S.broken) for (const i of [...S.broken.keys()]) if (!(i in src)) S.broken.delete(i);
-    for (const [i, v] of Object.entries(src)) { if (!v || typeof v !== 'object' || nvProto(i)) continue; if (keep(kind, i)) { if (JSON.stringify(dst[i]) !== JSON.stringify(v)) hold(i, v); continue; } if (JSON.stringify(dst[i]) !== JSON.stringify(v)) { const n = kind === 'c' ? charSafe(i, v, 'anderer Tab') : v; if (!n) continue; dst[i] = n; changed = true; } }
-  }
-  LS_LAST = e.newValue;
-  if (!changed) return;
-  if (!S.chars[S.cur]) { S.cur = Object.keys(S.chars)[0] || null; if (!S.cur && (S.view === 'sheet' || S.view === 'build')) S.view = 'heroes'; }
-  if (!typing) render();
 }
 /* Verzögerte Schreibvorgänge; beim Verlassen der Seite sofort ausführen. */
 const LATER = {};
@@ -213,9 +148,6 @@ function persist(kind, id) {
   });
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
-  window.addEventListener('storage', lsExternal);
-  /* Tippen beendet: zurückgehaltene Änderungen aus anderem Tab sofort zusammenführen */
-  document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!Object.keys(EXT_HOLD).length || (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'))) return; Object.keys(EXT_HOLD).forEach((i) => persist('c', i)); render(); }, 0));
   window.addEventListener('pagehide', flushLater);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushLater(); });
 }

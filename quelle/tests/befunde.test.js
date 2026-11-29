@@ -44,14 +44,13 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     const [ida, idb] = await p1.evaluate((H) => { const h = eval('(' + H + ')'); return [h({ name: 'A0', cls: 'fig', level: 1 }), h({ name: 'B0', cls: 'wiz', level: 1 })]; }, HELD.toString());
     const p2 = await page(ctx, '/index.html');
     T('B-06 Vorbereitung: zweiter Tab sieht A0 und B0', await p2.evaluate(([a, bb]) => S.chars[a].name === 'A0' && S.chars[bb].name === 'B0', [ida, idb]));
-    await p2.evaluate(() => window.removeEventListener('storage', lsExternal)); /* zweiter Tab mit veralteter Ansicht */
+    /* zweiter Tab: der frühere storage-Listener (lsExternal) existiert seit IndexedDB nicht mehr; Abgleich über atomicCommit */
     /* Kurze Pausen wie zwischen zwei echten Eingaben: Safari gleicht den Speicher zwischen Tabs verzögert ab */
     await p1.evaluate((a) => { S.chars[a].name = 'A1'; persist('c', a); }, ida); await p1.waitForTimeout(300);
     await p2.evaluate((bb) => { S.chars[bb].name = 'B1'; persist('c', bb); }, idb); await p2.waitForTimeout(300);
     /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen (nach Abschluss ausstehender Speicherungen) */
     await p1.waitForFunction(() => !atomicBusy); const gesamt = await p1.evaluate(() => atomicRead(atomicDB));
     T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', gesamt.chars[ida].name === 'A1' && gesamt.chars[idb].name === 'B1', Object.values(gesamt.chars).map((c) => c.name));
-    await p2.evaluate(() => window.addEventListener('storage', lsExternal));
     await p1.evaluate((a) => { S.chars[a].name = 'A2'; persist('c', a); }, ida); await p2.waitForTimeout(300);
     T('B-06: der andere Tab übernimmt die Änderung live', await p2.evaluate((a) => S.chars[a].name === 'A2', ida));
     await p1.evaluate((a) => { delete S.chars[a]; persist('c', a); }, ida); await p2.waitForTimeout(300);
