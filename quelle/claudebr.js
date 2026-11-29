@@ -140,7 +140,7 @@ function brMob(a) {
   }
   if (act === 'schaden' || act === 'heilen') {
     const n = Math.max(0, Math.round(+a.wert || 0)); if (!n) throw new Error('wert fehlt (Anzahl TP).');
-    let dead = false; updNpc(x.id, (y) => { const hp = act === 'heilen' ? Math.min(y.hpMax, y.hp + n) : Math.max(0, y.hp - n); dead = hp <= 0 && y.hp > 0; y.hp = hp; return y; }, x.name + ': ' + (act === 'heilen' ? '+' : '−') + n + ' TP');
+    let dead = false; if(!updNpc(x.id, (y) => { const hp = act === 'heilen' ? Math.min(y.hpMax, y.hp + n) : Math.max(0, y.hp - n); dead = hp <= 0 && y.hp > 0; y.hp = hp; return y; }, x.name + ': ' + (act === 'heilen' ? '+' : '−') + n + ' TP',{kind:'delta',value:act==='heilen'?n:-n}))throw new Error('TP-Buchung nicht gespeichert');
     const y = S.combat.npcs.find((z) => z.id === x.id) || x; if (dead) saveCombat(Object.assign({}, S.combat, { t: Date.now(), log: clog(S.combat, x.name + ' ist besiegt') }));
     return x.name + ': TP ' + y.hp + '/' + y.hpMax + (dead ? ' – besiegt' : '');
   }

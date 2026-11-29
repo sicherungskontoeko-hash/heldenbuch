@@ -17,7 +17,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Zwergenplatte: +2 RK wird eingerechnet', await p.evaluate((b0) => derive(S.chars[S.cur], S.hb).ac === b0 + 2, base), [base, await p.evaluate(() => derive(S.chars[S.cur], S.hb).ac)]);
   await p.evaluate(() => { S.view = 'build'; S.step = 4; render(); });
   const where = await p.evaluate(() => !!document.querySelector('#addItem'));
-  if (!where) await p.evaluate(() => { S.view = 'sheet'; render(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+  if (!where) await p.evaluate(() => { S.view = 'sheet'; S.mg = 'gear'; render(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
   const sel = await p.evaluate(() => { const s = document.querySelector('#addItem'); return s ? { groups: s.querySelectorAll('optgroup').length, opts: s.querySelectorAll('option').length } : null; });
   T('Auswahl: nach Seltenheit gruppiert, alle wählbar', sel && sel.groups >= 6 && sel.opts > 230, sel);
   T('Im Inventar: „☠ verflucht“ bei der Berserkeraxt', await p.evaluate(() => /☠ verflucht/.test(document.querySelector('#view').textContent)));

@@ -190,7 +190,7 @@ function ddbBuild(F, hb) {
   };
   const g = (k) => String(F[k] == null ? '' : F[k]).trim();
   const num = (k) => { const m = g(k).replace(/−/g, '-').match(/[-+]?\d+/); return m ? +m[0] : null; };
-  const rep = { ok: [], adj: [], miss: [], hint: [], hb: [] }; const extraNotes = []; const feats = [];
+  const rep = { ok: [], adj: [], miss: [], hint: [], hb: [] }; const extraNotes = [];
   /* Klassen */
   const cl = [];
   for (const m of g('CLASS LEVEL').matchAll(/([A-Za-z][A-Za-z' -]*?)\s+(\d+)/g)) { const id = DDB_CLS[ddbLow(m[1])]; if (id && !cl.some((x) => x.id === id)) cl.push({ id, lvl: +m[2], en: m[1].trim() }); else if (!id) rep.miss.push('Klasse ' + m[1].trim() + ' ' + m[2] + ' (gibt es in Fablecrown nicht)'); }

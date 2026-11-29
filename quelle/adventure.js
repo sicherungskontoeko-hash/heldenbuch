@@ -13,9 +13,10 @@ function advDb() {
   catch (e) { return { list: [], st: {}, last: '' }; }
 }
 let ADV_ON_C = null;
-function advSave(d) { ADV_ON_C = null; try { localStorage.setItem(ADV_KEY, JSON.stringify(d)); return true; } catch (e) { bannerToast('Nicht gespeichert', 'Der Speicher dieses Browsers ist voll oder nicht verfügbar.'); return false; } }
+function advSave(d) { ADV_ON_C = null; try { const before=localStorage.getItem(ADV_KEY), raw=JSON.stringify(d); localStorage.setItem(ADV_KEY, raw); if(localStorage.getItem(ADV_KEY)!==raw) throw Error('verify'); if(typeof vaultAdvChanged==='function') vaultAdvChanged(before,d); return true; } catch (e) { bannerToast('Nicht gespeichert', 'Der Speicher dieses Browsers ist voll oder nicht verfügbar.'); return false; } }
 const advNewer = (a, b) => (+a.ver || 0) >= (+b.ver || 0);
-function advAll() { const own = advDb().list.filter(advValid); return ADV_BUILTIN.filter((b) => !own.some((o) => o.id === b.id && advNewer(o, b))).concat(own); }
+let ADV_CATALOG_RAW, ADV_CATALOG;
+function advAll() { let raw; try { raw=localStorage.getItem(ADV_KEY); } catch(e) { raw=undefined; } if (raw!==undefined && ADV_CATALOG && raw===ADV_CATALOG_RAW) return ADV_CATALOG.slice(); const own=advDb().list.filter(advValid); const all=ADV_BUILTIN.filter(b=>!own.some(o=>o.id===b.id&&advNewer(o,b))).concat(own); ADV_CATALOG_RAW=raw; ADV_CATALOG=raw===undefined?null:all; return all.slice(); }
 function advGet(id) { return advAll().find((a) => a.id === id) || null; }
 const advIsOwn = (id) => advDb().list.some((a) => a.id === id);
 /* Prüfung eines Abenteuers aus einer Datei: Kennungen, Kapitel, Szenen und jeder Block nach seiner Art.
@@ -78,7 +79,7 @@ function advImport(list) {
     if (ADV_BUILTIN.some((b) => b.id === a.id && advNewer(b, a))) { d.list = d.list.filter((x) => x.id !== a.id); return; }
     const i = d.list.findIndex((x) => x.id === a.id); if (i >= 0) d.list[i] = a; else d.list.push(a);
   });
-  if (n) { advSave(d); advItemsInstall(); } return n;
+  if (n) { if (!advSave(d)) return 0; advItemsInstall(); SRCH_IDX = null; } return n;
 }
 /* ---------- Gegenstände der Abenteuer ----------
    Nur bekannte Felder mit passendem Typ, Schlüssel mit dem Präfix des Abenteuers – eine Datei kann so keine SRD-Gegenstände überschreiben. */
@@ -114,7 +115,7 @@ function advSt(id) { const s = Object.assign(ADV_ST0(), advDb().st[id] || {}); [
 function advSetSt(id, fn) { const d = advDb(); const s = Object.assign(ADV_ST0(), d.st[id] || {}); s.flags = Object.assign({}, s.flags); s.choice = Object.assign({}, s.choice); s.cnt = Object.assign({}, s.cnt); fn(s); s.t = Date.now(); d.st[id] = s; d.last = id; advSave(d); }
 
 if (typeof HELP !== 'undefined') HELP.abenteuer = ['Abenteuer leiten', [
-  'Unter „Mehr → Abenteuer“ liegen fertige Abenteuer. Eingebaut sind „Die Machtader“ (fünf Helden, Stufe 3, 5 und 11) und „Das Wirtshaus zum letzten Krug“ (lustig, fünf Helden, Stufe 4). Weitere lädst du wie eine Sicherung über „Helden aus Datei laden“.',
+  'Unter „Mehr → Abenteuer“ liegen fertige Abenteuer. Eingebaut sind „Die Machtader“ (fünf Helden, Stufe 3, 5 und 11) und „Das Wirtshaus zum letzten Krug“ (lustig, fünf Helden, Stufe 4). Weitere lädst du wie eine Sicherung über „Sicherung oder Held laden“.',
   'Jede Szene hat farbige Kästen: Vorlesetext (bernstein), Spielleitung (blau), Probe (violett), Kampf (rot), Beute (grün), Merke dir und Entscheidung (gold).',
   'Als Spielleitung am Tisch: „Kampf beginnen“ setzt die Gegner mit Initiative in den Kampf, „Als Handout teilen“ schickt den Vorlesetext an alle, „Ins Beute-Formular“ füllt Gold und Gegenstände vor.',
   'Rollenspiel-Kästen (rosa) sagen dir, wie eine Figur spricht und was sie will. Zähler wie Sternepunkte oder Verdacht zählst du mit + und −, Zufallstabellen würfelst du mit einem Knopf.',
@@ -262,7 +263,7 @@ function advLibrary() {
         (advItemCount(A) ? advOnRow(A, st && st.on) : '') +
         '<div class="chips"><button class="btn" data-act="advOpen" data-arg="' + esc(A.id) + '">' + (where ? 'Weiterlesen' : 'Öffnen') + '</button>' +
         (advIsOwn(A.id) ? (S.advDel === A.id ? '<button class="btn sm ghost warn" data-act="advDel" data-arg="' + esc(A.id) + '">Wirklich entfernen?</button>' : '<button class="btn sm ghost" data-act="advDel" data-arg="' + esc(A.id) + '">Entfernen</button>') : '') + '</div></article>'; }).join('') + '</div>' +
-    '<p class="hint">Weitere Abenteuer lädst du wie eine Sicherung: <b>Helden → Helden aus Datei laden</b>. Fortschritt und Entscheidungen bleiben auf diesem Gerät und kommen mit „Alles sichern“ mit.</p></section></div>';
+    '<p class="hint">Weitere Abenteuer lädst du wie eine Sicherung: <b>Helden → Sicherung oder Held laden</b>. Fortschritt und Entscheidungen werden auf diesem Gerät gespeichert und sind Teil von „Alles sichern“. Bei verbundenem Vault kann der Fortschritt der eingebauten Abenteuer synchronisiert werden.</p></section></div>';
 }
 function advOnRow(A, on) {
   return '<label class="advon"><input type="checkbox" data-act="advOn" data-arg="' + esc(A.id) + '"' + (on ? ' checked' : '') + '><span><b>' + advItemCount(A) + ' Gegenstände aktiv</b><small>' + (on ? 'Sie stehen in den Auswahllisten: Bogen, Beute-Formular, Zufallsbeute, Suche.' : 'Aus: Sie stehen in keiner Auswahlliste. Helden, die sie schon haben, behalten sie.') + '</small></span></label>';
@@ -341,6 +342,7 @@ if (typeof dmTools === 'function') { const _advDm0 = dmTools; dmTools = function
 
 /* ---------- Aktionen ---------- */
 function advGoScene() { render(); const el = $('#advSc'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }); }
+function advResumeHtml() { const d=advDb(); const A=d.last && advGet(d.last); if(!A)return ''; const st=advSt(A.id), C=advCh(A,st.ch), Sc=C&&advSc(C,st.sc); return '<div class="advbar"><span aria-hidden="true">📖</span><span><b>'+esc(A.title)+'</b>'+ (st.tab==='ch'&&Sc?' · '+esc(Sc.title):'')+'</span><button class="btn sm ghost" data-act="advResume">Abenteuer fortsetzen</button></div>'; }
 const advCurA = () => S.adv && advGet(S.adv);
 Object.assign(XA, {
   advOpen: (t, a) => { const A = advGet(a); if (!A) return; S.adv = a; S.advDel = null; const d = advDb(); d.last = a; advSave(d); S.view = 'adv'; render(); window.scrollTo(0, 0); },
@@ -372,14 +374,14 @@ Object.assign(XA, {
     if (!(typeof isDM === 'function' && isDM())) { bannerToast('Nur die Spielleitung', 'Kämpfe startet die Spielleitung am Tisch.'); return; }
     const added = advMobsInstall(A); const mobs = e.mobs.filter((m) => BESTIARY[m.mid] && +m.n > 0); if (!mobs.length) { bannerToast('Keine Gegner', 'Die Monster dieses Kampfs fehlen im Bestiarium.'); return; }
     const o = { groupInit: S.encGrp !== false, rollHp: !!S.encRoll, surprised: false, reserve: false };
-    if (!(S.combat && S.combat.active)) { S.myInit = null; saveCombat({ id: 'k' + Date.now().toString(36), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); }
+    if (!(S.combat && S.combat.active)) { S.myInit = null; saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); }
     encInsert(mobs, r.b.title, o);
     const res = (e.reserve || []).filter((m) => BESTIARY[m.mid] && +m.n > 0); if (res.length) encInsert(res, r.b.title + ' · später', Object.assign({}, o, { reserve: true }));
     if (added) bannerToast('Bestiarium ergänzt', added + ' Kreaturen aus „' + A.title + '“ sind jetzt unter „✎ Eigene“.');
     S.view = 'camp'; render(); window.scrollTo(0, 0); },
   advAlly: (t, a) => { const A = advCurA(); const r = A && advBlockAt(A, a); const x = r && (r.b.allies || [])[+t.dataset.i]; const c = S.combat; if (!x || !c || !c.active) return;
     advMobsInstall(A); const M = BESTIARY[x.mid]; const ini = M ? +M[6] || 0 : 0; const d = 1 + Math.floor(rnd() * 20); const hp = +x.hp || (M ? M[3] : 10);
-    saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: uidX(), mid: M ? x.mid : undefined, name: x.name, v: d + ini, dex: ini, hp, hpMax: hp, ac: M ? M[2] : 10, ally: true, cond: [] }]), t: Date.now() }));
+    saveCombat(Object.assign({}, c, { npcs: (c.npcs || []).concat([{ id: encNewId(), mid: M ? x.mid : undefined, name: x.name, v: d + ini, dex: ini, hp, hpMax: hp, ac: M ? M[2] : 10, ally: true, cond: [] }]), t: Date.now() }));
     pushLog({ label: x.name + ': Initiative', total: d + ini, detail: 'W20 ' + d + ' ' + sgn(ini) + ' · kämpft auf eurer Seite', sides: 20, nat: d });
     S.view = 'camp'; render(); },
   advMob: (t, a) => { const A = advCurA(); if (A) advMobModal(A, a); },
@@ -396,6 +398,6 @@ Object.assign(XA, {
   advPrep: () => { const A = advCurA(); if (!A) return; const m = advMobsInstall(A); const e = advEncInstall(A);
     bannerToast(m || e ? 'Bestiarium ergänzt' : 'Schon da', (m || e) ? [m && m + ' Kreaturen unter „✎ Eigene“', e && e + ' Begegnungen im Planer'].filter(Boolean).join(', ') + '.' : 'Alle Kreaturen und Begegnungen sind bereits im Bestiarium.'); },
   advReset: () => { const A = advCurA(); if (!A) return; if (S.advReset !== A.id) { S.advReset = A.id; render(); return; } S.advReset = null; const d = advDb(); const on = d.st[A.id] && d.st[A.id].on; delete d.st[A.id]; if (on) d.st[A.id] = Object.assign(ADV_ST0(), { on: true, t: Date.now() }); advSave(d); render(); bannerToast('Zurückgesetzt', 'Fortschritt und Entscheidungen von „' + A.title + '“ sind gelöscht.'); },
-  advDel: (t, a) => { if (S.advDel !== a) { S.advDel = a; render(); return; } S.advDel = null; const d = advDb(); d.list = d.list.filter((x) => x.id !== a); delete d.st[a]; if (d.last === a) d.last = ''; advSave(d); render(); },
+  advDel: (t, a) => { if (S.advDel !== a) { S.advDel = a; render(); return; } S.advDel = null; const d = advDb(); d.list = d.list.filter((x) => x.id !== a); delete d.st[a]; if (d.last === a) d.last = ''; advSave(d); SRCH_IDX = null; render(); },
 });
 function advGlowGift() { setTimeout(() => { const b = $('[data-act="gift"]'); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.classList.add('glowbtn'); setTimeout(() => b.classList.remove('glowbtn'), 2400); } }, 80); }

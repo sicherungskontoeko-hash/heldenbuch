@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Baut die eigenständige App-Version des Heldenbuchs (PWA + Einzeldatei)."""
-import base64, json, os, re, shutil, subprocess, time
+import base64, json, os, re, shutil, subprocess, tempfile, time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-FONTS = os.path.join(ROOT, 'app', 'fonts')
+FONTS = os.path.join(ROOT, 'fonts')
+ICONS = os.path.join(ROOT, 'icons')
 OUT = os.path.join(ROOT, 'app', 'www')
 VERSION = os.environ.get('HB_VERSION') or '1.9'  # in der Veröffentlichung: 1.9.<Laufnummer>
 BUILD = int(time.time())
@@ -31,7 +32,7 @@ shell = rd('shell.html')
 shell = re.sub(r'<link rel="preconnect"[^>]*>\n?', '', shell)
 shell = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^>]*>\n?', font_css + '\n', shell)
 shell = shell.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
-fav = 'data:image/png;base64,' + b64(os.path.join(ROOT, 'app/assets/favicon-32.png'))
+fav = 'data:image/png;base64,' + b64(os.path.join(ICONS, 'favicon-32.png'))
 head_extra = ('<link rel="icon" href="%s">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'
               '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Fablecrown">\n'
               '<meta name="description" content="Fablecrown – deutschsprachiger Begleiter fürs Rollenspiel am Tisch: Charaktere erschaffen, Bogen, Würfel und gemeinsamer Tisch.">\n'
@@ -45,7 +46,7 @@ TITLE = '<title>Fablecrown</title>'
 assert shell.count(TITLE) == 1, 'Titel-Anker fehlt in shell.html: ' + TITLE
 shell = shell.replace(TITLE, TITLE + '\n' + head_extra, 1)
 
-scripts = ['appnet.js', 'data.js', 'spells.js', 'spells2.js', 'spelldata.js', 'calc.js', 'hbclasses.js', 'subs.js', 'subs2.js', 'flavor.js', 'pics.js', 'subpics.js', 'assets.js', 'crests.js', 'extra.js', 'vfx.js', 'vfxspiel.js', 'items2.js', 'scenes.js', 'theme.js', 'theme-fx.js', 'turn.js', 'effects.js', 'rules.js', 'search.js', 'encounter.js', 'monsters2.js', 'randenc.js', 'mobfx.js', 'mobedit.js', 'loot.js', 'explain.js', 'ux.js', 'help.js', 'hilfe.js', 'verlauf.js', 'spellflav.js', 'info.js', 'dice3d.js', 'wuerfel3d.js', 'vfxton.js', 'vfxui.js', 'levelup.js', 'savedmg.js', 'mechanics.js', 'welcome.js', 'mobsaves.js', 'mobpics.js', 'initcall.js', 'adv-machtader.js', 'adv-krug.js', 'adventure.js', 'slhelfer.js', 'chronik.js', 'kbuch.js', 'claudebr.js', 'stand.js', 'pflege.js', 'ddbimport.js', 'vault.js', 'vaultui.js', 'app.js']
+scripts = ['appnet.js', 'data.js', 'spells.js', 'spells2.js', 'spelldata.js', 'calc.js', 'hbclasses.js', 'subs.js', 'subs2.js', 'flavor.js', 'pics.js', 'subpics.js', 'assets.js', 'crests.js', 'extra.js', 'vfx.js', 'vfxspiel.js', 'items2.js', 'scenes.js', 'theme.js', 'theme-fx.js', 'turn.js', 'effects.js', 'rules.js', 'search.js', 'encounter.js', 'monsters2.js', 'randenc.js', 'mobfx.js', 'mobedit.js', 'loot.js', 'explain.js', 'ux.js', 'help.js', 'hilfe.js', 'verlauf.js', 'spellflav.js', 'info.js', 'dice3d.js', 'wuerfel3d.js', 'vfxton.js', 'vfxui.js', 'levelup.js', 'savedmg.js', 'mechanics.js', 'welcome.js', 'mobsaves.js', 'mobpics.js', 'initcall.js', 'adv-machtader.js', 'adv-krug.js', 'adventure.js', 'slhelfer.js', 'chronik.js', 'kbuch.js', 'claudebr.js', 'stand.js', 'pflege.js', 'ddbimport.js', 'vault.js', 'vaultui.js', 'atomicstore.js', 'app.js']
 # Reine Bilddateien als eigene <script>-Blöcke zuerst (nur Latin-1-Zeichen: der Browser liest sie platzsparend, der Programmcode wird schneller übersetzt)
 ASSETS = ['scenes.js', 'pics.js', 'subpics.js', 'assets.js', 'mobpics.js']
 asset_js = ''.join('<script>\n' + rd(s) + '\n</script>' for s in ASSETS)
@@ -60,6 +61,15 @@ assert single.count(TITLE) == 1, 'Titel-Anker fehlt'
 pwa = single.replace(TITLE, TITLE + '\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', 1)
 assert 'rel="manifest"' in pwa and 'rel="icon"' in single, 'Manifest- oder Favicon-Verweis fehlt'
 
+# Quellcode prüfen, bevor eine bestehende, funktionierende App ersetzt wird.
+# Temporäre Prüffiles auch bei einem Syntaxfehler zuverlässig entfernen.
+with tempfile.TemporaryDirectory(prefix='fc-build-check-') as check_dir:
+    for filename, source in [('app_all.js', js), ('boot.js', boot)]:
+        check_path = os.path.join(check_dir, filename)
+        with open(check_path, 'w', encoding='utf-8') as f:
+            f.write(source)
+        subprocess.run(['node', '--check', check_path], check=True)
+
 if os.path.exists(OUT):
     shutil.rmtree(OUT)
 os.makedirs(os.path.join(OUT, 'icons'))
@@ -68,7 +78,7 @@ with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
 with open(os.path.join(ROOT, 'app', 'Heldenbuch.html'), 'w', encoding='utf-8') as f:
     f.write(single)
 for n in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']:
-    shutil.copy(os.path.join(ROOT, 'app/assets', n), os.path.join(OUT, 'icons', n))
+    shutil.copy(os.path.join(ICONS, n), os.path.join(OUT, 'icons', n))
 manifest = {
     'name': 'Fablecrown – Tabletop RPG Companion', 'short_name': 'Fablecrown', 'lang': 'de', 'start_url': './', 'scope': './',
     'display': 'standalone', 'orientation': 'any', 'background_color': '#130E0A', 'theme_color': '#130E0A',
@@ -84,21 +94,27 @@ sw = """/* Heldenbuch Service Worker – macht die App offline nutzbar */
 const CACHE = 'heldenbuch-%s';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('heldenbuch-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
+  // MA68-19: Nur erfolgreiche App-Ressourcen cachen; fremde GET-Endpunkte bleiben unberührt.
+  const allowed = FILES.concat(['icons/favicon-32.png']).some((f) => new URL(f, self.registration.scope).href === e.request.url);
+  if (!allowed) return;
+  const navigation = e.request.mode === 'navigate';
+  const network = fetch(e.request);
+  e.waitUntil(network.then((r) => {
+    if (!r.ok) return;
+    const copy = r.clone(); return caches.open(CACHE).then((c) => c.put(e.request, copy));
+  }).catch(() => {}));
+  e.respondWith(network.catch(async () => {
+    const cache = await caches.open(CACHE);
+    const saved = await cache.match(e.request);
+    if (saved) return saved;
+    if (navigation) { const shell = await cache.match('index.html'); if (shell) return shell; }
+    return new Response('Offline – Ressource nicht verfügbar.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }));
 });
-""" % VERSION
+""" % (VERSION + '-' + str(BUILD))
 with open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8') as f:
     f.write(sw)
-import tempfile
-_tmpjs = os.path.join(tempfile.mkdtemp(), 'app_all.js')
-with open(_tmpjs, 'w', encoding='utf-8') as f:
-    f.write(js)
-subprocess.run(['node', '--check', _tmpjs], check=True)
-_tb = os.path.join(os.path.dirname(_tmpjs), 'boot.js')
-with open(_tb, 'w', encoding='utf-8') as f:
-    f.write(boot)
-subprocess.run(['node', '--check', _tb], check=True)
 print('App gebaut:', os.path.getsize(os.path.join(OUT, 'index.html')) // 1024, 'KB')

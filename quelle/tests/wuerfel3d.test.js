@@ -1,5 +1,5 @@
 /* Artefaktwürfel v5 (Standard): Darstellung aller Sets und Würfel, Rückfall, Regeln unberührt.
-   Prüft: kein Schalter mehr, zu langsames Gerät und hb_w3d=0 fallen auf SVG zurück, alle 12 Sets × W4–W100 zeichnen mit Inhalt, W4 Eckzahl oben, W100 Zerlegung und zwei Würfel,
+   Prüft: kein Schalter mehr, zu langsames Gerät zeigt Artefakt-Standbilder, hb_w3d=0 fällt auf SVG zurück, alle 12 Sets × W4–W100 zeichnen mit Inhalt, W4 Eckzahl oben, W100 Zerlegung und zwei Würfel,
    Dreiecksbudget, Würfelschale und Set-Vorschau, rollt und landet als WebGL-Bild mit Inhalt,
    Antippen zeigt sofort die Ziellage, kein Regel-Zufall, keine liegengebliebenen Schleifen, Kontextverlust und fehlendes
    WebGL fallen auf den bisherigen Renderer zurück, reduzierte Bewegung, Zwischenspeicher begrenzt.
@@ -60,7 +60,7 @@ const blank = () => { const c = document.querySelector('#toast .die canvas'); if
     await p.evaluate(() => pushLog({ label: 'Patzer', total: 4, detail: 'W20 [1] + 3', sides: 20, nat: 1, fumble: true })); await p.waitForTimeout(1500);
     T('Natürliche 1: Artefaktwürfel mit Rissen im Würfel', await p.evaluate(() => !!document.querySelector('#toast .die.d3.w3d canvas') && !!document.querySelector('#toast .die.d3.fum .d3crkov .d3crk')));
     await p.evaluate(() => W3D._slow(2)); await p.evaluate(ROLL); await p.waitForTimeout(1300);
-    T('Zu langsames Gerät: bisherige Darstellung', await p.evaluate(() => !document.querySelector('#toast canvas') && !!document.querySelector('#toast .die.d3 svg')));
+    T('Zu langsames Gerät: Artefakt-Standbild ohne Animation', await p.evaluate(() => !!document.querySelector('#toast canvas.w3dc') && !document.querySelector('#toast .die.d3 svg') && W3D._active() === 0 && document.querySelector('#toast .tv').textContent === '17'));
     await p.evaluate(() => W3D._slow(0));
     await p.evaluate(() => { cur().dice = 'eisenwerk'; }); await p.evaluate(ROLL); await p.waitForTimeout(200);
     await p.evaluate(() => { const e = W3D._gl().getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }); await p.waitForTimeout(1300);

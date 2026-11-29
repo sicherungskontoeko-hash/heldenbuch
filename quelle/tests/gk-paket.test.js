@@ -17,7 +17,7 @@ const Q = path.resolve(__dirname, '..');
   const pwa = path.join(A, 'pwa'); const wm = JSON.parse(fs.readFileSync(path.join(pwa, 'manifest.webmanifest'), 'utf8')); const sw = fs.readFileSync(path.join(pwa, 'sw.js'), 'utf8');
   const swFiles = JSON.parse((/const FILES = (\[[^\]]*\])/.exec(sw) || [])[1].replace(/'/g, '"')); const missing = swFiles.filter((f) => f !== './' && !fs.existsSync(path.join(pwa, f))).concat(wm.icons.map((i) => i.src).filter((f) => !fs.existsSync(path.join(pwa, f))));
   const ver = JSON.parse(fs.readFileSync(path.join(pwa, 'version.json'), 'utf8'));
-  T('GK09-T05 PWA: Manifest, Service-Worker-Dateiliste und Icons vollständig, Version passt', wm.start_url === './' && wm.scope === './' && missing.length === 0 && ver.version === man.version && sw.includes("'heldenbuch-" + ver.version + "'"), { missing, ver });
+  T('GK09-T05 PWA: Manifest, Service-Worker-Dateiliste und Icons vollständig, Version passt', wm.start_url === './' && wm.scope === './' && missing.length === 0 && ver.version === man.version && Number.isSafeInteger(ver.build) && ver.build > 0 && ver.build === man.build && /const CACHE = '([^']+)';/.exec(sw)?.[1] === `heldenbuch-${ver.version}-${ver.build}`, { missing, ver });
   /* T07: Paket an anderen Ort kopieren und beide Varianten starten */
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-paket-kopie-')); fs.cpSync(A, path.join(copy, 'app'), { recursive: true });
   const b = await chromium.launch(); const errs = [];

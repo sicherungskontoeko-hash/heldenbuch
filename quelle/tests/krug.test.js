@@ -10,7 +10,7 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
 (async () => {
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got)))); console.log('ABBRUCH', e.message); process.exit(1); });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const T = (n, ok, got) => out.push({ n, ok: !!ok, got }); P0 = p;
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForFunction(() => typeof srchRun === 'function' && !!document.querySelector('#modal'));
   const setup = () => p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.removeItem('hb_mobs'); localStorage.removeItem('hb_encounters'); localStorage.removeItem('hb_adv'); ADV_ON_C = null; ownMobsLoad(); UID = 'me1';
     window.saveCombat = (c) => { S.combat = c; paintCamp(); }; window.saveMeta = (m) => { S.meta = Object.assign({}, S.meta, m); paintCamp(); };
     S.camp = 'raum'; S.table = { me1: { char: 'SL', init: null, ac: 10, level: 4, dm: true }, u2: { char: 'Lyra', ac: 13, level: 4 }, u3: { char: 'Tor', ac: 16, level: 4 }, u4: { char: 'Ka', ac: 15, level: 4 }, u5: { char: 'Rin', ac: 14, level: 4 }, u6: { char: 'Mo', ac: 12, level: 4 } };
@@ -21,8 +21,26 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
   T('Bibliothek zeigt beide eingebauten Abenteuer', await p.evaluate(() => !!document.querySelector('[data-act="advOpen"][data-arg="krug"]') && !!document.querySelector('[data-act="advOpen"][data-arg="machtader"]')));
   T('75 Gegenstände in MAGIC_ITEMS, alle mit Herkunft „krug“', await p.evaluate(() => Object.keys(MAGIC_ITEMS).filter((k) => /^krug-/.test(k) && MAGIC_ITEMS[k].adv === 'krug').length === 75));
   T('Karte: Schalter „Gegenstände aktiv“ ist aus', await p.evaluate(() => { const c = document.querySelector('.advon input[data-arg="krug"]'); return c && !c.checked; }));
-  const hidden = await p.evaluate(() => ({ opts: /krug-/.test(itemOpts()), srch: srchIndex().some((x) => x.cat === 'item' && /^krug-/.test(x.id)), vis: itemVis()('krug-kochbeil') }));
-  T('Aus: nicht im Bogen, nicht in der Suche', !hidden.opts && !hidden.srch && !hidden.vis, hidden);
+  // Der Index ist seit dem späteren Suchumbau absichtlich vollständig. Die sichtbare Suche
+  // filtert erst in srchRun (inkl. 60er-Ergebnislimit); daher jeden Gegenstand einzeln suchen.
+  const searchKrug = () => p.evaluate(() => {
+    const ids = Object.keys(MAGIC_ITEMS).filter(k => MAGIC_ITEMS[k].adv === 'krug');
+    S.sq = { q: '', cat: 'item', src: '' }; openSearch();
+    const q = $('#srchQ'); const found = []; let leaked = false, mismatch = false;
+    for (const id of ids) {
+      q.value = MAGIC_ITEMS[id].name; q.dispatchEvent(new Event('input', { bubbles: true }));
+      const rows = [...document.querySelectorAll('#srchRes .srow')];
+      const results = rows.map(row => (S.srchLast || [])[+row.dataset.arg]);
+      if (rows.length !== (S.srchLast || []).length || results.some((e, i) => !e || rows[i].querySelector('b')?.textContent !== e.name)) mismatch = true;
+      if (results.some(e => e?.cat === 'item' && e.id === id)) found.push(id);
+      if (results.some(e => e?.cat === 'item' && ids.includes(e.id))) leaked = true;
+    }
+    $('#modal [data-act="closeModal"]').click();
+    return { count: found.length, total: ids.length, leaked, mismatch };
+  });
+  const hidden = await p.evaluate(() => ({ opts: /krug-/.test(itemOpts()), vis: itemVis()('krug-kochbeil') }));
+  const hiddenSearch = await searchKrug();
+  T('Aus: nicht im Bogen, nicht in der Suche (alle 75 Einzelabfragen)', !hidden.opts && !hidden.vis && hiddenSearch.total === 75 && hiddenSearch.count === 0 && !hiddenSearch.leaked && !hiddenSearch.mismatch, {hidden, hiddenSearch});
   const loot0 = await p.evaluate(() => { let n = 0; for (let i = 0; i < 300; i++) n += lootGen([{ mid: 'troll' }, { mid: 'troll' }], true).items.filter((k) => /^krug-/.test(k)).length; return n; });
   T('Aus: Zufallsbeute verteilt keine Krug-Gegenstände', loot0 === 0, loot0);
   await p.evaluate(() => { S.view = 'camp'; render(); });
@@ -30,8 +48,9 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
 
   /* ---- Einschalten ---- */
   await p.evaluate(() => { S.view = 'adv'; S.adv = null; render(); document.querySelector('.advon input[data-arg="krug"]').click(); });
-  const shown = await p.evaluate(() => ({ on: advActiveIds(), opts: (itemOpts().match(/value="krug-/g) || []).length, star: /✦ Das Kochbeil/.test(itemOpts()), srch: srchIndex().filter((x) => x.cat === 'item' && /^krug-/.test(x.id)).length }));
-  T('Ein: alle 75 im Bogen (mit ✦) und in der Suche', shown.on.includes('krug') && shown.opts === 75 && shown.star && shown.srch === 75, shown);
+  const shown = await p.evaluate(() => ({ on: advActiveIds(), opts: (itemOpts().match(/value="krug-/g) || []).length, star: /✦ Das Kochbeil/.test(itemOpts()) }));
+  const shownSearch = await searchKrug();
+  T('Ein: alle 75 im Bogen (mit ✦) und in der Suche', shown.on.includes('krug') && shown.opts === 75 && shown.star && shownSearch.count === 75 && !shownSearch.mismatch, {shown, shownSearch});
   await p.evaluate(() => { S.view = 'camp'; render(); });
   T('Ein: Beute-Formular zeigt „✦ Das Kochbeil“', await p.evaluate(() => [...$('#gItem').options].some((o) => o.value === 'krug-kochbeil' && /✦/.test(o.textContent))));
   const loot1 = await p.evaluate(() => { let n = 0; for (let i = 0; i < 400; i++) n += lootGen([{ mid: 'cr4' in BESTIARY ? 'cr4' : 'troll' }], true).items.filter((k) => /^krug-/.test(k)).length; return n; });
@@ -86,6 +105,8 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
   await shot('krug-4-gegenstaende.png');
   await p.evaluate(() => { S.view = 'adv'; S.adv = null; render(); document.querySelector('.advon input[data-arg="krug"]').click(); S.adv = 'krug'; XA.advTab(null, 'it'); });
   T('Ausschalten wirkt sofort', await p.evaluate(() => !advActiveIds().includes('krug') && !/krug-/.test(itemOpts())));
+  const offAgain = await searchKrug();
+  T('Nach Ausschalten: kein Krug-Gegenstand in sichtbarer Suche', offAgain.count === 0 && !offAgain.leaked && !offAgain.mismatch, offAgain);
   await p.evaluate(() => document.querySelector('[data-act="advGiveK"][data-arg="krug-schuerze"]').click());
   T('Geben schaltet das Abenteuer wieder ein und füllt das Formular', await p.evaluate(() => advActiveIds().includes('krug') && $('#gItem').value === 'krug-schuerze'));
 
@@ -98,12 +119,17 @@ let P0 = null; const shot = async (n) => { if (!shots) return; await P0.evaluate
   const allIt = await p.evaluate(() => { const errs = []; const ch = newChar({ name: 'Sammler', cls: 'fighter', level: 5 }); ch.weapons = ch.weapons && ch.weapons.length ? ch.weapons : [{ w: 'handaxe' }];
     ch.items = Object.keys(MAGIC_ITEMS).filter((k) => /^krug-/.test(k)).map((k, i) => ({ uid: 'k' + i, id: k, att: !!MAGIC_ITEMS[k].att && i < 3, eq: true, qty: 1, w: MAGIC_ITEMS[k].wpn ? 0 : '' }));
     let c; try { c = derive(ch, S.hb); } catch (e) { errs.push('derive: ' + e.message); }
-    try { S.chars[ch.id] = ch; S.cur = ch.id; S.view = 'sheet'; render(); } catch (e) { errs.push('Bogen: ' + e.message); }
+    // Seit dev.38 wird das Inventar erst im Ausrüstungsreiter aufgebaut.
+    try { S.chars[ch.id] = ch; S.cur = ch.id; S.view = 'sheet'; S.mg = 'kampf'; render(); XA.mg(null, 'gear'); } catch (e) { errs.push('Bogen: ' + e.message); }
     const t = $('#view').textContent; if (/undefined|NaN/.test(t)) errs.push('Bogen zeigt undefined/NaN');
-    const shown = ch.items.filter((x) => t.includes(MAGIC_ITEMS[x.id].name)).length;
+    const rows = [...document.querySelectorAll('[data-owned-gear]')];
+    const shown = ch.items.filter(x => rows.some(row => !row.hidden && row.querySelector('[data-act="itDel"][data-arg="'+x.uid+'"]') && row.querySelector('b')?.textContent === MAGIC_ITEMS[x.id].name)).length;
+    advSetOn('krug', false); render();
+    const ownedOff = ch.items.filter(x => !!document.querySelector('[data-owned-gear]:not([hidden]) [data-act="itDel"][data-arg="'+x.uid+'"]')).length;
+    const sameAc = derive(ch, S.hb).ac === c.ac; advSetOn('krug', true);
     delete S.chars[ch.id]; S.view = 'adv'; render();
-    return { errs, n: ch.items.length, shown, ac: c && c.ac }; });
-  T('Alle 75 Gegenstände an einem Helden: Bogen rechnet und zeigt sie fehlerfrei', !allIt.errs.length && allIt.n === 75 && allIt.shown === 75 && allIt.ac > 0, allIt);
+    return { errs, n: ch.items.length, shown, ownedOff, sameAc, ac: c && c.ac }; });
+  T('Alle 75 Gegenstände an einem Helden: Bogen rechnet und zeigt sie fehlerfrei', !allIt.errs.length && allIt.n === 75 && allIt.shown === 75 && allIt.ownedOff === 75 && allIt.sameAc && allIt.ac > 0, allIt);
   /* ---- Kreaturen ---- */
   await p.evaluate(() => { S.view = 'adv'; S.adv = 'krug'; XA.advTab(null, 'mob'); });
   const cre = await p.evaluate(() => ({ n: document.querySelectorAll('.advmobs.big .advmob').length, srd: ['mimic', 'gelatinous-cube', 'giant-crab', 'hobgoblin', 'swarm-of-rats', 'thug', 'kobold'].every((m) => document.querySelector('.advmob[data-arg="' + m + '"]')), h: document.querySelectorAll('.advch h3.advsc').length }));

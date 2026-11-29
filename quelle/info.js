@@ -2,7 +2,7 @@
 const SKILL_DESC = {
   acr: 'Auf den Beinen bleiben, wo es schwierig wird: auf Glatteis, einem schwankenden Deck oder einem Seil balancieren, Saltos, Abrollen, dich aus einem Griff winden.',
   arc: 'Wissen über Magie: Zauber, magische Gegenstände, Runen, die Ebenen und ihre Bewohner erkennen und einordnen.',
-  ath: 'Körperkraft im Einsatz: klettern, springen, schwimmen, jemanden packen oder dich gegen einen Stoss stemmen.',
+  ath: 'Körperkraft im Einsatz: klettern, springen, schwimmen, dich aus einem Griff befreien oder dich bei körperlichen Herausforderungen behaupten.',
   prf: 'Menschen mit Musik, Tanz, Schauspiel oder einer Rede fesseln und unterhalten.',
   itm: 'Mit Drohungen, Auftreten oder Gewalt beeindrucken: jemanden zum Reden bringen oder zum Zurückweichen.',
   slt: 'Geschickte Finger: Taschendiebstahl, etwas unbemerkt verstecken oder vertauschen, Taschenspielertricks.',
@@ -10,7 +10,7 @@ const SKILL_DESC = {
   med: 'Verletzte versorgen und Sterbende stabilisieren, Krankheiten und Todesursachen erkennen.',
   ste: 'Unbemerkt bleiben: schleichen, dich verstecken, an Wachen vorbeischlüpfen.',
   ani: 'Mit Tieren umgehen: ein Tier beruhigen, ein Reittier lenken, die Stimmung eines Tiers einschätzen.',
-  ins: 'Durchschauen, was jemand wirklich meint oder vorhat: Lügen bemerken, Nervosität erkennen.',
+  ins: 'Durchschauen, was jemand wirklich meint oder vorhat: Anzeichen von Unsicherheit, Täuschung oder verborgenen Absichten einschätzen.',
   inv: 'Gezielt suchen und kombinieren: Hinweise auswerten, eine Falle untersuchen, Schriften durchsehen.',
   nat: 'Wissen über Gelände, Pflanzen, Tiere und Wetter.',
   rel: 'Wissen über Götter, Riten, heilige Symbole, Kulte und Untote.',
@@ -59,8 +59,8 @@ const PROP_DESC = {
   two: 'Zweihändig: braucht beide Hände.',
   versatile: 'Vielseitig: mit zwei Händen geführt höherer Schaden.',
   heavy: 'Schwer: Nachteil auf Angriffe, wenn STÄ (Nahkampf) bzw. GES (Fernkampf) unter 13 liegt.',
-  reach: 'Reichweite: trifft Ziele bis 3 m statt 1,5 m.',
-  ammo: 'Munition: braucht Pfeile oder Bolzen; nach dem Kampf lässt sich die Hälfte wieder einsammeln.',
+  reach: 'Reichweite: Erhöht die Reichweite deiner Angriffe und Gelegenheitsangriffe mit dieser Waffe um 1,5 m.',
+  ammo: 'Munition: benötigt passende Munition, etwa Pfeile, Bolzen oder Schleudersteine; nach dem Kampf lässt sich die Hälfte wieder einsammeln.',
   loading: 'Laden: pro Aktion, Bonusaktion oder Reaktion nur ein Schuss.'
 };
 const ARMOR_DE = { light: 'leichte', medium: 'mittelschwere', heavy: 'schwere', shield: 'Schilde' };
@@ -173,17 +173,20 @@ XA.renameDone = () => { S.modal = null; $('#modal').hidden = true; render(); };
 document.addEventListener('keydown', (ev) => { if (S.modal !== 'rename') return; if (ev.key === 'Enter' && ev.target && ev.target.id === 'rnIn') { ev.preventDefault(); XA.renameDone(); } if (ev.key === 'Escape') setTimeout(render, 0); });
 
 /* ==== Offene Punkte: ⚠ rechts am Rand, aufklappbar, Sprung zum Punkt ==== */
-let warnLastN = -1;
+let warnLastN = -1, warnHero = null, warnTimer = null;
 function paintWarn() {
   let el = document.getElementById('warnfab'); document.body.dataset.view = S.view || '';
   const ch = cur(); const show = ch && (S.view === 'build' || S.view === 'sheet') && !(ch.play && ch.play.dead);
   const c = show ? derive(ch, S.hb) : null; const n = c ? c.warn.length : 0;
+  const hero = show ? ch.id : null;
+  if (hero !== warnHero) { warnHero = hero; warnLastN = -1; S.warnOpen = false; }
+  clearTimeout(warnTimer); warnTimer = null;
   if (!el) { el = document.createElement('div'); el.id = 'warnfab'; document.body.appendChild(el); }
   const mw = document.querySelector('.mwarn'); if (mw) { mw.hidden = !(show && n); const bb = mw.querySelector('b'); if (bb) bb.textContent = n || ''; mw.classList.toggle('on', !!S.warnOpen); mw.dataset.act = S.warnOpen ? 'warnClose' : 'warnOpen'; }
   if (!show || (!n && warnLastN <= 0)) { el.innerHTML = ''; el.className = ''; warnLastN = show ? n : -1; S.warnOpen = false; return; }
   if (!n) { /* gerade alles erledigt: kurz grünes ✓ */
     el.className = 'wdone'; el.innerHTML = '<span class="wfb ok" role="status">✓ Alles ausgewählt</span>'; warnLastN = 0; S.warnOpen = false;
-    setTimeout(() => { if (warnLastN === 0) { el.innerHTML = ''; el.className = ''; } }, 1800); return;
+    warnTimer = setTimeout(() => { warnTimer = null; if (warnLastN === 0 && warnHero === hero) { el.innerHTML = ''; el.className = ''; } }, 1800); return;
   }
   warnLastN = n;
   el.className = S.warnOpen ? 'open' : '';

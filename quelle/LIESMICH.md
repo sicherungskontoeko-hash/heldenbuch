@@ -170,3 +170,10 @@ Importe, Abenteuer-Dateien und Dokumente vom Online-Tisch gelten als fremd: `val
 ## App-Dateien bauen
 
 `bash quelle/build_www.sh` baut `www/` und `Heldenbuch.html` frisch aus den Quelldateien. Die automatische Veröffentlichung (GitHub Actions, Schritt «Web-Dateien aus den Quellen bauen») macht das vor jedem Android-, PC- und Web-Build selbst; die Dateien im Repo sind nur noch ein Abbild für den lokalen Gebrauch.
+
+## Archivierte A+-Versuchsarchitektur
+
+Der Entwicklungszweig der nicht produktiv integrierten A+-Architektur ist auf
+`archive/aplus-dev185` (Commit `12ddc3e6dbabf69944d0f1ec4f4f354fe6bacc24`) vollständig erhalten.
+Er gehört nicht zur normalen App, ihren Builds oder dem Produkt-Testlauf. Der aktive
+Produktzweig enthält keine zweite Architektur und keine zugehörigen Versuchsartefakte mehr.

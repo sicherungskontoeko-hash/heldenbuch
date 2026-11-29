@@ -1,0 +1,56 @@
+[
+  {
+    "key": "hxmind-kinetic",
+    "name": "Fernkraft",
+    "width": 280,
+    "height": 280,
+    "bytes": 25852,
+    "old_bytes": 30578,
+    "sha256": "6502b7aece3d31b0da7130e4dfc34db552f9b4169aec7f6fc78c3c711ce104d4"
+  },
+  {
+    "key": "hxmind-dominion",
+    "name": "Einflüsterung",
+    "width": 280,
+    "height": 280,
+    "bytes": 16698,
+    "old_bytes": 29328,
+    "sha256": "9558f89e20180690677799baf2cb145608995487782713c2f2805638e0a1328b"
+  },
+  {
+    "key": "hxmind-fracture",
+    "name": "Gedankenbrecher",
+    "width": 280,
+    "height": 280,
+    "bytes": 22354,
+    "old_bytes": 31766,
+    "sha256": "eae33c24b4d39c807526d57b880cf9ef572c56d107f91b6a23db5b36cd90becc"
+  },
+  {
+    "key": "hxblight-spread",
+    "name": "Seuchenmeister",
+    "width": 280,
+    "height": 280,
+    "bytes": 22580,
+    "old_bytes": 30436,
+    "sha256": "b3c2ff9085808622d11f2257252f590f9c1bd399dd44137d4d89625687e508f7"
+  },
+  {
+    "key": "hxblight-decay",
+    "name": "Zersetzer",
+    "width": 280,
+    "height": 280,
+    "bytes": 23588,
+    "old_bytes": 34220,
+    "sha256": "bc9a1fee98038ab5ed93cd83edadc8e12e23d98c3323cf61ca7c7abb2713fef0"
+  },
+  {
+    "key": "hxblight-defile",
+    "name": "Versehrung",
+    "width": 280,
+    "height": 280,
+    "bytes": 23948,
+    "old_bytes": 31412,
+    "sha256": "1d5073a6cf8049b0d3c8b6e4888e8a206a7cef2d9ae644f0cfa5344d2982989b"
+  }
+]

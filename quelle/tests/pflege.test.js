@@ -27,8 +27,39 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     await p.evaluate(() => { localStorage.setItem('hb_lastExport', String(Date.now() - 2 * 864e5)); for (let i = 0; i < 10; i++) histAdd({ label: 'Neu ' + i, total: 3, detail: 'W20' }); });
     await p.reload(); await p.waitForTimeout(900);
     T('Zwei Tage alt und 10 neue Würfe: Rückfrage', await p.evaluate(() => !!$('#pfBk')));
-    await p.click('#pfBk [data-act="pfBkGo"]'); await p.waitForTimeout(400);
-    T('«Jetzt sichern» startet die Sicherung', await p.evaluate(() => !$('#pfBk') && +localStorage.getItem('hb_lastExport') > Date.now() - 60000));
+    // Der Browser-Quellbuild ohne Download-Dienst öffnet den Textexport. Ein
+    // geöffneter Dialog ist keine abgeschlossene Sicherung und darf die Zeit nicht ändern.
+    await p.evaluate(() => {
+      window.__pfOld = +localStorage.getItem('hb_lastExport');
+      localStorage.setItem('heldenbuch_dm_pflege', 'Sicherungsprobe');
+      window.__pfProvider = window.claude;
+      if (window.claude && window.claude.use) {
+        const use = window.claude.use.bind(window.claude);
+        window.claude = { use: async (n) => { const d = await use(n); return n !== 'downloads' || !d ? d : { save: async (args) => { window.__pfSent = args; return d.save(args); } }; } };
+      }
+    });
+    await p.click('#pfBk [data-act="pfBkGo"]');
+    await p.waitForFunction(() => !$('#pfBk') && (S.modal === 'export' || +localStorage.getItem('hb_lastExport') > window.__pfOld));
+    T('«Jetzt sichern» startet die vollständige Sicherung', await p.evaluate(() => {
+      const fallback = S.modal === 'export';
+      const text = fallback ? $('#exText')?.value : window.__pfSent?.data;
+      if (!text || $('#pfBk')) return false;
+      const d = JSON.parse(text), expected = Object.values(S.chars);
+      return d.chars.length === expected.length && expected.every(c => d.chars.some(x => x.id === c.id)) && d.extra?.dmNotes?.pflege === 'Sicherungsprobe' && Array.isArray(d.hb) &&
+        (fallback ? +localStorage.getItem('hb_lastExport') === window.__pfOld : window.__pfSent.filename === 'Fablecrown_Sicherung.json' && +localStorage.getItem('hb_lastExport') > Date.now() - 60000);
+    }));
+    if (await p.evaluate(() => S.modal === 'export')) await p.click('#modal [data-act="closeModal"]');
+    // Kontrollierte Download-Schnittstelle: Erfolg und ausdrücklicher Abbruch
+    // werden getrennt geprüft, ohne einen echten Dateidownload vorzutäuschen.
+    await p.evaluate(() => { localStorage.setItem('hb_lastExport', String(window.__pfOld)); window.__pfSaved = null; window.claude = { use: async (n) => n === 'downloads' ? { save: async (args) => { window.__pfSaved = args; } } : null }; pfBkShow(10); });
+    await p.click('#pfBk [data-act="pfBkGo"]');
+    await p.waitForFunction(() => window.__pfSaved && +localStorage.getItem('hb_lastExport') > window.__pfOld);
+    T('Bestätigter Download-Dienst: vollständige Daten und neuer Zeitstempel', await p.evaluate(() => { const d = JSON.parse(window.__pfSaved.data); return !$('#pfBk') && d.extra?.dmNotes?.pflege === 'Sicherungsprobe' && d.chars.length === Object.keys(S.chars).length && window.__pfSaved.filename === 'Fablecrown_Sicherung.json' && +localStorage.getItem('hb_lastExport') > Date.now() - 60000; }));
+    await p.evaluate(() => { localStorage.setItem('hb_lastExport', String(window.__pfOld)); window.__pfDeclined = false; window.claude = { use: async (n) => n === 'downloads' ? { save: async () => { window.__pfDeclined = true; const e = new Error('declined'); e.code = 'declined'; throw e; } } : null }; pfBkShow(10); });
+    await p.click('#pfBk [data-act="pfBkGo"]');
+    await p.waitForFunction(() => window.__pfDeclined);
+    T('Abgebrochene Sicherung: alter Zeitstempel bleibt erhalten', await p.evaluate(() => !$('#pfBk') && S.modal !== 'export' && +localStorage.getItem('hb_lastExport') === window.__pfOld));
+    await p.evaluate(() => { window.claude = window.__pfProvider; });
     await ctx.close();
   }
   {
@@ -53,7 +84,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     T(d + 'Leer: nichts gespeichert', await p.evaluate(() => stLoad().length === 0));
     await p.fill('#stX', 'Knopf für Bardische Inspiration nicht gefunden'); await p.press('#stX', 'Enter'); await p.waitForTimeout(100);
     T(d + 'Mit Enter festgehalten, mit Ort und Zeit', await p.evaluate(() => { const L = stLoad(); return L.length === 1 && /Inspiration/.test(L[0].x) && /Reiter Werte/.test(L[0].w) && L[0].t > Date.now() - 60000 && document.querySelectorAll('.stl li').length === 1 && $('#stX').value === ''; }));
-    T(d + 'Kopiertext für Claude enthält Eintrag und Version', await p.evaluate(() => { const t = stText(); return /Stolpersteine aus Fablecrown \((App|Browser)/.test(t) && /Bardische Inspiration/.test(t) && /Reiter Werte/.test(t); }));
+    T(d + 'Kopiertext für Claude enthält Eintrag und Version', await p.evaluate(() => { const t = stText(); return /Rückmeldungen aus Fablecrown \((App|Browser)/ /* PO 29.11.: «Stolperstein» heisst jetzt «Rückmeldung» */.test(t) && /Bardische Inspiration/.test(t) && /Reiter Werte/.test(t); }));
     T(d + 'Kein Querscrollen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; });
     await p.reload(); await p.waitForTimeout(450);

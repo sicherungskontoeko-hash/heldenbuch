@@ -56,17 +56,17 @@ const CLASSES = {
   res:(l,c)=>[{k:'rage',n:'Kampfrausch',max:step(2,[[3,3],[6,4],[12,5],[17,6]])(l),reset:'long',note:'1 Nutzung zurück bei kurzer Rast'}].concat(l>=14?[{k:'ip',n:'Einschüchternde Präsenz',max:1,reset:'long'}]:[]).concat(l>=15?[{k:'pr',n:'Beharrlicher Kampfrausch',max:1,reset:'long'}]:[]),
   feats:[
    [1,'Kampfrausch','Als Bonusaktion ohne schwere Rüstung: Resistenz gegen Wucht-, Stich- und Hiebschaden, Bonusschaden bei Angriffen mit Stärke, Vorteil auf Stärkewürfe und -rettungswürfe. Keine Zauber und keine Konzentration. Hält bis zum Ende deines nächsten Zuges und verlängert sich, wenn du angreifst, einen Rettungswurf erzwingst oder eine Bonusaktion nutzt (max. 10 Minuten). Kurze Rast: 1 Nutzung zurück, lange Rast: alle.'],
-   [1,'Ungerüstete Verteidigung','Ohne Rüstung ist deine RK 10 + GES + KON. Ein Schild ist erlaubt.'],
+   [1,'Ungerüstete Verteidigung','Ohne Rüstung entspricht deine RK 10 + deinem GES-Modifikator + deinem KON-Modifikator. Ein Schild ist erlaubt.'],
    [1,'Waffenmeisterschaft','Du nutzt die Meisterschaftseigenschaft von so vielen Waffen, wie die Tabelle angibt. Nach einer langen Rast kannst du eine austauschen.'],
    [2,'Gefahrengespür','Vorteil auf Geschicklichkeitsrettungswürfe, solange du nicht kampfunfähig bist.'],
-   [2,'Tollkühner Angriff','Vor deinem ersten Angriff im Zug: Du hast in diesem Zug Vorteil auf Angriffe mit Stärke, dafür haben Angriffe gegen dich bis zu deinem nächsten Zug Vorteil.'],
+   [2,'Tollkühner Angriff','Beim ersten Angriffswurf in deinem Zug kannst du dich für einen tollkühnen Angriff entscheiden. Bis zum Beginn deines nächsten Zuges hast du Vorteil auf Angriffswürfe mit Stärke. In diesem Zeitraum haben auch Angriffe gegen dich Vorteil.'],
    [3,'Urwissen','Eine zusätzliche Fertigkeit aus der Barbarenliste. Im Kampfrausch darfst du für Akrobatik, Einschüchtern, Heimlichkeit, Wahrnehmung und Überlebenskunst Stärke verwenden.'],
    [5,'Zusätzlicher Angriff','Mit der Angriffsaktion greifst du zweimal an.'],
    [5,'Schnelle Bewegung','+3 m Bewegungsrate, solange du keine schwere Rüstung trägst.'],
    [7,'Wilder Instinkt','Vorteil auf Initiativewürfe.'],
    [7,'Instinktives Anspringen','Wenn du den Kampfrausch beginnst, darfst du dich bis zur Hälfte deiner Bewegungsrate bewegen.'],
    [9,'Brutaler Schlag','Verzichtest du beim Tollkühnen Angriff auf den Vorteil, verursacht ein Treffer mit Stärke zusätzlich 1W10 Schaden, und du wählst einen Effekt: Wuchtschlag (4,5 m wegstossen, du darfst nachrücken) oder Sehnenschnitt (Ziel −4,5 m Bewegung).'],
-   [11,'Unbändiger Kampfrausch','Fällst du im Kampfrausch auf 0 TP, KON-Rettungswurf SG 10 (+5 pro weiterer Nutzung bis zur Rast): Bei Erfolg hast du stattdessen TP in Höhe des Doppelten deiner Barbarenstufe.'],
+   [11,'Unbändiger Kampfrausch','Fällst du im Kampfrausch auf 0 TP, ohne sofort zu sterben, kannst du einen KON-Rettungswurf gegen SG 10 ablegen. Bei Erfolg betragen deine TP das Doppelte deiner Barbarenstufe. Der SG steigt bei jeder weiteren Nutzung um 5 und wird nach einer kurzen oder langen Rast auf 10 zurückgesetzt. (Manuell verwalten.)'],
    [13,'Verbesserter Brutaler Schlag','Neue Effekte: Erschütternder Schlag (Ziel hat Nachteil beim nächsten Rettungswurf) und Zerreissender Schlag (nächster Angriff eines Verbündeten gegen das Ziel +5).'],
    [15,'Beharrlicher Kampfrausch','Bei der Initiative erhältst du einmal pro langer Rast alle Kampfrausch-Nutzungen zurück. Dein Kampfrausch hält 10 Minuten ohne Verlängerung.'],
    [17,'Verbesserter Brutaler Schlag II','Brutaler Schlag macht +2W10 und du darfst zwei Effekte kombinieren.'],
@@ -115,7 +115,7 @@ const CLASSES = {
    [2,'Göttliche Macht fokussieren','Göttlicher Funke: Magieaktion, eine Kreatur in 9 m wird geheilt oder erleidet gleissenden/nekrotischen Schaden (KON-Rettungswurf halbiert), Würfel siehe Tabelle + WEI-Mod. Untote vertreiben: Untote in 9 m machen einen WEI-Rettungswurf oder sind 1 Minute verängstigt und kampfunfähig.'],
    [5,'Untote versengen','Wenn du Untote vertreibst, erleidet jeder betroffene Untote WEI-Mod × W8 gleissenden Schaden.'],
    [7,'Gesegnete Schläge','Göttlicher Schlag (+1W8 gleissend oder nekrotisch, 1× pro Zug bei Waffentreffer) oder Mächtige Zauberei (+WEI-Mod Schaden auf Kleriker-Zaubertricks).'],
-   [10,'Göttliches Eingreifen','Magieaktion: Wirke einen Klerikerzauber bis Grad 5 ohne Zauberplatz. 1× pro langer Rast.'],
+   [10,'Göttliches Eingreifen','Magieaktion: Wirke einen beliebigen Klerikerzauber bis Grad 5, der keine Reaktion erfordert, ohne Zauberplatz und ohne Materialkomponenten. 1× pro langer Rast.'],
    [14,'Verbesserte Gesegnete Schläge','Göttlicher Schlag 2W8, bzw. Mächtige Zauberei gewährt zusätzlich temporäre TP.'],
    [20,'Grösseres Göttliches Eingreifen','Mit Göttlichem Eingreifen kannst du auch Wunsch wirken. Danach kannst du es erst nach 2W4 langen Rasten wieder nutzen.']
   ],
@@ -136,13 +136,13 @@ const CLASSES = {
    [1,'Zauberwirken','Weisheit ist dein Zauberattribut. Ein Druidenfokus dient als Fokus.'],
    [1,'Druidisch','Du kennst die Geheimsprache der Druiden. Mit Tieren sprechen ist immer vorbereitet.'],
    [1,'Ursprüngliche Ordnung','Wähle Magier oder Wächter.'],
-   [2,'Tiergestalt','Bonusaktion: Verwandle dich in ein Tier, das du gesehen hast (höchster HG siehe Tabelle, Tiere mit Flugbewegung ab Stufe 8). Dauer: halbe Druidenstufe in Stunden. Du erhältst temporäre TP in Höhe deiner Stufe.'],
+   [2,'Tiergestalt','Bonusaktion: Nimm eine bekannte Tiergestalt an (4 bekannte Formen, ab Stufe 4 sechs, ab Stufe 8 acht; höchster HG siehe Tabelle). Flugbewegung erst ab Stufe 8. Bei langer Rast kannst du eine bekannte Form ersetzen. Du erhältst temporäre TP in Höhe deiner Druidenstufe. Dauer: halbe Druidenstufe in Stunden; endet bei erneuter Verwandlung, Kampfunfähigkeit, Tod oder freiwillig als Bonusaktion.'],
    [2,'Tierbegleiter','Gib eine Tiergestalt oder einen Zauberplatz aus, um Vertrauten finden ohne Material zu wirken.'],
-   [5,'Wildes Wiederaufleben','Hast du keine Tiergestalt mehr, kannst du einen Zauberplatz ausgeben, um eine zurückzuerhalten. Einmal pro langer Rast kannst du eine Tiergestalt in einen Grad-1-Platz umwandeln.'],
+   [5,'Wildes Wiederaufleben','Einmal pro eigenem Zug kannst du ohne Aktion einen Zauberplatz ausgeben, wenn keine Tiergestalt-Nutzung mehr übrig ist, und eine Nutzung zurückerhalten. Einmal pro langer Rast kannst du ohne Aktion eine Tiergestalt-Nutzung in einen Grad-1-Zauberplatz umwandeln.'],
    [7,'Elementare Wut','Mächtige Zauberei (+WEI-Mod Schaden auf Druiden-Zaubertricks) oder Urtümlicher Schlag (einmal pro Zug +1W8 Kälte-, Feuer-, Blitz- oder Schallschaden).'],
    [15,'Verbesserte Elementare Wut','Die Reichweite deiner Zaubertricks (ab 3 m) steigt um 90 m, bzw. Urtümlicher Schlag verursacht 2W8.'],
-   [18,'Bestienzauber','Du kannst in Tiergestalt Zauber wirken.'],
-   [20,'Erzdruide','Bei der Initiative erhältst du eine Tiergestalt zurück. Du kannst Tiergestalten in Zauberplätze umwandeln. Du alterst nur noch langsam.']
+   [18,'Bestienzauber','Du kannst in Tiergestalt Zauber wirken, ausser wenn eine Materialkomponente einen angegebenen Preis hat oder verbraucht wird. (Materialkomponenten durch SL prüfen.)'],
+   [20,'Erzdruide','Wenn du Initiative würfelst und keine Tiergestalt-Nutzung übrig hast, erhältst du eine zurück. Einmal pro langer Rast kannst du ohne Aktion Tiergestalt-Nutzungen in einen Zauberplatz umwandeln (je Nutzung zwei Zaubergrade). Du alterst nur noch ein Jahr pro zehn vergangene Jahre. (SL verwaltet.)']
   ],
   subFeats:[
    [3,'Kreiszauber','Wähle eine Landschaft (Trocken, Polar, Gemässigt, Tropisch); ihre Zauber sind immer vorbereitet.'],
@@ -186,7 +186,7 @@ const CLASSES = {
   res:(l,c)=> l>=2?[{k:'focus',n:'Fokuspunkte',max:l,reset:'short'},{k:'um',n:'Unheimlicher Stoffwechsel',max:1,reset:'long'}].concat(l>=3&&c.char.subclass!==false&&l>=6?[{k:'wob',n:'Ganzheit des Körpers',max:Math.max(1,c.mod.wis),reset:'long'}]:[]):[],
   feats:[
    [1,'Kampfkunst','Ohne Rüstung und Schild: Waffenlose Schläge und Mönchswaffen nutzen den Kampfkunstwürfel und wahlweise GES. Als Bonusaktion ein waffenloser Schlag.'],
-   [1,'Ungerüstete Verteidigung','Ohne Rüstung und Schild ist deine RK 10 + GES + WEI.'],
+   [1,'Ungerüstete Verteidigung','Ohne Rüstung und Schild entspricht deine RK 10 + deinem GES-Modifikator + deinem WEI-Modifikator.'],
    [2,'Mönchsfokus','Fokuspunkte = Mönchsstufe, zurück bei kurzer Rast. Schlaghagel (1 Punkt: zwei waffenlose Schläge als Bonusaktion), Geduldige Verteidigung (Rückzug als Bonusaktion; mit 1 Punkt auch Ausweichen), Schritt des Windes (Spurt als Bonusaktion; mit 1 Punkt auch Rückzug, doppelte Sprungweite).'],
    [2,'Ungerüstete Bewegung','Ohne Rüstung und Schild steigt deine Bewegungsrate (siehe Tabelle).'],
    [2,'Unheimlicher Stoffwechsel','Wenn du Initiative würfelst, erhältst du alle Fokuspunkte zurück und heilst Kampfkunstwürfel + Mönchsstufe TP. Einmal pro langer Rast.'],
@@ -442,7 +442,7 @@ const SPECIES = {
  tiefling:{ name:'Tiefling', size:'Mittelgross oder Klein', speed:9, dv:18, spellAbility:true,
   choice:{key:'legacy', label:'Unholdes Erbe', opts:{abyssal:'Abyssisch (Gift)',chthonic:'Chthonisch (Nekrotisch)',infernal:'Infernalisch (Feuer)'}},
   traits:(c)=>{ const L=c.char.speciesChoice||'infernal'; const t={abyssal:'Resistenz gegen Giftschaden. Giftspray; ab 3: Strahl der Übelkeit; ab 5: Person festhalten.',chthonic:'Resistenz gegen nekrotischen Schaden. Kältegriff; ab 3: Falsches Leben; ab 5: Schwächestrahl.',infernal:'Resistenz gegen Feuerschaden. Feuerpfeil; ab 3: Höllischer Tadel; ab 5: Dunkelheit.'}[L];
-   return [['Dunkelsicht','18 m.'],['Unholdes Erbe',t+' Grad-Zauber je 1× pro langer Rast ohne Platz.'],['Jenseitige Präsenz','Du kennst Thaumaturgie.']]; },
+   return [['Dunkelsicht','18 m.'],['Unholdes Erbe',t+' Die Zauber des 1. und 2. Grades kannst du nach Freischaltung jeweils 1× pro langer Rast ohne Zauberplatz wirken.'],['Jenseitige Präsenz','Du kennst Thaumaturgie.']]; },
   spells:(c)=>{ const L=c.char.speciesChoice||'infernal'; const m={abyssal:['poison-spray','ray-of-sickness','hold-person'],chthonic:['chill-touch','false-life','ray-of-enfeeblement'],infernal:['fire-bolt','hellish-rebuke','darkness']}[L]; return ['thaumaturgy',m[0]].concat(c.level>=3&&m[1]?[m[1]]:[]).concat(c.level>=5&&m[2]?[m[2]]:[]); } },
  /* Aus dem SRD 5.1 (CC-BY-4.0, ältere Regeln). Attributsboni kommen nach den Regeln 2024 vom Hintergrund. */
  halfelf:{ name:'Halbelf', size:'Mittelgross', speed:9, dv:18, extraSkills:2, legacy:true,
@@ -478,12 +478,12 @@ const FEATS = {
  'fs-twf':{ name:'Kampfstil: Kampf mit zwei Waffen', cat:'style', text:'Beim zusätzlichen Angriff mit einer leichten Waffe addierst du deinen Attributsmodifikator zum Schaden.' },
  'fs-duel':{ name:'Kampfstil: Duellieren', cat:'style', text:'+2 auf den Schaden, wenn du eine Nahkampfwaffe in einer Hand führst und keine andere Waffe (SRD 5.1).', duel:true },
  'fs-prot':{ name:'Kampfstil: Schützen', cat:'style', text:'Mit Schild: Greift eine Kreatur, die du siehst, ein anderes Ziel in 1,5 m von dir an, kannst du mit deiner Reaktion Nachteil auf den Angriffswurf verursachen (SRD 5.1).' },
- 'boon-combat':{ name:'Gabe der Kampfkraft', cat:'epic', text:'+1 auf ein Attribut (max. 30). Einmal pro Zug darfst du einen verfehlten Angriff in einen Treffer verwandeln.', plus:AB, cap30:true },
- 'boon-dim':{ name:'Gabe der Dimensionsreise', cat:'epic', text:'+1 auf ein Attribut (max. 30). Nach Angriff oder Magieaktion darfst du dich 9 m teleportieren.', plus:AB, cap30:true },
- 'boon-fate':{ name:'Gabe des Schicksals', cat:'epic', text:'+1 auf ein Attribut (max. 30). 2W4 auf einen W20-Test in 18 m addieren oder abziehen (zurück bei Initiative oder Rast).', plus:AB, cap30:true },
+ 'boon-combat':{ name:'Gabe der Kampfkraft', cat:'epic', text:'+1 auf ein Attribut (max. 30). Wenn du mit einem Angriffswurf verfehlst, kannst du stattdessen treffen. Danach kannst du diese Fähigkeit erst zu Beginn deines nächsten Zuges erneut verwenden. (Wirkung manuell verwalten.)', plus:AB, cap30:true },
+ 'boon-dim':{ name:'Gabe der Dimensionsreise', cat:'epic', text:'+1 auf ein Attribut (max. 30). Unmittelbar nach einer Angriffs- oder Magieaktion kannst du dich bis zu 9 m weit an einen freien, sichtbaren Ort teleportieren. (Wirkung manuell verwalten.)', plus:AB, cap30:true },
+ 'boon-fate':{ name:'Gabe des Schicksals', cat:'epic', text:'+1 auf ein Attribut (max. 30). Wenn du oder eine andere Kreatur innerhalb von 18 m einen W20-Test besteht oder nicht besteht, kannst du 2W4 würfeln und die Summe zum Wurf addieren oder davon abziehen. Erneut verfügbar nach einem Initiativewurf oder einer kurzen oder langen Rast. (Wirkung manuell verwalten.)', plus:AB, cap30:true },
  'boon-off':{ name:'Gabe der unwiderstehlichen Offensive', cat:'epic', text:'+1 STÄ oder GES (max. 30). Dein Wucht-, Stich- und Hiebschaden ignoriert Resistenz; bei einer 20 zusätzlicher Schaden in Höhe des erhöhten Attributs.', plus:['str','dex'], cap30:true },
- 'boon-recall':{ name:'Gabe der Zaubererinnerung', cat:'epic', text:'+1 INT, WEI oder CHA (max. 30). Einmal pro langer Rast einen Zauber Grad 1–4 ohne Platz.', plus:['int','wis','cha'], cap30:true },
- 'boon-night':{ name:'Gabe des Nachtgeistes', cat:'epic', text:'+1 auf ein Attribut (max. 30). Im Dämmerlicht und Dunkel Bonusaktion unsichtbar; Resistenz gegen alle Schadensarten ausser psychisch und gleissend.', plus:AB, cap30:true },
+ 'boon-recall':{ name:'Gabe der Zaubererinnerung', cat:'epic', text:'+1 INT, WEI oder CHA (max. 30). Voraussetzung: Zauberwirken. Wenn du beim Zaubern einen Zauberplatz des 1.–4. Grades verwendest, würfle 1W4. Entspricht das Ergebnis dem Grad des Platzes, wird dieser nicht verbraucht. (Wirkung manuell verwalten.)', plus:['int','wis','cha'], cap30:true },
+ 'boon-night':{ name:'Gabe des Nachtgeistes', cat:'epic', text:'+1 auf ein Attribut (max. 30). Im Dämmerlicht oder in Dunkelheit kannst du als Bonusaktion unsichtbar werden. Die Unsichtbarkeit endet unmittelbar, nachdem du eine Aktion, Bonusaktion oder Reaktion ausgeführt hast. Nur im Dämmerlicht oder in Dunkelheit hast du Resistenz gegen alle Schadensarten ausser psychischen und gleissenden Schaden. (Wirkung manuell verwalten.)', plus:AB, cap30:true },
  'boon-truesight':{ name:'Gabe der Wahrsicht', cat:'epic', text:'+1 auf ein Attribut (max. 30). Wahrsicht 18 m.', plus:AB, cap30:true }
 };
 /* Zäh: offizielles Herkunftstalent (PHB 2024), nicht im SRD 5.2.1 – Wirkung in eigenen Worten, als Quelle gekennzeichnet */
@@ -569,7 +569,7 @@ const COND = {
  frightened:{ name:'Verängstigt', text:'Solange du die Quelle der Angst siehst: Nachteil auf Attributswürfe und Angriffe. Du kannst dich nicht freiwillig auf sie zubewegen.', fx:{atk:'dis',check:'dis'}, auto:'Nachteil auf Angriffe und Attributswürfe' },
  grappled:{ name:'Gepackt', text:'Bewegungsrate 0. Nachteil auf Angriffe gegen alle ausser den Packenden. Der Packende kann dich mitziehen.', fx:{speed0:true}, auto:'Bewegungsrate 0' },
  incapacitated:{ name:'Kampfunfähig', text:'Keine Aktionen, Bonusaktionen oder Reaktionen. Deine Konzentration endet, du kannst nicht sprechen. Nachteil auf Initiative.', fx:{incap:true}, auto:'Nachteil auf Initiative' },
- invisible:{ name:'Unsichtbar', text:'Man sieht dich nicht. Vorteil auf Initiative, deine Angriffe haben Vorteil, Angriffe gegen dich Nachteil.', fx:{atk:'adv',init:'adv'}, auto:'Vorteil auf Angriffe und Initiative' },
+ invisible:{ name:'Unsichtbar', text:'Du hast Vorteil auf Initiative. Gegen Kreaturen, die dich nicht sehen können, hast du Vorteil auf Angriffswürfe, und ihre Angriffswürfe gegen dich haben Nachteil. Kann dich eine Kreatur sehen, gelten diese Angriffsvor- und -nachteile ihr gegenüber nicht. Sichtbarkeit bei Bedarf manuell berücksichtigen.', fx:{atk:'adv',init:'adv'}, auto:'Vorteil auf Angriffe und Initiative' },
  paralyzed:{ name:'Gelähmt', text:'Kampfunfähig, Bewegungsrate 0. STÄ- und GES-Rettungswürfe misslingen automatisch. Angriffe gegen dich haben Vorteil; Treffer aus 1,5 m sind kritisch.', fx:{incap:true,speed0:true,autofail:true}, auto:'Bewegungsrate 0, STÄ-/GES-Rettungswürfe misslingen', adds:['incapacitated'] },
  petrified:{ name:'Versteinert', text:'Du bist zu Stein geworden: kampfunfähig, Bewegungsrate 0, STÄ- und GES-Rettungswürfe misslingen, Angriffe gegen dich haben Vorteil. Resistenz gegen allen Schaden, immun gegen den Zustand Vergiftet.', fx:{incap:true,speed0:true,autofail:true}, auto:'Bewegungsrate 0, STÄ-/GES-Rettungswürfe misslingen', adds:['incapacitated'] },
  poisoned:{ name:'Vergiftet', text:'Nachteil auf Angriffe und Attributswürfe.', fx:{atk:'dis',check:'dis'}, auto:'Nachteil auf Angriffe und Attributswürfe' },
@@ -612,3 +612,7 @@ const HB_FEATS = {
  'g-rider':{ name:'Reiter der Weiten', cat:'general', text:'+1 auf STÄ, GES oder WEI. Aufsitzen kostet dich nur 1,5 m. Solange du reitest, hast du Vorteil auf Nahkampfangriffe gegen kleinere Kreaturen ohne Reittier, und Angriffe gegen dein Reittier darfst du auf dich umlenken.', plus:['str','dex','wis'] }
 };
 for (const [k, f] of Object.entries(HB_FEATS)) FEATS[k] = Object.assign({ orig: true }, f);
+
+/* Freigegebene eigene Talente, Wirkungen mit SL-Bestätigung. */
+FEATS['fc-beyond-mortality'] = {name:'Jenseits der Sterblichkeit', cat:'epic', orig:true, plus:['con'], cap30:true, uses:{n:1,reset:'long'}, text:'+1 KON (max. 30). Würdest du auf 0 TP fallen, ohne sofort zu sterben, kannst du einmal pro langer Rast eine Minute lang bei Bewusstsein bleiben und normal handeln. Du legst weiterhin Todesrettungswürfe ab und erleidest die üblichen Fehlschläge durch Schaden. Mit drei Fehlschlägen stirbst du; die Fähigkeit endet, sobald du mindestens 1 TP zurückerhältst. Wirkung und Todesrettungswürfe durch die Spielleitung verwalten.'};
+FEATS['fc-improvisation'] = {name:'Meister der Improvisation', cat:'general', orig:true, minLevel:4, plus:['str','dex'], text:'+1 STÄ oder GES (max. 20). Du bist im Umgang mit improvisierten Waffen geübt; eine improvisierte Waffe, die keiner gewöhnlichen Waffe entspricht, verursacht 1W6 statt 1W4 Schaden. Einmal in deinem Zug kannst du bei einem Treffer mit einem geeigneten improvisierten Gegenstand einen zusätzlichen Effekt auslösen. Das Ziel legt einen GES-Rettungswurf gegen SG 8 + Übungsbonus + Modifikator des durch dieses Talent erhöhten Attributs ab. Bei Misserfolg: Staub, Sand oder Mehl macht es blind; ein Seil oder eine Kette verringert seine Bewegungsrate um 3 m; ein harter Gegenstand wie ein Stuhl oder eine Flasche lässt es zu Boden gehen (liegend); ein Tuch verhindert Gelegenheitsangriffe. Blindheit, Bewegungsminderung und das Verbot von Gelegenheitsangriffen enden zu Beginn deines nächsten Zuges. Die Spielleitung bestätigt Gegenstand, Treffer, Rettungswurf und Effekt.'};

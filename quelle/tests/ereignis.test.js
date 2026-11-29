@@ -66,7 +66,12 @@ const SETUP = () => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); co
   T('Bewusstlos: Wappen entsättigt, bleibt grau', r.ko && /grayscale/.test(r.filt), r);
   await ev(() => { hpChange(cur(), 'heal', 50); scrollTo(0, 0); }); await W(500);
   /* Stufenaufstieg */
-  await clear(); await ev(() => { const ch = cur(); S.lu = { cls: ch.cls, roll: 5, step: 2 }; lvlUpGo(); }); await W(80);
+  await clear();
+  /* Den regulären Assistenten verwenden: luActive verlangt Besitzer, Signatur und aktiven Dialog. */
+  const luBefore = await ev(() => ({ level: derive(cur(), S.hb).level, hp: cur().play.hp, max: derive(cur(), S.hb).hpMax }));
+  await ev(() => { XA.lvlUp(); if (cur().hpMode === 'roll') XA.luRoll(); XA.luNext(); XA.luGo(); });
+  const luAfter = await ev(() => ({ level: derive(cur(), S.hb).level, hp: cur().play.hp, max: derive(cur(), S.hb).hpMax }));
+  T('Stufenaufstieg tatsächlich gebucht, TP-Zuwachs korrekt', luAfter.level === luBefore.level + 1 && luAfter.max > luBefore.max && luAfter.hp === Math.min(luAfter.max, luBefore.hp + luAfter.max - luBefore.max), { luBefore, luAfter });
   r = await ev(() => ({ cel: !!document.querySelector('.d3stage.lucel'), runes: document.querySelectorAll('.lucel .lurc span').length, parts: document.querySelectorAll('.lucel .d3p').length, heal: !!document.querySelector('#vfxl .vdmg') }));
   T('Stufenaufstieg: goldene Runen, wenige Teilchen, kein Heil-Effekt für TP-Zuwachs', r.cel && r.runes === 10 && r.parts > 0 && r.parts <= 12 && !r.heal, r);
   await W(1450); T('Stufenaufstieg nach 1,4 s vorbei', await ev(() => !document.querySelector('.lucel')));

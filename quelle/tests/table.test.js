@@ -52,7 +52,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { localStorage.setItem('hb_fx', 'stark'); $('#modal').hidden = true; S.modal = null; });
   /* Schaden anwenden: drei Knöpfe */
   await p.evaluate(() => { applyPrompt('n:' + S.combat.npcs[0].id, 9, 'Feuerpfeil'); });
-  T('Schaden auf Gegner: nur Voll / Halb / Nicht', await p.evaluate(() => document.querySelectorAll('#prompt [data-act="applyDmg"]').length === 3));
+  T('Schaden auf Gegner: nur Voll / Halb / Nicht', await p.evaluate(() => document.querySelectorAll('#prompt .resolution-card > .chips [data-act="applyDmg"]').length === 3));
   await p.evaluate(() => orbPrompt(''));
   /* Bogen */
   await p.evaluate(() => { S.view = 'sheet'; render(); });

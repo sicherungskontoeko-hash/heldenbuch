@@ -28,9 +28,13 @@ function luDiff(b, a, id) {
   add('Waffenmeisterschaften', b.masteryN || 0, a.masteryN || 0); add('Kampfstile', b.styleN || 0, a.styleN || 0); add('Anrufungen', b.invN || 0, a.invN || 0);
   const seen = new Set(); return rows.filter(([l]) => (seen.has(l) ? false : (seen.add(l), true)));
 }
+function luClasses(ch){return ch?[ch.cls,...(ch.multi||[]).map(x=>x.cls)]:[];}
+function luSignature(ch){return JSON.stringify([ch.cls,ch.level,ch.multi||[],ch.hpMode,ch.base,ch.bgPlus,ch.asi,ch.hpRolls]);}
+function luActive(step){const ch=cur(),l=S.lu;return !!(ch&&l&&S.modal==='lvl'&&l.owner===ch.id&&l.step===step&&luClasses(ch).includes(l.cls)&&(step===3||l.sig===luSignature(ch)));}
+function luRollValid(ch,l){return ch.hpMode!=='roll'||(Number.isInteger(l.roll)&&l.roll>=1&&l.roll<=CLASSES[l.cls].hd);}
 function lvlUpOpen() {
   const ch = cur(); if (!ch) return; const c = derive(ch, S.hb); if (c.level >= 20 && !(S.lu && S.lu.step === 3)) return;
-  S.lu = S.lu || { cls: ch.cls, roll: null, step: 1 };
+  if(!S.lu||S.lu.owner!==ch.id||(S.lu.step!==3&&S.lu.sig!==luSignature(ch)))S.lu={owner:ch.id,sig:luSignature(ch),cls:ch.cls,roll:null,step:1};
   const m = $('#modal'); S.modal = 'lvl'; const st = S.lu.step;
   const dots = '<div class="lusteps">' + ['Aufstieg', 'Das ist neu', 'Entscheiden'].map((l, i) => '<span class="' + (i + 1 === st ? 'on' : i + 1 < st ? 'done' : '') + '"><b>' + (i + 1) + '</b>' + l + '</span>').join('') + '</div>';
   let body = '', foot = '';
@@ -61,13 +65,13 @@ function lvlUpOpen() {
   m.hidden = false;
 }
 function lvlUpGo() {
-  const ch = cur(); const before = derive(ch, S.hb); const id = S.lu.cls; const nl = before.lv(id) + 1;
+  if(!luActive(2))return; const ch = cur(); const before = derive(ch, S.hb); if(before.level>=20||!luRollValid(ch,S.lu))return; const id = S.lu.cls; S.lu.step=3; const nl = before.lv(id) + 1;
   if (id === ch.cls) { ch.level = nl; if (ch.hpMode === 'roll') ch.hpRolls[nl] = S.lu.roll; }
   else { const mm = ch.multi.find((x) => x.cls === id); if (!mm) return; mm.level = nl; if (ch.hpMode === 'roll') { mm.hpRolls = mm.hpRolls || {}; mm.hpRolls[nl] = S.lu.roll; } }
   const after = derive(ch, S.hb); const P = ch.play; P.hp = Math.min(after.hpMax, (P.hp ?? before.hpMax) + (after.hpMax - before.hpMax));
   pushLog({ label: 'Stufenaufstieg', total: after.level, detail: CLASSES[id].name + ' ' + nl + ' · TP-Maximum ' + before.hpMax + ' → ' + after.hpMax, share: true });
   if (typeof vfxQuiet === 'function') vfxQuiet(); /* TP-Zuwachs ist kein Heilen: eigene Feier statt TP-Effekt */
-  commit(); S.lu.step = 3; lvlUpOpen(); luCelebrate(after.level);
+  commit(); lvlUpOpen(); luCelebrate(after.level);
 }
 /* Stufenaufstieg: goldene Runen und wenige Teilchen, 1,3 s, blockiert nichts (Einstellung «Zug, Rast, Stufe, Zustände») */
 function luCelebrate(lv) {
@@ -82,8 +86,8 @@ function luCelebrate(lv) {
   setTimeout(() => st.classList.add('out'), 1100); setTimeout(() => st.remove(), 1350);
 }
 Object.assign(XA, {
-  luNext: () => { S.lu.step = 2; lvlUpOpen(); },
-  luBack: () => { S.lu.step = 1; lvlUpOpen(); },
+  luNext: () => { if(!luActive(1)||!luRollValid(cur(),S.lu))return; S.lu.step = 2; lvlUpOpen(); },
+  luBack: () => { if(!luActive(2))return; S.lu.step = 1; lvlUpOpen(); },
   luDone: () => { S.lu = null; S.modal = null; $('#modal').hidden = true; render(); },
-  luWarn: (t, a) => { const ch = cur(); const c = derive(ch, S.hb); S.lu = null; S.modal = null; $('#modal').hidden = true; goWarn(c, c.warn[+a]); }
+  luWarn: (t, a) => { if(!luActive(3))return; const ch = cur(); const c = derive(ch, S.hb); if(!/^\d+$/.test(a)||!c.warn[+a])return; S.lu = null; S.modal = null; $('#modal').hidden = true; goWarn(c, c.warn[+a]); }
 });

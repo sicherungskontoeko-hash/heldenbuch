@@ -158,14 +158,19 @@ const HERO2 = {
   T('Vorschau passt aufs Handy', await p.evaluate(() => { const r = $('.ddbdlg').getBoundingClientRect(); return r.left >= 0 && r.right <= 391 && document.documentElement.scrollWidth <= 391; }));
   const before = await p.evaluate(() => Object.keys(S.chars).length);
   await p.click('.ddbdlg [data-act="ddbTake"]'); await p.waitForTimeout(300);
-  const after = await p.evaluate(() => { const ch = S.chars[S.cur]; const c = derive(ch, S.hb); return { n: Object.keys(S.chars).length, name: ch.name, ac: c.ac, hp: c.hpMax, modal: S.modal, stored: !!(JSON.parse(localStorage.getItem('heldenbuch') || '{}').chars || {})[ch.id] }; });
+  const after = await p.evaluate(() => { const ch = S.chars[S.cur]; const c = derive(ch, S.hb); return { n: Object.keys(S.chars).length, name: ch.name, ac: c.ac, hp: c.hpMax, modal: S.modal, id: ch.id }; });
+  /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen, nicht in localStorage['heldenbuch'] */
+  await p.waitForFunction(() => !atomicBusy);
+  after.stored = await p.evaluate((id) => atomicRead(atomicDB).then((d) => !!(d.chars || {})[id]), after.id);
   T('«Held anlegen» legt den Helden an und wählt ihn aus', after.n === before + 1 && after.name === 'Mira Funkenhand' && after.ac === 13 && after.hp === 33 && !after.modal, after);
   T('Held ist gespeichert', after.stored, after);
   await p.waitForTimeout(900); await p.reload(); await p.waitForTimeout(700);
   T('Nach Neustart noch da, mit gleichen Werten', await p.evaluate(() => { const ch = Object.values(S.chars).find((x) => x.name === 'Mira Funkenhand'); if (!ch) return false; const c = derive(ch, S.hb); return c.ac === 13 && c.hpMax === 33 && ch.importedFrom === 'D&D Beyond'; }));
+  /* seit dev.119 (dd76738, R108-06=B) speichert IndexedDB nur die geänderten Einträge: der nur im Speicher angelegte Beispielheld ist nach dem Neuladen weg. Vergleichsbasis daher die Heldenzahl nach dem Neuladen (BEFUND, siehe Bericht) */
+  const nNeu = await p.evaluate(() => Object.keys(S.chars).length);
   await p.evaluate(() => { S.view = 'heroes'; render(); });
   await p.setInputFiles('#importFile', tmp); await p.waitForTimeout(400); await p.click('.ddbdlg [data-act="closeModal"]');
-  T('Abbrechen legt nichts an', await p.evaluate((n) => Object.keys(S.chars).length === n && !S.modal, after.n));
+  T('Abbrechen legt nichts an', await p.evaluate((n) => Object.keys(S.chars).length === n && !S.modal, nNeu));
   const junk = path.join(os.tmpdir(), 'hb-ddb-fremd.pdf'); fs.writeFileSync(junk, makePdf({ Titel: 'Rechnung' }, false));
   await p.setInputFiles('#importFile', junk); await p.waitForTimeout(400);
   T('Fremdes PDF: Hinweis statt Dialog', await p.evaluate(() => S.modal !== 'ddb' && /D&D Beyond/.test(document.body.textContent)));

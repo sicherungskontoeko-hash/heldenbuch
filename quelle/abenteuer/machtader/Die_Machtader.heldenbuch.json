@@ -722,8 +722,8 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Lange bevor es Königreiche gab, bauten die Ithari mit Licht. Ihre Städte glänzten wie Kristall, ihre Wächter gingen auf silbernen Füssen, und alles nährte sich aus den Adern, die tief unter der Erde fliessen: Ströme aus reinem Mana.",
-           "Doch wer mit Licht baut, streitet irgendwann darum. Die Städte der Ithari führten Krieg gegeneinander, bis nur noch eine übrig war. Ihr Name war Ithrael. Und eines Tages war auch sie verschwunden.",
+           "Lange bevor es Königreiche gab, bauten die Ithari ihre Städte mit der Kraft des Manas. Die Städte glänzten wie Kristall, und silberne Wächter patrouillierten durch ihre Strassen. Ihre Macht stammte aus den Mana-Adern tief unter der Erde.",
+           "Die Städte der Ithari führten Krieg gegeneinander, bis nur noch Ithrael übrig war. Eines Tages verschwand auch diese letzte Stadt.",
            "Tausend Jahre später liegt über einer dieser Adern ein kleines Dorf am Waldrand. Es heisst Eschental. Seine Bewohner wissen nichts von dem, was unter ihnen fliesst. Sie wissen nur, dass ihre Felder gut tragen, dass die Tiere im Wald zahm sind und dass der Jäger Brannok mit einer Bärin spricht, als wäre sie seine Schwester.",
            "In einer Frühlingsnacht brennt Eschental nieder."
           ]
@@ -772,7 +772,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Die Halle der Golden Scale riecht nach Wachs, Gewürzen und neuem Geld. Über dem Kamin hängt eine goldene Waage, gross wie ein Wagenrad. Heute steht ihr nicht als Bittsteller hier, sondern als neue Gildenklingen. Ein Mann mit grauen Schläfen tritt vor, dreht einen goldenen Ring am Finger und lächelt, als hätte er genau euch erwartet."
+           "In der Halle der Golden Scale riecht es nach Kerzenwachs und Gewürzen. Über dem Kamin hängt eine goldene Waage, gross wie ein Wagenrad. Heute steht ihr nicht als Bittsteller hier, sondern als neue Gildenklingen. Ein Mann mit grauen Schläfen tritt vor, dreht einen goldenen Ring am Finger und lächelt, als hätte er genau euch erwartet."
           ]
          },
          {
@@ -810,7 +810,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**4 Heiltränke** (je 2W4 + 2) aus dem Gildenlager",
            "**Gildenabzeichen** aus Messing für jeden Helden"
@@ -844,7 +844,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**15 GM** und ein Krug Apfelmost von Bauer Jost",
            "**2 Manahauer** von den Riesenkeilern. Ein Alchemist in Fallbrück zahlt je 25 GM."
@@ -947,7 +947,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Bienenwachs** (bei Erfolg): Wer es in den Ohren trägt, ist taub und hört den Lockgesang der Harpyien nicht."
           ]
@@ -998,7 +998,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Harpyiennest** in 9 m Höhe (Athletik SG 12): 40 GM in alten Münzen, ein Silberring (25 GM) und 1 Heiltrank"
           ],
@@ -1091,7 +1091,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Gildenbolzen** mit dem Stempel der Golden Scale: Beweisstück für Kapitel 3",
            "**Holzperle aus Brannoks Bart**, im Kampf abgerissen. Zeigt ein Held sie Brannok in Kapitel 3, zählt das als ein Erfolg beim Beruhigen von Borka.",
@@ -1138,7 +1138,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**300 GM** für die Gruppe und **50 GM** Bonus pro Held",
            "**Voller Gildenrang** in der Golden Scale"
@@ -1166,7 +1166,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Drei Winter ziehen über Erendal. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Ihr seid nicht mehr die Neuen mit den Messingabzeichen. Ihr habt euch einen Platz in dieser Welt geschaffen.",
+           "Drei Jahre sind seit eurem ersten Auftrag vergangen. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Ihr seid nicht mehr die Neulinge mit den Messingabzeichen. In diesen drei Jahren habt ihr euch einen Namen gemacht.",
            "Erzählt uns, welchen."
           ]
          },
@@ -1239,7 +1239,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot · Drei Jahre Lohn",
+          "title": "Beute · Drei Jahre Lohn",
           "items": [
            "**500 GM** pro Held aus Gildenanteilen",
            "Jeder Held wählt **einen ungewöhnlichen Gegenstand**. Sie stammen aus Ruinen entlang der Machtader."
@@ -1339,7 +1339,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**3 Tränke der grösseren Heilung** (je 4W4 + 4) von Hedda",
            "Grubenlampen, 100 m Seil, Kletterhaken"
@@ -1355,7 +1355,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Irgendwo unter euch brummt etwas, tief und gleichmässig, wie ein schlafendes Herz."
+           "Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Tief unter euch brummt etwas. Der gleichmässige Ton ist bis in die Wände hinein zu spüren."
           ]
          },
          {
@@ -1402,7 +1402,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Bulettenplatten** (100 GM). Ein Schmied macht daraus einen Schild.",
            "**2 Säureflaschen** aus den Drüsen der Ankhegs"
@@ -1473,7 +1473,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Ein Fundstück pro Held** vom Kristallmarkt, je 200 GM wert: Lampen, Werkzeuge, Schmuck"
           ]
@@ -1515,7 +1515,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Schriftrolle: Magie bannen** aus einer Wächternische",
            "**2 Tränke der grösseren Heilung**"
@@ -1598,7 +1598,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Ein Kristallsplitter pro Held** vom Herzplatz (je 100 GM)",
            "**Morgaths Mandibelsplitter** (500 GM)",
@@ -1710,7 +1710,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot · Zehn Jahre Ruhm",
+          "title": "Beute · Zehn Jahre Ruhm",
           "items": [
            "Die Helden sind **reich**. Gold spielt keine Rolle mehr.",
            "Jeder Held wählt **einen seltenen Gegenstand** aus der Liste und **einen weiteren ungewöhnlichen** aus dem ersten Zwischenspiel."
@@ -1794,7 +1794,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Der Spiegelsaal glitzert in tausend Lichtsteinen. Zweihundert Gäste in Samt und Seide, ein Orchester spielt das „Lied von Ithrael“, und über euch wölbt sich eine Kuppel aus Glas, hinter der die Sterne stehen. An der Stirnwand hängt ein Gemälde: ihr selbst, dreizehn Jahre jünger, vor der Kristallstadt. Auf der Empore sitzt König Severin Vaal, das Haar jetzt silbern. In seiner Krone pulsiert ein grüner Stein, langsam, wie ein Herzschlag."
+           "Der Spiegelsaal glitzert in tausend Lichtsteinen. Zweihundert Gäste in Samt und Seide, ein Orchester spielt das „Lied von Ithrael“, und über euch wölbt sich eine Kuppel aus Glas, hinter der die Sterne stehen. An der Stirnwand hängt ein Gemälde: ihr selbst, zehn Jahre jünger, vor der Kristallstadt. Auf der Empore sitzt König Severin Vaal, das Haar jetzt silbern. In seiner Krone pulsiert ein grüner Stein, langsam, wie ein Herzschlag."
           ]
          },
          {
@@ -1919,7 +1919,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**3 Manakerne** aus den Mechaharpyien (je 250 GM)"
           ]
@@ -1934,7 +1934,7 @@
           "t": "vorlese",
           "title": "Vorlesetext",
           "ps": [
-           "Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Als er spricht, klingt seine Stimme rau, als hätte er sie jahrelang nicht benutzt. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“"
+           "Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Als er spricht, klingt seine Stimme rau, als hätte er sie lange nicht benutzt. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“"
           ]
          },
          {
@@ -1958,7 +1958,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Tobins Abschrift** des Räumungsbefehls (Beweis)"
           ]
@@ -2049,7 +2049,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "**Ithari-Schildbrosche** von Vaal (selten): Als Reaktion +5 RK gegen einen Treffer. 3 Ladungen, lädt sich bei Morgengrauen auf.",
            "**Die gebrochene Waagenkrone**: ohne Kraft, aber der Beweis, der Vaal stürzt"
@@ -2127,7 +2127,7 @@
          },
          {
           "t": "loot",
-          "title": "Loot",
+          "title": "Beute",
           "items": [
            "Lebt Brannok, schenkt er jedem Helden eine **Holzperle aus seinem Bart**: *„Für die Familie, die ich wiedergefunden habe.“*"
           ]

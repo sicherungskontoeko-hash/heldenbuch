@@ -8,6 +8,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.goto('file://' + target); await p.waitForTimeout(400);
   T('Rettungswürfe für die meisten Monster (Troll: STÄ +4, KON +5)', await p.evaluate(() => Object.keys(MOB_SAVES).length >= 160 && MOB_SAVES.troll[0] === 4 && MOB_SAVES.troll[2] === 5));
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); S.view = 'mobs'; render(); });
+  await p.evaluate(() => {document.querySelector('details.mob').open=true;}); await p.waitForFunction(()=>!!document.querySelector('details.mob[open] .mobdetail'));
   T('Bestiarium: Zeile „Rettungswürfe“ mit sechs Würfelknöpfen', await p.evaluate(() => { const r = document.querySelector('details.mob .msaves'); return r && r.querySelectorAll('[data-act="xroll"]').length === 6; }));
   await p.evaluate(() => { UID = 'me1'; const n = normChar(newChar({ name: 'Mira', cls: 'fig', level: 5 })); S.chars[n.id] = n; S.cur = n.id; window.saveCombat = (c) => { S.combat = c; paintCamp(); };
     S.camp = 'raum'; S.meta = { dm: 'me1', mercy: {} }; S.table = { me1: { char: 'Mira', ac: 16 } }; S.combat = { id: 'k', active: true, round: 1, turn: null, npcs: [] }; encInsert([{ mid: 'goblin', n: 3 }], '', {}); S.view = 'camp'; render(); });

@@ -72,8 +72,18 @@ async function until(p, fn, arg, ms) { const t0 = Date.now(); while (Date.now() 
   const tL = await Promise.all([P1, P2].map((d) => until(d.p, () => cur().play.hp > 1, null, 15000)));
   T('Lange Rast der SL heilt beide Handys', tL.every((t) => t >= 0), tL.map((t) => t + ' ms').join(' · '));
 
+  /* Rückmeldung (PO 29.11.): Eintrag am Handy geht mit dem Spielerdokument automatisch an die Spielleitung */
+  await P1.p.evaluate(() => { XA.stOpen(); XA.stKind(null, 'bug'); $('#stX').value = 'Rückmeldung vom iPhone <b>fett</b>'; XA.stAdd(); S.modal = null; $('#modal').hidden = true; });
+  const tF = await until(SL.p, () => fbLoad(S.camp).some((x) => /Rückmeldung vom iPhone/.test(x.x) && /Lyra Iphone/.test(x.by) && x.k === 'bug'), null, 15000);
+  const fbSL = await SL.p.evaluate(() => { XA.stOpen(); const html = $('#modal').innerHTML; S.modal = null; $('#modal').hidden = true; return { text: stText(), escaped: !$('#modal b.injected') && !/<b>fett<\/b>/.test(html) && /&lt;b&gt;fett/.test(html) }; });
+  T('Rückmeldung vom iPhone kommt bei der SL an, mit Absender, Art und Zeit; Gesamttext und sichere Anzeige', tF >= 0 && /Lyra Iphone/.test(fbSL.text) && /🐞 Fehler/.test(fbSL.text) && fbSL.escaped, tF + ' ms');
+  T('… Mitspieler sammeln fremde Rückmeldungen nicht', await P2.p.evaluate(() => fbLoad(S.camp).length === 0));
+
   /* Kampf */
-  await SL.p.evaluate(() => { S.combat = { id: 'k' + Date.now(), active: true, round: 1, turn: null, npcs: [] }; encInsert([{ mid: 'goblin', n: 2 }], '', {}); saveCombat(S.combat); S.view = 'camp'; render(); });
+  /* Kampf über den echten Startweg (Knopf «Kampf starten»): seit R108-02 braucht jeder Kampf einen SL-Lebenszyklus */
+  await SL.p.evaluate(() => { const t = document.createElement('button'); t.dataset.act = 'fightStart'; document.body.appendChild(t); t.click(); t.remove(); });
+  await SL.p.waitForFunction(() => !!(S.combat && S.combat.active && S.combat.hpLifecycle), null, { timeout: 15000 });
+  await SL.p.evaluate(() => { encInsert([{ mid: 'goblin', n: 2 }], '', {}); S.view = 'camp'; render(); });
   const tC = await Promise.all([P1, P2].map((d) => until(d.p, () => !!(S.combat && S.combat.active && (S.combat.npcs || []).length === 2), null, 15000)));
   T('Kampfstart der SL erscheint auf beiden Handys', tC.every((t) => t >= 0), tC.map((t) => t + ' ms').join(' · '));
   await Promise.all([P1, P2].map((d) => d.p.evaluate(() => { S.view = 'camp'; render(); })));

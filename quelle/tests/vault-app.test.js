@@ -55,7 +55,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   const nh = await A.evaluate(() => document.querySelectorAll('.stl li').length);
   T('V-13 Frühere Stände im Dialog sichtbar (mit Zurückholen)', nh >= 3 && (await A.$$('[data-act="vRestore"]')).length >= 2, nh);
   /* V-11 Gerät entfernen im Dialog → Handy gesperrt, lokale Daten bleiben */
-  await A.click('[data-act="vDevs"]'); await A.waitForSelector('[data-act="vRevoke"]'); await A.click('[data-act="vRevoke"]'); await A.click('button[data-ok="1"]'); await A.waitForTimeout(500);
+  await A.click('[data-act="vDevs"]'); await A.waitForSelector('[data-act="vRevoke"]'); await A.click('[data-act="vRevoke"]'); await A.click('button[data-ok="1"]'); await A.waitForFunction(() => !VLT_BUSY && VLT_DEVS?.length === 1);
   const devN = await A.evaluate(() => (VLT_DEVS || []).length); const dlgOpen = await A.evaluate(() => !!document.querySelector('.vdlg'));
   await B.evaluate((id) => { S.chars[id].play.hp = 2; persist('c', id); return vaultSync(); }, idA);
   const rr = await B.evaluate((id) => ({ st: vaultLabel(), hp: S.chars[id].play.hp }), idA);

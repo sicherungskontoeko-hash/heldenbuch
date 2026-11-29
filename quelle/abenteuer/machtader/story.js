@@ -39,8 +39,8 @@ add(L.box('loot', 'Loot', [P('Was die Helden finden, verdienen oder geschenkt be
 // ---------- Prolog ----------
 add(chapter('Prolog', 'Die Ader unter Eschental', null));
 add(vorlese([
-  'Lange bevor es Königreiche gab, bauten die Ithari mit Licht. Ihre Städte glänzten wie Kristall, ihre Wächter gingen auf silbernen Füssen, und alles nährte sich aus den Adern, die tief unter der Erde fliessen: Ströme aus reinem Mana.',
-  'Doch wer mit Licht baut, streitet irgendwann darum. Die Städte der Ithari führten Krieg gegeneinander, bis nur noch eine übrig war. Ihr Name war Ithrael. Und eines Tages war auch sie verschwunden.',
+  'Lange bevor es Königreiche gab, bauten die Ithari ihre Städte mit der Kraft des Manas. Die Städte glänzten wie Kristall, und silberne Wächter patrouillierten durch ihre Strassen. Ihre Macht stammte aus den Mana-Adern tief unter der Erde.',
+  'Die Städte der Ithari führten Krieg gegeneinander, bis nur noch Ithrael übrig war. Eines Tages verschwand auch diese letzte Stadt.',
   'Tausend Jahre später liegt über einer dieser Adern ein kleines Dorf am Waldrand. Es heisst Eschental. Seine Bewohner wissen nichts von dem, was unter ihnen fliesst. Sie wissen nur, dass ihre Felder gut tragen, dass die Tiere im Wald zahm sind und dass der Jäger Brannok mit einer Bärin spricht, als wäre sie seine Schwester.',
   'In einer Frühlingsnacht brennt Eschental nieder.',
 ]));
@@ -61,7 +61,7 @@ add(chapter('Kapitel 1', 'Der Auftrag der Golden Scale', 'Stufe 3 · etwa 2½ St
 add(P('Drei Monate nach dem Brand ist Eschental eine Wunde am Waldrand. Wer sich nähert, wird angegriffen: von Keilern, Wölfen, Harpyien und einer Bärin, grösser als ein Pferd. Die Golden Scale wählt die Helden, um dort aufzuräumen, und die Helden halten das für eine Ehre.'));
 
 add(scene('Die Gildenhalle von Kronhafen'));
-add(vorlese(['Die Halle der Golden Scale riecht nach Wachs, Gewürzen und neuem Geld. Über dem Kamin hängt eine goldene Waage, gross wie ein Wagenrad. Heute steht ihr nicht als Bittsteller hier, sondern als neue Gildenklingen. Ein Mann mit grauen Schläfen tritt vor, dreht einen goldenen Ring am Finger und lächelt, als hätte er genau euch erwartet.']));
+add(vorlese(['In der Halle der Golden Scale riecht es nach Kerzenwachs und Gewürzen. Über dem Kamin hängt eine goldene Waage, gross wie ein Wagenrad. Heute steht ihr nicht als Bittsteller hier, sondern als neue Gildenklingen. Ein Mann mit grauen Schläfen tritt vor, dreht einen goldenen Ring am Finger und lächelt, als hätte er genau euch erwartet.']));
 add(P('Vaal heftet jedem Helden ein Messingabzeichen an. Lass dabei jeden Spieler in einem Satz erzählen, was sein Charakter mit seiner neuen Unterklasse gerade gelernt hat.'));
 add(vorlese(['„Bei Eschental greifen Bestien jeden an, der sich nähert. Zwei Vermessungstrupps verletzt, eine Karawane zerrissen. Dieselben Bestien haben das Dorf vor drei Monaten niedergebrannt. Ein Jäger aus dem Dorf soll sie anführen. Bringt Frieden nach Eschental. Die Gilde zahlt dreihundert Goldmünzen, und ihr seid danach keine Neulinge mehr.“'], 'Vorlesetext · Vaals Auftrag'));
 add(probe('Motiv erkennen', [
@@ -161,7 +161,7 @@ add(loot(['**300 GM** für die Gruppe und **50 GM** Bonus pro Held', '**Voller G
 // ---------- Zwischenspiel 1 ----------
 add(chapter('Zwischenspiel', 'Drei Jahre', 'Die Helden steigen auf Stufe 5 · während des Mittagessens'));
 add(vorlese([
-  'Drei Winter ziehen über Erendal. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Ihr seid nicht mehr die Neuen mit den Messingabzeichen. Ihr habt euch einen Platz in dieser Welt geschaffen.',
+  'Drei Jahre sind seit eurem ersten Auftrag vergangen. Eure Namen werden in Gasthäusern gesungen, meist falsch, aber laut. Die Golden Scale ist reicher denn je, und wo einst Eschental brannte, dreht sich jetzt ein Förderrad aus schwarzem Eisen. Ihr seid nicht mehr die Neulinge mit den Messingabzeichen. In diesen drei Jahren habt ihr euch einen Namen gemacht.',
   'Erzählt uns, welchen.',
 ]));
 add(L.label('Drei Fragen an jeden Spieler', C.brown));
@@ -209,7 +209,7 @@ add(dm(null, [
 add(loot(['**3 Tränke der grösseren Heilung** (je 4W4 + 4) von Hedda', 'Grubenlampen, 100 m Seil, Kletterhaken']));
 
 add(scene('Der Abstieg'));
-add(vorlese(['Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Irgendwo unter euch brummt etwas, tief und gleichmässig, wie ein schlafendes Herz.']));
+add(vorlese(['Der Förderkorb ruckelt in die Tiefe. Das Tageslicht wird zu einem Punkt, dann ist es weg. Nach dreihundert Metern endet der Schacht in einer Spalte, aus der blaues Licht steigt. Die Wand ist warm. Tief unter euch brummt etwas. Der gleichmässige Ton ist bis in die Wände hinein zu spüren.']));
 add(P('Jeder Held würfelt mindestens einmal: Athletik, Akrobatik, Überlebenskunst, Arkane Kunde oder Wahrnehmung. *Federfall* und *Spinnenklettern* zählen als Erfolg.'));
 add(probe('4 Erfolge vor 3 Fehlschlägen · SG 13', [
   ['4 Erfolge', 'Die Gruppe erreicht die Stollen leise.'],
@@ -325,7 +325,7 @@ add(chapter('Kapitel 3', 'Die Galafeier', 'Stufe 11 · etwa 2¾ Stunden · Spieg
 add(P('Zehn Jahre nach Ithrael feiert das Königreich sich selbst. In dieser Nacht kehrt Brannok zurück, halb Mensch, halb Maschine, und die Helden erfahren, wem sie die ganze Zeit gedient haben.'));
 
 add(scene('Die Gala im Spiegelsaal'));
-add(vorlese(['Der Spiegelsaal glitzert in tausend Lichtsteinen. Zweihundert Gäste in Samt und Seide, ein Orchester spielt das „Lied von Ithrael“, und über euch wölbt sich eine Kuppel aus Glas, hinter der die Sterne stehen. An der Stirnwand hängt ein Gemälde: ihr selbst, dreizehn Jahre jünger, vor der Kristallstadt. Auf der Empore sitzt König Severin Vaal, das Haar jetzt silbern. In seiner Krone pulsiert ein grüner Stein, langsam, wie ein Herzschlag.']));
+add(vorlese(['Der Spiegelsaal glitzert in tausend Lichtsteinen. Zweihundert Gäste in Samt und Seide, ein Orchester spielt das „Lied von Ithrael“, und über euch wölbt sich eine Kuppel aus Glas, hinter der die Sterne stehen. An der Stirnwand hängt ein Gemälde: ihr selbst, zehn Jahre jünger, vor der Kristallstadt. Auf der Empore sitzt König Severin Vaal, das Haar jetzt silbern. In seiner Krone pulsiert ein grüner Stein, langsam, wie ein Herzschlag.']));
 add(P('Jeder Held hat eine kurze Begegnung, die zu seiner Position passt: ein alter Rivale, ein Bittsteller, das eigene Kind. Dann erhebt sich der König.'));
 add(vorlese(['„Vor dreizehn Jahren war Eschental Asche. Heute nährt es ein Königreich. Wir verdanken das mutigen Seelen, die heute unter uns sind.“ Er nickt euch zu, und der Saal applaudiert. „Damit diese Gabe allen gehört, verkünde ich heute den Ithrael-Erlass: Alle Rechte an Ithrael gehen an die Krone über, gerecht entschädigt. Alles hat seinen Preis. Ich zahle gut.“'], 'Vorlesetext · Vaals Rede'));
 add(P('Das Drittel der Helden ist weg. Lass ihre Reaktion zu. Vaal bleibt freundlich: *„Lasst uns morgen in Ruhe darüber reden.“*'));
@@ -368,7 +368,7 @@ add(dm(null, [
 add(loot(['**3 Manakerne** aus den Mechaharpyien (je 250 GM)']));
 
 add(scene('Die Wahrheit'));
-add(vorlese(['Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Als er spricht, klingt seine Stimme rau, als hätte er sie jahrelang nicht benutzt. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“']));
+add(vorlese(['Brannok sinkt auf die Knie. Borka legt ihren schweren Kopf an seine Schulter. Als er spricht, klingt seine Stimme rau, als hätte er sie lange nicht benutzt. „Dreizehn Jahre habe ich die Falschen gehasst.“ Er hebt die Hand aus Silber und zeigt auf die Empore. „Er hat Eschental angezündet. Sein Schreiber hat es mir gesagt, im Dunkeln, während sie mich zusammengeschraubt haben.“']));
 add(P('**Tobin Fink** tritt vor und hält eine Abschrift hoch. Unter Vaals Siegel steht: *„Eschental ist zu räumen. Art und Mittel nach Ermessen. Offizielle Ursache: Bestien.“* War die Gruppe in Kapitel 1 nicht freundlich zu Tobin, gibt er das Papier erst nach Überzeugen SG 15 heraus. Der Gildenbolzen aus Kapitel 1 ist der zweite Beweis.'));
 add(vorlese(['Vaal sieht euch an. Kein Zorn, keine Angst. Nur ein müdes Lächeln, wie bei einem Händler, dem ein Geschäft geplatzt ist. „Alles hat seinen Preis. Ihr hättet ihn bezahlen sollen.“ Er zieht an einem Hebel in der Empore. Der Boden unter ihm klappt auf, und er ist verschwunden.']));
 add(dm(null, [

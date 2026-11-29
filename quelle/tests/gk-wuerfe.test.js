@@ -94,8 +94,8 @@ const SETUP = () => {
     const b2 = await chromium.launch(); const e2 = [];
     const mk = async (name) => { const c = await b2.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8898'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => e2.push(name + ': ' + e.message)); await pg.goto('http://localhost:8899/'); await pg.waitForTimeout(700); return pg; };
     const A = await mk('A'), B = await mk('B'); const code = 'gk02-' + Math.random().toString(36).slice(2, 10);
-    await A.evaluate((c) => { cur().name = 'Aldric'; commit(false); S.share = false; S.secret = false; joinCamp(c); }, code);
-    await B.evaluate((c) => { cur().name = 'Bryn'; commit(false); joinCamp(c); }, code);
+    await A.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Aldric'; commit(false); S.share = false; S.secret = false; joinCamp(c); }, code);
+    await B.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Bryn'; commit(false); joinCamp(c); }, code);
     await A.waitForTimeout(3000);
     await A.evaluate(() => { d20(2, 'NETZ-PRIV', { kind: 'check:dex' }); }); await A.waitForTimeout(800);
     await A.evaluate(() => { S.share = true; S.secret = false; saveCampPref(); queueMe(); }); await A.waitForTimeout(1200);

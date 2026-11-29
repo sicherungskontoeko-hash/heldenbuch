@@ -34,10 +34,29 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.goto('file://' + target); await p.waitForTimeout(500);
   const sh = await p.evaluate(() => { const mk = (shield) => { const ch = normChar(newChar({ name: 'S', cls: 'fig', level: 5, weapons: [{ w: 'longsword' }] })); ch.shield = shield; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'kampf'; render(); return [...document.querySelectorAll('button[data-act=dmg]')].some((x) => /2H/.test(x.textContent)); }; return { mit: mk(true), ohne: mk(false) }; });
   T('Vielseitige Waffe: Schnellschaden «2H» nur ohne Schild', !sh.mit && sh.ohne, sh);
-  const fw = await p.evaluate(() => { const ch = normChar(newChar({ name: 'F', cls: 'hxform', level: 20 })); S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.localFight = true; turnReset(ch); const c = derive(ch, S.hb);
-    const o = turnOpts(c).filter((x) => /^f:hx_form_\d+e$/.test(x.id)); const sizes = [...new Set(o.map((x) => x.n.split('+').length))].sort(); turnRun(ch, o.find((x) => x.n.split('+').length === 2).id); const t = turnSt(ch);
-    return { n: o.length, sizes, forms: ch.play.hxForms.length, b: t.b, again: turnOpts(derive(ch, S.hb)).filter((x) => /^f:hx_form_\d+e?$/.test(x.id)).length }; });
-  T('Freier Wandel (Stufe 20): Zweier- und Dreierkombinationen aus fünf Anpassungen (Flügel ab 17, Balance C01f), ohne Aktion, einmal pro Zug', fw.n === 20 && fw.sizes.join() === '2,3' && fw.forms === 2 && fw.b === 0 && fw.again === 0, fw);
+  // Freigegebene Regel (cea5665): «bis zu drei» verschiedene Anpassungen, nicht mindestens zwei.
+  // Prüfe alle 5 Einzel-, 10 Zweier- und 10 Dreierkombinationen, auch nach Normalisierung und Zugwechsel.
+  const fw = await p.evaluate(() => {
+    const names = ['Klinge','Panzer','Greifer','Sehne','Flügel'];
+    const ch = normChar(newChar({ name: 'F', cls: 'hxform', level: 20 })); S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
+    const options = () => turnOpts(derive(ch, S.hb)).filter(x => /^f:hx_form_\d+e?$/.test(x.id));
+    const initial = options(), actual = initial.map(x => x.id).sort();
+    const expected = Array.from({length:31},(_,i)=>i+1).filter(mask=>names.filter((_,i)=>mask&(1<<i)).length<=3);
+    const ids = expected.map(mask=>'f:hx_form_'+mask+'e').sort();
+    const cases = expected.map(mask => {
+      const want = names.filter((_,i)=>mask&(1<<i)), id='f:hx_form_'+mask+'e';
+      const before = turnSt(ch), costs = [before.a,before.b,before.r];
+      turnRun(ch,id); const after=turnSt(ch), active=(ch.play.hxForms||[]).slice();
+      const once=options().length===0; turnRun(ch,'f:hx_form_'+(mask===1?2:1)+'e'); // anderer Wandel im selben Zug
+      const unchanged=(ch.play.hxForms||[]).join()===want.join();
+      const normal=(normChar(ch).play.hxForms||[]).join()===want.join();
+      const free=JSON.stringify(costs)===JSON.stringify([after.a,after.b,after.r]);
+      turnReset(ch); const persists=(ch.play.hxForms||[]).join()===want.join();
+      return {mask, count:want.length, ok:active.join()===want.join()&&free&&once&&unchanged&&normal&&persists&&options().length===25};
+    });
+    return {idsOK:JSON.stringify(actual)===JSON.stringify(ids), counts:[1,2,3].map(n=>cases.filter(x=>x.count===n).length), failed:cases.filter(x=>!x.ok)};
+  });
+  T('Freier Wandel (Stufe 20): alle 25 Kombinationen mit 1–3 Formen, ohne Aktion, einmal pro Zug, bleiben aktiv', fw.idsOK && fw.counts.join()==='5,10,10' && !fw.failed.length, fw);
   const hel = await p.evaluate(async () => { let n = 0; const ow = writeMe; writeMe = () => { n++; }; let cb = null; const fakeRef = { ping: () => Promise.resolve(), onSnapshot: (f) => { cb = f; return () => {}; } };
     const oDB = DB, oCamp = S.camp; DB = { doc: () => fakeRef }; S.camp = 'testraum'; subHello();
     for (let i = 0; i < 20; i++) cb({ exists: true, data: () => ({ from: 'u' + i, id: 'id' + i + Math.random(), t: Date.now() }) });
@@ -52,12 +71,13 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
     let ch = mk({ cls: 'fig', level: 5, multi: [{ cls: 'hxmind', level: 3 }] }); tSpend(ch, 'a', 'Angriff'); turnRun(ch, 'f:surge'); const a0 = turnSt(ch).a; turnRun(ch, 'f:hx_mind'); S.sa = null; orbPrompt(''); r.surgeBlock = turnSt(ch).a === a0;
     ch = mk({ cls: 'fig', level: 5, multi: [{ cls: 'hxmind', level: 3 }] }); turnRun(ch, 'f:hx_mind'); S.sa = null; orbPrompt(''); turnRun(ch, 'f:surge'); r.surgeAfter = tSpend(ch, 'a', 'Angriff') && turnSt(ch).a === 2;
     ch = mk({ cls: 'hxform', level: 20 }); ch.play.hp = 0; ch.play.dead = false; const o = turnOpts(derive(ch, S.hb)).find((x) => /^f:hx_form_\d+e$/.test(x.id)); if (o) turnRun(ch, o.id); r.incap = !ch.play.hxForms;
-    ch = mk({ cls: 'hxguard', level: 2, base: { str: 14, dex: 10, con: 3, int: 10, wis: 10, cha: 8 } }); turnRun(ch, 'f:hx_intercept'); r.icp = S.log[0] && S.log[0].detail;
+    ch = mk({ cls: 'hxguard', level: 2, base: { str: 14, dex: 10, con: 3, int: 10, wis: 10, cha: 8 } }); window.confirm=()=>true; orbPrompt(''); turnRun(ch, 'f:hx_intercept'); $('#hxGuardN').value='100'; XA.hxGuardGo($('#prompt [data-act=hxGuardGo][data-arg=ok]'),'ok'); r.icp = S.log.find(x=>x.label==='Abfangen')?.detail;
     ch = mk({ cls: 'hxexec', level: 3, sub: 'reaper', weapons: [] }); turnRun(ch, 'f:hx_reap'); r.reapB = turnSt(ch).b; ch = mk({ cls: 'hxexec', level: 3, sub: 'reaper', weapons: [{ w: 'longbow' }] }); r.reapCheck = FEAT_ACTIONS.find((f) => f.id === 'hx_reap').check(ch, derive(ch, S.hb));
     ch = mk({ cls: 'hxthread', level: 1, sub: 'marionette' }); r.tail1 = hxPulseTail(derive(ch, S.hb), 'hxthread'); ch = mk({ cls: 'hxmind', level: 1 }); r.tailM = hxPulseTail(derive(ch, S.hb), 'hxmind');
     r.ts = hxExtraEligible({ hxGroup: 'hxexec' }, { idx: 0, melee: true }, mk({ cls: 'hxexec', level: 5 }), { ts: true });
     const c1 = mk({ cls: 'hxmind', level: 3 }), c2b = normChar(newChar({ name: 'B', cls: 'fig' })); S.chars[c2b.id] = c2b; S.sa = { name: 'Geistimpuls', sid: 'hx_mind', k: 1, count: 1, expr: '1W8', cid: c1.id }; S.cur = c2b.id; const nlog = S.log.length; saHit(); r.saBound = S.sa === null && !/Geistimpuls: Schaden/.test((S.log[0] || {}).label || '');
-    r.big = rollExpr('99999W99999+2').groups[0].rolls.length;
+    /* seit FC68-08 (dev.52) und Fehlerliste #20 (dev.78, PO): Übergrenzen werden abgewiesen statt auf 1000 Würfel gekürzt; Grenzwert selbst bleibt gültig (wie audit68) */
+    { const x = rollExpr('99999W99999+2'), y = rollExpr('1000W10000+2'); r.big = x.invalid === true && x.groups.length === 0 && x.total === 0 && !y.invalid && y.groups[0].rolls.length === 1000; }
     return r; });
   T('HB-01: ungültige Wandelgestalt wird beim Import gemeldet und bricht die Berechnung nicht', au.v1 && au.d1 === true, au);
   T('HB-02: doppelte Mehrklasse wird gemeldet und nur einmal gezählt', au.v2 && au.lv2 === 4 && au.w2, au);
@@ -68,7 +88,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   T('HB-09/10: keine Unterklassenhinweise vor Stufe 3, klarer Geistimpuls-Hinweis', !/Marionettenhieb/.test(au.tail1) && /Einmal pro Magieaktion/.test(au.tailM), [au.tail1, au.tailM]);
   T('HB-13: Urteil auch mit True Strike', au.ts === true, au.ts);
   T('HB-14: Angriffsdialog bricht nach Heldenwechsel ab', au.saBound, au);
-  T('HB-15: Würfelausdruck begrenzt', au.big === 1000, au.big);
+  T('HB-15: Würfelausdruck begrenzt (Übergrenze abgewiesen, 1000 Würfel erlaubt)', au.big === true, au.big);
   /* HB-12: nur regelkonformes Multiclassing (Entscheid 25.11.) */
   const mcr = await p.evaluate(() => { const ch = normChar(newChar({ name: 'M', cls: 'wiz', level: 3, base: { str: 10, dex: 12, con: 14, int: 16, wis: 13, cha: 8 } })); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'build';
     let opts = null; for (let st = 0; st < 7; st++) { S.step = st; render(); const sel = document.getElementById('addMc'); if (sel) { opts = [...sel.options].filter((o) => o.value).map((o) => o.value + (o.disabled ? '-' : '+')); break; } }

@@ -2,6 +2,8 @@
    Werte nach dem SRD (deutsche Kurzfassung). Format wie BESTIARY: [Name, HG, RK, TP, TP-Würfel, Bewegung, Initiative, Angriffe, Merkmale] */
 Object.assign(CR_XP, { '21': 33000, '22': 41000, '23': 50000, '24': 62000, '30': 155000 });
 Object.assign(BESTIARY, {
+ wundenspiegel:['Wundenspiegel','6',16,136,'136','12 m',2,[['Klaue',7,'2W8+4','Hieb']],'Eigenes Monster · Aberration, gross. Vierbeinige, augenlose Kreatur aus beweglichen, spiegelartigen Knochenplatten. Blindsicht 18 m. Mehrfachangriff: zwei Klauenangriffe (1,5 m). Zerbrochene Reflexion (Aufladung 5–6): Erschafft drei Abbilder (RK 16, 1 TP je Abbild). Solange mindestens eines existiert, hat der Wundenspiegel Vorteil auf Angriffswürfe. Abbilder können sich bewegen, nicht angreifen; sie verschwinden nach spätestens 1 Minute. SL verwaltet Abbilder und Vorteil. Gespiegeltes Leid (Reaktion): Nach erlittenem Schaden muss eine andere wahrnehmbare Kreatur in 9 m einen CHA-Rettungswurf SG 15 schaffen oder die Hälfte des tatsächlich erlittenen Schadens (abgerundet) als psychischen Schaden erleiden. Das Original nimmt den Schaden weiterhin vollständig. SL verwaltet die Reaktion. HG vorläufig.',{rech:[{name:'Zerbrochene Reflexion',min:5,ab:'',dc:0,dmg:'',ty:'',half:false,txt:'Drei Abbilder: RK 16, je 1 TP; keine Angriffe. Vorteil solange mindestens eines besteht. SL verwaltet Position und Ablauf nach 1 Minute.'}]}],
+
  /* Stadt, Strasse & Lager */
  'tribal-warrior':['Stammeskrieger','1/8',13,9,'2W8','9 m',0,[['Speer',3,'1W6+1','Stich']],'Rudeltaktik: Vorteil, wenn ein Verbündeter neben dem Ziel steht.'],
  mastiff:['Dogge','1/8',12,5,'1W8+1','12 m',2,[['Biss',3,'1W6+1','Stich']],'Biss: STÄ SG 11 oder liegend (nur höchstens mittelgrosse Ziele).'],
@@ -10,7 +12,7 @@ Object.assign(BESTIARY, {
  doppelganger:['Doppelgänger','3',14,52,'8W8+16','9 m',4,[['Schlag',6,'2W6+4','Wucht']],'Mehrfachangriff: zwei Schläge und Verstörender Anblick (WEI SG 12, verängstigt). Gestaltwandler, liest Gedanken.'],
  archmage:['Erzmagier','12',17,170,'31W8+31','9 m',2,[['Arkaner Stoss',9,'4W10+5','Energie']],'Mehrfachangriff: vier Arkane Stösse (Reichweite 45 m). Zauber bis Grad 9 (z. B. Kegel der Kälte, Zeitstopp). Magieresistenz.'],
  /* Wald & Wildnis */
- panther:['Panther','1/4',13,13,'3W8','15 m',3,[['Zerfetzen',5,'1W6+3','Hieb']],'Anspringen: nach 6 m Anlauf liegend, dann Zerfetzen als Bonusaktion.'],
+ panther:['Panther','1/4',13,13,'3W8','15 m, Klettern 12 m',3,[['Zerfetzen',5,'1W6+3','Hieb']],'Dunkelsicht 18 m, passive Wahrnehmung 14. Flinke Flucht (Bonusaktion): Rückzug oder Verstecken.'],
  'giant-owl':['Rieseneule','1/4',12,19,'3W10+3','1,5 m, Fliegen 18 m',2,[['Krallen',4,'1W10+2','Hieb']],'Vorbeifliegen. Zauber: Magie entdecken, Tiere aufspüren.'],
  sprite:['Sprite','1/4',15,10,'4W4','3 m, Fliegen 12 m',4,[['Nadelschwert',6,'1W4+4','Stich'],['Verzaubernder Bogen',6,'1','Stich']],'Verzaubernder Bogen: bezaubert bis zum Beginn seines nächsten Zuges. Herzblick, Unsichtbarkeit.'],
  'awakened-tree':['Erweckter Baum','2',13,59,'7W12+14','6 m',-2,[['Schlag',6,'3W6+4','Wucht']],'Verwundbar gegen Feuer. Resistenz gegen Wucht und Stich. Wirkt reglos wie ein Baum.'],
@@ -98,7 +100,7 @@ Object.assign(BESTIARY, {
 
 /* ---- Typische Fundorte (erster = Hauptfundort) ---- */
 const HABITATS = { stadt: 'Stadt, Strasse und Lager', wald: 'Wald und Wildnis', gebirge: 'Gebirge und Hügel', hoehle: 'Höhlen und Unterreich', sumpf: 'Sumpf und Moor', gruft: 'Gruft, Ruine und Friedhof', kueste: 'Küste und Gewässer', wueste: 'Wüste und Ödland', eis: 'Eis und Hoher Norden', ebenen: 'Andere Ebenen', arkan: 'Magierturm und Verliese' };
-const MOB_HAB = {
+const MOB_HAB = { wundenspiegel:'gruft arkan',
  bandit: 'stadt wald', 'bandit-captain': 'stadt wald', cultist: 'stadt gruft', 'cult-fanatic': 'stadt gruft', guard: 'stadt', thug: 'stadt', veteran: 'stadt', knight: 'stadt', priest: 'stadt', mage: 'stadt arkan', assassin: 'stadt', commoner: 'stadt', noble: 'stadt', acolyte: 'stadt', scout: 'wald stadt', spy: 'stadt', berserker: 'gebirge eis', druid: 'wald', gladiator: 'stadt', 'tribal-warrior': 'wald wueste', mastiff: 'stadt', 'swarm-of-rats': 'stadt hoehle', wererat: 'stadt hoehle', doppelganger: 'stadt', archmage: 'arkan stadt',
  goblin: 'wald hoehle', 'goblin-boss': 'wald hoehle', hobgoblin: 'gebirge wald', kobold: 'hoehle gebirge', gnoll: 'wueste wald', bugbear: 'wald hoehle', orc: 'gebirge wald', ogre: 'gebirge wald', minotaur: 'hoehle gruft', troll: 'gebirge sumpf', 'hill-giant': 'gebirge', 'stone-giant': 'gebirge hoehle', 'frost-giant': 'eis gebirge', 'fire-giant': 'gebirge ebenen', ettin: 'gebirge hoehle', 'cloud-giant': 'gebirge',
  skeleton: 'gruft', zombie: 'gruft', ghoul: 'gruft', shadow: 'gruft', wight: 'gruft', ghost: 'gruft', mummy: 'gruft wueste', 'vampire-spawn': 'gruft stadt', vampire: 'gruft', banshee: 'gruft wald', specter: 'gruft', wraith: 'gruft', 'crawling-claw': 'gruft', ghast: 'gruft', 'ogre-zombie': 'gruft', 'mummy-lord': 'gruft wueste', lich: 'gruft arkan',
@@ -125,22 +127,30 @@ function mobRec(cr) {
 function mobFits(cr, L) { const r = mobRec(cr); return L >= r.lo && L <= r.hi + (r.swarm ? 1 : 0); }
 
 /* ---- Bestiarium-Ansicht: nach Fundort, darin nach Stufenempfehlung ---- */
-function bestiaryView() {
-  const q = (S.mq || '').toLowerCase(); const hab = S.mhab || ''; const ch = cur(); const L = +S.mlv || 0; const myL = ch ? derive(ch, S.hb).level : 0;
+function bestiaryDetail(k){const m=BESTIARY[k];if(!m)return '';const pic=typeof mobPic==='function'&&mobPicSrc(k);return '<div class="mobdetail">' + (pic ? mobPic(k, 'mpicL') : '') + (typeof mobSaveRow === 'function' ? mobSaveRow(k, m[0]) : '') + '<div class="atks">' + m[7].map((a) => '<div class="atk"><div class="an"><b>' + esc(a[0]) + '</b><small>' + esc(a[3]) + '</small></div><button class="rb" data-act="xroll" data-atk="1" data-mod="' + esc(a[1]) + '" data-label="' + esc(m[0]) + ': ' + esc(a[0]) + '">' + sgn(a[1]) + '</button>' + (/W/.test(a[2]) ? '<button class="rb dmgb" data-act="dmg" data-expr="' + esc(a[2].replace(/−/g, '-')) + '" data-label="' + esc(m[0]) + ': ' + esc(a[0]) + ' Schaden">' + esc(a[2]) + '</button>' : '<span class="rb dmgb">' + esc(a[2]) + '</span>') + '</div>').join('') + '</div>' + (m[8] ? '<p>' + esc(m[8]) + '</p>' : '') + '<p class="hint">Fundorte: ' + mobHab(k).map((h) => HABITATS[h]).join(', ') + '</p>' + (typeof mobTools === 'function' ? mobTools(k) : '') + '</div>';}
+function bestiaryResults() {
+  const q = (S.mq || '').toLowerCase(); const hab = S.mhab || ''; const L = +S.mlv || 0;
   const own = (k) => typeof isOwnMob === 'function' && isOwnMob(k); const nOwn = Object.keys(BESTIARY).filter(own).length;
   const all = Object.entries(BESTIARY).filter(([k, m]) => (!q || m[0].toLowerCase().includes(q)) && (hab === 'own' ? own(k) : !hab || mobHab(k).includes(hab)) && (!L || mobFits(m[1], L)));
   const byCr = (a, b) => crNum(a[1][1]) - crNum(b[1][1]) || cmpDe(a[1][0], b[1][0]);
   const groups = hab === 'own' ? (all.length ? [['own', all.sort(byCr)]] : []) : hab ? [[hab, all.sort(byCr)]] : Object.keys(HABITATS).map((h) => [h, all.filter(([k]) => mobHab(k)[0] === h).sort(byCr)]).filter(([, l]) => l.length);
-  const card = ([k, m]) => { const r = mobRec(m[1]); const pic = typeof mobPic === 'function' ? mobPic(k) : ''; return '<details class="mob' + (own(k) ? ' own' : '') + (pic ? ' haspic' : '') + '"><summary>' + pic + '<b>' + esc(m[0]) + (own(k) ? ' <span class="mown" title="Eigenes Monster">✎</span>' : '') + '</b><span class="mrec">' + r.txt + '</span><small>HG ' + m[1] + ' · ' + (CR_XP[m[1]] || 0) + ' EP · RK ' + m[2] + ' · TP ' + m[3] + ' · ' + esc(m[5]) + '</small></summary>' + (pic ? mobPic(k, 'mpicL') : '') + (typeof mobSaveRow === 'function' ? mobSaveRow(k, m[0]) : '') + '<div class="atks">' + m[7].map((a) => '<div class="atk"><div class="an"><b>' + esc(a[0]) + '</b><small>' + esc(a[3]) + '</small></div><button class="rb" data-act="xroll" data-atk="1" data-mod="' + esc(a[1]) + '" data-label="' + esc(m[0]) + ': ' + esc(a[0]) + '">' + sgn(a[1]) + '</button>' + (/W/.test(a[2]) ? '<button class="rb dmgb" data-act="dmg" data-expr="' + esc(a[2].replace(/−/g, '-')) + '" data-label="' + esc(m[0]) + ': ' + esc(a[0]) + ' Schaden">' + esc(a[2]) + '</button>' : '<span class="rb dmgb">' + esc(a[2]) + '</span>') + '</div>').join('') + '</div>' + (m[8] ? '<p>' + esc(m[8]) + '</p>' : '') + '<p class="hint">Fundorte: ' + mobHab(k).map((h) => HABITATS[h]).join(', ') + '</p>' + (typeof mobTools === 'function' ? mobTools(k) : '') + '</details>'; };
+  const card = ([k, m]) => { const r = mobRec(m[1]); const pic = typeof mobPic === 'function' ? mobPic(k) : ''; return '<details data-mid="' + esc(k) + '" class="mob' + (own(k) ? ' own' : '') + (pic ? ' haspic' : '') + '"><summary>' + pic + '<b>' + esc(m[0]) + (own(k) ? ' <span class="mown" title="Eigenes Monster">✎</span>' : '') + '</b><span class="mrec">' + r.txt + '</span><small>HG ' + m[1] + ' · ' + (CR_XP[m[1]] || 0) + ' EP · RK ' + m[2] + ' · TP ' + m[3] + ' · ' + esc(m[5]) + '</small></summary>' + '</details>'; };
+  return (groups.length ? groups.map(([h, l]) => '<h3 class="mhab">' + esc(h === 'own' ? 'Eigene Monster' : HABITATS[h]) + ' <small>' + l.length + '</small></h3><div class="mobs cvl">' + l.map(card).join('') + '</div>').join('') : '<p class="empty">' + (hab === 'own' && !nOwn ? 'Noch keine eigenen Monster.' : 'Keine Kreatur passt zu diesem Filter.') + '</p>');
+}
+function bestiaryView() {
+  const hab=S.mhab||'',L=+S.mlv||0,ch=cur(),myL=ch?derive(ch,S.hb).level:0,nOwn=Object.keys(BESTIARY).filter(k=>typeof isOwnMob==='function'&&isOwnMob(k)).length;
   /* M03: schmaler Banner; Planer und eigene Monster im Kopf des Abschnitts. Am Handy stehen Suche und Filter vor diesen Knöpfen (CSS «M03»). */
-  const intro = 'Sortiert nach typischem Fundort, darin nach Stärke. Die Empfehlung gilt für eine Gruppe von vier Helden – so wird ein spontaner Kampf weder unlogisch noch zu übel.';
+  const intro = 'Kreaturen nach Fundort und Stärke. Die Stufenempfehlung dient als Richtwert für eine Gruppe von vier Helden.';
   return slimBanner('drache', 'Bestiarium', intro) +
     '<section class="blk mobsec"><div class="bhead"><h2>Bestiarium <small>' + Object.keys(BESTIARY).length + ' Kreaturen</small></h2><div class="chips mact"><button class="btn sm" data-act="encOpen">Begegnung planen</button><button class="btn sm ghost" data-act="encRandOpen">🎲 Zufalls&shy;begegnung</button><button class="btn sm ghost" data-act="meNew">+ Eigenes Monster</button><button class="btn sm ghost" data-act="meShare">' + (nOwn ? 'Teilen' : 'Monster laden') + '</button></div></div>' +
     (typeof hlOn === 'function' && hlOn('tipps') ? '<p class="nb mintro">' + intro + '</p>' : '') +
     '<div class="row">' + field('Suchen', '<input type="text" id="mq" value="' + esc(S.mq || '') + '" placeholder="z. B. Goblin">') + field('<span class="mlong">Passend für </span>Gruppenstufe', '<select id="mlv"><option value="">alle Stufen</option>' + Array.from({ length: 20 }, (_, i) => i + 1).map((l) => '<option value="' + l + '"' + (L === l ? ' selected' : '') + '>Stufe ' + l + (myL === l ? ' (dein Held)' : '') + '</option>').join('') + '</select>') + '</div>' +
     '<div class="chips mhabs">' + chip(!hab, 'Alle Fundorte', 'data-act="mHab" data-arg=""') + (nOwn ? chip(hab === 'own', '✎ Eigene (' + nOwn + ')', 'data-act="mHab" data-arg="own"') : '') + Object.entries(HABITATS).map(([k, l]) => chip(hab === k, l, 'data-act="mHab" data-arg="' + esc(k) + '"')).join('') + '</div>' +
-    (groups.length ? groups.map(([h, l]) => '<h3 class="mhab">' + esc(h === 'own' ? 'Eigene Monster' : HABITATS[h]) + ' <small>' + l.length + '</small></h3><div class="mobs cvl">' + l.map(card).join('') + '</div>').join('') : '<p class="empty">' + (hab === 'own' && !nOwn ? 'Noch keine eigenen Monster.' : 'Keine Kreatur passt zu diesem Filter.') + '</p>') + '</section>';
+    '<div id="bestiaryResults">'+bestiaryResults()+'</div></section>';
 }
+document.addEventListener('toggle',ev=>{const d=ev.target;if(!d?.matches?.('details.mob[data-mid]')||!d.open||d.querySelector('.mobdetail'))return;d.insertAdjacentHTML('beforeend',bestiaryDetail(d.dataset.mid));},true);
+function paintBestiaryResults(){const el=$('#bestiaryResults');if(!el||S.view!=='mobs')return;cvStop();el.innerHTML=bestiaryResults();}
+
 XA.mHab = (t, a) => { S.mhab = a; render(); };
 document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 'mlv') { S.mlv = ev.target.value; render(); } });
 

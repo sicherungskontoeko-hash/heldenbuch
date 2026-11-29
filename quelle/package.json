@@ -5,7 +5,8 @@
   "description": "Deutschsprachiger D&D-2024-Charakterbogen (SRD 5.2) – Build und Tests",
   "scripts": {
     "build": "bash build.sh",
-    "test": "bash tests/run-all.sh"
+    "test": "bash tests/run-all.sh",
+    "postinstall": "node tests/install-python.cjs && playwright install chromium"
   },
   "devDependencies": {
     "playwright": "1.56.0",
@@ -13,6 +14,6 @@
     "websocket-stream": "5.5.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13.0"
   }
 }

@@ -1,0 +1,27 @@
+"""Product UI regression: reuse the static search view and measure list geometry once.
+Offline HTML; storage stub. No native storage/network/WebGL claims.
+"""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import os, sys
+root = Path(__file__).resolve().parent.parent
+html = Path(sys.argv[1]) if len(sys.argv)>1 else root/'app/Heldenbuch.html'
+stub = """<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}window.__hbWelcomeTest=true;})();</script>"""
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,args=['--no-sandbox'])
+    a = b.new_page(viewport={'width':390,'height':844}); errors=[]; checks=[]
+    a.on('pageerror',lambda e:errors.append(str(e))); a.route('**/*',lambda r:r.abort())
+    a.set_content(stub+html.read_text(),wait_until='domcontentloaded'); a.wait_for_function("typeof S !== 'undefined' && !!document.querySelector('#view *')")
+    def test(name, js):
+        try: ok = a.evaluate(js) is True
+        except Exception as e: print(str(e)); ok=False
+        checks.append(ok); print(('PASS ' if ok else 'FAIL ')+name,flush=True)
+    test('Filtered index equals the prior filter, and reuses it', """()=>{S.hb={};rule('homeview');S.rules.homeview=false;SRCH_IDX=null;const a=srchAll(),b=srchAll(),ref=srchIndex().filter(e=>!srchHome(e));return a.length===ref.length&&a.every((e,i)=>e===ref[i])&&a===b}""")
+    test('Expanded index includes the full extension; toggle back excludes it', """()=>{S.rules.homeview=true;const a=srchAll(),ref=srchIndex();S.rules.homeview=false;const b=srchAll();return a.length===ref.length&&a.every((e,i)=>e===ref[i])&&b.every(e=>!srchHome(e))&&b.length<a.length}""")
+    test('House rules added, edited and removed immediately; no contamination of index', """()=>{const n=srchAll().length;S.hb={z:{id:'z',name:'Testregel QZX',kind:'rule',text:'Alt'}};const a=srchRun('QZX','','');S.hb.z.text='Neu';const b=srchRun('QZX','','');S.hb={};return a.length===1&&a[0].text==='Alt'&&b.length===1&&b[0].text==='Neu'&&srchAll().length===n&&!srchIndex().some(e=>e.id==='z')}""")
+    test('Index invalidation also discards the cached filtered view', """()=>{const a=srchAll();SRCH_IDX=null;const b=srchAll();return a!==b&&a.length===b.length&&a[0]!==b[0]&&b===srchAll()}""")
+    test('Search scoring and result ordering equal the previous algorithm', """()=>{const old=(q,cat,src)=>{const words=fold(q).split(/\\s+/).filter(Boolean),vis=itemVis(),L=(rule('homeview')?srchIndex().slice():srchIndex().filter(e=>!srchHome(e))),out=[];for(const e of L){if(e.cat==='item'&&!vis(e.id))continue;if(cat&&e.cat!==cat&&!(cat==='feature'&&e.cat==='option'))continue;if(src&&e.src!==src)continue;let score=0,ok=true;for(const w of words){if(e.fn.startsWith(w))score+=10;else if(e.fn.includes(w))score+=6;else if(e.fe.includes(w))score+=5;else if(e.ft.includes(w))score+=1;else {ok=false;break}}if(!ok)continue;if(!words.length)score=1;out.push([score,e])}return out.sort((a,b)=>b[0]-a[0]||cmpDe(a[1].name,b[1].name)).slice(0,60).map(x=>x[1])};for(const enabled of [false,true]){S.rules.homeview=enabled;for(const args of [['Feuer','',''],['Fireball','spell',''],['','feature',''],['','item',''],['Goblin','monster','srd'],['','species',''],['Heilung','','srd']]){const x=old(...args),y=srchRun(...args);if(x.length!==y.length||x.some((e,i)=>e!==y[i]))return false}}return true}""")
+    test('List snapshot retains the former height and first-visible anchor in one pass', """()=>{const v=document.createElement('div');v.innerHTML='<div class="cvl"><details><summary><b>A</b></summary></details><details><summary><b>B</b></summary></details><details><summary><b>C</b></summary></details></div>';document.body.append(v);let calls=0;const rows=[...v.querySelectorAll('details')],rects=[{top:-100,bottom:-20,height:80},{top:-20,bottom:30,height:50},{top:30,bottom:95,height:65}];rows.forEach((r,i)=>{r.style.cssText='padding:0;border:0';r.getBoundingClientRect=()=>{calls++;return rects[i]}});const s=cvKeep(v);v.remove();return !!s&&Array.isArray(s.keep)&&JSON.stringify(s.keep)===JSON.stringify([['A',80],['B',50],['C',65]])&&s.anchor.i===1&&s.anchor.k==='B'&&s.anchor.top===-20&&calls===3}""")
+    test('If all entries are above the viewport, the last entry remains the anchor', """()=>{const v=document.createElement('div');v.innerHTML='<div class="cvl"><details><summary><b>A</b></summary></details><details><summary><b>B</b></summary></details></div>';document.body.append(v);[...v.querySelectorAll('details')].forEach((r,i)=>{r.getBoundingClientRect=()=>({top:-200+i*50,bottom:-150+i*50,height:50})});const s=cvKeep(v);v.remove();return s?.anchor?.i===1&&s.anchor.k==='B'&&s.anchor.top===-150}""")
+    test('Actual spell book renders and retains its scroll position on repaint', """()=>{S.view='spells';render();const v=$('#view');const rows=v.querySelectorAll('.cvl>details');if(rows.length<10)return false;window.scrollTo(0,900);const y=window.scrollY;render();return y>0&&Math.abs(window.scrollY-y)<20&&v.querySelectorAll('.cvl>details').length===rows.length}""")
+    checks.append(not errors); print('Browser errors:',errors); b.close();print(f'{sum(checks)}/{len(checks)} passed');sys.exit(not all(checks))

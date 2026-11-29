@@ -39,7 +39,9 @@ const WERTE = () => { const r = {}; Object.values(S.chars).forEach((ch) => { con
   const datei = await p.evaluate(() => exportData(Object.values(S.chars), true));
   T('Sicherung enthält alle Helden und Extras', await p.evaluate(([d, d2]) => { const o = JSON.parse(d); return o.chars.length === d2 && o.hb.some((h) => h.id === 'hbtest1') && o.extra.mobs.some((m) => m.id === 'dtest') && o.extra.enc.some((e) => e.id === 'etest'); }, [datei, nExp]));
   // alles löschen, neu laden, Sicherung einspielen
-  await p.evaluate(() => { localStorage.clear(); });
+  /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB 'fablecrown-local': echtes Löschen des Gerätespeichers = ausstehende Speicherungen abwarten, Datenbank schliessen und löschen, dazu localStorage leeren */
+  await p.waitForFunction(() => !atomicBusy);
+  await p.evaluate(() => new Promise((res) => { atomicDB.close(); const q = indexedDB.deleteDatabase('fablecrown-local'); q.onsuccess = q.onerror = q.onblocked = () => res(); localStorage.clear(); }));
   await p.reload(); await p.waitForTimeout(600);
   T('Nach dem Löschen leer (nur Beispielheld möglich)', await p.evaluate(() => Object.values(S.chars).filter((c) => /^D/.test(c.name)).length === 0));
   await p.evaluate((d) => { localStorage.setItem('hb_dice_fx', 'aus'); Object.keys(S.chars).forEach((k) => { delete S.chars[k]; persist('c', k); }); importJson(d); }, datei);

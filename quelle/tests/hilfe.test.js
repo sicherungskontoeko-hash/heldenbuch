@@ -99,6 +99,25 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; hlSetLevel('neu'); render(); });
   await check(p);
   T('Handy Einsteiger: Würfelfenster verdeckt die Nachbessern-Leiste nicht', await p.evaluate(() => { const a = $('#toast').getBoundingClientRect(), c = document.getElementById('boostBar').getBoundingClientRect(); return a.top >= c.bottom - 1 || c.top >= a.bottom - 1; }));
+  for (const vp of [{ width: 320, height: 568 }, { width: 768, height: 1024 }]) {
+    await p.setViewportSize(vp); await check(p);
+    T(vp.width + ': Würfelfenster und Nachbessern-Leiste sichtbar und getrennt', await p.evaluate(() => {
+      const t = $('#toast'), c = $('#boostBar'), a = t.getBoundingClientRect(), r = c.getBoundingClientRect();
+      return !t.hidden && !c.hidden && a.height > 0 && r.height > 0 && r.bottom <= a.top && r.top >= 0 && a.bottom <= innerHeight;
+    }));
+  }
+  await p.evaluate(() => { $('#toast').hidden = true; });
+  await p.waitForTimeout(100);
+  T('Nachbessern-Leiste rückt nach Schliessen des Würfelfensters nach unten', await p.evaluate(() => !$('#boostBar').hidden && Math.abs(innerHeight - $('#boostBar').getBoundingClientRect().bottom - 94) <= 2));
+  await ctx.close();
+
+  /* Desktop: Würfel- und Nachbesserungsdialog dürfen sich ebenfalls nicht überdecken. */
+  [ctx, p] = await page({width:1280,height:900});
+  await hero(p, 'neu'); await check(p);
+  T('Desktop: Würfelfenster und Nachbessern-Leiste sichtbar und getrennt', await p.evaluate(() => {
+    const t=$('#toast'), c=$('#boostBar'), a=t.getBoundingClientRect(), r=c.getBoundingClientRect();
+    return !t.hidden&&!c.hidden&&a.height>0&&r.height>0&&r.bottom<=a.top&&r.top>=0&&a.bottom<=innerHeight;
+  }));
   await ctx.close();
 
   /* ---------- Willkommen: Stufe wählen; Übernahme des alten Rechenweg-Schalters ---------- */

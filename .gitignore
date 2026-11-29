@@ -11,3 +11,8 @@ quelle/index.html
 shot-*.png
 quelle/tests/engine-log/
 quelle/tests/echt-bilder/
+
+# Lokale Gesamttest-Artefakte
+quelle/tests/run-logs/
+__pycache__/
+*.pyc

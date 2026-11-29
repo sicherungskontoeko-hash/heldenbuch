@@ -9,7 +9,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); });
+  await p.addInitScript(() => { localStorage.setItem('heldenbuch_player', 'Erweiterungstest'); localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); });
   await p.goto('file://' + target); await p.waitForTimeout(500);
 
   /* ---------- Daten ---------- */
@@ -69,20 +69,42 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
 
   /* ---------- Aktionsökonomie ---------- */
   const eco = await p.evaluate((hx) => { const out = { runs: 0, bad: [] }; const base = { str: 16, dex: 14, con: 16, int: 16, wis: 12, cha: 10 };
-    const close = () => { S.sa = null; S.dp = null; S.modal = null; const m = document.getElementById('modal'); if (m) m.hidden = true; };
+    // Isolierte Aktionsfälle; die SL bestätigt für diesen Positivtest die regelkonformen Auslöser.
+    window.confirm = () => true;
+    const close = () => { S.sa = null; S.dp = null; S.modal = null; const m = document.getElementById('modal'); if (m) m.hidden = true; orbPrompt(''); };
+    const finish = (ch, id) => {
+      if (id === 'f:hx_cell') { const b = document.querySelector('#prompt [data-act=hxCellGo]:not([data-arg=x])'); if (b) XA.hxCellGo(b, b.dataset.arg, '', ch); }
+      if (id === 'f:hx_intercept' || id === 'f:hx_use_hxg_save') { const b = document.querySelector('#prompt [data-act=hxGuardGo][data-arg=ok]'); if (b) { const n = $('#hxGuardN'); if (n) n.value = '1'; XA.hxGuardGo(b, 'ok'); } }
+    };
     for (const id of hx) for (const sb of CLASSES[id].subs) for (const lv of [1, 3, 6, 11, 18, 20]) {
       Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'E', cls: id, level: lv, sub: lv >= 3 ? sb.id : '', base, weapons: [{ w: 'longsword' }], armor: 'chainmail' })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true;
       const c = derive(ch, S.hb);
       for (const o of turnOpts(c).filter((x) => /^f:hx_/.test(x.id))) { ch.play.res = {}; turnReset(ch); close(); const fa = FEAT_ACTIONS.find((f) => 'f:' + f.id === o.id) || {}; const resK = fa.res; const r0 = resK ? +(ch.play.res[resK] || 0) : 0;
-        try { turnRun(ch, o.id); out.runs++; } catch (e) { out.bad.push(o.id + ': ' + e.message); continue; } close(); const t = turnSt(ch);
+        try { turnRun(ch, o.id); finish(ch, o.id); out.runs++; } catch (e) { out.bad.push(o.id + ': ' + e.message); continue; } close(); const t = turnSt(ch);
         const okCost = o.cost === 'a' ? t.a >= 1 : o.cost === 'b' ? t.b === 1 && t.a === 0 : o.cost === 'r' ? t.r === 1 && t.a === 0 && t.b === 0 : t.a === 0 && t.b === 0 && t.r === 0;
         if (!okCost) out.bad.push(id + lv + ' ' + o.id + ' Kosten ' + o.cost + ' → ' + JSON.stringify({ a: t.a, b: t.b, r: t.r }));
         if (resK && +(ch.play.res[resK] || 0) !== r0 + (fa.resN || 1)) out.bad.push(o.id + ' Ressource ' + resK + ' nicht gebucht');
-        if (o.cost !== 'f') { const t1 = JSON.stringify(ch.play.res); const n1 = (S.log || []).length; const before = JSON.stringify({ a: t.a, b: t.b, r: t.r }); turnRun(ch, o.id); close(); const t2 = turnSt(ch);
+        if (o.cost !== 'f') { const t1 = JSON.stringify(ch.play.res); const n1 = (S.log || []).length; const before = JSON.stringify({ a: t.a, b: t.b, r: t.r }); turnRun(ch, o.id); finish(ch, o.id); close(); const t2 = turnSt(ch);
           if (o.cost !== 'a' && JSON.stringify(ch.play.res) !== t1) out.bad.push(o.id + ' zweite ' + o.cost + ' im selben Zug hat Ressource verbraucht'); if (o.cost === 'b' && t2.b !== 1) out.bad.push(o.id + ' Bonusaktion doppelt'); }
       } }
     return out; }, HXC);
   T('Jede neue Fähigkeit bucht genau ihre Aktion/Bonusaktion/Reaktion und Ressource', eco.runs > 300 && eco.bad.length === 0, eco);
+  const cell = await p.evaluate(() => {
+    orbPrompt(''); S.dp = S.sa = null; S.modal = null; $('#modal').hidden = true;
+    const ch = normChar(newChar({ name: 'Zelltest', cls: 'hxform', level: 18, base: { str: 16, dex: 14, con: 16, int: 10, wis: 10, cha: 10 } }));
+    S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.hp = 1; ch.play.localFight = true; turnReset(ch);
+    const state = () => [ch.play.hp, +ch.play.hdUsed || 0, +ch.play.res.hxf_cell || 0, turnSt(ch).b];
+    const before = state(); turnRun(ch, 'f:hx_cell'); const opened = state();
+    $('#prompt [data-act=hxCellGo][data-arg=x]').click(); const cancelled = state();
+    turnRun(ch, 'f:hx_cell'); const btn = $('#prompt [data-act=hxCellGo][data-arg="10"]');
+    const oldRandom = Math.random; Math.random = () => .5;
+    try { btn.click(); } finally { Math.random = oldRandom; }
+    const booked = state(); XA.hxCellGo(btn, '10', '', ch); turnRun(ch, 'f:hx_cell'); const repeated = state();
+    return { before, opened, cancelled, booked, repeated, expectedHP: 1 + 6 + derive(ch, S.hb).mod.con };
+  });
+  T('Zellgedächtnis: Auswahl und Abbruch kosten nichts', cell.before.join() === '1,0,0,0' && cell.opened.join() === cell.before.join() && cell.cancelled.join() === cell.before.join(), cell);
+  T('Zellgedächtnis: genau 1 Trefferwürfel, 1 Nutzung und 1 Bonusaktion, keine Doppelbuchung', cell.booked.join() === [cell.expectedHP, 1, 1, 1].join() && cell.repeated.join() === cell.booked.join(), cell);
+
   const form = await p.evaluate(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'F', cls: 'hxform', level: 5, sub: '', weapons: [{ w: 'longsword' }, { w: 'shortbow' }], armor: 'leather' })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
     let c = derive(ch, S.hb); const o1 = turnOpts(c).filter((o) => /^f:hx_form_\d+$/.test(o.id)); turnRun(ch, 'f:hx_form_1'); c = derive(ch, S.hb); const after = turnOpts(c).filter((o) => /^f:hx_form_\d+$/.test(o.id)).length;
     const blade = c.attacks.filter((a) => a.melee).length; const xd = (c.extraDice || c.xd || []); const forms = (ch.play.hxForms || []).join();
@@ -94,7 +116,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Wandelgestalt hält bis zum Beginn des nächsten eigenen Zuges, endet mit langer Rast', form.keepEnd === 'Klinge' && form.gone && form.longGone, form);
   T('Ab Stufe 11 zwei Formen gleichzeitig; Sehne +3 m', form.two.join() === '2' && form.sehne === 3, form);
   const strict = await p.evaluate(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'G', cls: 'hxguard', level: 5, sub: 'bastion', armor: 'chainmail', weapons: [{ w: 'longsword' }] })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
-    turnRun(ch, 'f:hx_intercept'); const r1 = turnSt(ch).r; const n = (S.log || []).length; turnRun(ch, 'f:hx_intercept'); const t = turnSt(ch); turnRun(ch, 'f:hx_fortify'); const used = +ch.play.res.hxg_bastion || 0; turnRun(ch, 'f:hx_challenge'); const b2 = turnSt(ch).b;
+    window.confirm=()=>true; orbPrompt(''); turnRun(ch, 'f:hx_intercept'); $('#hxGuardN').value='2'; XA.hxGuardGo($('#prompt [data-act=hxGuardGo][data-arg=ok]'),'ok'); const r1 = turnSt(ch).r; const n = (S.log || []).length; turnRun(ch, 'f:hx_intercept'); const t = turnSt(ch); turnRun(ch, 'f:hx_fortify'); const used = +ch.play.res.hxg_bastion || 0; turnRun(ch, 'f:hx_challenge'); const b2 = turnSt(ch).b;
     return { r1, used, b2, fort: derive(ch, S.hb).res.find((r) => r.k === 'hxg_bastion') }; });
   T('Strenge Regeln: zweite Reaktion bzw. Bonusaktion wird blockiert', strict.r1 === 1 && strict.used === 1 && strict.b2 === 1, strict);
 
@@ -105,8 +127,21 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
       doRest(ch, 'long', true); c2.res.forEach((r) => { if ((+ch.play.res[r.k] || 0) !== 0) out.push(id + '/' + sb.id + ' lange Rast ' + r.k); }); }
     return out; }, HXC);
   T('Kurze Rast füllt nur Kurzrast-Ressourcen, lange Rast alle', rest.length === 0, rest);
-  const leaf = await p.evaluate(() => { const ch = normChar(newChar({ name: 'L', cls: 'fig', level: 5, species: 'hxleaf' })); S.chars = { [ch.id]: ch }; S.cur = ch.id; const c = derive(ch, S.hb); ch.play.hp = 1; S.sr = { id: ch.id, want: { 10: 1 } }; XA.srDone(null, '', '', ch); const l = (S.log || []).find((x) => x.label === 'Trefferwürfel'); return l ? l.detail : ''; });
-  T('Hainhüter: Lichternte +ÜB bei kurzer Rast mit Trefferwürfel (im Protokoll)', /Lichternte \+3/.test(leaf), leaf);
+  const leaf = await p.evaluate(() => {
+    const rest = n => {
+      const ch = normChar(newChar({ name: 'L', cls: 'fig', level: 5, species: 'hxleaf', base: { str: 16, dex: 12, con: 14, int: 10, wis: 10, cha: 10 } }));
+      S.chars = { [ch.id]: ch }; S.cur = ch.id; const c = derive(ch, S.hb); ch.play.hp = 1; S.log = []; shortRestOpen(ch);
+      for (let i = 0; i < n; i++) $('#modal [data-act=srHd][data-arg="10"][data-d="1"]').click();
+      const oldRandom = Math.random; Math.random = () => .5;
+      try { $('#modal [data-act=srDone]').click(); } finally { Math.random = oldRandom; }
+      const l = (S.log || []).find(x => x.cid === ch.id && x.label === 'Trefferwürfel');
+      return { n, detail: l?.detail || '', hp: ch.play.hp, used: ch.play.hdUsed, expected: Math.min(c.hpMax, 1 + n * (6 + c.mod.con) + (n ? 5 + c.pb : 0)) };
+    };
+    return [rest(0), rest(1), rest(2)];
+  });
+  T('Hainhüter: Lichternte +ÜB bei kurzer Rast mit Trefferwürfel (im Protokoll)', leaf.slice(1).every(x => /Lichternte \+3/.test(x.detail)), leaf);
+  // Die bereits genehmigte Regel (cea5665) beinhaltet zusätzlich 1W8, genau einmal pro Rast.
+  T('Hainhüter: 1W8 + ÜB genau einmal bei 1 oder 2 Trefferwürfeln, ohne Würfel keine Heilung', leaf.every(x => x.hp === x.expected && x.used === x.n), leaf);
 
   /* ---------- Multiclassing ---------- */
   const mc = await p.evaluate(() => { const mk = (cls, lvl, multi, abil) => { const ch = normChar(newChar({ name: 'M', cls, level: lvl, multi, base: abil || { str: 15, dex: 14, con: 15, int: 13, wis: 10, cha: 8 } })); return derive(ch, S.hb); };

@@ -1,0 +1,19 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),{webcrypto}=require('crypto');const root=process.argv[2]||path.join(__dirname,'..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+const assert=require('node:assert/strict');const warnings=[],disk=new Map();let rejectClosed=false;const ctx=vm.createContext({console,crypto:webcrypto,COND:{},setTimeout,clearTimeout,localStorage:{get length(){return disk.size},key:i=>[...disk.keys()][i]??null,getItem:k=>disk.get(k)??null,setItem:(k,v)=>{if(rejectClosed&&k.startsWith("hb_hp_closed"))throw Error("quota");disk.set(k,v)},removeItem:k=>disk.delete(k)},bannerToast:(...x)=>warnings.push(x),failMarker:x=>{rejectClosed=x},auditFailure:()=>{process.exitCode=1},paintCamp:()=>{},initCall:()=>true});
+vm.runInContext(cut(read('rules.js'),'const NV_BAD =','/* ---------- Kampfrausch')+'\n'+cut(read('effects.js'),'const hxBlightDie=','function hxBlightOwn(')+'\n'+cut(read('effects.js'),'function hxBlightPrune(','function hxBlightDeath(')+`\nlet callback=null;const writes=[];const DB={doc:()=>({set:async x=>writes.push(x),onSnapshot:f=>{callback=f;return ()=>{}}}),hpTransactions:()=>({doc:()=>({set:async()=>{},delete:async()=>{}}),onSnapshot:()=>()=>{}})};let UID='ua',S={camp:'audit',combat:null};`+'\n'+cut(read('app.js'),'let combatUnsub =','function setMyInit('),ctx);
+
+vm.runInContext(`
+const state=(id,rev=1,round=1)=>({id,active:true,round,turn:'n:n1',npcs:[{id:'n1',name:'Goblin',hp:10,hpMax:10}],effects:[],rev,w:'ub'});
+const push=c=>callback({exists:!!c,data:()=>c});const reset=()=>{hpStop();hpClosedSeen.clear();hpClosedPending.clear();localStorage.clear?.();S.combat=S.combatRemote=S.combatPend=null;};
+const tests=[];const test=(id,expect,fn)=>{try{const actual=fn();tests.push({id,expect,actual,pass:JSON.stringify(expect)===JSON.stringify(actual)})}catch(e){tests.push({id,error:String(e)})}};
+subCombat();
+// Mixed legacy effectTarget and explicit retirement: a different retired ID
+// must not waive the guard for an observed, ambiguous target reuse.
+function mixed(id){let a=state(id);a.npcs.push({id:'n2',name:'Other',hp:10,hpMax:10});let op=hpTxMake(a,[{target:'n1',kind:'delta',value:-5}],'00000000000000000000000000000031');let b=hpTxProject(a,[op]);push(b);let rm=hpTxMake(b,[],'00000000000000000000000000000032',[],null,null,['n1'],['n2']);let c=hpTxProject({...b,rev:2,npcs:[]},[rm]);push(c);return c;}
+test('mixed retirement must not bypass the observed ambiguous ID guard', {ids:[],rev:2},()=>{reset();let c=mixed('mix1');push({...c,rev:3,npcs:[{id:'n1',name:'New',hp:10,hpMax:10}]});return {ids:S.combat.npcs.map(n=>n.id),rev:S.combat.rev};});
+test('mixed history still accepts a fresh ID', {ids:['n3'],hp:10},()=>{reset();let c=mixed('mix2');push({...c,rev:3,npcs:[{id:'n3',name:'New',hp:10,hpMax:10}]});return {ids:S.combat.npcs.map(n=>n.id),hp:S.combat.npcs[0]?.hp};});
+test('retired target projection preserves unrelated new ID', {ids:['n3'],hp:10},()=>{reset();let c=mixed('mix3');push({...c,rev:3,npcs:[{id:'n2',name:'Retired',hp:10,hpMax:10},{id:'n3',name:'New',hp:10,hpMax:10}],hpOps:c.hpOps.filter(x=>!x.retiredTargets?.length)});return {ids:S.combat.npcs.map(n=>n.id),hp:S.combat.npcs[0]?.hp};});
+test('reserve transition preserves identity and HP even with another retirement',5,()=>{reset();let a=state('mix4');a.npcs.push({id:'n2',name:'Other',hp:10,hpMax:10});let op=hpTxMake(a,[{target:'n1',kind:'delta',value:-5}],'00000000000000000000000000000041');let b=hpTxProject(a,[op]);push(b);let rm=hpTxMake(b,[],'00000000000000000000000000000042',[],null,null,['n1'],['n2']);let c=hpTxProject({...b,rev:2,npcs:[{...b.npcs[0],reserve:true}]},[rm]);push(c);push({...c,rev:3,npcs:[{...c.npcs[0],reserve:false}]});return S.combat.npcs[0]?.hp;});
+for(const t of tests)console.log(JSON.stringify(t));if(tests.some(t=>!t.pass))auditFailure();
+`,ctx);

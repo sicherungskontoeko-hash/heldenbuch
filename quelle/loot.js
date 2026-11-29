@@ -35,7 +35,7 @@ function lootGen(foes, hoard) {
   const nItems = hoard ? 1 + lootD(1, 2) : rnd() < Math.min(0.6, 0.25 + 0.05 * (foes.length - 1) + 0.1 * tier) ? 1 : 0;
   for (let i = 0; i < nItems; i++) {
     if (rnd() < 0.15) { const lv = [lootD(1, 2), 1 + lootD(1, 3), 3 + lootD(1, 3), 5 + lootD(1, 4)][tier]; scroll = 'Zauberschriftrolle (Grad ' + Math.min(9, lv) + ')'; continue; }
-    const r = lootWeighted(LOOT_RAR[tier]); const pool = Object.keys(MAGIC_ITEMS).filter((k) => MAGIC_ITEMS[k].r === r && !items.includes(k) && (!MAGIC_ITEMS[k].adv || vis(k))); if (pool.length) items.push(lootPick(pool));
+    const r = lootWeighted(LOOT_RAR[tier]); const pool = Object.keys(MAGIC_ITEMS).filter((k) => MAGIC_ITEMS[k].r === r && !MAGIC_ITEMS[k].orig && !items.includes(k) && (!MAGIC_ITEMS[k].adv || vis(k))); if (pool.length) items.push(lootPick(pool));
   }
   if (!hoard && !items.length && tier === 0 && rnd() < 0.3) items.push('potion-heal');
   const xp = foes.reduce((s, x) => s + (CR_XP[(BESTIARY[x.mid] || [])[1]] || 0), 0);

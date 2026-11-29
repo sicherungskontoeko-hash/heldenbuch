@@ -23,13 +23,22 @@ function undoBtnsRefresh(flash) {
 }
 /* Nach einer Änderung: Auf dem Bogen leuchtet der feste Rückgängig-Knopf kurz auf (keine schwebende Leiste, die Inhalt verdeckt).
    In anderen Ansichten erscheint die kleine Leiste unten für 6 Sekunden. */
+function hideUndoBar(el = document.getElementById('undoBar')) {
+  clearTimeout(undoBar.tm); clearTimeout(undoBar.fade);
+  if (el) { el.hidden = true; el.replaceChildren(); el.classList.remove('out'); delete el.dataset.hero; }
+}
+function undoBarSync() {
+  const el = document.getElementById('undoBar');
+  if (el && !el.hidden && (S.view === 'sheet' || el.dataset.hero !== S.cur || !undoN())) hideUndoBar(el);
+}
 function undoBar() {
   let el = document.getElementById('undoBar'); if (!el) { el = document.createElement('div'); el.id = 'undoBar'; document.body.appendChild(el); }
   S.undo = S.undo || []; const last = S.undo.filter((u) => u.id === S.cur).pop();
   const onSheet = undoBtnsRefresh(!!last) && S.view === 'sheet';
-  if (!last || onSheet) { el.hidden = true; return; }
+  if (!last || onSheet) { hideUndoBar(el); return; }
+  clearTimeout(undoBar.tm); clearTimeout(undoBar.fade); el.dataset.hero = S.cur;
   el.innerHTML = '<span>' + esc(last.label) + '</span><button data-act="undo">↶ Rückgängig</button>'; el.hidden = false; el.classList.remove('out'); void el.offsetWidth;
-  clearTimeout(undoBar.tm); undoBar.tm = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 350); }, 6000);
+  undoBar.tm = setTimeout(() => { el.classList.add('out'); undoBar.fade = setTimeout(() => hideUndoBar(el), 350); }, 6000);
 }
 function undoApply(ch, snap) { const d = JSON.parse(snap); Object.assign(ch, { play: d.play, items: d.items, inv: d.inv, comps: d.comps, xp: d.xp, level: d.level, multi: d.multi, hpRolls: d.hpRolls }); if (d.coins) ch.coins = d.coins; if (typeof orbPrompt === 'function') { S.dp = null; S.sa = null; orbPrompt(''); } }
 const undoN = () => (S.undo || []).filter((u) => u.id === S.cur).length, redoN = () => (S.redo || []).filter((u) => u.id === S.cur).length;
@@ -39,7 +48,7 @@ function undoDo() {
   if (i < 0) return; const u = S.undo.splice(i, 1)[0]; const ch = S.chars[u.id]; if (!ch) return;
   S.redo = S.redo || []; S.redo.push({ id: u.id, snap: undoSnap(ch), label: u.label, t: u.t }); if (S.redo.length > UNDO_MAX) S.redo.shift();
   undoApply(ch, u.snap); if (typeof vfxQuiet === 'function') vfxQuiet(); commit(); bannerToast('Rückgängig gemacht', u.label);
-  const el = document.getElementById('undoBar'); if (el) el.hidden = true;
+  hideUndoBar();
 }
 /* Wiederholen: den zuletzt zurückgenommenen Schritt wieder anwenden */
 function redoDo() {
@@ -100,16 +109,26 @@ function layoutSheet() {
   const sh = document.querySelector('.sheet'); if (!sh) return;
   const cols = sh.querySelector('.cols'); if (!cols) return;
   const parts = [...cols.querySelectorAll(':scope > .col')]; if (parts.length < 2) return;
+  if (!layoutSheet.orig) layoutSheet.orig=new WeakMap();
+  if (!layoutSheet.orig.has(cols)) layoutSheet.orig.set(cols,parts.map(p=>[...p.children]));
+  const orig=layoutSheet.orig.get(cols);
   if (!sh.hasAttribute('data-mg')) { cols.classList.remove('one', 'even'); return; }
-  const blocks = parts.flatMap((p) => [...p.children]); const vis = blocks.filter((b) => getComputedStyle(b).display !== 'none');
+  const blocks = orig.flat(); const vis = blocks.filter((b) => getComputedStyle(b).display !== 'none');
   cols.classList.toggle('one', vis.length <= 1);
-  if (window.innerWidth < 1000 || vis.length <= 1) { cols.classList.remove('even'); return; }
+  if (window.innerWidth < 1000 || vis.length <= 1) { if(cols.classList.contains('even'))orig.forEach((list,i)=>list.forEach(b=>parts[i].appendChild(b))); cols.classList.remove('even'); return; }
   cols.classList.add('even');
   const h = [0, 0]; const order = [[], []];
   for (const b of vis) { const k = h[0] <= h[1] ? 0 : 1; order[k].push(b); h[k] += b.getBoundingClientRect().height + 16; }
   /* Feinschliff: grossen Block, der eine Spalte überlaufen lässt, auf die andere Seite verschieben */
-  for (let i = 0; i < 2; i++) for (const b of order[i]) parts[i].appendChild(b);
-  blocks.filter((b) => !vis.includes(b)).forEach((b) => parts[1].appendChild(b));
+  order[1].push(...blocks.filter((b) => !vis.includes(b)));
+  // Nur tatsächlich verschobene Blöcke umhängen. Unveränderte Eingaben behalten Fokus und Auswahl.
+  for (let i = 0; i < 2; i++) {
+    let next = parts[i].firstElementChild;
+    for (const b of order[i]) {
+      if (b === next) next = next.nextElementSibling;
+      else parts[i].insertBefore(b, next);
+    }
+  }
 }
-let layoutTm = null;
-window.addEventListener('resize', () => { clearTimeout(layoutTm); layoutTm = setTimeout(() => { if (S.view === 'sheet') render(); }, 250); });
+let layoutTm = null, layoutWidth=window.innerWidth;
+window.addEventListener('resize', () => { if(window.innerWidth===layoutWidth)return;layoutWidth=window.innerWidth;clearTimeout(layoutTm); layoutTm = setTimeout(() => { if (S.view === 'sheet') {const a=document.activeElement;const start=a?.selectionStart,end=a?.selectionEnd;layoutSheet();if(a?.isConnected&&a!==document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(a.tagName)){a.focus({preventScroll:true});if(start!=null&&end!=null)try{a.setSelectionRange(start,end);}catch(e){}}} }, 250); });

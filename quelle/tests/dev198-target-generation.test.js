@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(path.join(__dirname,'../rules.js'),'utf8');
+const ctx=vm.createContext({console,COND:{},assert});
+vm.runInContext(src.slice(src.indexOf('const NV_BAD ='),src.indexOf('/* ---------- Kampfrausch'))+`
+const id=n=>n.toString(16).padStart(32,'0');
+const base={id:'k',active:true,round:1,npcs:[{id:'n1',name:'A',hp:10,hpMax:10},{id:'n2',name:'B',hp:10,hpMax:10}]};
+const dmg=hpTxMake(base,[{target:'n1',kind:'delta',value:-5},{target:'n2',kind:'delta',value:-3}],id(1));
+const old=hpTxProject(base,[dmg]);
+const exit=hpTxMake(old,[],id(2),[],null,null,['n1','n2']);
+const absent=hpTxProject({...old,npcs:[]},[exit]);
+const fresh=hpTxProject({...absent,npcs:base.npcs});
+assert.deepEqual(fresh.npcs.map(n=>n.hp),[10,10]);
+assert.equal(new Set(fresh.npcs.map(n=>n.id)).size,2);
+assert(fresh.npcs.every(n=>n.id!=='n1'&&n.id!=='n2'));
+assert.equal(JSON.stringify(fresh.hpOps),JSON.stringify(absent.hpOps));
+assert.equal(JSON.stringify(hpTxProject(fresh)),JSON.stringify(fresh));
+assert(!Object.hasOwn(hpWire(fresh),'hpLegacyAbsent'));
+const reserve=hpTxProject({...old,npcs:old.npcs.map(n=>({...n,reserve:true}))},[exit]);
+assert.deepEqual(reserve.npcs.map(n=>[n.id,n.hp]),[['n1',5],['n2',7]]);
+assert(!Object.hasOwn(validateCombatDoc(true,{...hpWire(old),hpLegacyAbsent:'untrusted'}).doc,'hpLegacyAbsent'));
+console.log('8/8: new IDs, unchanged HP, intact journal, idempotence, wire compatibility, reserve, untrusted marker ignored');
+`,ctx);

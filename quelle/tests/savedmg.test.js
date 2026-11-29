@@ -10,7 +10,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     localStorage.setItem('hb_dice_fx', 'aus');
     const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
     const mk = (o) => { const ch = normChar(newChar(Object.assign({ name: 'T' }, o))); S.chars[ch.id] = ch; S.cur = ch.id; S.view = 'sheet'; ch.play.hp = derive(ch, S.hb).hpMax; return ch; };
-    const click = (act, arg) => { const t = document.createElement('button'); t.dataset.act = act; if (arg !== undefined) t.dataset.arg = arg; document.body.appendChild(t); t.click(); t.remove(); };
+    const click = (act, arg) => { const t=[...document.querySelectorAll('#prompt [data-act]')].find(b=>b.dataset.act===act&&(arg===undefined||b.dataset.arg===arg));if(!t)throw Error('Bedienelement fehlt: '+act+' '+arg);t.click(); };
     const pr = () => (document.getElementById('prompt').hidden ? '' : document.getElementById('prompt').textContent);
     const seq = (vals) => { let i = 0; Math.random = () => vals[i++ % vals.length]; };
     const R0 = Math.random;

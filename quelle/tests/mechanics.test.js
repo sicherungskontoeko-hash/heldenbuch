@@ -9,20 +9,22 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got)))); console.log('ABBRUCH', e.message); process.exit(1); });
   await p.goto('file://' + target); await p.waitForTimeout(400);
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'me1'; window.__q = []; Math.random = () => (window.__q.length ? window.__q.shift() : 0.5);
-    window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg, ds) => { const t = document.createElement('button'); t.dataset.act = act; if (arg !== undefined) t.dataset.arg = arg; Object.assign(t.dataset, ds || {}); document.body.appendChild(t); t.click(); t.remove(); };
+    window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg, ds) => { const real = Array.from(document.querySelectorAll('#prompt [data-act]')).find(b => b.dataset.act === act && (arg === undefined || b.dataset.arg === String(arg)) && Object.entries(ds || {}).every(([k,v]) => b.dataset[k] === String(v))); if (real) { real.click(); return; } const t = document.createElement('button'); t.dataset.act = act; if (arg !== undefined) t.dataset.arg = arg; Object.assign(t.dataset, ds || {}); document.body.appendChild(t); t.click(); t.remove(); };
     window.mk = (o) => { const ch = normChar(newChar(Object.assign({ name: 'T' }, o))); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.hp = derive(ch, S.hb).hpMax; return ch; };
     window.pr = () => ($('#prompt').hidden ? '' : $('#prompt').textContent);
     window.fight = (npcs) => { S.camp = 'raum'; S.meta = { dm: 'me1', mercy: {} }; S.table = { me1: { char: 'Mira', ac: 12 }, u2: { char: 'Lyra', ac: 14, cond: [] } }; S.combat = { id: 'k', active: true, round: 1, turn: 'p:me1', npcs: npcs || [{ id: 'A', mid: 'ghoul', name: 'Ghul A', hp: 22, hpMax: 22, ac: 12, cond: [] }], effects: [] }; };
   });
 
   /* ---- Zustände durch Rettungswurf ---- */
-  await p.evaluate(() => { const ch = mk({ cls: 'wiz', level: 5, base: { str: 8, dex: 14, con: 14, int: 16, wis: 10, cha: 10 }, spells: ['hold-person', 'ice-knife', 'fireball', 'fire-bolt'], prepared: ['hold-person', 'ice-knife', 'fireball'] }); fight(); S.tgt = 'n:A'; castSpell(ch, 'hold-person', 2, 'slot'); });
+  await p.evaluate(() => { const ch = mk({ cls: 'wiz', level: 5, base: { str: 8, dex: 14, con: 14, int: 16, wis: 10, cha: 10 }, spells: ['hold-person', 'ice-knife', 'fireball', 'fire-bolt'], prepared: ['hold-person', 'ice-knife', 'fireball'] }); fight([{ id: 'A', mid: 'goblin', name: 'Goblin A', hp: 22, hpMax: 22, ac: 12, cond: [] }, { id: 'B', mid: 'orc', name: 'Ork B', hp: 22, hpMax: 22, ac: 12, cond: [] }]); S.tgt = 'n:A'; castSpell(ch, 'hold-person', 2, 'slot'); });
   T('Person festhalten: erst Rettungswurf-Abfrage (WEI SG 14)', await p.evaluate(() => /Person festhalten: WEI-Rettungswurf SG 14/.test(pr()) && /Misslungen – Gelähmt/.test(pr())), await p.evaluate(() => pr()));
   T('… Platz verbraucht, Effekt angelegt', await p.evaluate(() => +cur().play.slots[2] === 1 && S.combat.effects.some((e) => e.spell === 'hold-person')));
-  await p.evaluate(() => click('scRes', 'fail'));
-  T('Misslungen: Ziel (Ghul A) gelähmt, Effekt hängt am Ziel', await p.evaluate(() => npcConds(S.combat.npcs[0]).includes('paralyzed') && !S.combat.npcs[0].cond.length && S.combat.effects.find((e) => e.spell === 'hold-person').tgt === 'n:A' && /Ghul A: Rettungswurf misslungen – Gelähmt/.test(S.log[0].detail)), await p.evaluate(() => [S.combat.npcs[0].cond, S.log[0]]));
+  await p.evaluate(() => { const fake = document.createElement('button'); fake.dataset.act = 'scRes'; fake.dataset.arg = 'fail'; document.body.appendChild(fake); fake.click(); fake.remove(); });
+  T('Nicht autorisierter Knopf: keine Lähmung und keine Ergebnisbuchung', await p.evaluate(() => !!S.sc && !npcConds(S.combat.npcs[0]).includes('paralyzed') && !S.log.length));
+  await p.evaluate(() => { S.tgt = 'n:B'; click('scRes', 'fail'); });
+  T('Misslungen: ursprüngliches Ziel (Goblin A) gelähmt, Effekt hängt am Ziel', await p.evaluate(() => npcConds(S.combat.npcs[0]).includes('paralyzed') && !S.combat.npcs[0].cond.length && S.combat.effects.find((e) => e.spell === 'hold-person').tgt === 'n:A' && /Goblin A: Rettungswurf misslungen – Gelähmt/.test(S.log[0].detail) && !npcConds(S.combat.npcs[1]).includes('paralyzed')), await p.evaluate(() => [S.combat.npcs[0].cond, S.log[0]]));
   T('Nur eine Meldung (Platz, Konzentration und Ergebnis zusammen)', await p.evaluate(() => /Platz Grad 2 verbraucht/.test(S.log[0].detail) && !/Person festhalten/.test(S.log[1] ? S.log[1].label : '')), await p.evaluate(() => S.log.slice(0, 2)));
-  await p.evaluate(() => { const e = S.combat.effects.find((x) => x.spell === 'hold-person'); S.combat.effects = S.combat.effects.filter((x) => x !== e); });
+  await p.evaluate(() => { const e = S.combat.effects.find((x) => x.spell === 'hold-person'); S.combat.effects = S.combat.effects.filter((x) => x !== e); S.tgt = 'n:A'; });
   T('Effekt endet → „gelähmt“ verschwindet von selbst', await p.evaluate(() => !npcConds(S.combat.npcs[0]).includes('paralyzed')));
   await p.evaluate(() => { const ch = mk({ cls: 'mon', level: 5, base: { str: 10, dex: 16, con: 14, int: 10, wis: 14, cha: 8 } }); S.combat.npcs[0].cond = []; const f = FEAT_ACTIONS.find((x) => x.id === 'stun'); f.run(ch, derive(ch, S.hb)); });
   T('Betäubender Schlag: Abfrage KON SG 13, „Geschafft“ nennt die 2024-Wirkung', await p.evaluate(() => /Betäubender Schlag: KON-Rettungswurf SG 13/.test(pr()) && /halbe Bewegungsrate/.test(pr())), await p.evaluate(() => pr()));
@@ -84,14 +86,14 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => click('hitApply', '0'));
 
   /* ---- Rettungswurf-Anforderung: Entrinnen und Zusatzeffekt ---- */
-  await p.evaluate(() => { mk({ cls: 'rog', level: 7, name: 'Kira', base: { str: 8, dex: 18, con: 12, int: 10, wis: 10, cha: 10 } }); fight(); S.combat.reqs = [{ id: 'r1', by: 'Feueratem', ab: 'dex', dc: 13, amount: 20, dtype: 'Feuer', half: true, to: ['me1'], t: Date.now() }]; S.combat.saveRes = []; window.__q = [0.95]; click('reqRoll', 'r1'); });
-  await p.waitForTimeout(700);
+  await p.evaluate(() => { mk({ cls: 'rog', level: 7, name: 'Kira', base: { str: 8, dex: 18, con: 12, int: 10, wis: 10, cha: 10 } }); fight(); S.combat.reqs = [{ id: 'r1', by: 'Feueratem', ab: 'dex', dc: 13, amount: 20, dtype: 'Feuer', half: true, to: ['me1'], t: Date.now() }]; S.combat.saveRes = []; window.__q = [0.95]; reqCheck(); click('reqRoll', 'r1'); });
+  await p.waitForFunction(() => S.combat.saveRes.some(r => r.id === 'r1'));
   T('Entrinnen: GES-Rettungswurf geschafft → gar kein Schaden', await p.evaluate(() => S.combat.saveRes[0].ok && !/Feueratem/.test(pr())), await p.evaluate(() => [S.combat.saveRes, pr()]));
-  await p.evaluate(() => { S.combat.reqs.push({ id: 'r2', by: 'Feueratem', ab: 'dex', dc: 13, amount: 20, dtype: 'Feuer', half: true, to: ['me1'], t: Date.now() }); window.__q = [0.01]; click('reqRoll', 'r2'); });
-  await p.waitForTimeout(700);
+  await p.evaluate(() => { S.combat.reqs.push({ id: 'r2', by: 'Feueratem', ab: 'dex', dc: 13, amount: 20, dtype: 'Feuer', half: true, to: ['me1'], t: Date.now() }); window.__q = [0.01]; reqCheck(); click('reqRoll', 'r2'); });
+  await p.locator('#prompt [data-act=hitApply]').first().waitFor({state:'visible'});
   T('Entrinnen: misslungen → nur die Hälfte (10)', await p.evaluate(() => /: 10 Schaden/.test(pr()) && /Entrinnen/.test(pr())), await p.evaluate(() => pr()));
-  await p.evaluate(() => { click('hitApply', '0'); mk({ cls: 'fig', level: 3, name: 'Mira' }); S.combat.reqs.push({ id: 'r3', by: 'Riesenspinne: Netz', ab: 'dex', dc: 13, amount: 0, half: false, fx: 'festgesetzt', conds: ['restrained'], to: ['me1'], t: Date.now() }); window.__q = [0.01]; click('reqRoll', 'r3'); });
-  await p.waitForTimeout(700);
+  await p.evaluate(() => { click('hitApply', '0'); mk({ cls: 'fig', level: 3, name: 'Mira' }); S.combat.reqs.push({ id: 'r3', by: 'Riesenspinne: Netz', ab: 'dex', dc: 13, amount: 0, half: false, fx: 'festgesetzt', conds: ['restrained'], to: ['me1'], t: Date.now() }); window.__q = [0.01]; reqCheck(); click('reqRoll', 'r3'); });
+  await p.locator('#prompt [data-act=condGo]').first().waitFor({state:'visible'});
   T('Anforderung mit Zusatz (Netz): misslungen → „Festgesetzt setzen“', await p.evaluate(() => /Festgesetzt setzen/.test(pr())), await p.evaluate(() => pr()));
   await p.evaluate(() => click('condGo', 'no'));
   T('Odem/Netz-Knopf (⚡) liefert den Zusatz mit: Netz → festgesetzt', await p.evaluate(() => { fight([{ id: 'S', mid: 'giant-spider', name: 'Spinne', hp: 26, hpMax: 26, ac: 14, cond: [] }]); S.view = 'camp'; render(); click('mfUse', 'S', { j: '0' }); return S.srFx && S.srFx.conds.includes('restrained'); }));
@@ -115,7 +117,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('… danach die Explosion: GES-Rettungswurf, kein halber Schaden', await p.evaluate(() => S.combat.npcs[0].hp < 22 && /Explosion.*GES-Rettungswurf/.test(pr()) && /kein Schaden/.test(pr())), await p.evaluate(() => [S.combat.npcs[0].hp, pr()]));
   await p.evaluate(() => { click('svRes', 'none'); turnReset(cur()); castSpell(cur(), 'fireball', 3, 'slot'); window.__q = [0.99]; click('svRes', 'fail'); });
   await p.waitForTimeout(400);
-  T('Feuerball misslungen: Schaden aufs gewählte Ziel anwenden', await p.evaluate(() => /Feuerball: \d+ Schaden auf Ghul A/.test(pr())), await p.evaluate(() => pr()));
+  T('Feuerball misslungen: Schaden aufs gewählte Ziel anwenden', await p.evaluate(() =>  /Feuerball: \d+ Schaden \(Feuer\) auf Ghul A/.test(pr()) && S.applyPend.tgt === 'n:A' && S.applyPend.amount > 0), await p.evaluate(() => pr()));
   await p.evaluate(() => click('applyDmg', '1'));
   T('… Ghul A besiegt (0 TP)', await p.evaluate(() => S.combat.npcs[0].hp === 0));
 

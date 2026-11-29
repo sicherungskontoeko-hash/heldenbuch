@@ -1,0 +1,1321 @@
+{
+  "flav": {
+    "acid-splash": "Du schleuderst eine Handvoll zischender, grünlicher Tropfen, die beim Aufprall zerplatzen und beissenden Dampf aufsteigen lassen.",
+    "chill-touch": "Deine Hand wird fahl wie die einer Leiche. Wo du triffst, kriecht Grabeskälte unter die Haut, und die Wunde will sich nicht schliessen.",
+    "dancing-lights": "Kleine Lichtkugeln lösen sich von deinen Fingerspitzen und tanzen wie Glühwürmchen durch die Luft, bis du ihnen einen Platz zuweist.",
+    "druidcraft": "Du flüsterst der Welt etwas zu, und sie antwortet: Eine Knospe öffnet sich, ein Windhauch dreht, eine Kerze erlischt mit einem leisen Seufzer.",
+    "eldritch-blast": "Ein knisternder Strahl aus violettem Licht bricht aus deiner Hand, eine Kraft von jenseits der Sterne, die nicht ganz von dieser Welt ist.",
+    "fire-bolt": "Ein glühender Funke springt aus deiner Hand und schiesst wie ein Komet aufs Ziel. Dort zerbirst er in einem Schwall aus Flammen.",
+    "guidance": "Eine Berührung schärft die Aufmerksamkeit deines Ziels. Eine vertraute Bewegung gelingt leichter, ein Gedanke gewinnt an Klarheit.",
+    "light": "Du berührst einen Gegenstand, und er beginnt in einer Farbe deiner Wahl zu leuchten, ruhig und warm wie eine Laterne.",
+    "mage-hand": "Eine schimmernde, halb durchsichtige Hand erscheint in der Luft und gehorcht deinen Gesten, als wäre sie deine eigene.",
+    "mending": "Du fährst mit dem Finger über den Riss, und die Fasern finden zueinander zurück, als wäre nie etwas gewesen.",
+    "message": "Du zeigst auf jemanden und flüsterst. Deine Worte gleiten unsichtbar durch den Raum und klingen nur in seinem Ohr.",
+    "minor-illusion": "Mit einer Geste lässt du ein Geräusch erklingen oder das Trugbild eines Gegenstands erscheinen. Es wirkt überzeugend, solange niemand die Täuschung durchschaut.",
+    "poison-spray": "Du streckst die Hand aus, und ein Strahl aus übelriechendem, grünem Gift schiesst hervor.",
+    "prestidigitation": "Ein Fingerschnippen: Funken stieben, Staub verschwindet, der kalte Eintopf dampft wieder. Kleine Magie für den Alltag.",
+    "produce-flame": "In deiner offenen Hand flackert eine Flamme auf, die dich nicht verbrennt. Sie leuchtet dir den Weg oder fliegt auf Wunsch ins Ziel.",
+    "ray-of-frost": "Ein bläulich-weisser Strahl eisiger Luft schiesst aufs Ziel. Raureif kriecht über seine Glieder und macht sie schwer und steif.",
+    "resistance": "Ein feines Schutzzeichen glimmt auf der Haut deines Ziels und federt wiederholt die gewählte Art von Schaden ab.",
+    "sacred-flame": "Gleissende Flammen senken sich auf ein sichtbares Ziel herab. Auch hinter einem Schild oder einer niedrigen Mauer kann ihr Licht das Ziel erreichen.",
+    "shillelagh": "Dein Knüppel oder Stab erwacht unter deiner Hand. Die Maserung leuchtet grün, das Holz wird schwer und hart wie Eisen.",
+    "shocking-grasp": "Blitze springen von deiner Hand auf das Ziel über. Der elektrische Schock lässt ihm keine Gelegenheit, nach dir zu schlagen, wenn du dich entfernst.",
+    "spare-the-dying": "Ein leises Wort und eine Geste halten den schwindenden Lebensfunken einer Kreatur in deiner Nähe fest.",
+    "thaumaturgy": "Deine Stimme dröhnt wie Donner, Flammen flackern auf, der Boden bebt leise: kleine Zeichen, dass eine höhere Macht hinter dir steht.",
+    "true-strike": "Magische Einsicht führt deine Waffe im entscheidenden Augenblick; bei einem Treffer kann sich ihre Kraft als gleissendes Licht entladen.",
+    "vicious-mockery": "Du schleuderst deinem Gegner Worte entgegen, die mit Magie getränkt sind und so tief treffen, dass sie wirklich wehtun.",
+    "alarm": "Ein unsichtbares Netz überwacht einen Eingang oder Bereich. Ein Eindringling löst ein hörbares oder nur für dich wahrnehmbares Signal aus.",
+    "animal-friendship": "Du gehst langsam in die Hocke, sprichst leise und streckst die Hand aus. Das Tier spürt deine Absicht und verliert seine Scheu.",
+    "bless": "Du hebst dein heiliges Symbol, und ein sanftes, goldenes Licht legt sich auf deine Verbündeten. Ihre Hände werden ruhiger, ihr Mut fester.",
+    "burning-hands": "Du legst die Daumen aneinander und spreizt die Finger. Ein brüllender Fächer aus Flammen schiesst aus deinen Händen.",
+    "charm-person": "Du lächelst, und plötzlich wirkst du auf dein Gegenüber wie ein alter, vertrauter Freund, dem man gern einen Gefallen tut.",
+    "chromatic-orb": "Zwischen deinen Händen wächst eine schillernde Kugel, die ständig die Farbe wechselt, bis du dich für ein Element entscheidest und sie schleuderst.",
+    "command": "Ein einziges Wort erhält magisches Gewicht. Misslingt dem Gegenüber der Widerstand, bestimmt der Befehl seine nächste Handlung.",
+    "comprehend-languages": "Fremde Wörter verlieren ihre Fremdheit. Die Schriftzeichen auf dem Pergament scheinen sich vor deinen Augen in Bedeutung zu verwandeln.",
+    "cure-wounds": "Du legst die Hand auf eine Wunde. Warmes Licht fliesst hinein, das Blut stockt, und das Fleisch beginnt sich zu schliessen.",
+    "detect-magic": "Ein feiner Schimmer verrät magische Einflüsse in deiner Nähe. Du kannst dich auf ihre Auren konzentrieren.",
+    "disguise-self": "Ein Schleier aus Illusion legt sich über dich. Im Spiegel blickt dir ein anderes Gesicht entgegen, in anderer Kleidung.",
+    "divine-favor": "Du sprichst ein kurzes Gebet, und deine Waffe beginnt in heiligem Licht zu glimmen, das bei jedem Treffer aufblitzt.",
+    "divine-smite": "Im Moment des Treffers entlädt sich göttliche Macht durch deine Waffe, ein gleissender Lichtschlag, der Dunkles besonders hart trifft.",
+    "entangle": "Der Boden bricht auf, und Ranken, Wurzeln und Gras schiessen hervor, die nach Beinen und Füssen greifen und sich festziehen.",
+    "faerie-fire": "Ein Schimmer aus blauen, grünen oder violetten Funken legt sich wie Feenstaub auf deine Feinde und lässt sie in der Dunkelheit leuchten.",
+    "false-life": "Du saugst einen Hauch nekromantischer Kraft in dich auf. Dein Herz schlägt kräftiger, eine fremde, kalte Lebenskraft schützt dich.",
+    "feather-fall": "Du rufst ein Wort, und die Fallenden schweben plötzlich langsam wie Federn zu Boden.",
+    "find-familiar": "Im Rauch von Kräutern und Weihrauch formt sich ein kleines Tier, ein Geist, der dir als treuer Begleiter folgt.",
+    "fog-cloud": "Dichter Nebel breitet sich um den gewählten Punkt aus. Gestalten und Gegenstände verschwimmen hinter einem undurchsichtigen Schleier.",
+    "guiding-bolt": "Ein Lichtblitz schiesst aus deiner Hand. Nach dem Treffer schimmert das Ziel noch einen Moment und ist leicht zu treffen.",
+    "healing-word": "Du rufst ein einziges Wort der Heilung, und über die Distanz schliesst sich bei deinem Verbündeten eine Wunde.",
+    "hellish-rebuke": "Wer dich verletzt, sieht dich nur mit dem Finger zeigen, und schon hüllen ihn höllische Flammen ein.",
+    "heroism": "Du legst einem Gefährten die Hand auf die Brust. Mut durchflutet ihn wie ein warmer Strom, und keine Angst kann ihn mehr packen.",
+    "hunters-mark": "Du zeichnest deine Beute mit einem unsichtbaren Mal. Ihre Spuren lassen sich leichter verfolgen, und deine Treffer tragen zusätzliche Kraft.",
+    "identify": "Unter deinen Fingern offenbaren sich die magischen Eigenschaften des Gegenstands und die Art, wie seine Macht genutzt werden kann.",
+    "inflict-wounds": "Deine Hand ist umhüllt von fauligem, dunklem Schimmer. Bei der Berührung welkt das Fleisch, als hätte es jahrelang Krankheit erduldet.",
+    "jump": "Du berührst eine Person, und ihre Beine fühlen sich an wie gespannte Federn, bereit für einen gewaltigen Satz.",
+    "longstrider": "Du berührst eine Person, und ihre Schritte werden leicht und weit, als würde der Weg unter ihren Füssen schrumpfen.",
+    "mage-armor": "Ein unsichtbares Geflecht aus Kraft umgibt die berührte Kreatur und schützt sie wie eine zweite Haut.",
+    "magic-missile": "Leuchtende Geschosse ziehen durch die Luft auf die von dir gewählten Ziele zu. Sie treffen ohne Angriffswurf.",
+    "protection-from-evil-and-good": "Ein schimmernder Schutzkreis legt sich um dein Ziel. Unheimliche Wesen aus anderen Welten zögern und finden keinen Halt.",
+    "sanctuary": "Ein sanftes, heiliges Licht umgibt die Person. Wer sie angreifen will, spürt plötzlich Zweifel, Scham oder Furcht.",
+    "shield": "Im letzten Moment reisst du die Hand hoch, und eine schimmernde Wand aus Kraft fängt den Schlag ab.",
+    "shield-of-faith": "Ein schimmerndes Feld aus göttlicher Kraft umgibt dein Ziel und lenkt Schläge ab wie ein unsichtbarer Schild.",
+    "sleep": "Ein Hauch übernatürlicher Müdigkeit legt sich über die Betroffenen. Wer ihr nicht widersteht, droht im nächsten Augenblick einzuschlafen.",
+    "speak-with-animals": "Das Zwitschern, Bellen und Zischen um dich herum ergibt plötzlich Sinn, und die Tiere verstehen auch dich.",
+    "thunderwave": "Mit einem Donnerschlag bricht eine Druckwelle aus dir hervor und reisst ungeschützte Gegenstände und Kreaturen mit, die ihr nicht standhalten können.",
+    "unseen-servant": "Eine unsichtbare, gestaltlose Kraft trägt Lasten, wischt Staub, öffnet Türen und erledigt geduldig deine Aufträge.",
+    "ray-of-sickness": "Ein kränklich grüner Strahl schiesst auf dein Ziel. Übelkeit überfällt es, der Magen dreht sich, die Knie werden weich.",
+    "aid": "Ein Segen stärkt den Lebensmut deiner Gefährten. Ihre Lebenskraft wächst und trägt sie ein Stück weiter durch die Gefahr.",
+    "alter-self": "Deine Gestalt verändert sich nach deinem Willen: Kiemen wachsen dir, dein Gesicht wird ein anderes, oder deine Hände werden zu Klauen.",
+    "augury": "Du wirfst Stäbchen, Knochen oder Karten und deutest das Muster. Ein Gefühl des Wohls oder des Wehs steigt in dir auf.",
+    "barkskin": "Die Haut deines Ziels wird rau und hart wie die Rinde einer alten Eiche.",
+    "blindness-deafness": "Ein dunkler Schleier legt sich über die Augen deines Ziels, oder es hört plötzlich nur noch Stille.",
+    "blur": "Deine Gestalt flimmert und verschwimmt wie ein Bild im Hitzeflirren. Feinde wissen nie genau, wohin sie zielen sollen.",
+    "darkness": "Eine Finsternis quillt hervor, so tief, dass nicht einmal Dunkelsicht sie durchdringt und Fackeln darin ihr Licht verlieren.",
+    "darkvision": "Du berührst die Augen deines Ziels. Die Dunkelheit wird grau und klar, und Formen tauchen aus der Schwärze auf.",
+    "dragons-breath": "Ein Funke Drachenmacht entzündet sich in der Brust deines Ziels. Es atmet tief ein und speit einen Strom aus Feuer, Eis oder Säure.",
+    "enhance-ability": "Du verleihst einer Person die Kraft eines Bären, die Anmut einer Katze, die Weisheit einer Eule oder die Ausstrahlung eines Adlers.",
+    "find-steed": "Ein edles Ross aus einer anderen Welt tritt aus dem Licht. Es ist treu, klug und mit dir durch eine geheimnisvolle Verbindung verbunden.",
+    "flaming-sphere": "Eine lodernde Feuerkugel rollt auf deinen Befehl über den Boden und versengt alles, was ihr in den Weg kommt.",
+    "heat-metal": "Ein Schwert, eine Rüstung oder ein Helm beginnt rot zu glühen. Wer ihn hält oder trägt, verbrennt sich daran.",
+    "hold-person": "Du streckst die Hand aus, und dein Gegner erstarrt mitten in der Bewegung, wie von unsichtbaren Fesseln gehalten.",
+    "invisibility": "Du berührst eine Person, und sie verblasst langsam, bis nur noch leere Luft und vielleicht ein leiser Atemzug übrig sind.",
+    "lesser-restoration": "Du legst die Hand auf und vertreibst Gift, Blindheit oder Lähmung wie einen Schatten, der dem Licht weichen muss.",
+    "magic-weapon": "Du fährst mit der Hand über eine gewöhnliche Waffe, und sie beginnt zu summen, schärfer und leichter als zuvor.",
+    "mirror-image": "Drei Abbilder von dir lösen sich aus deiner Gestalt und bewegen sich mit dir. Kein Feind weiss, welches das echte ist.",
+    "misty-step": "Silberner Nebel hüllt dich ein, und im nächsten Augenblick trittst du ein paar Schritte weiter wieder aus ihm hervor.",
+    "moonbeam": "Ein Strahl aus kaltem, silbernem Mondlicht fällt vom Himmel und brennt schmerzhaft auf allem, was darin steht.",
+    "pass-without-trace": "Ein Schleier aus Schatten und Stille legt sich um dich und deine Gefährten. Eure Schritte verklingen, eure Spuren verwehen.",
+    "prayer-of-healing": "Du sprichst ein langes Gebet, während deine Gefährten ruhen. Wunden schliessen sich, und neue Kraft kehrt in sie zurück.",
+    "ray-of-enfeeblement": "Ein schwarzer Strahl trifft dein Ziel. Die Kraft fliesst aus seinen Muskeln, seine Schläge werden matt und schwach.",
+    "scorching-ray": "Mehrere glühende Feuerstrahlen lösen sich von deinen Fingern. Du kannst sie auf ein einziges Ziel bündeln oder auf mehrere verteilen.",
+    "see-invisibility": "Deine Augen schimmern kurz, und Unsichtbares wird zu blassen, durchscheinenden Gestalten.",
+    "shatter": "Ein schriller, ohrenbetäubender Ton schwillt an und bricht in einer Welle aus Klang auseinander, die Glas und Knochen zerspringen lässt.",
+    "silence": "Plötzlich wird alles still. Kein Ton dringt in die Kugel hinein oder heraus, nicht einmal deine eigene Stimme.",
+    "spider-climb": "Deine Finger und Sohlen haften an jedem Stein. Du läufst die Wand hinauf und über die Decke, als wäre sie der Boden.",
+    "spiritual-weapon": "Eine schwebende Waffe aus geisterhaftem Licht erscheint, oft in der Form, die deiner Gottheit heilig ist, und schlägt auf deinen Befehl zu.",
+    "suggestion": "Deine Worte klingen so vernünftig und sanft, dass dein Gegenüber gar nicht anders kann, als deinem Rat zu folgen.",
+    "web": "Dicke, klebrige Spinnweben schiessen hervor und spannen sich zwischen Wänden und Bäumen. Wer hineingerät, bleibt hängen.",
+    "zone-of-truth": "Ein schwaches Leuchten erfüllt den Raum. Wer darin lügen will, spürt, wie ihm die Worte im Hals stecken bleiben.",
+    "aura-of-vitality": "Ein warmes, grünlich-goldenes Leuchten strahlt von dir aus. Mit einer Geste lenkst du heilende Kraft zu deinen Gefährten.",
+    "beacon-of-hope": "Ein helles Licht der Zuversicht durchströmt deine Gefährten. Verzweiflung weicht, und jede Heilung wirkt mit voller Kraft.",
+    "call-lightning": "Über dir ballt sich eine dunkle Gewitterwolke. Mit einer Handbewegung lässt du krachende Blitze auf deine Feinde niederfahren.",
+    "counterspell": "Du versuchst, die entstehende Magie zu durchbrechen. Gelingt es, zerfällt der gegnerische Zauber in einem kurzen Knistern.",
+    "crusaders-mantle": "Eine Aura heiliger Macht weht wie ein unsichtbarer Mantel von dir aus. Die Waffen deiner Verbündeten blitzen bei jedem Treffer auf.",
+    "daylight": "Ein Gegenstand oder ein Ort erstrahlt in echtem Sonnenlicht, so hell wie ein Sommermittag, mitten in der dunkelsten Höhle.",
+    "dispel-magic": "Du greifst nach dem Gewebe eines Zaubers und ziehst daran, bis er sich auflöst wie ein Knoten, der aufgeht.",
+    "elemental-weapon": "Deine Waffe beginnt zu lodern, zu vereisen, zu knistern oder vor Säure zu dampfen, je nachdem, welches Element du rufst.",
+    "fear": "Du zeigst deinen Feinden ihre schlimmsten Albträume. Sie lassen die Waffen fallen und fliehen schreiend.",
+    "fireball": "Ein glühender Funke zischt zu einem Punkt deiner Wahl und entfaltet sich dort zu einer tosenden Kugel aus Flammen. Ungeschützte brennbare Gegenstände können Feuer fangen.",
+    "fly": "Du berührst eine Person, und die Schwere fällt von ihr ab. Sie erhebt sich vom Boden und gleitet frei durch die Luft.",
+    "haste": "Die Welt um dein Ziel scheint langsamer zu werden. Es bewegt sich blitzschnell, weicht aus und schlägt zu, bevor andere reagieren.",
+    "hypnotic-pattern": "Ein wirbelndes Muster aus schillernden Farben erscheint in der Luft. Wer hinsieht, starrt wie gebannt und vergisst alles andere.",
+    "lightning-bolt": "Ein Blitz bricht aus deiner Hand und fährt in einer geraden Linie durch alles hindurch, begleitet von einem ohrenbetäubenden Knall.",
+    "mass-healing-word": "Du rufst ein Wort der Heilung über das Schlachtfeld, und überall richten sich deine Verbündeten wieder auf.",
+    "remove-curse": "Ein dunkler Schleier löst sich von der berührten Kreatur. Bei einem verfluchten magischen Gegenstand kann die Bindung an seinen Träger aufbrechen, während der Fluch im Gegenstand verbleibt.",
+    "revivify": "Du drückst einen Diamanten auf die Brust des Toten. Er zerfällt zu Staub, und ein keuchender Atemzug bringt das Leben zurück.",
+    "speak-with-dead": "Die Lippen des Leichnams bewegen sich, und eine hohle Stimme antwortet auf deine Fragen, mit dem Wissen, das er im Leben hatte.",
+    "spirit-guardians": "Geisterhafte Wächter umkreisen dich, Engel, Ahnen oder dunkle Schatten, je nach deinem Glauben, und fallen über Feinde in deiner Nähe her.",
+    "stinking-cloud": "Eine gelbliche, ekelhaft stinkende Wolke quillt auf. Wer sie einatmet, würgt und krümmt sich.",
+    "tongues": "Du berührst eine Person, und fremde Sprachen fliessen ihr plötzlich ganz selbstverständlich über die Lippen.",
+    "vampiric-touch": "Deine Hand wird schattig und kalt. Bei jeder Berührung saugst du Lebenskraft aus deinem Opfer und spürst sie in dich strömen.",
+    "water-breathing": "Die Magie lässt deine Gefährten unter Wasser atmen, als wäre die Tiefe ihr natürlicher Lebensraum.",
+    "arcane-eye": "Ein unsichtbarer magischer Beobachter schwebt voraus. Seine Eindrücke erreichen dich, als würdest du selbst aus dieser Perspektive sehen.",
+    "banishment": "Du sprichst eine Formel der Verbannung, und dein Ziel verschwindet in einem Riss zwischen den Welten.",
+    "charm-monster": "Du sprichst sanft und bestimmt. Selbst ein wildes Ungeheuer sieht in dir plötzlich einen Freund.",
+    "death-ward": "Du legst ein Schutzzeichen auf eine Person. Wenn der Tod nach ihr greift, hält sie das Zeichen ein einziges Mal zurück.",
+    "dimension-door": "Du öffnest eine Tür in die Luft, trittst hindurch und kommst an einem Ort heraus, der bis zu 150 m entfernt liegt.",
+    "fire-shield": "Ein Mantel aus Flammen oder Frost umgibt dich. Nahe Angreifer können bei einem Treffer von seiner Hitze oder Kälte erfasst werden.",
+    "freedom-of-movement": "Die Magie lässt Fesseln, zähen Schlamm und lähmende Einflüsse ihren Griff verlieren. Dein Ziel findet leichter einen Weg zurück in die Bewegung.",
+    "greater-invisibility": "Dein Ziel verschwindet vollständig und bleibt unsichtbar, auch während es kämpft und zaubert.",
+    "guardian-of-faith": "Eine riesige, geisterhafte Gestalt mit einem Schwert erscheint und hält Wache. Feinde, die sich nähern, schlägt sie nieder.",
+    "ice-storm": "Faustgrosse Hagelkörner prasseln vom Himmel, und eisiger Wind fegt über den Boden.",
+    "polymorph": "Das Ziel schrumpft, wächst und verformt sich, bis ein Tier vor dir steht, mit dessen Körper und Instinkten.",
+    "stoneskin": "Die Haut deines Ziels erhält die matte Härte von Granit. Wucht, Klingen und Geschosse verlieren einen Teil ihrer Wirkung.",
+    "wall-of-fire": "Eine Mauer aus Flammen schiesst aus dem Boden empor, brüllend und knisternd, und versperrt den Weg.",
+    "commune": "Du versinkst in Gebet und stellst deiner Gottheit Fragen. Die Antworten hallen in deinem Geist wider.",
+    "cone-of-cold": "Ein Kegel eisiger Luft bricht aus deinen Händen. Wer der tödlichen Kälte erliegt, bleibt als gefrorene Statue zurück.",
+    "flame-strike": "Eine Säule aus göttlichem Feuer fährt vom Himmel herab und verbrennt alles, was darin steht.",
+    "geas": "Du erteilst einen magischen Befehl, der sich in den Geist deines Ziels einbrennt. Wer ihn bricht, spürt quälenden Schmerz.",
+    "greater-restoration": "Du legst die Hand auf, und eine tiefe, reinigende Kraft spült Flüche, Versteinerung und Schwächung fort.",
+    "hold-monster": "Du streckst die Hand aus, und selbst ein mächtiges Ungeheuer erstarrt mitten in der Bewegung.",
+    "insect-plague": "Ein summender Schwarm aus Heuschrecken, Wespen und Fliegen erfüllt die Luft und sticht auf alles ein.",
+    "legend-lore": "Du entzündest Weihrauch und versenkst dich in Gedanken. Bruchstücke alter Geschichten und Legenden steigen in dir auf.",
+    "mass-cure-wounds": "Am gewählten Ort breitet sich eine Welle heilender Energie aus und erreicht die von dir bestimmten Kreaturen.",
+    "raise-dead": "Du betest an der Seite des Toten. Langsam kehrt Farbe in sein Gesicht zurück, und er öffnet die Augen.",
+    "scrying": "Du blickst in einen Spiegel, eine Kristallkugel oder eine Schale Wasser, und siehst eine ferne Person, als stündest du neben ihr.",
+    "summon-dragon": "Ein schimmernder Drachengeist steigt aus dem Nichts empor, mit gewaltigen Schwingen und glühenden Augen.",
+    "teleportation-circle": "Du zeichnest einen Kreis aus Runen auf den Boden. Er leuchtet auf und öffnet ein Portal zu einem fernen Ort.",
+    "wall-of-force": "Eine unsichtbare Wand aus verdichteter Kraft trennt den Raum. Gewöhnliche Gewalt vermag sie nicht zu zerstören.",
+    "chain-lightning": "Ein Blitz schiesst aus deiner Hand, trifft dein Ziel und springt von dort auf weitere Feinde über.",
+    "disintegrate": "Ein dünner, grüner Strahl schiesst aus deinem Finger. Was er zerstört, zerfällt zu feinem, grauem Staub.",
+    "heal": "Eine Welle heilender Energie durchströmt dein Ziel. Wunden schliessen sich, und ein Teil seiner Leiden weicht.",
+    "true-seeing": "Dein Blick dringt durch viele magische Täuschungen und erkennt verborgene Gestalten und die Grenzen zwischen den Welten.",
+    "etherealness": "Du trittst aus der Welt hinaus in einen grauen, nebligen Zwischenraum, in dem du durch Wände gehen kannst.",
+    "fire-storm": "Ein tosender Sturm aus Flammen bricht los und füllt ein ganzes Gebiet mit brüllendem Feuer.",
+    "resurrection": "Du berührst den Toten mit einem kostbaren Diamanten, und selbst nach Jahrzehnten kehrt seine Seele zurück.",
+    "teleport": "Du und deine Gefährten verschwinden in einem Lichtblitz und tauchen an einem fernen Ort wieder auf.",
+    "power-word-stun": "Ein einziges Wort überwältigt den Geist deines Ziels. Es erstarrt oder verliert vorübergehend die Fähigkeit, sich fortzubewegen.",
+    "sunburst": "Ein Ausbruch gleissenden Sonnenlichts erhellt die Umgebung. Wer dem Licht nicht standhält, kann vorübergehend erblinden.",
+    "mass-heal": "Eine gewaltige Welle aus heilender Energie bricht von dir hervor und richtet ganze Gruppen von Verwundeten wieder auf.",
+    "meteor-swarm": "Vier glühende Meteoriten stürzen vom Himmel und schlagen in flammenden Explosionen ein.",
+    "power-word-heal": "Du sprichst ein Wort der Macht, und eine Person wird vollständig geheilt, frei von Furcht, Gift und Lähmung.",
+    "power-word-kill": "Ein Wort von vernichtender Macht trifft den Lebensfunken deines Ziels. Ein geschwächtes Wesen kann daran augenblicklich sterben.",
+    "true-resurrection": "Du rufst eine Seele zurück, selbst wenn ihr Körper längst zerfallen ist. Er formt sich neu aus Licht und Staub.",
+    "wish": "Ein ausgesprochenes Begehren berührt die Grundfesten der Wirklichkeit. Je weiter du über vertraute Magie hinausgehst, desto unberechenbarer kann die Antwort sein.",
+    "aura-of-life": "Eine Aura aus leuchtender Lebenskraft strahlt von dir aus und hält den Tod von deinen Verbündeten fern.",
+    "wall-of-stone": "Eine Mauer aus massivem Stein wächst aus dem Boden empor, Platte um Platte.",
+    "blade-ward": "Du ziehst mit dem Finger ein Schutzzeichen in die Luft. Ein schwaches Flimmern umgibt dich und lenkt Klingen ein wenig ab.",
+    "toll-the-dead": "Du zeigst auf dein Ziel, und der dumpfe Klang einer Totenglocke ertönt. Wer schon verwundet ist, spürt den Schlag besonders tief.",
+    "sorcerous-burst": "Rohe Magie bricht aus dir hervor, ein wilder Strahl, der mit jedem Wirken ein wenig unberechenbarer wird.",
+    "starry-wisp": "Ein Funke aus Sternenlicht trifft das Ziel und zeichnet es mit einem blassen Glanz nach. Unsichtbarkeit kann es vorübergehend nicht mehr verbergen.",
+    "elementalism": "Du rufst die Elemente im Kleinen: Ein Windhauch dreht sich, Erde formt sich, eine Flamme flackert auf, Wasser bewegt sich.",
+    "thorn-whip": "Eine dornige Ranke peitscht aus deiner Hand, schlingt sich um dein Ziel und zieht es zu dir.",
+    "word-of-radiance": "Du sprichst ein heiliges Wort, und gleissendes Licht bricht aus dir hervor und brennt die Feinde in deiner Nähe.",
+    "armor-of-agathys": "Frost legt sich wie eine Rüstung um dich. Nahe Gegner, die dich treffen, können die eisige Gegenwehr zu spüren bekommen.",
+    "arms-of-hadar": "Schattenhafte Tentakel aus dem Nichts zwischen den Sternen brechen aus dir hervor und greifen nach allen in deiner Nähe.",
+    "bane": "Du sprichst einen bösen Fluch. Deine Feinde spüren ein dunkles Gewicht auf sich, und ihre Hände zittern.",
+    "color-spray": "Ein greller Fächer aus schillernden Farben überflutet den Raum. Wer ihm nicht widersteht, verliert vorübergehend die Sicht.",
+    "create-or-destroy-water": "Wasser sprudelt aus dem Nichts oder fällt als Regen, oder es verdunstet spurlos vor deinen Augen.",
+    "detect-evil-and-good": "Du öffnest deine Sinne und spürst die Gegenwart von Himmlischen, Unholden, Untoten und anderen Wesen aus fremden Welten.",
+    "detect-poison-and-disease": "Du riechst und spürst Gift und Krankheit, als würden sie dir in fahlem Licht erscheinen.",
+    "expeditious-retreat": "Deine Füsse werden leicht, und du rennst schneller, als du es je für möglich gehalten hättest.",
+    "goodberry": "Zehn kleine Beeren erscheinen in deiner Hand, saftig und voller Lebenskraft.",
+    "grease": "Eine schmierige, glänzende Schicht breitet sich auf dem Boden aus. Wer darüber geht, rutscht aus.",
+    "hex": "Du deutest auf dein Opfer und sprichst einen dunklen Fluch. Ein unsichtbares Mal haftet an ihm, und deine Angriffe finden es mit fiebriger Bosheit.",
+    "ice-knife": "Ein spitzer Eissplitter fliegt auf dein Ziel zu. Ob er trifft oder nicht, zerbirst er in einer Wolke scharfer, eisiger Scherben.",
+    "illusory-script": "Du schreibst mit magischer Tinte. Die Eingeweihten lesen deine Botschaft, alle anderen sehen nur Unsinn oder einen harmlosen Text.",
+    "purify-food-and-drink": "Du fährst mit der Hand über Speisen und Getränke. Fäulnis und Gift verschwinden mit einem kaum sichtbaren Schimmer.",
+    "searing-smite": "Deine Waffe flammt beim Treffer weissglühend auf. Das Ziel fängt Feuer und brennt weiter, bis es die Flammen erstickt.",
+    "silent-image": "Du formst mit den Händen ein Bild in der Luft, das täuschend echt aussieht, nur ohne einen einzigen Laut.",
+    "hideous-laughter": "Dein Ziel findet plötzlich alles unglaublich komisch. Es bricht in ein so heftiges Gelächter aus, dass es zu Boden sinkt.",
+    "floating-disk": "Eine flache, schimmernde Scheibe aus Kraft erscheint auf Hüfthöhe und folgt dir geduldig mit deinem Gepäck.",
+    "thunderous-smite": "Beim Treffer donnert deine Waffe wie ein Gewitter. Der Schlag hallt weit und schleudert das Ziel zu Boden.",
+    "witch-bolt": "Ein knisternder, blauer Blitzbogen springt von dir zu deinem Ziel und bleibt an ihm hängen wie eine glühende Kette.",
+    "wrathful-smite": "Dein Treffer trägt deinen ganzen Zorn in sich. Das Ziel sieht in dir plötzlich etwas Furchterregendes und weicht zitternd zurück.",
+    "dissonant-whispers": "Du flüsterst eine Melodie, die nur dein Ziel hört, schief, schmerzend, unerträglich. Es will nur noch fort von dir.",
+    "ensnaring-strike": "Beim Treffer schiessen dornige Ranken aus deiner Waffe oder deinem Geschoss und schlingen sich um dein Ziel.",
+    "hail-of-thorns": "Dein Pfeil zersplittert beim Treffer in einen Hagel aus Dornen, der auf alle in der Nähe niederprasselt.",
+    "compelled-duel": "Du forderst deinen Gegner heraus, und eine magische Kraft bindet ihn an dich. Er kann sich kaum von dir abwenden.",
+    "acid-arrow": "Ein grünlicher Pfeil aus Säure zischt auf dein Ziel zu und frisst sich zischend in Haut und Rüstung.",
+    "arcane-lock": "Ein schwacher magischer Schimmer legt sich über den Verschluss. Wer nicht zugelassen ist, muss eine stärkere Sicherung überwinden.",
+    "calm-emotions": "Eine Welle aus Ruhe breitet sich aus. Wut verraucht, Angst weicht, und die Hände senken sich.",
+    "continual-flame": "Eine Flamme ohne Hitze entzündet sich auf dem Gegenstand und brennt still und gleichmässig, Jahr um Jahr.",
+    "detect-thoughts": "Du lauschst in den Geist deines Gegenübers und hörst seine Gedanken wie ein leises Murmeln.",
+    "enlarge-reduce": "Die Proportionen deines Ziels verändern sich, als würde sein Körper unter deiner Magie wachsen oder zusammenschrumpfen.",
+    "find-traps": "Ein Warngefühl verrät dir, ob eine Falle in deiner Sichtlinie liegt. Ihren genauen Standort musst du weiterhin selbst herausfinden.",
+    "gentle-repose": "Du legst einen Schutz über den Leichnam. Er bleibt unversehrt, als würde die Zeit für ihn stillstehen.",
+    "gust-of-wind": "Ein heulender Windstoss bricht aus deiner Hand, löscht Fackeln und schiebt alle zurück, die sich ihm entgegenstemmen.",
+    "knock": "Ein lautes, dumpfes Klopfen hallt durch den Raum, und das verschlossene Schloss springt auf.",
+    "levitate": "Dein Ziel löst sich langsam vom Boden und schwebt in der Luft, wie von unsichtbaren Fäden gehalten.",
+    "locate-animals-or-plants": "Du flüsterst den Namen eines Tiers oder einer Pflanze, und eine innere Stimme zeigt dir die Richtung.",
+    "locate-object": "Du denkst an einen vertrauten Gegenstand. Ein feines Ziehen weist dir die Richtung, sofern ihn die Magie erreichen kann.",
+    "magic-mouth": "Ein Mund erscheint auf einem Gegenstand und spricht deine Botschaft aus, sobald eine bestimmte Bedingung eintritt.",
+    "arcanists-magic-aura": "Du webst einen falschen Schimmer um einen Gegenstand oder eine Person und täuschst so jeden, der mit Magie nachforscht.",
+    "phantasmal-force": "Ein Trugbild nimmt im Geist deines Ziels Gestalt an. Es erlebt die Illusion als Wirklichkeit und kann dadurch sogar Schmerz empfinden.",
+    "protection-from-poison": "Du berührst eine Person, und das Gift in ihrem Körper weicht. Neue Gifte greifen kaum noch.",
+    "rope-trick": "Ein Seil richtet sich auf und hängt in der Luft. Oben öffnet sich ein Durchgang in einen versteckten Raum.",
+    "shining-smite": "Deine Waffe leuchtet beim Treffer hell auf, und das Ziel glüht danach wie ein Leuchtfeuer.",
+    "warding-bond": "Ihr tragt beide einen Ring aus Platin, und ein unsichtbares Band verbindet euch. Du teilst jeden Schmerz deines Schützlings.",
+    "summon-beast": "Ein Tiergeist erscheint, halb Wolf, halb Nebel, ein Raubvogel aus Licht oder ein Wesen aus der Tiefe, und kämpft an deiner Seite.",
+    "animal-messenger": "Du flüsterst einem kleinen Tier deine Botschaft zu, und es eilt davon, um sie zu überbringen.",
+    "animate-dead": "Du sprichst finstere Worte über Knochen oder einen Leichnam. Mit einem Knacken erhebt sich ein Untoter und wartet auf deine Befehle.",
+    "bestow-curse": "Deine Berührung hinterlässt einen schwarzen Fleck auf der Seele deines Opfers. Pech und Schwäche haften fortan an ihm.",
+    "blink": "Du flackerst zwischen den Welten hin und her. Manchmal bist du da, manchmal verschwindest du für einen Augenblick.",
+    "clairvoyance": "Ein unsichtbares Auge oder Ohr erscheint an einem fernen Ort, und du siehst oder hörst, was dort geschieht.",
+    "conjure-animals": "Ein Rudel geisterhafter Wölfe, Raben oder Raubkatzen erscheint um dich und reisst an allen, die ihnen zu nahe kommen.",
+    "create-food-and-water": "Ein schlichtes, aber sättigendes Mahl erscheint vor dir, dazu klares, frisches Wasser.",
+    "feign-death": "Dein Ziel sinkt in einen todesähnlichen Schlaf. Kein Atem, kein Herzschlag, und doch lebt es.",
+    "gaseous-form": "Dein Ziel löst sich in einen silbrigen Nebel auf, der durch Ritzen und Schlüssellöcher schwebt.",
+    "glyph-of-warding": "Du zeichnest eine unsichtbare Glyphe auf eine Fläche. Wer sie auslöst, wird von der gespeicherten Magie getroffen.",
+    "tiny-hut": "Eine schimmernde Kuppel aus Kraft wölbt sich über euch. Regen, Wind und Feinde bleiben draussen.",
+    "magic-circle": "Ein Kreis aus Runen begrenzt die Bewegungen der von dir bestimmten Kreaturenarten. Sie können je nach Ausrichtung draussen gehalten oder eingeschlossen werden.",
+    "major-image": "Ein Trugbild entsteht, so echt, dass man es riechen, hören und sogar seine Wärme spüren kann.",
+    "meld-into-stone": "Du trittst in den Fels hinein, als wäre er Wasser, und verschwindest darin.",
+    "nondetection": "Ein Schleier bewahrt dein Ziel davor, durch Erkenntnismagie geortet oder aus der Ferne magisch beobachtet zu werden.",
+    "phantom-steed": "Ein schattenhaftes Pferd mit glühenden Augen erscheint, schnell wie der Wind und lautlos wie ein Traum.",
+    "plant-growth": "Gras, Ranken und Büsche wuchern in rasender Geschwindigkeit, bis sie ein undurchdringliches Dickicht bilden.",
+    "protection-from-energy": "Ein schwacher Schimmer umgibt dein Ziel und schützt es vor Feuer, Kälte, Blitz, Säure oder Donner.",
+    "sending": "Deine Worte überbrücken gewaltige Entfernungen und können selbst andere Ebenen erreichen. Eine Antwort kann auf demselben Weg zurückkehren.",
+    "sleet-storm": "Eisiger Schneeregen prasselt vom Himmel, Flammen erlöschen, und der Boden wird glatt wie ein gefrorener See.",
+    "slow": "Die Zeit dehnt sich für deine Gegner. Ihre Bewegungen werden zäh und schwer, als liefen sie durch Honig.",
+    "water-walk": "Deine Gefährten treten aufs Wasser, und es trägt sie, als wäre es fester Boden.",
+    "wind-wall": "Eine Wand aus heulendem Wind erhebt sich und lenkt Pfeile und Geschosse ab.",
+    "blinding-smite": "Beim Treffer blitzt deine Waffe so grell auf, dass dein Ziel geblendet wird.",
+    "summon-fey": "Ein Feengeist erscheint in einem Wirbel aus Blüten, verspielt, wild oder unheimlich, und kämpft für dich.",
+    "summon-undead": "Ein untoter Geist steigt aus dem Boden, ein Skelett, eine fahle Gestalt oder ein Haufen Moder, und gehorcht dir.",
+    "blight": "Du saugst die Lebenskraft aus deinem Ziel. Haut und Blätter werden grau und welk, wie nach einer langen Dürre.",
+    "compulsion": "Deine Magie drängt betroffene Kreaturen in eine Richtung deiner Wahl. Sie können versuchen, sich diesem Zwang zu widersetzen.",
+    "confusion": "Ein Wirbel aus Verwirrung erfasst deine Gegner. Sie wissen nicht mehr, wer Freund oder Feind ist.",
+    "conjure-minor-elementals": "Kleine Elementargeister aus Flammen, Wasser, Erde oder Luft umkreisen dich und verstärken jeden deiner Schläge.",
+    "conjure-woodland-beings": "Feen, Dryaden und Waldgeister tanzen um dich und schlagen nach allen, die dir zu nahe kommen.",
+    "control-water": "Das Wasser gehorcht dir: Es teilt sich, steigt, fällt oder wirbelt in einem gewaltigen Strudel.",
+    "divination": "Du stellst eine Frage über die nahe Zukunft, und eine wahre, wenn auch oft rätselhafte Antwort erreicht dich.",
+    "dominate-beast": "Du greifst in den Geist eines Tiers und nimmst es unter deine Kontrolle.",
+    "fabricate": "Rohes Holz, Stein oder Metall formt sich vor deinen Augen zu einem fertigen Gegenstand.",
+    "giant-insect": "Ein riesiges Insekt erscheint, eine Spinne, eine Wespe oder ein Hundertfüsser, und kämpft für dich.",
+    "hallucinatory-terrain": "Die Landschaft verändert sich vor den Augen aller: Ein Weg wird zum Sumpf, ein Abgrund zur Wiese.",
+    "locate-creature": "Du konzentrierst dich auf eine Kreatur und spürst die Richtung, in der sie sich befindet, solange die Magie sie erreichen kann.",
+    "phantasmal-killer": "Du pflanzt das schlimmste Grauen in den Geist deines Ziels. Es sieht seinen Albtraum leibhaftig vor sich.",
+    "resilient-sphere": "Eine schimmernde Kugel umschliesst dein Ziel. Nichts gelangt hinein, nichts heraus.",
+    "secret-chest": "Du versteckst eine Truhe in einer anderen Welt. Mit einer kleinen Nachbildung rufst du sie zurück.",
+    "black-tentacles": "Schwarze, glitschige Tentakel schiessen aus dem Boden und packen alle, die in ihre Nähe kommen.",
+    "faithful-hound": "Ein unsichtbarer Wachhund erscheint und hält Wache. Er bellt laut, wenn sich ein Fremder nähert, und beisst zu.",
+    "private-sanctum": "Du legst einen magischen Schutz um den Raum. Je nach gewählten Eigenschaften hält er neugierige Blicke, Lauschende oder magische Reiseversuche fern.",
+    "staggering-smite": "Dein Treffer erschüttert den Geist deines Ziels, und es taumelt benommen zurück.",
+    "stone-shape": "Du formst den Stein wie Ton. Eine Tür, eine Treppe oder eine Waffe entsteht unter deinen Händen.",
+    "summon-aberration": "Ein fremdartiges Wesen aus einer fernen Welt erscheint, mit Augen, Tentakeln oder schimmernder Haut, und kämpft für dich.",
+    "summon-construct": "Ein Konstrukt aus Stein, Metall oder Holz erhebt sich und kämpft für dich mit mechanischer Präzision.",
+    "summon-elemental": "Ein Elementargeist aus Feuer, Wasser, Erde oder Luft erscheint und kämpft an deiner Seite.",
+    "animate-objects": "Stühle, Waffen und Steine erwachen zum Leben und greifen auf deinen Befehl an.",
+    "antilife-shell": "Eine schimmernde Barriere hält viele körperliche Wesen auf Abstand. Untote und Konstrukte können sie jedoch passieren.",
+    "awaken": "Du berührst ein Tier oder einen Baum, und es erwacht zu Bewusstsein, mit eigenen Gedanken und einer Stimme.",
+    "cloudkill": "Eine giftige Wolke wälzt sich über den Boden. In ihrem Inneren drohen Atemnot und schwere Vergiftungen.",
+    "conjure-elemental": "Ein gestaltloser Elementargeist erscheint. Er kann eine einzelne Kreatur mit der Kraft seines Elements gefangen halten.",
+    "contact-other-plane": "Dein Geist reisst sich los und streckt sich ins Unbekannte aus, bis ein uraltes, fremdes Bewusstsein antwortet. Das Wissen ist gewaltig, und gefährlich für den Verstand.",
+    "contagion": "Deine Berührung trägt eine schleichende Krankheit. Fieber, Schwäche und Fäulnis breiten sich im Körper deines Ziels aus.",
+    "creation": "Aus Schatten und Licht formt sich ein Gegenstand, Holz, Stoff, Stein oder Metall, so echt, als wäre er immer da gewesen.",
+    "dispel-evil-and-good": "Ein schimmerndes Licht umgibt dich. Wesen aus anderen Welten weichen zurück, und mit einer Berührung schickst du sie heim.",
+    "dominate-person": "Du greifst nach dem Geist deines Gegenübers. Sein Blick wird leer, und er tut, was du ihm befiehlst.",
+    "dream": "Du betrittst die Träume eines Schlafenden, als freundliche Erscheinung oder als Albtraum, der ihn keine Ruhe finden lässt.",
+    "hallow": "Du weihst einen Ort mit Gebeten und heiligem Öl. Fortan liegt eine spürbare Kraft über ihm, schützend oder bedrohlich.",
+    "mislead": "Du verschwindest, und an deiner Stelle steht ein täuschend echtes Abbild von dir, das du nach Belieben bewegst.",
+    "modify-memory": "Du greifst in die Erinnerungen deines Gegenübers und formst sie neu, wie Ton in deinen Händen.",
+    "passwall": "Du legst die Hand an die Wand, und ein Durchgang öffnet sich, als wäre der Stein nie dagewesen.",
+    "planar-binding": "Du bannst ein Wesen aus einer anderen Welt mit einem Kreis aus Runen und zwingst es in deinen Dienst.",
+    "telepathic-bond": "Ein unsichtbares Band verbindet die Gedanken deiner Gefährten. Sie sprechen miteinander ohne ein Wort.",
+    "reincarnate": "Der Tote erwacht in einem neuen Körper, vielleicht als Elf, Zwerg oder etwas ganz anderes.",
+    "seeming": "Ein Schleier aus Illusion legt sich über eine ganze Gruppe, und jeder sieht plötzlich aus wie ein anderer.",
+    "telekinesis": "Mit reiner Willenskraft hebst du Steine, Möbel oder sogar Kreaturen in die Luft und bewegst sie, wohin du willst.",
+    "tree-stride": "Du trittst in einen Baum hinein und kommst aus einem anderen, weit entfernten Baum wieder heraus.",
+    "banishing-smite": "Beim Treffer bricht eine Kraft aus deiner Waffe, die dein Ziel aus dieser Welt zu reissen droht.",
+    "circle-of-power": "Eine Aura aus göttlicher Kraft umgibt dich und schützt deine Gefährten vor feindlicher Magie.",
+    "summon-celestial": "Ein himmlisches Wesen mit leuchtenden Flügeln steigt herab, bereit zu heilen oder zu kämpfen.",
+    "arcane-hand": "Eine riesige, schimmernde Hand erscheint und packt, schlägt oder schützt nach deinem Befehl.",
+    "blade-barrier": "Eine wirbelnde Wand aus unzähligen, rasiermesserscharfen Klingen entsteht und zerschneidet alle, die sie durchschreiten.",
+    "contingency": "Du speicherst einen Zauber in dir, der wie eine gespannte Feder wartet, bis die richtige Bedingung eintritt.",
+    "create-undead": "Finstere Worte hallen über einem Friedhof, und hungrige Ghule kriechen aus der Erde, bereit, dir zu dienen.",
+    "eyebite": "Deine Augen werden schwarz wie Tinte. Wer deinem Blick begegnet, schläft ein, flieht oder wird krank.",
+    "find-the-path": "Du weisst plötzlich genau, welchen Weg du nehmen musst, als würde eine innere Stimme dich führen.",
+    "flesh-to-stone": "Die Haut deines Ziels wird grau und steif. Langsam erstarrt es zu einer Statue.",
+    "forbiddance": "Du versiegelst einen Ort mit heiliger oder unheiliger Macht. Bestimmte Wesen verbrennen, wenn sie ihn betreten.",
+    "globe-of-invulnerability": "Eine schimmernde Kugel umgibt dich, an der schwächere Zauber einfach abprallen.",
+    "guards-and-wards": "Nebel, Netze und verschlossene Türen verwandeln ein Gebäude in ein schützendes Labyrinth.",
+    "harm": "Eine schreckliche Krankheit befällt dein Ziel. Seine Kraft schwindet, und seine Wunden heilen nicht mehr richtig.",
+    "heroes-feast": "Ein prächtiges Festmahl erscheint auf einer Tafel. Wer davon isst, fühlt sich danach unbesiegbar.",
+    "magic-jar": "Deine Seele verlässt deinen Körper und wartet in einem Gefäss, bereit, in einen fremden Körper zu fahren.",
+    "mass-suggestion": "Ein überzeugender Vorschlag trägt magische Überzeugungskraft. Betroffene, die ihm nicht widerstehen, folgen der Anweisung.",
+    "move-earth": "Hügel heben sich, Gräben öffnen sich, und die Erde fliesst nach deinem Willen wie zähes Wasser.",
+    "freezing-sphere": "Eine Kugel aus eisiger Kälte fliegt durch die Luft und explodiert in einem Sturm aus Frost.",
+    "irresistible-dance": "Dein Ziel beginnt wild zu tanzen, ob es will oder nicht, und kann nicht mehr aufhören.",
+    "planar-ally": "Ein Wesen aus einer anderen Existenzebene erscheint auf deinen Ruf. Ob und zu welchem Preis es hilft, müsst ihr aushandeln.",
+    "programmed-illusion": "Eine Illusion wartet unsichtbar auf den festgelegten Auslöser. Sobald er eintritt, entfaltet sie das vorbereitete Bild und seine Geräusche.",
+    "sunbeam": "Ein Strahl aus reinem Sonnenlicht bricht aus deiner Hand und brennt alles, was er trifft.",
+    "transport-via-plants": "Du trittst in einen Baum oder eine grosse Pflanze und kommst an einem anderen Ort der Welt heraus.",
+    "wall-of-ice": "Eine Wand aus klarem, dichtem Eis erhebt sich und lässt frostige Luft über den Boden ziehen.",
+    "wall-of-thorns": "Eine dichte Wand aus scharfkantigen Dornen wächst empor und macht das Durchqueren beschwerlich und gefährlich.",
+    "wind-walk": "Du und deine Gefährten werdet zu Wolken und fliegt mit dem Wind über das Land.",
+    "word-of-recall": "Du sprichst ein heiliges Wort, und im nächsten Augenblick stehst du mit deinen Gefährten in deinem Heiligtum.",
+    "summon-fiend": "Aus einem Riss voller Rauch und Schwefelgeruch tritt ein Unhold hervor und kämpft auf deiner Seite.",
+    "arcane-gate": "Zwei schimmernde Portale öffnen sich, und wer durch das eine tritt, kommt aus dem anderen heraus.",
+    "conjure-celestial": "Eine Säule aus himmlischem Licht fällt herab, heilt deine Verbündeten und verbrennt deine Feinde.",
+    "delayed-blast-fireball": "Ein glühender Punkt schwebt in der Luft, wird mit jedem Augenblick heller und explodiert, wann du willst.",
+    "divine-word": "Du sprichst ein Wort, das die Schöpfung selbst erschüttert. Wer zu schwach ist, wird geblendet, taub oder vernichtet.",
+    "finger-of-death": "Eine Welle nekrotischer Energie durchfährt dein Ziel. Ein humanoides Opfer, das daran stirbt, kann sich später als Zombie erheben.",
+    "forcecage": "Ein unsichtbarer Käfig aus reiner Kraft umschliesst dein Ziel.",
+    "mirage-arcane": "Eine ganze Landschaft verändert sich nach deinem Willen, so echt, dass man sie berühren kann.",
+    "magnificent-mansion": "Eine schimmernde Tür öffnet sich in ein prächtiges Herrenhaus mit Dienerschaft und Festmahl.",
+    "plane-shift": "Du und deine Gefährten verschwinden aus dieser Welt und tauchen in einer ganz anderen wieder auf.",
+    "prismatic-spray": "Ein Fächer aus schillernden Lichtstrahlen bricht hervor. Jede Farbe birgt eine andere gefährliche Wirkung.",
+    "project-image": "Ein Abbild von dir erscheint an einem fernen Ort, und du siehst und hörst durch seine Augen und Ohren.",
+    "regenerate": "Dein Ziel heilt, und verlorene Gliedmassen wachsen langsam nach.",
+    "reverse-gravity": "In einem begrenzten Bereich kehrt sich die Schwerkraft um. Wer keinen Halt findet, stürzt nach oben.",
+    "sequester": "Du versteckst eine Person oder einen Gegenstand so gut, dass niemand ihn finden kann.",
+    "simulacrum": "Aus Schnee und Eis formt sich ein Abbild einer Kreatur, das dir treu dient.",
+    "symbol": "Du zeichnest eine Glyphe der Macht. Wer sie auslöst, wird von Furcht, Schmerz oder Schlaf erfasst.",
+    "arcane-sword": "Ein schwebendes Schwert aus schimmernder Kraft erscheint und kämpft auf deinen Befehl.",
+    "animal-shapes": "Deine Gefährten verwandeln sich in Tiere, Wölfe, Bären oder Adler, nach deiner Wahl.",
+    "antimagic-field": "In deiner unmittelbaren Umgebung verstummen viele magische Wirkungen. Jenseits des Feldes können sie wieder zur Geltung kommen.",
+    "antipathy-sympathy": "Ein Ort oder Gegenstand zieht bestimmte Wesen unwiderstehlich an oder stösst sie ab.",
+    "clone": "In einem Gefäss wächst langsam ein Ebenbild von dir heran, das auf den Tag wartet, an dem du stirbst.",
+    "control-weather": "Du hebst die Arme, und der Himmel gehorcht dir: Wolken ziehen auf, der Wind dreht, Regen fällt.",
+    "demiplane": "Eine schattenhafte Tür öffnet sich in einen leeren Raum, der nur dir gehört.",
+    "dominate-monster": "Du greifst nach dem Geist eines mächtigen Wesens und nimmst es unter deine Kontrolle.",
+    "earthquake": "Der Boden bebt und reisst auf. Gebäude stürzen ein, und Spalten öffnen sich.",
+    "befuddlement": "Ein Sturm aus Verwirrung tobt im Geist deines Ziels. Es vergisst seine Zauber und kann kaum noch klar denken.",
+    "glibness": "Deine Worte fliessen mühelos, und selbst Magie hat Mühe, deine Lügen aufzudecken. Ob man dir glaubt, bleibt offen.",
+    "holy-aura": "Ein strahlendes, göttliches Licht umgibt dich und deine Gefährten und schützt sie vor allem Bösen.",
+    "incendiary-cloud": "Eine Wolke aus glühender Asche und Funken wälzt sich langsam über das Schlachtfeld.",
+    "maze": "Dein Ziel verschwindet in einem endlosen, verwinkelten Labyrinth zwischen den Welten.",
+    "mind-blank": "Dein Geist wird zu einem verschlossenen Tresor. Keine Magie kann deine Gedanken lesen oder beeinflussen.",
+    "astral-projection": "Deine Seele löst sich von deinem Körper und reist mit deinen Gefährten durch das silbrige Astralmeer.",
+    "foresight": "Ein flüchtiges Gespür für das Kommende lässt dein Ziel schneller auf Gefahren reagieren.",
+    "gate": "Ein schimmerndes Portal öffnet sich in eine andere Welt, und du kannst sogar ein bestimmtes Wesen hindurchrufen.",
+    "imprisonment": "Deine Magie bindet das Ziel in einem übernatürlichen Gefängnis, dessen Form und mögliche Befreiung du beim Wirken bestimmst.",
+    "prismatic-wall": "Eine schillernde Wand aus sieben Farben erhebt sich, und jede Schicht birgt eine eigene, tödliche Magie.",
+    "shapechange": "Du nimmst die Gestalt eines anderen Wesens an, eines Drachen, Riesen oder Elementars, und wechselst sie nach Belieben.",
+    "storm-of-vengeance": "Ein gewaltiger Sturm zieht auf. Donner, Säureregen, Blitze und Hagel prasseln auf deine Feinde nieder.",
+    "time-stop": "Die Welt erstarrt um dich herum. Nur du bewegst dich noch, für ein paar kostbare Augenblicke.",
+    "weird": "Du weckst die schlimmsten Ängste deiner Gegner, und sie sehen ihre Albträume leibhaftig vor sich.",
+    "enthrall": "Deine Worte fliessen so fesselnd, dass die Zuhörer vergessen, auf ihre Umgebung zu achten.",
+    "flame-blade": "Eine Klinge aus lodernder Flamme wächst aus deiner Faust und tanzt im Takt deines Atems.",
+    "mind-spike": "Ein magischer Stich durchfährt den Geist deines Ziels. Bleibt die Verbindung bestehen, kannst du seinen Aufenthaltsort wahrnehmen.",
+    "spike-growth": "Der Boden sträubt sich, und unter Gras und Laub lauern plötzlich Dornen, scharf wie Messer.",
+    "speak-with-plants": "Blätter rascheln Antworten, Wurzeln erinnern sich, und der alte Baum erzählt, wer vorbeikam.",
+    "vitriolic-sphere": "Eine schimmernde Kugel aus Säure zerplatzt, und was sie trifft, frisst sich noch lange weiter.",
+    "commune-with-nature": "Du legst die Hand auf die Erde und lauschst: Das Land verrät dir, was in ihm lebt und ruht.",
+    "circle-of-death": "Ein Ring aus kalter Leere breitet sich aus, und das Leben weicht aus allem, was er berührt.",
+    "conjure-fey": "Ein Wesen aus Mondlicht und Dornen tritt aus dem Nichts und flüstert Albträume in fremde Ohren.",
+    "instant-summons": "Du zerbrichst den vorbereiteten Saphir und rufst den zuvor gebundenen Gegenstand zu dir, sofern ihn niemand festhält oder trägt.",
+    "tsunami": "Am Horizont türmt sich eine Wand aus Wasser auf und rollt donnernd auf deine Feinde zu.",
+    "true-polymorph": "Form ist nur ein Vorschlag: Unter deinem Wort wird das Wesen zu etwas völlig anderem.",
+    "fc-fate-knot": "Zwei feine Lichtfäden kreuzen sich, bis eine unsichtbare Verbindung zwischen den beiden Zielen entsteht."
+  },
+  "classes": [
+    {
+      "id": "bar",
+      "flavor": "Im Kampfrausch bündelst du urtümliche Kraft. Du hältst körperlichen Angriffen stand, setzt entschlossene Schläge und kannst auch ohne Rüstung kämpfen.",
+      "subs": [
+        {
+          "id": "berserker",
+          "desc": "Dein Zorn kennt kein Mass. Im Kampfrausch schlägst du rücksichtslos zu, schüttelst Furcht und Bezauberung ab und kannst nahe Angreifer mit einem Gegenschlag überraschen."
+        },
+        {
+          "id": "glut",
+          "desc": "Im Kampfrausch entfachst du die Glut in dir. Du setzt Feuer gegen nahe Gegner ein und entwickelst Techniken, mit denen du dich durch das Kampfgetümmel bewegst und selbst nach schweren Treffern weiterkämpfst."
+        },
+        {
+          "id": "ahnen",
+          "desc": "Die Erinnerung an deine Ahnen begleitet dich in den Kampf. Im Rausch rufst du ihren Schutz herbei und stärkst Gefährten, während du die Angriffe der Gegner auf dich ziehst."
+        },
+        {
+          "id": "koloss",
+          "desc": "Du machst dir die Kraft des Felses zu eigen. Im Kampfrausch verhärtest du deine Haut und setzt deine Wucht ein, um Gegner zu packen, zu stossen und standzuhalten."
+        }
+      ]
+    },
+    {
+      "id": "brd",
+      "flavor": "Worte, Musik und Geschichten tragen deine Magie. Mit Inspiration stärkst du Verbündete, mit Zaubern und scharfem Verstand veränderst du den Verlauf einer Begegnung.",
+      "subs": [
+        {
+          "id": "lore",
+          "desc": "Du sammelst Geschichten, Geheimnisse und Zauber aus allen Ecken der Welt. Mit spitzen Worten bringst du Feinde aus dem Takt und lernst Magie, die anderen Barden verschlossen bleibt."
+        },
+        {
+          "id": "stars",
+          "desc": "Deine Lieder folgen den Sternbildern. Deine Inspiration schützt Verbündete wie ein Leitstern, und wenn du singst, fällt Sternenlicht auf das Schlachtfeld."
+        },
+        {
+          "id": "masken",
+          "desc": "Am Hof gewinnt, wer die richtige Maske trägt. Du wechselst Gesichter wie andere Handschuhe – und jedes verzaubert anders."
+        },
+        {
+          "id": "klingentakt",
+          "desc": "Für dich ist ein Kampf ein Lied. Jeder Hieb setzt einen Takt, und wer deinen Rhythmus kennt, weiss, wann der Schlussakkord kommt."
+        }
+      ]
+    },
+    {
+      "id": "cle",
+      "flavor": "Aus der Verbindung mit göttlichen Mächten schöpfst du Magie. Du kannst Verbündete heilen und schützen oder deine Überzeugungen im Kampf mit göttlicher Kraft verteidigen.",
+      "subs": [
+        {
+          "id": "life",
+          "desc": "Du widmest deine göttliche Magie dem Schutz des Lebens. Deine Heilzauber gewinnen an Kraft, und mit göttlicher Macht kannst du mehrere Verwundete zugleich versorgen."
+        },
+        {
+          "id": "tide",
+          "desc": "Du dienst einer Gottheit des Meeres und der Strömung. Du nutzt die Kraft der Gezeiten, um Feinde zurückzudrängen, dich im Wasser zu bewegen und Verbündete in Sicherheit zu bringen."
+        },
+        {
+          "id": "sturmkrone",
+          "desc": "Deine Gottheit thront in den Wolken. Wer ihr dient, trägt eine Krone aus Blitzen, die bei jedem Gebet aufflackert."
+        },
+        {
+          "id": "esse",
+          "desc": "Für dich ist jedes Werkstück ein Gebet. In der Glut deiner Esse härtest du Stahl – und den Mut deiner Gefährten."
+        }
+      ]
+    },
+    {
+      "id": "dru",
+      "flavor": "Du schöpfst Magie aus der lebendigen Welt. Tiergestalten, Naturzauber und die Kräfte der Elemente geben dir vielfältige Wege, deine Umgebung zu gestalten.",
+      "subs": [
+        {
+          "id": "land",
+          "desc": "Du bist mit einer Landschaft verbunden – Wüste, Eis, Wald oder Dschungel. Ihre Zauber sind dir immer zur Hand, und ihre Kraft schützt dich und deine Gefährten."
+        },
+        {
+          "id": "storm",
+          "desc": "Du lauschst dem Wind in den Baumkronen und lernst, die Kraft des Sturms zu lenken. Deine Sturmgestalt eröffnet dir neue Bewegungsmöglichkeiten und Techniken gegen nahe Gegner."
+        },
+        {
+          "id": "urhaut",
+          "desc": "Du lernst, tierische Merkmale anzunehmen, ohne deine gesamte Gestalt zu wechseln. Fell, Klauen und geschärfte Instinkte machen dich im Nahkampf vielseitig."
+        },
+        {
+          "id": "sternspur",
+          "desc": "Du beobachtest die Sterne wie andere die Spuren im Wald. Nach einer langen Rast wählst du ein Sternbild, dessen Kraft deine Gruppe auf dem weiteren Weg begleitet."
+        }
+      ]
+    },
+    {
+      "id": "fig",
+      "flavor": "Disziplin, Übung und der richtige Augenblick bestimmen deinen Kampfstil. Du beherrschst zahlreiche Waffen und Rüstungen und entwickelst eigene Techniken für den Kampf.",
+      "subs": [
+        {
+          "id": "champion",
+          "desc": "Du verfeinerst deine körperlichen und kämpferischen Fähigkeiten durch beharrliches Training. Du erzielst häufiger kritische Treffer und entwickelst eine besondere Ausdauer."
+        },
+        {
+          "id": "warden",
+          "desc": "Du wachst über den Raum zwischen deinen Gefährten und ihren Gegnern. Mit geschulten Reaktionen und defensiven Techniken erschwerst du Angriffe auf deine Verbündeten."
+        },
+        {
+          "id": "feldkunst",
+          "desc": "Du analysierst das Gelände, die Formation und die Möglichkeiten deiner Gefährten. Mit einem Schlachtplan und taktischen Entscheidungen stärkst du das Zusammenspiel der Gruppe."
+        },
+        {
+          "id": "arkanklinge",
+          "desc": "Du hast gelernt, Zeichen in den Stahl zu schreiben. Deine Klinge springt, schützt und brennt, wenn du es ihr befiehlst."
+        }
+      ]
+    },
+    {
+      "id": "mon",
+      "flavor": "Durch die Schulung von Körper und Geist verwandelst du innere Konzentration in präzise Bewegungen. Deine Schnelligkeit und deine Kampftechniken machen dich auch ohne Rüstung gefährlich.",
+      "subs": [
+        {
+          "id": "openhand",
+          "desc": "Du meisterst den waffenlosen Kampf bis zur Vollendung. Deine Schläge werfen Gegner um, stossen sie fort oder unterbinden ihre Gelegenheitsangriffe – und dein Körper heilt sich selbst."
+        },
+        {
+          "id": "water",
+          "desc": "Du orientierst deine Kampfkunst an der Bewegung des Wassers. Du verlängerst die Reichweite deiner Schläge, weichst Angriffen aus und lernst, Gegner mit einem Strudel zu bedrängen."
+        },
+        {
+          "id": "nachtwind",
+          "desc": "Du bewegst dich wie der Wind zwischen Häusern: kaum zu hören, nie dort, wo man dich erwartet."
+        },
+        {
+          "id": "waage",
+          "desc": "Leben und Schmerz sind zwei Schalen derselben Waage. Mit ruhigem Atem und einem Griff an die richtige Stelle hältst du sie im Gleichgewicht."
+        }
+      ]
+    },
+    {
+      "id": "pal",
+      "flavor": "Ein Eid bestimmt deinen Weg. Du vereinst Waffenfertigkeit und göttliche Magie, stärkst Verbündete durch deine Nähe und lässt deine Überzeugungen im Kampf Gestalt annehmen.",
+      "subs": [
+        {
+          "id": "devotion",
+          "desc": "Du hast geschworen, Güte, Ehrlichkeit und Ehre zu verteidigen – das Bild des strahlenden Ritters. Deine Waffe leuchtet heilig, und deine Aura schützt Verbündete vor Bezauberung."
+        },
+        {
+          "id": "dawn",
+          "desc": "Du trägst das Licht der Morgenröte in die Dunkelheit. Deine göttliche Macht stärkt Gefährten und eröffnet dir besondere Möglichkeiten im Kampf gegen Untote und Unholde."
+        },
+        {
+          "id": "unnachgiebig",
+          "desc": "Dein Eid verpflichtet dich, Unrecht zu verfolgen. Mit dem Schuldspruch markierst du einen Gegner und setzt gezielte Techniken ein, um ihm die Flucht zu erschweren."
+        },
+        {
+          "id": "hain",
+          "desc": "Du schützt das Leben und die alten Haine. Die wechselnden Jahreszeiten prägen deine göttliche Macht und geben dir unterschiedliche Möglichkeiten, deine Gefährten zu unterstützen."
+        }
+      ]
+    },
+    {
+      "id": "ran",
+      "flavor": "Du liest Spuren, kennst die Gefahren der Wildnis und verbindest Waffenfertigkeit mit Naturmagie. Ob im Nahkampf oder aus der Ferne: Du verfolgst deine Beute mit Geduld und Präzision.",
+      "subs": [
+        {
+          "id": "hunter",
+          "desc": "Du hast gelernt, die gefährlichsten Bestien und Feinde zu jagen. Du erkennst die Schwächen deiner Beute, triffst verletzte Gegner härter und weisst dich gegen eine Übermacht zu schützen."
+        },
+        {
+          "id": "stormh",
+          "desc": "Du jagst bei Blitz und Donner. Deine Treffer knistern vor Elektrizität, du liest das Wetter wie eine Fährte, und später springt dein Blitz von Feind zu Feind."
+        },
+        {
+          "id": "daemmer",
+          "desc": "Du kennst die verborgenen Wege der Dämmerung. Du nutzt schwaches Licht und Dunkelheit für Heimlichkeit und führst deine Gefährten auf unauffälligen Pfaden."
+        },
+        {
+          "id": "wildbund",
+          "desc": "Zwischen dir und deinem Tier gibt es kein Kommando, nur Einverständnis. Ihr jagt als ein einziges Wesen mit zwei Körpern."
+        }
+      ]
+    },
+    {
+      "id": "rog",
+      "flavor": "Du erkennst Gelegenheiten, die anderen entgehen. Präzise Angriffe, geübte Fertigkeiten und rasche Bewegungen erlauben dir, Gefahren auf eigene Weise zu überwinden.",
+      "subs": [
+        {
+          "id": "thief",
+          "desc": "Einbrecher, Taschendieb, Schatzjäger. Du bist flinker mit den Fingern als andere, kletterst Fassaden hoch und kannst später fast jeden magischen Gegenstand benutzen."
+        },
+        {
+          "id": "poison",
+          "desc": "Du studierst giftige Stoffe und ihre Wirkung. Nach einer langen Rast stellst du Gifte für deine Waffen her. Mit wachsender Erfahrung entwickelst du einen besseren Schutz gegen Gift."
+        },
+        {
+          "id": "duellant",
+          "desc": "In den Gassen des Freien Hafens zählt nur, wer zuletzt steht. Du forderst heraus, parierst – und lachst dabei."
+        },
+        {
+          "id": "trugbild",
+          "desc": "Mit Spiegelbildern und Täuschungen lenkst du die Aufmerksamkeit von dir ab. Deine Trugbilder eröffnen dir Gelegenheiten für Angriffe, Rückzug und unerwartete Bewegungen."
+        }
+      ]
+    },
+    {
+      "id": "sor",
+      "flavor": "Deine Magie entspringt einer inneren oder ererbten Kraft. Mit Zaubereipunkten veränderst du die Art, wie deine Zauber wirken, und entwickelst einen persönlichen Umgang mit deiner Gabe.",
+      "subs": [
+        {
+          "id": "draconic",
+          "desc": "Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später wachsen dir Drachenflügel."
+        },
+        {
+          "id": "moon",
+          "desc": "Die Phasen des Mondes prägen deine angeborene Magie. Nach einer langen Rast wählst du eine Phase mit eigenen Vorteilen und lernst, dich mit dem Silberschleier aus Gefahr zu lösen."
+        },
+        {
+          "id": "chaos",
+          "desc": "Deine Magie gehorcht dir – meistens. Manchmal blüht sie in unerwarteten Farben, und du hast gelernt, das zu lieben."
+        },
+        {
+          "id": "traum",
+          "desc": "Seit deiner Geburt flüstern dir fremde Träume zu. Du kannst sie weitergeben – als Trost oder als Albtraum."
+        }
+      ]
+    },
+    {
+      "id": "wlk",
+      "flavor": "Deine Magie erwächst aus einem Pakt oder der Verbindung mit einer ausserweltlichen Macht. Paktmagie und schauerliche Anrufungen lassen dich deine Fähigkeiten auf ungewöhnliche Weise formen.",
+      "subs": [
+        {
+          "id": "fiend",
+          "desc": "Du hast einen Pakt mit einem Wesen der Unterwelt geschlossen. Fallende Feinde stärken dich, Feuer gehört zu deinem Repertoire, und später schleuderst du Gegner kurz durch die Hölle."
+        },
+        {
+          "id": "shadowblade",
+          "desc": "Dein Schutzherr ist ein Wesen aus dem Raum zwischen Licht und Dunkel. Es leiht dir eine Klinge aus Schatten – und die Fähigkeit, selbst zum Schatten zu werden."
+        },
+        {
+          "id": "daemmerhof",
+          "desc": "Dein Schutzherr regiert einen Hof, an dem nie ganz Tag und nie ganz Nacht ist. Dort zählt jede Geste – und jede Gunst muss vergolten werden."
+        },
+        {
+          "id": "tiefe",
+          "desc": "Etwas unter dem Meer der Gedanken hat dich gehört – und antwortet. Seine Stimme ist leise, doch wer sie hört, vergisst sie nie."
+        }
+      ]
+    },
+    {
+      "id": "wiz",
+      "flavor": "Dein Zauberbuch bewahrt das Wissen, das du auf deinen Reisen und durch Studium erwirbst. Mit sorgfältig vorbereiteter Magie stellst du dich wechselnden Herausforderungen.",
+      "subs": [
+        {
+          "id": "evoker",
+          "desc": "Du formst rohe Energie zu Feuer, Blitz und Kälte. Deine Schadenszauber treffen härter, und du kannst Verbündete aus ihrem Wirkungsbereich aussparen."
+        },
+        {
+          "id": "chrono",
+          "desc": "Du studierst die Magie der Zeit. Durch gezielte Eingriffe in kurze Augenblicke veränderst du Würfe und Bewegungen; mit zunehmender Erfahrung kannst du sogar einen verhängnisvollen Moment abwenden."
+        },
+        {
+          "id": "schicksal",
+          "desc": "Für dich ist jeder Moment ein Gewebe aus Fäden. Du siehst, welche reissen werden – und manchmal ziehst du ein wenig daran."
+        },
+        {
+          "id": "spiegel",
+          "desc": "Jeder Spiegel ist ein Fenster, und du hast gelernt hindurchzusehen. Deine Trugbilder werfen Licht – und schneiden wie Glas."
+        }
+      ]
+    },
+    {
+      "id": "rk",
+      "flavor": "✦ Du ritzt Zeichen der Macht in Stein, Stahl und Haut. Deine Runen verbinden Handwerk und Magie: Sie stärken deine Angriffe, schützen Gefährten und entfalten im richtigen Augenblick zusätzliche Kräfte.",
+      "subs": [
+        {
+          "id": "guard",
+          "desc": "Deine Runen sind Schild und Mauer. Du schützt Verbündete in deiner Nähe, teilst deine Schutzrune mit ihnen und wirst am Ende zur lebendigen Festung."
+        },
+        {
+          "id": "war",
+          "desc": "Du ritzt Glut und Sturm in deine Klingen. Deine runenbeschrifteten Waffen schlagen mit Elementarkraft zu und entladen sich bei kritischen Treffern rund um das Ziel."
+        },
+        {
+          "id": "shift",
+          "desc": "Du nutzt Wandelrunen, um räumliche Grenzen zu überwinden. Du versetzt dich oder getroffene Gegner über kurze Strecken und setzt deine Zeichen für bewegliche Kampfmanöver ein."
+        },
+        {
+          "id": "stern",
+          "desc": "Der Legende des Ordens nach stehen die ältesten Runen am Himmel. Du liest die Sterne als Vorzeichen und schaffst leuchtende Zeichen, die deine Gefährten schützen und ihnen im entscheidenden Augenblick helfen."
+        }
+      ]
+    },
+    {
+      "id": "bw",
+      "flavor": "✦ Du verwandelst die Kraft deines eigenen Blutes in Magie. Mit Blutriten kannst du Gegner schwächen, Wunden versorgen und Lebenskraft gezielt einsetzen, bezahlst dafür aber mit deinen eigenen Ressourcen.",
+      "subs": [
+        {
+          "id": "battle",
+          "desc": "Du führst Blutriten mitten im Kampf aus. Deine Konstitution stärkt den Einsatz deiner Kriegswaffen, und deine Blutmagie hilft dir, an vorderster Front zu bestehen."
+        },
+        {
+          "id": "vein",
+          "desc": "Du richtest Blutriten gegen markierte Gegner. Mit zunehmender Erfahrung kannst du sie schwächen, Leid mit ihnen teilen und ihre Bewegungen durch deine Blutmagie beeinflussen."
+        },
+        {
+          "id": "life",
+          "desc": "Du lenkst deine eigene Lebenskraft zum Schutz deiner Gefährten. Deine Riten ermöglichen Heilung auf Distanz, Unterstützung bei schweren Verletzungen und später einen gemeinsamen Lebensbund."
+        },
+        {
+          "id": "dorn",
+          "desc": "Du lässt aus magischen Blutsiegeln ein Dickicht scharfer Dornen wachsen. Deine Riten erschweren den Weg durch dieses Gelände; später lernst du, aus dem Dickicht Wälle zu formen und Gegner darin festzusetzen."
+        }
+      ]
+    },
+    {
+      "id": "fk",
+      "flavor": "✦ Du bindest Flüche an deine Waffe und richtest sie gegen ausgewählte Gegner. Deine Stärke liegt darin, Beute zu markieren, ihre Schwächen auszunutzen und den entscheidenden Treffer zu setzen.",
+      "subs": [
+        {
+          "id": "blade",
+          "desc": "Du bindest eine Waffe an dich und führst sie mit der Kraft deiner Persönlichkeit. Gegen markierte Feinde nährt dich die Magie der Klinge; mit wachsender Erfahrung kannst du Lebenskraft zurückgewinnen, wenn ein solches Ziel fällt."
+        },
+        {
+          "id": "judge",
+          "desc": "Du belegst Gegner mit Richtersprüchen und Bannzeichen. Deine Flüche erschweren Angriffe, Bewegung und Zauberwirken und lassen sich mit wachsender Erfahrung gezielter einsetzen."
+        },
+        {
+          "id": "shadow",
+          "desc": "Du jagst dort, wo das Licht schwindet. Deine Schattenkunst erlaubt dir kurze Teleportationen und erschwert die Flucht deiner markierten Beute. Später kannst du dich vorübergehend unsichtbar machen und angeschlagene Ziele mit besonders wuchtigen Treffern bedrängen."
+        },
+        {
+          "id": "dornen",
+          "desc": "Du webst Widerhaken in deine Flüche. Deine Markierungen erschweren die Flucht, während du Techniken entwickelst, um gegnerischen Flüchen zu begegnen."
+        }
+      ]
+    },
+    {
+      "id": "ma",
+      "flavor": "✦ Zahnräder, Mechanik und alchemistische Stoffe bilden dein Handwerkszeug. Mit selbst entwickelten Modulen und Geräten passt du deine Ausrüstung an die Herausforderungen des Augenblicks an.",
+      "subs": [
+        {
+          "id": "combat",
+          "desc": "Du baust dir deine eigene Kriegsrüstung. Schwere Panzerung, Waffen mit Blitz- oder Feuerschaden und am Ende ein Schlachtanzug machen dich zur wandelnden Maschine."
+        },
+        {
+          "id": "field",
+          "desc": "Du bereitest Fallen, Fernzünder und Barrikaden vor. Mit improvisierten Geräten passt du das Gelände an die Bedürfnisse deiner Gruppe an und erschwerst Gegnern den Zugang."
+        },
+        {
+          "id": "alch",
+          "desc": "Du mischst Säuren und Brandsätze in Phiolen. Deine Wurfgeschosse brennen und ätzen, kleben Gegner am Boden fest und gipfeln im Grossen Werk – einer gewaltigen Explosion."
+        },
+        {
+          "id": "schwarm",
+          "desc": "Du setzt kleine mechanische Drohnen als Schwarm ein. Sie unterstützen dich bei Erkundung, Schutz und Angriffen; deine Wartungsprotokolle halten die Geräte einsatzbereit."
+        }
+      ]
+    },
+    {
+      "id": "hxform",
+      "flavor": "✦ Als Formwandler gestaltest du deinen Körper bewusst um. Du veränderst Sehnen, Haut und Knochen, um auf neue Gefahren zu reagieren. Deine Gestalt wandelt sich, doch deine Persönlichkeit und die Nutzung deiner Ausrüstung bleiben erhalten.",
+      "subs": [
+        {
+          "id": "wild",
+          "desc": "Du nutzt die Eigenschaften von Raubtieren, ohne deine eigene Identität aufzugeben. Mit Klauen, kräftigen Sprüngen und geschärften Sinnen verfolgst du Gegner und überwindest Hindernisse."
+        },
+        {
+          "id": "horror",
+          "desc": "Du gestaltest deinen Körper mit fremdartigen Gliedern, Greifern und Knochenstacheln. Deine Anpassungen erweitern die Reichweite deiner Angriffe und geben dir Möglichkeiten zur Abwehr und Einschüchterung."
+        },
+        {
+          "id": "mimic",
+          "desc": "Du nutzt den Wandel deiner Gestalt für Täuschung und Beweglichkeit. Fremde Gesichter, nachgiebige Glieder und fliessende Bewegungen helfen dir, Verfolger abzuschütteln."
+        }
+      ]
+    },
+    {
+      "id": "hxmind",
+      "flavor": "✦ Als Gedankenformer schulst du deinen Willen durch mentale Disziplin. Du formst Gedanken zu psionischen Impulsen, berührst das Bewusstsein anderer und setzt deine Kräfte zum Schutz, zur Kontrolle oder zum Angriff ein.",
+      "subs": [
+        {
+          "id": "kinetic",
+          "desc": "Du formst psionische Kraft zu Bewegung und Schutz. Du lernst, Gegner heranzuziehen oder fortzustossen, dich mit einem Lufttritt zu versetzen und Gefährten gegen Geschosse abzuschirmen."
+        },
+        {
+          "id": "dominion",
+          "desc": "Du berührst das Bewusstsein anderer mit psionischen Impulsen. Deine Techniken lenken Gegner ab, stören ihre Reaktionen und eröffnen dir Einblicke in ihre Gedanken, ohne dir uneingeschränkte Kontrolle zu geben."
+        },
+        {
+          "id": "fracture",
+          "desc": "Du bündelst deine Gedanken zu präzisen psionischen Impulsen. Deine Techniken steigern den psychischen Schaden gegen ausgewählte Ziele, überwinden bestimmte Deckung und erschweren die Konzentration gegnerischer Zauberwirker."
+        }
+      ]
+    },
+    {
+      "id": "hxguard",
+      "flavor": "✦ Als Bollwerk folgst du einer Lehre der Verantwortung. Du stellst dich zwischen Gefahr und Gefährten, forderst Gegner heraus und fängst Schaden ab. Deine Wachsamkeit hilft dir, die Front zu halten.",
+      "subs": [
+        {
+          "id": "bastion",
+          "desc": "Du setzt auf eine feste Stellung und geschulte Abwehr. Temporäre Trefferpunkte, widerstandsfähige Rüstung und defensive Techniken helfen dir, auch unter schweren Angriffen standzuhalten."
+        },
+        {
+          "id": "defier",
+          "desc": "Du lenkst die Aufmerksamkeit der Gegner auf dich. Mit Herausforderungen, gezielten Angriffen und Gegenschlägen erschwerst du es ihnen, deine Gefährten ungehindert anzugreifen."
+        },
+        {
+          "id": "protector",
+          "desc": "Du bleibst in Reichweite deiner Gefährten, um sie vor schweren Treffern zu schützen. Deine Techniken helfen dir, Schaden abzufangen, die Last zu teilen und Verbündete vor dem Fall zu bewahren."
+        }
+      ]
+    },
+    {
+      "id": "hxthread",
+      "flavor": "✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und setzt einen Fadenträger als Ursprung deiner Kräfte ein. Er ist ein magisches Zeichen, kein eigenständig handelndes Wesen.",
+      "subs": [
+        {
+          "id": "marionette",
+          "desc": "Du formst deinen Fadenträger zu einer Marionette nach deinem Entwurf. Du nutzt sie als Träger deiner Angriffe und zum Schutz von Gefährten. Sie bleibt ein magisches Gebilde, keine eigenständige Kreatur."
+        },
+        {
+          "id": "swarm",
+          "desc": "Du formst deinen Fadenträger als Schwarm aus Insekten, Sporen oder Fäden. Über ihn erreichst du weitere Gegner, erschwerst Bewegungen und erkundest deine Umgebung."
+        },
+        {
+          "id": "threads",
+          "desc": "Du lenkst frei gespannte magische Fäden. Deine Fadenkünste verlagern Gegner und Verbündete, erschweren Bewegungen und stören Angriffe."
+        }
+      ]
+    },
+    {
+      "id": "hxexec",
+      "flavor": "✦ Als Vollstrecker liest du Haltung, Bewegungen und Erschöpfung deiner Gegner. Mit präzisen Treffern nutzt du offene Deckungen. Dein Urteil entfaltet besondere Wirkung, wenn ein Gegner bereits angeschlagen ist.",
+      "subs": [
+        {
+          "id": "headsman",
+          "desc": "Du konzentrierst dich auf einzelne angeschlagene Gegner. Mit präzisen Schnitten und gezielten Urteilen steigerst du deine Trefferchancen und entwickelst Techniken für besonders wirkungsvolle Abschlüsse."
+        },
+        {
+          "id": "reaper",
+          "desc": "Du nutzt die Lücken, die fallende Gegner hinterlassen. Deine Techniken ermöglichen Folgeangriffe und übertragen die Wucht deines Urteils auf weitere Gegner in der Nähe."
+        },
+        {
+          "id": "tormentor",
+          "desc": "Du nutzt die Schwächen angeschlagener Gegner, um ihre Handlungsmöglichkeiten einzuschränken. Deine Druckpunkte können Bewegungen, Reaktionen und Heilung erschweren, statt bloss den Schaden zu steigern."
+        }
+      ]
+    },
+    {
+      "id": "hxblight",
+      "flavor": "✦ Als Seuchenträger bändigst du einen magischen Befall in deinem Körper. Deine Kunst geht auf Heiler zurück, die übernatürliche Zersetzung zu kontrollieren lernten. Im Kampf überträgst du den Befall gezielt auf deine Feinde.",
+      "subs": [
+        {
+          "id": "spread",
+          "desc": "Du lenkst den magischen Befall von einem Gegner zum nächsten. Deine Techniken helfen dir, Befall weiterzugeben und später mehrere Ziele mit einer Welle der Zersetzung zu erfassen."
+        },
+        {
+          "id": "decay",
+          "desc": "Du konzentrierst die Zersetzung in ausgewählten Gegnern. Du verlängerst den Befall, verstärkst seine Übertragung und kannst ihn für einen gezielten Schadensausbruch auflösen."
+        },
+        {
+          "id": "defile",
+          "desc": "Du nutzt magischen Befall, um Gegner zusätzlich zum Schaden zu schwächen. Deine Techniken können ihre Bewegungen, Reaktionen, Angriffe oder Heilung einschränken."
+        }
+      ]
+    }
+  ],
+  "species": [
+    {
+      "id": "dragonborn",
+      "flavor": "Drachenblütige tragen das Erbe der Drachen in ihren Schuppen und ihrer Atemwaffe. Die Abstammung prägt die Schadensart ihres Atems und ihre Widerstandskraft."
+    },
+    {
+      "id": "dwarf",
+      "flavor": "Zwerge sind eng mit vielen Traditionen des Steinhandwerks verbunden. Ihre Dunkelsicht und Widerstandskraft gegen Gift helfen ihnen, auch in den Tiefen zu bestehen."
+    },
+    {
+      "id": "elf",
+      "flavor": "Elfen sind langlebige Humanoide, deren Abstammung unterschiedliche magische Gaben prägt. Statt gewöhnlichen Schlafs können sie in einer tiefen Trance ruhen."
+    },
+    {
+      "id": "gnome",
+      "flavor": "Gnome sind klein und besitzen einen ausgeprägten Widerstand gegen geistige Einflüsse. Je nach Abstammung nutzen sie Illusionsmagie oder handwerkliche Zauberkunst."
+    },
+    {
+      "id": "goliath",
+      "flavor": "Goliaths tragen übernatürliche Gaben ihrer Riesenahnen in sich. Mit wachsender Erfahrung können sie vorübergehend eine grössere Gestalt annehmen."
+    },
+    {
+      "id": "halfling",
+      "flavor": "Halblinge sind klein und beweglich. Ihre besonderen Gaben helfen ihnen, sich zwischen grösseren Kreaturen zu bewegen, Furcht zu widerstehen und unglückliche Würfe zu wiederholen."
+    },
+    {
+      "id": "human",
+      "flavor": "Menschen haben unterschiedliche Lebensweisen und nutzen ihre Vielseitigkeit, um neue Fertigkeiten zu erlernen. Nach einer langen Rast erhalten sie Heldeninspiration."
+    },
+    {
+      "id": "orc",
+      "flavor": "Orks besitzen ausgeprägte Ausdauer, Dunkelsicht und einen übernatürlichen Adrenalinschub. Selbst eine schwere Verletzung kann ihre Entschlossenheit nicht sofort brechen."
+    },
+    {
+      "id": "tiefling",
+      "flavor": "Tieflinge tragen das Erbe unholdhafter Mächte. Hörner, ein Schweif oder andere ungewöhnliche Merkmale können ihre Herkunft sichtbar machen; ihre angeborene Magie folgt ihrer Abstammung."
+    },
+    {
+      "id": "halfelf",
+      "flavor": "Halbelfen vereinen verschiedene Abstammungen in sich. Ihre vielseitigen Fertigkeiten, Dunkelsicht und Feenahnen eröffnen unterschiedliche Lebenswege. (Ältere Spezies, SRD 5.1.)"
+    },
+    {
+      "id": "halforc",
+      "flavor": "Halborks tragen orkische und menschliche Abstammung in sich. Ihre unerbittliche Ausdauer hilft ihnen, einen schweren Treffer zu überstehen, und kritische Nahkampfwaffentreffer können besonders wuchtig ausfallen. (Ältere Spezies, SRD 5.1.)"
+    },
+    {
+      "id": "mykori",
+      "flavor": "✦ Mykori sind Pilzwesen aus den feuchten Tiefen, wo kaum ein Sonnenstrahl den Boden berührt. Ein feines Sporennetz verbindet ihre Gemeinschaften, und ihre Sporen dienen ihnen auch zur Verteidigung. Wie ein Mykori ausserhalb seines Netzwerks lebt, ist Teil seiner persönlichen Geschichte."
+    },
+    {
+      "id": "vesperkin",
+      "flavor": "✦ Als Kinder der Dämmerung tragen die Dämmerlinge Schatten in ihrer Gestalt. Wo das Licht schwindet, helfen ihnen ihre Gaben, sich zu verbergen und zwischen Schatten zu wechseln. Ob sie in der Nacht Zuflucht suchen oder unter anderen Völkern leben, entscheiden sie selbst."
+    },
+    {
+      "id": "steinblut",
+      "flavor": "✦ In den Adern der Steinblütigen fliesst Mineral. Ihre schwere Gestalt erinnert an uralten Fels, und für kurze Zeit können sie ihre Haut verhärten. Ihre Herkunft bestimmt weder ein bestimmtes Temperament noch einen vorgegebenen Lebensweg."
+    },
+    {
+      "id": "hxferrali",
+      "flavor": "✦ Brachar sind ein vierarmiges humanoides Volk mit zwei Schulterpaaren, kräftigem Oberkörper und kupferfarbener bis dunkelgrauer Haut. Ihre Städte sind für fein gearbeitete Brücken, Bildhauerei und Handwerksgemeinschaften bekannt. Jede Generation entwickelt eigene Bauweisen; die vier Arme legen weder Beruf noch Klasse fest."
+    },
+    {
+      "id": "hxsilk",
+      "flavor": "✦ Seidlinge sind ein mottenartiges Volk aus moosigen Wäldern und alten Seidenstädten. Ihre Flügel ermöglichen ihnen das Gleiten; mit zunehmender Erfahrung können sie für kurze Zeit fliegen. Fühler, Webkunst und Gastfreundschaft prägen ihre Erscheinung und viele ihrer Gemeinschaften."
+    },
+    {
+      "id": "hxgolem",
+      "flavor": "✦ Eine untergegangene Zivilisation erschuf Golems als Arbeiter, Diener und Soldaten. Sie entwickelten Bewusstsein und erlangten ihre Freiheit. Das Wissen, neue Golems zu beleben, ging verloren. Jeder endgültige Tod ist ein Verlust für das Volk. Geformte, gebrannte und geschmiedete Golems tragen die Erinnerung an ihre Herkunft, wählen aber ihren eigenen Weg."
+    },
+    {
+      "id": "hxrift",
+      "flavor": "✦ Höhlenwanderer sind die Bewohner alter Höhlenstädte und gewundener unterirdischer Strassen. Blasse Haut, grosse Augen und lange Finger verraten ihre Herkunft, doch viele reisen an die Oberfläche. Ihre Gemeinschaften errichten vertikale Siedlungen und erzählen Geschichten über die erste Sonne."
+    },
+    {
+      "id": "hxleaf",
+      "flavor": "✦ Hainhüter bestehen aus lebenden Pflanzenfasern, mit Haut in Grün- und Erdtönen und saisonal wechselnden Blättern. Ihre Siedlungen wachsen über Generationen aus lebenden Ästen, Wurzeln und geflochtenen Pflanzenfasern. In den Hainen verbinden sie Handwerk und die Pflege ihrer Umgebung."
+    },
+    {
+      "id": "hxoculi",
+      "flavor": "✦ Oculi besitzen einen etwas grösseren Kopf mit drei Augen. Das dritte Auge nimmt feine magische Veränderungen wahr. Die Kunst der Beobachtung prägt ihre Handwerks- und Erzähltraditionen."
+    },
+    {
+      "id": "hxbone",
+      "flavor": "✦ Gratlinge sind lebende Humanoide, deren Knochenleisten an Armen, Schultern und Stirn ein Leben lang individuelle Formen bilden. Schmuck, Kleidung und Schnitzereien greifen diese Muster auf."
+    },
+    {
+      "id": "hxfey",
+      "flavor": "✦ Die Feyri sind ein flügelloses Feenvolk aus der Anderswelt. Grosse schillernde Augen, nach oben gerichtete Ohren, kleine verzweigte Hornansätze und irisierende Haut prägen ihre Erscheinung. In vielen ihrer Gemeinschaften haben Namen, Versprechen und Gastfreundschaft besonderes Gewicht."
+    },
+    {
+      "id": "hxtail",
+      "flavor": "✦ Trilaner stammen aus felsigen Hochlanden. Drei Finger pro Hand, ein kräftiger Greifschwanz und ein breites, flaches Gesicht prägen ihre Erscheinung. Geflochtene Brücken und steile Kletterpfade verbinden viele ihrer Siedlungen."
+    }
+  ],
+  "bg": [
+    {
+      "id": "acolyte",
+      "flavor": "Du hast im Dienst eines Tempels gelebt, Rituale gelernt und Gläubigen beigestanden."
+    },
+    {
+      "id": "criminal",
+      "flavor": "Du kennst die dunklen Gassen, die richtigen Leute und die falschen Schlösser."
+    },
+    {
+      "id": "sage",
+      "flavor": "Jahre in Bibliotheken haben dich gelehrt, wo Wissen steht – und wie man es findet."
+    },
+    {
+      "id": "soldier",
+      "flavor": "Du hast Drill, Marsch und Schlacht erlebt. Disziplin ist dir in Fleisch und Blut übergegangen."
+    },
+    {
+      "id": "custom",
+      "flavor": "Stelle deinen eigenen Hintergrund mit Fertigkeiten, Werkzeugübung und Herkunftstalent zusammen."
+    }
+  ],
+  "ids": [
+    "acid-splash",
+    "chill-touch",
+    "dancing-lights",
+    "druidcraft",
+    "eldritch-blast",
+    "fire-bolt",
+    "guidance",
+    "light",
+    "mage-hand",
+    "mending",
+    "message",
+    "minor-illusion",
+    "poison-spray",
+    "prestidigitation",
+    "produce-flame",
+    "ray-of-frost",
+    "resistance",
+    "sacred-flame",
+    "shillelagh",
+    "shocking-grasp",
+    "spare-the-dying",
+    "thaumaturgy",
+    "true-strike",
+    "vicious-mockery",
+    "alarm",
+    "animal-friendship",
+    "bless",
+    "burning-hands",
+    "charm-person",
+    "chromatic-orb",
+    "command",
+    "comprehend-languages",
+    "cure-wounds",
+    "detect-magic",
+    "disguise-self",
+    "divine-favor",
+    "divine-smite",
+    "entangle",
+    "faerie-fire",
+    "false-life",
+    "feather-fall",
+    "find-familiar",
+    "fog-cloud",
+    "guiding-bolt",
+    "healing-word",
+    "hellish-rebuke",
+    "heroism",
+    "hunters-mark",
+    "identify",
+    "inflict-wounds",
+    "jump",
+    "longstrider",
+    "mage-armor",
+    "magic-missile",
+    "protection-from-evil-and-good",
+    "sanctuary",
+    "shield",
+    "shield-of-faith",
+    "sleep",
+    "speak-with-animals",
+    "thunderwave",
+    "unseen-servant",
+    "aid",
+    "alter-self",
+    "augury",
+    "barkskin",
+    "blindness-deafness",
+    "blur",
+    "darkness",
+    "darkvision",
+    "dragons-breath",
+    "enhance-ability",
+    "find-steed",
+    "flaming-sphere",
+    "heat-metal",
+    "hold-person",
+    "invisibility",
+    "lesser-restoration",
+    "magic-weapon",
+    "mirror-image",
+    "misty-step",
+    "moonbeam",
+    "pass-without-trace",
+    "prayer-of-healing",
+    "ray-of-sickness",
+    "ray-of-enfeeblement",
+    "scorching-ray",
+    "see-invisibility",
+    "shatter",
+    "silence",
+    "spider-climb",
+    "spiritual-weapon",
+    "suggestion",
+    "web",
+    "zone-of-truth",
+    "aura-of-vitality",
+    "beacon-of-hope",
+    "call-lightning",
+    "counterspell",
+    "crusaders-mantle",
+    "daylight",
+    "dispel-magic",
+    "elemental-weapon",
+    "fear",
+    "fireball",
+    "fly",
+    "haste",
+    "hypnotic-pattern",
+    "lightning-bolt",
+    "mass-healing-word",
+    "remove-curse",
+    "revivify",
+    "speak-with-dead",
+    "spirit-guardians",
+    "stinking-cloud",
+    "tongues",
+    "vampiric-touch",
+    "water-breathing",
+    "arcane-eye",
+    "banishment",
+    "charm-monster",
+    "death-ward",
+    "dimension-door",
+    "fire-shield",
+    "freedom-of-movement",
+    "greater-invisibility",
+    "guardian-of-faith",
+    "ice-storm",
+    "polymorph",
+    "stoneskin",
+    "wall-of-fire",
+    "commune",
+    "cone-of-cold",
+    "flame-strike",
+    "geas",
+    "greater-restoration",
+    "hold-monster",
+    "insect-plague",
+    "legend-lore",
+    "mass-cure-wounds",
+    "raise-dead",
+    "scrying",
+    "summon-dragon",
+    "teleportation-circle",
+    "wall-of-force",
+    "chain-lightning",
+    "disintegrate",
+    "heal",
+    "true-seeing",
+    "etherealness",
+    "fire-storm",
+    "resurrection",
+    "teleport",
+    "power-word-stun",
+    "sunburst",
+    "mass-heal",
+    "meteor-swarm",
+    "power-word-heal",
+    "power-word-kill",
+    "true-resurrection",
+    "wish",
+    "aura-of-life",
+    "wall-of-stone",
+    "enthrall",
+    "flame-blade",
+    "mind-spike",
+    "spike-growth",
+    "speak-with-plants",
+    "vitriolic-sphere",
+    "commune-with-nature",
+    "circle-of-death",
+    "conjure-fey",
+    "instant-summons",
+    "tsunami",
+    "true-polymorph",
+    "blade-ward",
+    "toll-the-dead",
+    "sorcerous-burst",
+    "starry-wisp",
+    "elementalism",
+    "thorn-whip",
+    "word-of-radiance",
+    "armor-of-agathys",
+    "arms-of-hadar",
+    "bane",
+    "color-spray",
+    "create-or-destroy-water",
+    "detect-evil-and-good",
+    "detect-poison-and-disease",
+    "expeditious-retreat",
+    "goodberry",
+    "grease",
+    "hex",
+    "ice-knife",
+    "illusory-script",
+    "purify-food-and-drink",
+    "searing-smite",
+    "silent-image",
+    "hideous-laughter",
+    "floating-disk",
+    "thunderous-smite",
+    "witch-bolt",
+    "wrathful-smite",
+    "dissonant-whispers",
+    "ensnaring-strike",
+    "hail-of-thorns",
+    "compelled-duel",
+    "acid-arrow",
+    "arcane-lock",
+    "calm-emotions",
+    "continual-flame",
+    "detect-thoughts",
+    "enlarge-reduce",
+    "find-traps",
+    "gentle-repose",
+    "gust-of-wind",
+    "knock",
+    "levitate",
+    "locate-animals-or-plants",
+    "locate-object",
+    "magic-mouth",
+    "arcanists-magic-aura",
+    "phantasmal-force",
+    "protection-from-poison",
+    "rope-trick",
+    "shining-smite",
+    "warding-bond",
+    "summon-beast",
+    "animal-messenger",
+    "animate-dead",
+    "bestow-curse",
+    "blink",
+    "clairvoyance",
+    "conjure-animals",
+    "create-food-and-water",
+    "feign-death",
+    "gaseous-form",
+    "glyph-of-warding",
+    "tiny-hut",
+    "magic-circle",
+    "major-image",
+    "meld-into-stone",
+    "nondetection",
+    "phantom-steed",
+    "plant-growth",
+    "protection-from-energy",
+    "sending",
+    "sleet-storm",
+    "slow",
+    "water-walk",
+    "wind-wall",
+    "blinding-smite",
+    "summon-fey",
+    "summon-undead",
+    "blight",
+    "compulsion",
+    "confusion",
+    "conjure-minor-elementals",
+    "conjure-woodland-beings",
+    "control-water",
+    "divination",
+    "dominate-beast",
+    "fabricate",
+    "giant-insect",
+    "hallucinatory-terrain",
+    "locate-creature",
+    "phantasmal-killer",
+    "resilient-sphere",
+    "secret-chest",
+    "black-tentacles",
+    "faithful-hound",
+    "private-sanctum",
+    "staggering-smite",
+    "stone-shape",
+    "summon-aberration",
+    "summon-construct",
+    "summon-elemental",
+    "animate-objects",
+    "antilife-shell",
+    "awaken",
+    "cloudkill",
+    "conjure-elemental",
+    "contact-other-plane",
+    "contagion",
+    "creation",
+    "dispel-evil-and-good",
+    "dominate-person",
+    "dream",
+    "hallow",
+    "mislead",
+    "modify-memory",
+    "passwall",
+    "planar-binding",
+    "telepathic-bond",
+    "reincarnate",
+    "seeming",
+    "telekinesis",
+    "tree-stride",
+    "banishing-smite",
+    "circle-of-power",
+    "summon-celestial",
+    "arcane-hand",
+    "blade-barrier",
+    "contingency",
+    "create-undead",
+    "eyebite",
+    "find-the-path",
+    "flesh-to-stone",
+    "forbiddance",
+    "globe-of-invulnerability",
+    "guards-and-wards",
+    "harm",
+    "heroes-feast",
+    "magic-jar",
+    "mass-suggestion",
+    "move-earth",
+    "freezing-sphere",
+    "irresistible-dance",
+    "planar-ally",
+    "programmed-illusion",
+    "sunbeam",
+    "transport-via-plants",
+    "wall-of-ice",
+    "wall-of-thorns",
+    "wind-walk",
+    "word-of-recall",
+    "summon-fiend",
+    "arcane-gate",
+    "conjure-celestial",
+    "delayed-blast-fireball",
+    "divine-word",
+    "finger-of-death",
+    "forcecage",
+    "mirage-arcane",
+    "magnificent-mansion",
+    "plane-shift",
+    "prismatic-spray",
+    "project-image",
+    "regenerate",
+    "reverse-gravity",
+    "sequester",
+    "simulacrum",
+    "symbol",
+    "arcane-sword",
+    "animal-shapes",
+    "antimagic-field",
+    "antipathy-sympathy",
+    "clone",
+    "control-weather",
+    "demiplane",
+    "dominate-monster",
+    "earthquake",
+    "befuddlement",
+    "glibness",
+    "holy-aura",
+    "incendiary-cloud",
+    "maze",
+    "mind-blank",
+    "astral-projection",
+    "foresight",
+    "gate",
+    "imprisonment",
+    "prismatic-wall",
+    "shapechange",
+    "storm-of-vengeance",
+    "time-stop",
+    "weird",
+    "fc-fate-knot"
+  ],
+  "digest": "12285a93b2dd3914d9a38837098ea6ebd75d1512d2b7155336ba083ceea4a3e6"
+}

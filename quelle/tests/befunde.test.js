@@ -18,32 +18,18 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
   /* ---------- B-01: Neustart vor dem verzögerten Schreiben ---------- */
   {
     const ctx = await b.newContext(); const p = await page(ctx, '/app.html');
-    const id = await p.evaluate(HELD, { name: 'Alt', cls: 'fig', level: 3 }); await p.waitForTimeout(1200);
-    const dbKey = await p.evaluate((i) => 'hbdb:data/users/' + UID + '/c_' + i, id);
-    T('B-01 Vorbereitung: Gerätedatenbank kennt «Alt»', await p.evaluate((k) => /"Alt"|\\"Alt\\"/.test(localStorage.getItem(k) || ''), dbKey));
-    await p.evaluate(KILL);
-    await p.evaluate(() => { cur().name = 'Neu'; commit(); }); await p.evaluate(KILL);
-    T('B-01: lokaler Gesamtstand sofort «Neu», Einzelkopie noch «Alt», ausstehend markiert', await p.evaluate(([i, k]) => JSON.parse(localStorage.getItem('heldenbuch')).chars[i].name === 'Neu' && /Alt/.test(localStorage.getItem(k)) && !!localStorage.getItem('hb_pend:c_' + i), [id, dbKey]));
-    await p.reload(); await p.waitForFunction(() => typeof S === 'object' && S.store === 'db', null, { timeout: 15000 }); await p.waitForTimeout(300);
-    T('B-01: nach Neustart heisst der Held «Neu» (nicht wieder «Alt»)', await p.evaluate((i) => S.chars[i] && S.chars[i].name === 'Neu', id), await p.evaluate((i) => S.chars[i] && S.chars[i].name, id));
-    await p.waitForTimeout(1200);
-    T('B-01: Einzelkopie nachgezogen, Markierung gelöscht', await p.evaluate(([i, k]) => /Neu/.test(localStorage.getItem(k)) && !localStorage.getItem('hb_pend:c_' + i), [id, dbKey]));
-    /* Löschung vor dem Schreiben */
-    await p.evaluate((i) => { delete S.chars[i]; persist('c', i); }, id); await p.evaluate(KILL);
-    await p.reload(); await p.waitForFunction(() => typeof S === 'object' && S.store === 'db', null, { timeout: 15000 }); await p.waitForTimeout(1300);
-    T('B-01: gelöschter Held bleibt nach Neustart gelöscht', await p.evaluate(([i, k]) => !S.chars[i] && !localStorage.getItem(k), [id, dbKey]));
-    /* Ein anderes Gerät hat einen neueren Stand in die Kopie geschrieben, hier steht noch der alte (nicht ausstehend) */
-    const id2 = await p.evaluate(HELD, { name: 'Bera', cls: 'rog', level: 2 }); await p.waitForTimeout(1200);
-    await p.evaluate(([i]) => { const k = 'hbdb:data/users/' + UID + '/c_' + i; const o = JSON.parse(JSON.parse(localStorage.getItem(k)).json); o.name = 'Bera (anderes Gerät)'; o.updated = Date.now() + 5000; localStorage.setItem(k, JSON.stringify({ kind: 'c', json: JSON.stringify(o) })); }, [id2]);
-    await p.reload(); await p.waitForFunction(() => typeof S === 'object' && S.store === 'db', null, { timeout: 15000 }); await p.waitForTimeout(300);
-    T('B-01: neuerer Stand aus der Kopie wird übernommen', await p.evaluate((i) => S.chars[i] && S.chars[i].name === 'Bera (anderes Gerät)', id2));
+    /* B-01 VERALTET (PO 29.11.): prüfte die Einzelkopie in der Gerätedatenbank (hbdb:data/…, hb_pend:). Seit dd76738 (dev.119, R108-06 = B)
+       ist dieser Weg absichtlich abgeschaltet (pendMark/persist bei atomicRequired, app.js); der Gesamtstand liegt in IndexedDB.
+       Das Ziel «Neustart vor dem Schreiben: lokaler Stand gilt» prüfen r124-storage-recovery und r118-indexeddb-browser (Schreibabsichten-Ausgang). */
+    console.log('ℹ B-01 veraltet: Einzelkopie unter IndexedDB abgeschaltet – siehe r124-storage-recovery, r118-indexeddb-browser');
 
     /* ---------- B-02: Speicher voll ---------- */
-    await p.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'heldenbuch' || String(k).startsWith('hbdb:')) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return window.__set.call(this, k, v); }; cur().name = 'Voll'; commit(); });
-    await p.waitForTimeout(1200);
+    /* B-02: seit dev.119 (dd76738, R108-06=B) speichert die App in IndexedDB; «Speicher voll» = Datenbank-Schreibvorgang scheitert mit QuotaExceededError */
+    await p.evaluate(() => { window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (this.name === 'data') throw new DOMException('quota', 'QuotaExceededError'); return window.__put.call(this, v, k); }; }); await p.evaluate(HELD, { name: 'Voll', cls: 'fig', level: 1 }); await p.evaluate(() => commit());
+    await p.waitForFunction(() => !atomicBusy);
     T('B-02: bei vollem Speicher keine Erfolgsmeldung, Warnung sichtbar', await p.evaluate(() => /Nicht gespeichert/.test($('#saveState').textContent) && S.saveErr), await p.evaluate(() => $('#saveState').textContent));
-    await p.evaluate(() => { Storage.prototype.setItem = window.__set; cur().name = 'Wieder da'; commit(); }); await p.waitForTimeout(1200);
-    T('B-02: nach freiem Speicher wieder «Gespeichert»', await p.evaluate(() => /Gespeichert/.test($('#saveState').textContent) && !S.saveErr), await p.evaluate(() => $('#saveState').textContent));
+    await p.evaluate(() => { IDBObjectStore.prototype.put = window.__put; cur().name = 'Wieder da'; commit(); }); await p.waitForFunction(() => !atomicBusy && !S.saveErr, null, { timeout: 15000 }).catch(() => {});
+    T('B-02: nach freiem Speicher wieder bestätigt gespeichert', await p.evaluate(async () => !S.saveErr && !/Nicht gespeichert/.test($('#saveState').textContent) && Object.values((await atomicRead(atomicDB)).chars).some((c) => c.name === 'Wieder da')), await p.evaluate(() => $('#saveState').textContent));
 
     /* ---------- B-08: SL-Notiz bleibt beim Raum ---------- */
     await p.evaluate(() => { S.camp = 'raum-a'; dmNoteSet('Notiz für A'); S.camp = 'raum-b'; }); await p.waitForTimeout(1100);
@@ -62,7 +48,9 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     /* Kurze Pausen wie zwischen zwei echten Eingaben: Safari gleicht den Speicher zwischen Tabs verzögert ab */
     await p1.evaluate((a) => { S.chars[a].name = 'A1'; persist('c', a); }, ida); await p1.waitForTimeout(300);
     await p2.evaluate((bb) => { S.chars[bb].name = 'B1'; persist('c', bb); }, idb); await p2.waitForTimeout(300);
-    T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', await p1.evaluate(([a, bb]) => { const d = JSON.parse(localStorage.getItem('heldenbuch')); return d.chars[a].name === 'A1' && d.chars[bb].name === 'B1'; }, [ida, idb]), await p1.evaluate(() => Object.values(JSON.parse(localStorage.getItem('heldenbuch')).chars).map((c) => c.name)));
+    /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen (nach Abschluss ausstehender Speicherungen) */
+    await p1.waitForFunction(() => !atomicBusy); const gesamt = await p1.evaluate(() => atomicRead(atomicDB));
+    T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', gesamt.chars[ida].name === 'A1' && gesamt.chars[idb].name === 'B1', Object.values(gesamt.chars).map((c) => c.name));
     await p2.evaluate(() => window.addEventListener('storage', lsExternal));
     await p1.evaluate((a) => { S.chars[a].name = 'A2'; persist('c', a); }, ida); await p2.waitForTimeout(300);
     T('B-06: der andere Tab übernimmt die Änderung live', await p2.evaluate((a) => S.chars[a].name === 'A2', ida));
@@ -70,10 +58,11 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     T('B-06: Löschung kommt im anderen Tab an', await p2.evaluate((a) => !S.chars[a], ida));
 
     /* ---------- B-07: Import erst prüfen, dann übernehmen ---------- */
-    const r = await p1.evaluate(() => { const before = JSON.stringify(S.hb); const ok = { id: 'hgut', kind: 'feature', name: 'Gute Regel', text: '' }; const c0 = normChar(newChar({ name: 'Import', cls: 'fig' }));
+    await p1.waitForFunction(() => !atomicBusy);
+    const r = await p1.evaluate(async () => { const before = JSON.stringify(S.hb); const ok = { id: 'hgut', kind: 'feature', name: 'Gute Regel', text: '' }; const c0 = normChar(newChar({ name: 'Import', cls: 'fig' }));
       let msg = ''; try { importJson(JSON.stringify({ heldenbuch: 1, chars: [c0], hb: [ok, {}] })); } catch (e) { msg = e.message; }
-      return { msg, same: JSON.stringify(S.hb) === before && !JSON.parse(localStorage.getItem('heldenbuch')).hb.hgut, noHero: !Object.values(S.chars).some((c) => c.name === 'Import') }; });
-    T('B-07: fehlerhafte Hausregel → Import bricht ab, nichts übernommen', r.msg && /Hausregel 2/.test(r.msg) && r.same && r.noHero, r);
+      return { msg, same: JSON.stringify(S.hb) === before && !(await atomicRead(atomicDB)).hb.hgut, /* seit dev.119 (dd76738, R108-06=B): bestätigter Stand aus IndexedDB */ noHero: !Object.values(S.chars).some((c) => c.name === 'Import') }; });
+    T('B-07: fehlerhafte Hausregel → Import bricht ab, nichts übernommen', r.msg && /Hausregel/.test(r.msg) /* Wortlaut seit Importprüfung: «Hausregel: Kennung fehlt oder ist ungültig» */ && r.same && r.noHero, r);
     T('B-07: fremde Helden-Kennung wird ersetzt', await p1.evaluate(() => { const c0 = normChar(newChar({ name: 'Kennung', cls: 'fig' })); c0.id = 'x"><b>'; importJson(JSON.stringify({ heldenbuch: 1, chars: [c0] })); const c = Object.values(S.chars).find((x) => x.name === 'Kennung'); return c && /^[A-Za-z0-9_-]+$/.test(c.id); }));
     await ctx.close();
   }

@@ -80,13 +80,15 @@ function derive(ch, hb) {
   const sp = SPECIES[ch.species] || SPECIES.human;
   const bg = bgOf(ch);
   const pb = 2 + Math.floor((L - 1) / 4);
-  const hasSub = lv(ch.cls) >= 3;
   const warn = warn0;
   const c = { char: ch, level: L, cls, sp, bg, pb, hasSub: lv(ch.cls) >= 3, warn, notes: [], lv, ord, classes: classList, multi: multi.length > 0, subName: classList[0].subName, subOf };
   c.classLabel = classList.map((e) => e.C.name + ' ' + e.lvl).join(' / ');
-  const homebrew = (ch.homebrew || []).map((id) => hb[id]).filter(Boolean).concat(typeof itemFx === 'function' ? itemFx(ch) : []);
   c.attuneMax = lv('rog') >= 13 && subOf('rog') === 'thief' ? 4 : 3;
-  if (typeof attuneCount === 'function' && attuneCount(ch) > c.attuneMax) warn.push('Einstimmung: höchstens ' + c.attuneMax + ' Gegenstände – entferne eine Einstimmung.');
+  if (typeof itemAttuneState === 'function') {
+    c.attuneState = itemAttuneState(ch,c);
+    for (const [x, reason] of c.attuneState.invalid) warn.push('Einstimmung: ' + itemDef(x).name + ' – ' + reason + ' (ohne magische Einstimmungsboni).');
+  }
+  const homebrew = (ch.homebrew || []).map((id) => hb[id]).filter(Boolean).concat(typeof itemFx === 'function' ? itemFx(ch,c) : []);
 
   /* --- Talente sammeln --- */
   const feats = [];
@@ -109,7 +111,15 @@ function derive(ch, hb) {
     feats.push({ src: label, id, f: featById(id, hb), slot: 'asi', lv: key, plus: a.plus || {} });
   }
   for (const x of feats) x.opt = x.slot === 'asi' ? (ch.asi[x.lv] || {}) : ((ch.featOpt || {})[x.slot === 'style' ? 'style' : x.slot] || {});
-  c.feats = feats.filter((x) => x.f);
+  c.feats = feats.filter((x) => {
+    if (!x.f) return false;
+    if(x.f.minLevel&&(L<x.f.minLevel||x.slot!=='asi')){warn.push(x.f.name+': Erfordert Stufe '+x.f.minLevel+' und eine Talentwahl beim Stufenaufstieg.');return false;}
+    if (x.f.cat === 'epic' && !x.id.startsWith('hb:')) {
+      if (L < 19 || x.slot !== 'asi') { warn.push(x.f.name + ': Erfordert Charakterstufe 19 und eine Talentwahl bei einem Stufenaufstieg.'); return false; }
+      if (x.id === 'boon-recall' && !classList.some(e => e.C.caster && e.C.caster !== 'pact')) { warn.push(x.f.name + ': Erfordert das Klassenmerkmal Zauberwirken (Paktmagie allein genügt nicht).'); return false; }
+    }
+    return true;
+  });
 
 
   /* --- Attribute --- */
@@ -151,7 +161,7 @@ function derive(ch, hb) {
   }
   if (lv('bar') >= 20) for (const k of ['str', 'con']) { abil[k] = Math.min(25, abil[k] + 4); breakdown[k].push('Urgewalt +4'); }
   if (lv('mon') >= 20) for (const k of ['dex', 'wis']) { abil[k] = Math.min(25, abil[k] + 4); breakdown[k].push('Körper und Geist +4'); }
-  if (typeof itemSet === 'function') itemSet(ch, abil, breakdown);
+  if (typeof itemSet === 'function') itemSet(ch, abil, breakdown,c);
   const wsS = ch.play && ch.play.ws && typeof WS_STATS !== 'undefined' ? WS_STATS[ch.play.ws] : null;
   c.conOrig = abil.con;
   if (wsS) for (const k of ['str', 'dex', 'con']) { abil[k] = wsS[k]; breakdown[k] = ['Tiergestalt ' + wsS[k]]; }
@@ -202,18 +212,40 @@ function derive(ch, hb) {
   const exp = (ch.expertise || []).filter((s) => prof[s] && (!c.expFrom || c.expFrom.includes(s))).slice(0, expN);
   exp.forEach((s) => { prof[s] = 2; });
   (ch.freeExp || []).forEach((s) => { if (prof[s]) { prof[s] = 2; (src[s] = src[s] || []).push('Expertise übernommen'); } });
-  const optsOf = (id) => (lv(id) ? mOf(id).opts || [] : []);
+  /* Eine validierte Optionsmenge für passive Boni, Merkmalsanzeige, Ressourcen und Aktivierung. */
+  c.optSets=[];
+  for(const e of classList) {
+    const O=e.C.options;if(!O)continue;
+    const n=O.n(e.lvl), norm=k=>{const v=O.list[k];return v.length===4?{name:v[0],text:v[1]+': '+v[2],min:v[3]}:{name:v[0],text:v[1],min:v[2]};};
+    const granted=[];if(e.subGrant&&e.lvl>=3)for(const [gl,ks] of Object.entries(e.subGrant))if(e.lvl>=+gl)for(const k of ks)if(Object.prototype.hasOwnProperty.call(O.list,k)&&norm(k).min<=e.lvl&&!granted.includes(k))granted.push(k);
+    const raw=Array.isArray(e.m.opts)?e.m.opts:[], eligible=[...new Set(raw)].filter(k=>Object.prototype.hasOwnProperty.call(O.list,k)&&norm(k).min<=e.lvl&&!granted.includes(k)),chosen=eligible.slice(0,n);
+    if(raw.length!==chosen.length)warn.push(O.label+': Doppelte, ungültige, automatisch gewährte oder überzählige Auswahl wird nicht zusätzlich gewertet.');
+    if(chosen.length<n)warn.push(O.label+': noch '+(n-chosen.length)+' wählen.');
+    c.optSets.push({cls:e.id,label:O.label,key:O.key,n,chosen,granted,use:chosen.concat(granted),path:e.primary?'opts':'multi.'+e.idx+'.opts',lvl:e.lvl,items:Object.keys(O.list).map(k=>Object.assign({k},norm(k)))});
+  }
+  const ro=c.optSets.find(o=>o.key==='runes');
+  if(ro){ro.limit=step(1,[[3,2],[9,3],[17,4]])(ro.lvl);const sel=v=>[...new Set(Array.isArray(v)?v:[])].filter(k=>ro.use.includes(k)).slice(0,ro.limit);ro.active=sel(Array.isArray(ch.play?.runeActive)?ch.play.runeActive:ro.use);ro.plan=sel(Array.isArray(ch.play?.runePlan)?ch.play.runePlan:ro.active);if(!Array.isArray(ch.play?.runeActive)&&ro.use.length>ro.limit)warn.push('Runenprägung: bisherige Auswahl auf '+ro.limit+' aktive Runen begrenzt; Prägung bei der nächsten Rast prüfen.');}
+  const mo=c.optSets.find(o=>o.key==='modules');
+  if(mo){mo.limit=step(2,[[3,3],[7,4],[11,5],[15,6]])(mo.lvl);const sel=v=>[...new Set(Array.isArray(v)?v:[])].filter(k=>mo.use.includes(k)).slice(0,mo.limit);mo.active=sel(Array.isArray(ch.play?.moduleActive)?ch.play.moduleActive:mo.use);mo.plan=sel(Array.isArray(ch.play?.modulePlan)?ch.play.modulePlan:mo.active);if(!Array.isArray(ch.play?.moduleActive)&&mo.use.length>mo.limit)warn.push('Gerätemodule: bisherige Auswahl auf '+mo.limit+' aktive Module begrenzt; Auswahl bei der nächsten Rast prüfen.');}
+  const moduleOn=k=>!!mo?.active.includes(k);
+  const runeOn=k=>!!ro?.active.includes(k);
+  const optsOf = id => (c.optSets.find(o=>o.cls===id)||{}).use||[];
   if (optsOf('bw').includes('zunge') && lv('bw') >= 2) { if (prof.itm) prof.itm = 2; else addP('itm', 'Rote Zunge'); }
   if (exp.length < expN) warn.push('Expertise: noch ' + (expN - exp.length) + ' wählen.');
   const jack = lv('brd') >= 2 ? Math.floor(pb / 2) : 0;
   const ordBonus = {};
   if (ord('cle') === 'thaumaturge') { ordBonus.arc = ordBonus.rel = Math.max(1, c.mod.wis); }
   if (ord('dru') === 'magician') { ordBonus.arc = ordBonus.nat = Math.max(1, c.mod.wis); }
+  const checkItems = homebrew.filter(h => +h.check);
+  c.checkBonus = checkItems.reduce((sum,h) => sum + +h.check, 0);
+  c.checkParts = checkItems.map(h => h.name + ' ' + sgn(+h.check));
+  c.checkVal = Object.fromEntries(AB.map(a => [a, c.mod[a] + jack + c.checkBonus]));
   c.skills = {};
   for (const s of ALL_SKILLS) {
     const p = prof[s] || 0; const a = SKILLS[s][1];
     const parts = [AB_K[a] + ' ' + sgn(c.mod[a])]; if (p === 2) parts.push('Expertise ' + sgn(2 * pb)); else if (p) parts.push('Übung ' + sgn(pb)); else if (jack) parts.push('Alleskönner ' + sgn(jack)); if (ordBonus[s]) parts.push((ord('cle') === 'thaumaturge' ? 'Thaumaturg' : 'Magier-Ordnung') + ' ' + sgn(ordBonus[s]));
-    c.skills[s] = { prof: p, val: c.mod[a] + (p ? p * pb : jack) + (ordBonus[s] || 0), src: src[s] || [], parts };
+    parts.push(...c.checkParts);
+    c.skills[s] = { prof: p, val: c.mod[a] + (p ? p * pb : jack) + (ordBonus[s] || 0) + c.checkBonus, src: src[s] || [], parts };
   }
   c.passive = 10 + c.skills.prc.val + c.feats.reduce((s, x) => s + (x.f.passive || 0), 0);
   c.passiveIns = 10 + c.skills.ins.val;
@@ -226,7 +258,7 @@ function derive(ch, hb) {
     hp += Math.max(1, roll + conM);
   }
   if (lv(ch.cls) > 1) hpParts.push(cls.name + ' 2–' + lv(ch.cls) + ': ' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (hd / 2 + 1)) + ' ' + sgn(conM) + ' je Stufe');
-  multi.forEach((m) => { const d = CLASSES[m.cls].hd; for (let l = 1; l <= +m.level; l++) { const roll = ch.hpMode === 'roll' && m.hpRolls && +m.hpRolls[l] ? Math.min(d, +m.hpRolls[l]) : d / 2 + 1; hp += Math.max(1, roll + conM); } hpParts.push(CLASSES[m.cls].name + ' ' + m.level + '× W' + d + ' (' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (d / 2 + 1)) + ' ' + sgn(conM) + ')'); });
+  multi.forEach((m) => { const d = CLASSES[m.cls].hd; for (let l = 1; l <= lv(m.cls); l++) { const roll = ch.hpMode === 'roll' && m.hpRolls && +m.hpRolls[l] ? Math.min(d, +m.hpRolls[l]) : d / 2 + 1; hp += Math.max(1, roll + conM); } if (lv(m.cls)) hpParts.push(CLASSES[m.cls].name + ' ' + lv(m.cls) + '× W' + d + ' (' + (ch.hpMode === 'roll' ? 'gewürfelt' : 'Durchschnitt ' + (d / 2 + 1)) + ' ' + sgn(conM) + ')'); });
   c.hdPool = classList.map((e) => ({ d: e.C.hd, n: e.lvl })).sort((a, b) => b.d - a.d).reduce((acc, x) => { const f = acc.find((y) => y.d === x.d); if (f) f.n += x.n; else acc.push(x); return acc; }, []);
   if (sp.hpPerLevel) { hp += L; hpParts.push('Zwergische Zähigkeit +' + L); }
   if (lv('sor') >= 3 && subOf('sor') === 'draconic') { hp += lv('sor'); hpParts.push('Drachische Widerstandskraft +' + lv('sor')); }
@@ -248,6 +280,11 @@ function derive(ch, hb) {
   if (lv('brd') >= 3 && subOf('brd') === 'klingentakt') profArmor.add('medium');
   if (c.feats.some((x) => x.f.shieldProf)) profArmor.add('shield');
   const opts = [];
+  const armItems=homebrew.filter(h=>h.kind==='item'&&+h.arm), shieldItems=homebrew.filter(h=>h.kind==='item'&&+h.shd);
+  const armBonus=Math.max(+ch.armorBonus||0,...armItems.map(h=>+h.arm));
+  const shdBonus=Math.max(+ch.shieldBonus||0,...shieldItems.map(h=>+h.shd));
+  if(ar.type!=='none'&&armItems.length>1)warn.push('Ausrüstung: mehrere magische Rüstungen markiert – nur der höchste Rüstungsbonus zählt.');
+  if(ch.shield&&shieldItems.length>1)warn.push('Ausrüstung: mehrere magische Schilde markiert – nur der höchste Schildbonus zählt.');
   if (ar.type === 'none') {
     opts.push([10 + c.mod.dex, 'Ohne Rüstung 10 ' + sgn(c.mod.dex)]);
     if (lv('bar')) opts.push([10 + c.mod.dex + c.mod.con, 'Ungerüstete Verteidigung 10 + GES + KON']);
@@ -257,12 +294,12 @@ function derive(ch, hb) {
     if (sp.natAc) opts.push([sp.natAc + c.mod.dex, sp.name + ': Steinhaut ' + sp.natAc + ' + GES']);
   } else {
     const dx = ar.type === 'light' ? c.mod.dex : ar.type === 'medium' ? Math.min(2, c.mod.dex) : 0;
-    opts.push([ar.ac + dx + (+ch.armorBonus || 0), ar.name + ' ' + ar.ac + (ar.type !== 'heavy' ? ' + GES' + (ar.type === 'medium' ? ' (max 2)' : '') : '') + (+ch.armorBonus ? ' +' + ch.armorBonus : '')]);
+    opts.push([ar.ac + dx + armBonus, ar.name + ' ' + ar.ac + (ar.type !== 'heavy' ? ' + GES' + (ar.type === 'medium' ? ' (max 2)' : '') : '') + (armBonus ? ' +' + armBonus + ' (Magie)' : '')]);
     if (!profArmor.has(ar.type)) warn.push('Keine Übung mit ' + ar.name + ': Nachteil auf STÄ-/GES-Würfe und Angriffe, keine Zauber.');
   }
   opts.sort((a, b) => b[0] - a[0]);
   let ac = opts[0][0]; const acParts = [opts[0][1]];
-  if (ch.shield) { if (profArmor.has('shield')) { ac += 2 + (+ch.shieldBonus || 0); acParts.push('Schild +' + (2 + (+ch.shieldBonus || 0))); } else { acParts.push('Schild ohne Übung: kein RK-Bonus'); warn.push('Keine Übung mit Schilden: Der Schild gibt keinen RK-Bonus (D&D 2024).'); } }
+  if (ch.shield) { if (profArmor.has('shield')) { ac += 2 + shdBonus; acParts.push('Schild +' + (2 + shdBonus)); } else { acParts.push('Schild ohne Übung: kein RK-Bonus'); warn.push('Keine Übung mit Schilden: Der Schild gibt keinen RK-Bonus (D&D 2024).'); } }
   if (ar.type !== 'none' && c.feats.some((x) => x.f.defense)) { ac += 1; acParts.push('Kampfstil Verteidigung +1'); }
   if (ar.type !== 'none' && lv('ma') >= 3 && subOf('ma') === 'combat') { ac += 1; acParts.push('Panzerschmied +1'); }
   c.feats.forEach((x) => { if (x.f.ac) { ac += x.f.ac; acParts.push(x.f.name + ' ' + sgn(x.f.ac)); } if (x.f.acShield && ch.shield) { ac += x.f.acShield; acParts.push(x.f.name + ' +' + x.f.acShield); } });
@@ -270,12 +307,17 @@ function derive(ch, hb) {
   if (+ch.misc.ac) { ac += +ch.misc.ac; acParts.push('Sonstiges ' + sgn(+ch.misc.ac)); }
   if (((ch.play || {}).fx || {}).shield) { ac += 5; acParts.push('Schild (Zauber) +5'); }
   if(lv('hxguard')>=6 && subOf('hxguard')==='bastion' && (ar.type!=='none'||(ch.shield&&profArmor.has('shield')))){ac++;acParts.push('Gehärteter Stand +1');}
+  if(lv('rk')>=18&&subOf('rk')==='guard'&&ro.active.length>=3){ac++;acParts.push('Lebendige Festung +1');}
+  if(ar.type!=='none'&&moduleOn('panzer')){ac++;acParts.push('Panzerplatten +1');}
+  if(lv('ma')&&ch.play.fx?.maShield){ac+=2;acParts.push('Schildgenerator +2');}
+  if(lv('ma')>=14&&subOf('ma')==='combat'&&ch.play.fx?.maSuit){ac+=2;acParts.push('Schlachtanzug +2');}
   c.ac = ac; c.acParts = acParts;
   c.armorStealthDis = !!ar.stealth; c.armorNonProf = ar.type !== 'none' && !profArmor.has(ar.type); c.heavyArmor = ar.type === 'heavy'; c.armorType = ar.type;
 
   /* --- Initiative, Bewegung, Sinne --- */
-  let init = c.mod.dex + jack; const initParts = ['GES ' + sgn(c.mod.dex)];
+  let init = c.mod.dex + jack + c.checkBonus; const initParts = ['GES ' + sgn(c.mod.dex)];
   if (jack) initParts.push('Alleskönner +' + jack);
+  initParts.push(...c.checkParts);
   c.feats.forEach((x) => { if (x.f.init === 'pb') { init += pb; initParts.push(x.f.name + ' +' + pb); } if (x.f.initFlat) { init += x.f.initFlat; initParts.push(x.f.name + ' ' + sgn(x.f.initFlat)); } });
   homebrew.forEach((h) => { if (+h.init) { init += +h.init; initParts.push(h.name + ' ' + sgn(+h.init)); } });
   if (+ch.misc.init) { init += +ch.misc.init; initParts.push('Sonstiges ' + sgn(+ch.misc.init)); }
@@ -292,13 +334,17 @@ function derive(ch, hb) {
   c.feats.forEach((x) => { if (x.f.speed) { speed += x.f.speed; spParts.push(x.f.name + ' +' + fmtM(x.f.speed)); } });
   homebrew.forEach((h) => { if (+h.speed) { speed += +h.speed; spParts.push(h.name + ' +' + fmtM(+h.speed)); } });
   if (+ch.misc.speed) { speed += +ch.misc.speed; spParts.push('Sonstiges ' + fmtM(+ch.misc.speed)); }
+  if(runeOn('sturm')){speed+=3;spParts.push('Sturmschrittrune +3 m');}
+  if(lv('ma')&&ch.play.turn?.maImpulse){speed+=6;spParts.push('Impulsantrieb +6 m');}
   const ex = +ch.play?.exh || 0;
   if (ex) { speed -= 1.5 * ex; spParts.push('Erschöpfung −' + fmtM(1.5 * ex)); }
   const stop = (ch.play?.cond || []).find((k) => typeof COND !== 'undefined' && COND[k] && COND[k].fx && COND[k].fx.speed0);
   if (stop) { speed = 0; spParts.push(COND[stop].name + ': 0 m'); }
   c.speed = Math.max(0, speed); c.speedParts = spParts;
-  c.dv = sp.dvFn ? sp.dvFn(c) : sp.dv;
-  c.carry = abil.str * 7.5;
+  c.dv = Math.max(0, +(sp.dvFn ? sp.dvFn(c) : sp.dv) || 0) + homebrew.reduce((n,h) => Math.max(n, +h.dvExtra || 0), 0);
+  if(runeOn('spur'))c.dv=c.dv>0?c.dv+9:18;
+  c.truesight = c.feats.some(x => x.id === 'boon-truesight') ? 18 : lv('wlk') >= 15 && (ch.invocations || []).includes('witchsight') ? 9 : 0;
+  c.carry = abil.str * 7.5 * (runeOn('titan')?2:1);
 
   /* --- Übungen --- */
   const wp = { simple: 'Einfache Waffen', martial: 'Einfache und Kriegswaffen', monk: 'Einfache Waffen, leichte Kriegswaffen', rogue: 'Einfache Waffen, Kriegswaffen mit Finesse oder Leicht' }[cls.weapons];
@@ -314,15 +360,8 @@ function derive(ch, hb) {
     const C = e.C;
     C.feats.filter((f) => f[0] <= e.lvl).forEach(([fl0, n, t]) => fl.push({ src: C.name, n, t, lv: fl0 }));
     if (e.lvl >= 3) { if (!e.subChosen) warn.push('Unterklasse wählen (' + C.name + ').'); e.subFeats.filter((f) => f[0] <= e.lvl).forEach(([fl0, n, t]) => fl.push({ src: e.subName, n, t, lv: fl0 })); }
-    if (C.options) {
-      const O = C.options, n = O.n(e.lvl); const norm = (k) => { const v = O.list[k]; return v.length === 4 ? { name: v[0], text: v[1] + ': ' + v[2], min: v[3] } : { name: v[0], text: v[1], min: v[2] }; };
-      const granted = []; if (e.subGrant && e.lvl >= 3) for (const [gl, ks] of Object.entries(e.subGrant)) if (e.lvl >= +gl) ks.forEach((k) => { if (O.list[k] && !granted.includes(k)) granted.push(k); });
-      const chosen = (e.m.opts || []).filter((k) => O.list[k] && norm(k).min <= e.lvl && !granted.includes(k)).slice(0, n);
-      chosen.forEach((k) => fl.push({ src: O.label, n: norm(k).name, t: norm(k).text, lv: 0 }));
-      granted.forEach((k) => fl.push({ src: O.label + ' (' + e.subName + ')', n: norm(k).name, t: norm(k).text, lv: 3 }));
-      if (chosen.length < n) warn.push(O.label + ': noch ' + (n - chosen.length) + ' wählen.');
-      (c.optSets = c.optSets || []).push({ cls: e.id, label: O.label, key: O.key, n, chosen, granted, use: chosen.concat(granted), path: e.primary ? 'opts' : 'multi.' + e.idx + '.opts', lvl: e.lvl, items: Object.keys(O.list).map((k) => Object.assign({ k }, norm(k))) });
-    }
+    const os=(c.optSets||[]).find(o=>o.cls===e.id);
+    if(os) { for(const k of os.chosen){const it=os.items.find(i=>i.k===k);fl.push({src:os.label,n:it.name,t:it.text,lv:0});} for(const k of os.granted){const it=os.items.find(i=>i.k===k);fl.push({src:os.label+' ('+e.subName+')',n:it.name,t:it.text,lv:3});} }
     const o = e.m.order;
     if (C.order && o && C.order.opts[o]) fl.push({ src: C.name, n: C.order.label + ': ' + C.order.opts[o][0], t: C.order.opts[o][1], lv: 1 });
     if (C.order && !o) warn.push(C.order.label + ' wählen' + (e.primary ? '' : ' (' + C.name + ')') + '.');
@@ -355,10 +394,11 @@ function derive(ch, hb) {
   for (const e of casters) {
     const C = e.C, a = C.ability, el = e.lvl, src = e.primary ? ch : e.m;
     const info = { id: e.id, name: C.name, primary: e.primary, ability: a, mod: c.mod[a], path: e.primary ? '' : 'multi.' + e.idx + '.' };
-    info.dc = 8 + pb + c.mod[a] + (+ch.misc.dc || 0) + homebrew.reduce((s, h) => s + (+h.dc || 0), 0);
-    info.atk = pb + c.mod[a] + (+ch.misc.atk || 0) + homebrew.reduce((s, h) => s + (+h.atk || 0), 0);
-    info.dcParts = ['8', 'Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])].concat(+ch.misc.dc ? ['Sonstiges ' + sgn(+ch.misc.dc)] : []).concat(homebrew.filter((h) => +h.dc).map((h) => h.name + ' ' + sgn(+h.dc)));
-    info.atkParts = ['Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])].concat(+ch.misc.atk ? ['Sonstiges ' + sgn(+ch.misc.atk)] : []).concat(homebrew.filter((h) => +h.atk).map((h) => h.name + ' ' + sgn(+h.atk)));
+    const spellMods = homebrew.filter(h => !h.spellClass || h.spellClass === e.id);
+    info.dc = 8 + pb + c.mod[a] + (+ch.misc.dc || 0) + spellMods.reduce((s, h) => s + (+h.dc || 0), 0);
+    info.atk = pb + c.mod[a] + (+ch.misc.atk || 0) + spellMods.reduce((s, h) => s + (+h.atk || 0), 0);
+    info.dcParts = ['8', 'Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])].concat(+ch.misc.dc ? ['Sonstiges ' + sgn(+ch.misc.dc)] : []).concat(spellMods.filter((h) => +h.dc).map((h) => h.name + ' ' + sgn(+h.dc)));
+    info.atkParts = ['Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])].concat(+ch.misc.atk ? ['Sonstiges ' + sgn(+ch.misc.atk)] : []).concat(spellMods.filter((h) => +h.atk).map((h) => h.name + ' ' + sgn(+h.atk)));
     info.maxLvl = C.caster === 'pact' ? pactSlots(el).lvl : C.caster === 'half' ? FULL_SLOTS[Math.ceil(el / 2)].length : FULL_SLOTS[el].length;
     info.cantripN = (C.cantrips ? C.cantrips(el) : 0) + ((e.id === 'cle' && src.order === 'thaumaturge') || (e.id === 'dru' && src.order === 'magician') ? 1 : 0);
     info.prepN = C.prepared(el);
@@ -382,8 +422,8 @@ function derive(ch, hb) {
   sc.byId = {}; for (const info of sc.classes) for (const id of info.always.concat(info.cantrips, info.prepared)) if (!sc.byId[id]) sc.byId[id] = info;
   /* Zusatzzauber aus Spezies und Magie-Eingeweihter */
   const extra = [];
-  if (sp.spells) { const ab = ch.speciesSpellAbility || 'wis'; sp.spells(c).forEach((id) => { extra.push({ id, src: sp.name, ab }); const s = getSpell(id, hb); if (s && s.lvl > 0) res.push({ k: 'sp_' + id, n: s.name + ' (' + sp.name + ')', max: 1, reset: 'long', species: true }); }); }
-  c.feats.forEach((x) => { if (x.f.mi) { const m = ch.mi[x.slot === 'asi' ? 'asi' + x.lv : x.slot] || {}; const ab = m.ability || 'wis'; (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab })); if (m.spell && x.f.miSpell !== false) { extra.push({ id: m.spell, src: x.f.name, ab }); res.push({ k: 'mi_' + (x.slot === 'asi' ? 'asi' + x.lv : x.slot), n: (getSpell(m.spell, hb) || {}).name + ' (gratis)', max: 1, reset: 'long' }); } if ((m.cantrips || []).length < (x.f.miC || 2) || (x.f.miSpell !== false && !m.spell)) warn.push(x.f.name + ': Zauber wählen.'); } });
+  if (sp.spells) { const ab = ch.speciesSpellAbility || 'wis'; sp.spells(c).forEach((id) => { extra.push({ id, src: sp.name, ab }); const s = getSpell(id, hb); if (s && s.lvl > 0) res.push({ k: 'sp_' + id, n: s.name + ' (' + sp.name + ')', max: 1, reset: 'long', species: true, spellId: id }); }); }
+  c.feats.forEach((x) => { if (x.f.mi) { const m = ch.mi[x.slot === 'asi' ? 'asi' + x.lv : x.slot] || {}; const ab = m.ability || 'wis'; (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab })); if (m.spell && x.f.miSpell !== false) { extra.push({ id: m.spell, src: x.f.name, ab }); res.push({ k: 'mi_' + (x.slot === 'asi' ? 'asi' + x.lv : x.slot), n: (getSpell(m.spell, hb) || {}).name + ' (gratis)', max: 1, reset: 'long', spellId: m.spell }); } if ((m.cantrips || []).length < (x.f.miC || 2) || (x.f.miSpell !== false && !m.spell)) warn.push(x.f.name + ': Zauber wählen.'); } });
   (ch.bonusSpells || []).forEach((b) => { if (b && getSpell(b.id, hb) && !extra.some((x) => x.id === b.id)) extra.push({ id: b.id, src: b.src || 'Übernommen', ab: AB.includes(b.ab) ? b.ab : 'cha' }); });
   c.extraSpells = extra.map((e) => Object.assign(e, { dc: 8 + pb + c.mod[e.ab], atk: pb + c.mod[e.ab] }));
   sc.anything = sc.has || extra.length > 0;
@@ -422,7 +462,7 @@ function derive(ch, hb) {
     const shill = shillOn && (w.w === 'club' || w.w === 'quarterstaff'); if (shill) ab = shillAb;
     const martialOk = martialAny || (lv('wlk') >= 3 && subOf('wlk') === 'shadowblade') || (lv('brd') >= 3 && subOf('brd') === 'klingentakt' && w.w === 'scimitar') || (lv('bw') >= 3 && subOf('bw') === 'battle') || (lv('ma') >= 3 && subOf('ma') === 'combat') || classList.some((e) => (e.C.extraWeapons || []).includes(w.w));
     const p = cat === 's' || martialOk || (cls.weapons === 'monk' && props.includes('light')) || (cls.weapons === 'rogue' && (props.includes('finesse') || props.includes('light')));
-    const bonus = Math.max(+w.bonus || 0, typeof itemWpn === 'function' ? itemWpn(ch, i) : 0);
+    const bonus = Math.max(+w.bonus || 0, typeof itemWpn === 'function' ? itemWpn(ch, i,c) : 0);
     const gun = lv('ma') >= 17 && ['hcrossbow', 'hvcrossbow', 'lcrossbow', 'pistol', 'musket'].includes(w.w) ? 1 : 0;
     const ewB = ((ch.play || {}).fx || {}).ewpn ? (+(ch.play.fx.ewpn_L) >= 7 ? 3 : +(ch.play.fx.ewpn_L) >= 5 ? 2 : 1) : 0;
     const atk = c.mod[ab] + (p ? pb : 0) + bonus + (archery && ranged ? 2 : 0) + atkMisc + gun + ewB;
@@ -463,7 +503,7 @@ function derive(ch, hb) {
   c.classDC = []; const dcOf = (a) => 8 + pb + c.mod[a];
   for(const e of classList)if(e.C.hxDC)c.classDC.push([e.C.hxDCn||e.C.name+'-SG',dcOf(e.C.hxDC)]);
   if (lv('rk')) c.classDC.push(['Runen-SG', dcOf('int')]); if (lv('bw')) c.classDC.push(['Blut-SG', dcOf('con')], ['Blutangriff', sgn(pb + c.mod.con)]); if (lv('fk')) c.classDC.push(['Fluch-SG', dcOf('cha') + (lv('fk') >= 3 && subOf('fk') === 'judge' ? 1 : 0)]); if (lv('ma')) c.classDC.push(['Geräte-SG', dcOf('int') + (lv('ma') >= 17 ? 1 : 0)]);
-  if (lv('bw')) { const n = step(1, [[5, 2], [11, 3], [17, 4]])(L); const add = (ch.opts || []).includes('stark') || ((multi.find((m) => m.cls === 'bw') || {}).opts || []).includes('stark') ? c.mod.con : 0; att.push({ name: 'Blutlanze' + (n > 1 ? ' (' + n + ' Strahlen)' : ''), ab: 'con', atk: pb + c.mod.con, die: '1W10', dmod: add, dmg: '1W10' + (add ? sgn(add) : ''), dtype: 'Nekrotisch', props: '18 m · Magieaktion', melee: false, ranged: true, prof: true }); }
+  if (lv('bw')) { const n = step(1, [[5, 2], [11, 3], [17, 4]])(lv('bw')); const add = optsOf('bw').includes('stark') ? c.mod.con : 0; att.push({ name: 'Blutlanze' + (n > 1 ? ' (' + n + ' Strahlen)' : ''), ab: 'con', atk: pb + c.mod.con, die: '1W10', dmod: add, dmg: '1W10' + (add ? sgn(add) : ''), dtype: 'Nekrotisch', props: (optsOf('bw').includes('weit')?'36':'18')+' m · Magieaktion · je Strahl', melee: false, ranged: true, prof: true, magicAttack:'blood-lance', rays:n }); }
   c.critRange = lv('fig') >= 3 && subOf('fig') === 'champion' ? (lv('fig') >= 15 ? 18 : 19) : 20;
   const mk = Math.min(lv('fk') >= 18 && subOf('fk') === 'blade' ? 18 : lv('fk') >= 3 ? 19 : 20, lv('rog') >= 17 && subOf('rog') === 'duellant' ? 19 : 20, lv('pal') >= 20 && subOf('pal') === 'unnachgiebig' ? 18 : 20);
   c.critMark = mk < c.critRange ? mk : null; c.critMarkLabel = lv('fk') >= 3 ? 'markiertes Ziel' : lv('rog') >= 17 ? 'herausgefordertes Ziel' : 'gezeichnetes Ziel';
@@ -516,6 +556,7 @@ function derive(ch, hb) {
   if (c.feats.some((x) => x.id === 'fs-defense') && ar.type === 'none') hints.push('Kampfstil Verteidigung wirkt nur mit Rüstung.');
   if (c.feats.some((x) => x.id === 'fs-prot') && !ch.shield) hints.push('Kampfstil Schützen braucht einen Schild.');
   c.hints = hints;
+  if(ch.play?.turn?.aimLocked||ch.play?.fx?.aim){c.speed=0;c.speedText='0 m';c.speedParts.push('Ruhiges Zielen: 0 m bis zum nächsten eigenen Zug');}
   return c;
 }
 
@@ -539,19 +580,23 @@ function spellList(clsId, hb, secrets) {
 
 /* Würfel: "2W6+3" */
 function rollExpr(expr) {
-  const e = String(expr).replace(/\s/g, '').replace(/−/g, '-').replace(/[dD]/g, 'W');
+  const e = String(expr).replace(/\s/g, '').replace(/−/g, '-').replace(/[dDw]/g, 'W'); let terms = 0;
+  const bad = { total:0, detail:'Ungültiger Würfelausdruck', groups:[], invalid:true };
+  if(e.length>200 || !/^[+-]?(?:\d*W\d+|\d+)(?:[+-](?:\d*W\d+|\d+))*$/.test(e))return bad;
+  const tok=e.match(/[+-]?(?:\d*W\d+|\d+)/g)||[];
+  if(tok.length>40 || tok.some(t=>{const m=/^[+-]?(\d*)W(\d+)$/.exec(t);return m? +(m[1]||1)<1 || +(m[1]||1)>1000 || +m[2]<1 || +m[2]>10000 : Math.abs(+t)>1e6;}))return bad; /* FC68-08: höchstens 200 Zeichen, 40 Terme, Zahlen bis 1 000 000 */
   let total = 0; const parts = []; const groups = [];
   const re = /([+-]?)(\d*)W(\d+)|([+-]?)(\d+)/g; let m;
   /* Eigene Würfel (nur in der App): eingegebene Augensumme statt gewürfelter Werte, feste Zahlen zählen dazu */
   if (typeof echtTake === 'function' && typeof echtOn === 'function' && echtOn()) {
     let n = 0, hi = 0, neg = false, flat = 0; const r2 = /([+-]?)(\d*)W(\d+)|([+-]?)(\d+)/g; let q;
-    while ((q = r2.exec(e))) { if (q[3]) { const k = Math.min(+(q[2] || 1), 1000), s = Math.min(+q[3], 10000); if (!s) continue; if (q[1] === '-') neg = true; n += k; hi += k * s; } else if (q[5]) flat += (q[4] === '-' ? -1 : 1) * +q[5]; }
+    while ((q = r2.exec(e)) && terms++ < 40) { if (q[3]) { const k = Math.min(+(q[2] || 1), 1000), s = Math.min(+q[3], 10000); if (!s) continue; if (q[1] === '-') neg = true; n += k; hi += k * s; } else if (q[5]) flat += (q[4] === '-' ? -1 : 1) * Math.min(+q[5], 1e6); }
     const v = n && !neg ? echtTake(0, n, hi) : null;
     if (v) return { total: v[0] + flat, detail: 'echte Würfel ' + v[0] + (flat ? ' ' + sgn(flat) : ''), groups: [], real: true };
   }
-  while ((m = re.exec(e))) {
+  terms = 0; while ((m = re.exec(e)) && terms++ < 40) {
     if (m[3]) { const n = Math.min(+(m[2] || 1), 1000), s = Math.min(+m[3], 10000); /* Obergrenzen gegen ausufernde Ausdrücke */ if (!s) continue; const sign = m[1] === '-' ? -1 : 1; const r = []; for (let i = 0; i < n; i++) r.push(1 + Math.floor(rnd() * s)); total += sign * r.reduce((a, b) => a + b, 0); parts.push((sign < 0 ? '−' : '') + n + 'W' + s + '[' + r.join(',') + ']'); groups.push({ sides: s, rolls: r, sign }); }
-    else if (m[5]) { const v = (m[4] === '-' ? -1 : 1) * +m[5]; total += v; parts.push(sgn(v)); }
+    else if (m[5]) { const v = (m[4] === '-' ? -1 : 1) * Math.min(+m[5], 1e6); total += v; parts.push(sgn(v)); }
   }
   return { total, detail: parts.join(' '), groups };
 }

@@ -33,7 +33,7 @@ const vor = { id: 'vor', kicker: 'Vorbereitung', title: 'Bevor die Tür aufgeht'
       ['**Tuckers Kobolde**: schwache Gegner, die mit Fallen und Tunneln jede Gruppe zermürben', 'Akt 2, „Das Möbellabyrinth“'],
       ['**Der Rattensack** (Bag of Rats), den sogar die Spielleiter-Regeln von 2024 verbieten', 'Akt 3, Prunellas Ratten'],
       ['**Papier schlägt Stein**: ein Golem, besiegt mit einem Stück Pergament', 'Akt 2 und 3, Formular V gegen Basilisken-Versteinerung'],
-      ['**Das Spanferkel an der Hochzeit**: geworfen nach dem Bräutigam, getroffen die Braut', 'Akt 4, Festsaal, und im Finale als Wurfwaffe'],
+      ['**Das Spanferkel an der Hochzeit**: Ein geworfenes Spanferkel verfehlt sein Ziel und trifft die Braut', 'Akt 4, Festsaal, und im Finale als Wurfwaffe'],
       ['**Die Bauern-Kanone** (Peasant Railgun): ein Gegenstand, durch eine lange Kette von Leuten weitergereicht', 'Finale, das Ei geht durch die Menge die Treppe hoch'],
       ['**Tödlicher Spott**: ein Oger, gestorben an einem Gehässigen Spott', 'Finale, gegen Knut'],
     ], 'dm'),
@@ -125,7 +125,7 @@ const vor = { id: 'vor', kicker: 'Vorbereitung', title: 'Bevor die Tür aufgeht'
       ['9 Uhr, 13 Uhr, 17 Uhr, 21 Uhr', 'Feuer', 'Heisse Böen aus der Tür. Wer davor steht: GES SG 12 oder 1W6 Feuer. Die Suppe kocht von allein.'],
       ['10 Uhr, 14 Uhr, 18 Uhr, 22 Uhr', 'Erde', 'Das Haus bebt leicht, Krüge wandern über die Theke. Im Zimmer wachsen Kristalle, und aus dem Portal fallen Steine (siehe Zimmer 3).'],
       ['11 Uhr, 15 Uhr, 19 Uhr, 23 Uhr', 'Luft', 'Durchzug. Servietten fliegen, Türen knallen, Rudis Bart flattert. Fernkampf im Haus mit Nachteil.'],
-      ['Mitternacht', 'Sternenleere', 'Das Portal zeigt die Leere, die Barnabas eingeschläfert hat. Wer hineinschaut: WEI SG 13 oder 1 Stunde lang schläfrig (Nachteil auf alles).'],
+      ['Mitternacht', 'Sternenleere', 'Das Portal zeigt die Leere, die Barnabas eingeschläfert hat. Wer hineinschaut: WEI SG 13 oder 1 Stunde lang schläfrig (Nachteil auf Angriffswürfe, Attributsproben und Rettungswürfe).'],
     ], 'dm'),
     DM('Rasten und Aufstieg',
       '- **Kurze Rast 1:** nach Akt 1, bei Gorms Probierplatte in der Küche.',
@@ -237,7 +237,7 @@ const prolog = { id: 'prolog', kicker: 'Prolog', title: 'Die Vollmacht', sub: 'A
       '- Jeder andere Weg führt trotzdem in die Hofküche und zur Tortenkammer (Akt 4). Er ist nur schwerer: Der Verdacht startet bei 2, und Gorm, die Marke und Zwicks Hilfe fehlen.',
       '- Den Hort brauchen sie trotzdem: für die Fälschung und für Gorm, der ohne Basiliskenei nicht mitkommt.'),
     V('Vorlesetext · Die Hofkanzlei',
-      'Die Hofkanzlei ist ein Saal voller Schalter, an denen niemand sitzt, und einem einzigen, an dem ein Schreiber mit Ärmelschonern auf euch wartet, als hätte er schon immer auf euch gewartet. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17.'),
+      'Die Hofkanzlei ist ein Saal voller verwaister Schalter. Nur an einem sitzt ein Schreiber mit Ärmelschonern. Über ihm hängt ein Schild: *„Anträge an die Krone. Bitte Nummer ziehen.“* Der Nummernspender zeigt 4.832. Auf der Anzeige steht 17.'),
     TAB(['Versuch', 'Was passiert'], [
       ['Einen Antrag stellen', 'Schreiber Federkiel reicht den „Antrag auf Herausgabe eines königlichen Hochzeitseis, Formular K-9“. Bearbeitungszeit: sechs bis acht Wochen. Er stempelt „Abgelehnt“ schon jetzt drauf, „zur Beschleunigung“.'],
       ['Das Ei kaufen', 'Das Ei hat 40 000 GM gekostet. Federkiel lacht so lange, dass er Schluckauf bekommt.'],
@@ -270,7 +270,7 @@ const a1 = { id: 'a1', kicker: 'Akt 1', title: 'Der Letzte Krug', sub: 'Vormitta
 ], scenes: [
   { title: 'Rundgang', blocks: [
     V('Vorlesetext · Die Gaststube',
-      'Die Gaststube ist gross, dunkel und voller Geschichten. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.',
+      'Die Gaststube ist gross und liegt im Halbdunkel. Die Balken sind schwarz vom Rauch, an der Wand hängen hundert Krüge mit Namen darauf. Über der Theke ein ausgestopfter Fisch mit Monokel. Die Hälfte der Stühle fehlt, die andere Hälfte wackelt.',
       'An einem Tisch am Fenster sitzt Ui, der hagere Halbork mit der Strickmütze, älter geworden, vor einem leeren Glas. Er erkennt euch und strahlt: „Aa oo!“ An der Theke lehnt Rudi Rostbart mit Holzbein und rostiger Rüstung und starrt wie immer in den Garten.',
       'Aus der Küche dröhnt eine Stimme, tief wie ein Brunnen: „WER HAT DIE ERBSE BEWEGT?“'),
     RP('Rollenspiel · Gorm, der Oger-Koch',
@@ -328,7 +328,7 @@ const a1 = { id: 'a1', kicker: 'Akt 1', title: 'Der Letzte Krug', sub: 'Vormitta
   ] },
   { title: 'Der schmuddelige Gast', blocks: [
     V('Vorlesetext',
-      'Die Türglocke bimmelt. Herein schlurft ein Mann in einem schmutzigen Reisemantel, die Kapuze tief im Gesicht, ein Loch im linken Schuh. Er setzt sich an den Tisch mit dem wackligsten Stuhl, als hätte er ihn gesucht, und räuspert sich.',
+      'Die Türglocke bimmelt. Herein schlurft ein Mann in einem schmutzigen Reisemantel, die Kapuze tief im Gesicht, ein Loch im linken Schuh. Er setzt sich auf den wackligsten Stuhl im Raum und räuspert sich.',
       '„Ein Frühstück, bitte. Haferbrei. Nicht zu heiss, nicht zu kalt. Und eine zweite Decke, mir ist kalt.“ Er legt eine einzelne Kupfermünze auf den Tisch.'),
     RP('Rollenspiel · Der Gast (Oberinspektor Zwick, inkognito)',
       '- **Verrate nichts.** Er ist ein unauffälliger, leicht anstrengender Gast. Die Spieler sollen ihn später wiedererkennen und sich an den Kopf fassen.',
@@ -391,7 +391,7 @@ const a1 = { id: 'a1', kicker: 'Akt 1', title: 'Der Letzte Krug', sub: 'Vormitta
       'Wer verzweifelt eine Antwort ruft, hört von drinnen ein zufriedenes Schmatzen.',
       'Die Helden kennen dieses Schild. Als Kinder haben sie Wochen damit verbracht, das Rätsel zu lösen. Barnabas hat jedes Mal gelacht. Wer sich daran erinnert (Weisheit SG 10), weiss plötzlich warum.'),
     V('Vorlesetext · Im Keller',
-      'Der Keller ist lang, gewölbt und voller Fässer. Es ist still. Zu still. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.',
+      'Der Keller ist lang, gewölbt und voller Fässer. Im Keller ist es ungewöhnlich still. Eure Laterne flackert. Dann schnappt etwas danach, es knirscht, und es ist stockdunkel.',
       'Aus der Dunkelheit kommt ein zufriedenes Schmatzen. Dann ein Gähnen, tief und hölzern. Irgendwo hüpft ein Bierkrug.'),
     DM('Ich greife die Dunkelheit an!',
       'Ein Mimik-Junges hat die Laterne gefressen. Die erste Runde ist dunkel, ausser jemand hat Dunkelsicht oder macht Licht.',
