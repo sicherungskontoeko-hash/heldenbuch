@@ -509,11 +509,19 @@ function hpTxProject(c,...lists){
   }
   for(const op of ops)for(const x of op.changes)used.add(x.target);
   for(const id of [...structuralIds,...retiredIds,...Object.keys(legacyAbsent)])used.add(id);
+  const renamed=new Map();
   structure=structure.map(n=>{
     if(!nvOwn(legacyAbsent,n.id)||structuralIds.has(n.id)||retiredIds.has(n.id))return n;
-    let id='n'+legacyAbsent[n.id],i=0;while(used.has(id))id='n'+legacyAbsent[n.id]+(++i);used.add(id);
+    let id='n'+legacyAbsent[n.id],i=0;while(used.has(id))id='n'+legacyAbsent[n.id]+(++i);used.add(id);renamed.set(n.id,id);
     return {...n,id};
   });
+  // R108-05: snapshot references (turn, effect target/source, reminder) follow the
+  // renamed identity; the journal itself stays untouched.
+  if(renamed.size){
+    const ref=x=>typeof x==='string'&&x.startsWith('n:')&&renamed.has(x.slice(2))?'n:'+renamed.get(x.slice(2)):x;
+    const fix=(o,keys)=>{if(!nvPlain(o))return o;let r=o;for(const k of keys)if(nvOwn(o,k)&&ref(o[k])!==o[k]){if(r===o)r={...o};r[k]=ref(o[k]);}return r;};
+    c={...c,turn:ref(c.turn),...(Array.isArray(c.effects)?{effects:c.effects.map(e=>fix(e,['tgt','src']))}:{}),...(Array.isArray(c.rem)?{rem:c.rem.map(r=>fix(r,['tgt']))}:{})};
+  }
   const state=new Map(), tracked=new Map(), deaths=new Map(), transferTurns=new Set(), turnEvents=new Set(), invalidTransfers=[], npcMap=new Map(structure.map(n=>[n.id,n]));let seeded=false;
   for(const op of ops)for(const x of op.changes)if(!state.has(x.target))state.set(x.target,{hp:x.hp,max:x.max});
   // Die heutige Gegnerliste darf einen nachweisbaren früheren Tod nicht
