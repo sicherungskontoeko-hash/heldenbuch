@@ -14,4 +14,9 @@ test('R108-07 older complete backup without markers still accepted',()=>{const p
 test('R108-07 malformed and duplicate marker scopes rejected before import',()=>{const scope=hpScopeOf('audit','k1');let n=0;for(const hpClosed of [[scope,scope],['bad'],[123],['camp/../hp/k1/ops']]){try{importPlan(JSON.stringify({chars:[],extra:{hpClosed}}))}catch(e){if(e.message.includes('hpClosed'))n++}}return {pass:n===4,actual:n}});
 test('R108-07 marker restore is monotone and idempotent',()=>{const a=hpScopeOf('audit','k1'),b=hpScopeOf('audit','k2');localStorage.setItem(hpClosedDiskKey(a),'1');const raw=JSON.stringify({chars:[],extra:{hpClosed:[b]}});importJson(raw);importJson(raw);return {pass:JSON.stringify(hpClosedBackup())===JSON.stringify([a,b])}});
 test('R108-07 active fight marker conflict rejects before import',()=>{S.camp='audit';S.combat={id:'k1',active:true};let rejected=false;try{importPlan(JSON.stringify({chars:[],extra:{hpClosed:[hpScopeOf('audit','k1')]}}))}catch(e){rejected=e.message.includes('aktiver Kampf')}return {pass:rejected&&!hpIsClosed(hpScopeOf('audit','k1'))}});
-return out});for(const r of rows)console.log(JSON.stringify(r));console.log('browser page errors: '+JSON.stringify(errors));if(errors.length||rows.some(r=>!r.pass))process.exitCode=1;}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
+return out});
+/* VERALTET (PO 29.11.): prüft den alten localStorage-Weg lsSet(). Seit dd76738 (dev.119, R108-06 = B) läuft jedes
+   Speichern über IndexedDB (atomicStage); lsSet() wird nur noch auf about:blank erreicht. Derselbe Fall (Name aus Tab B,
+   Notiz aus Tab A bleiben beide erhalten) wird nativ in r118-indexeddb-browser.test.js geprüft. Läuft weiter, zählt nicht. */
+const OBSOLETE={'R108-06 simultaneous storage read/write interleaving':'veraltet: alter localStorage-Weg, siehe r118-indexeddb-browser'};
+for(const r of rows){if(OBSOLETE[r.id])r.obsolete=OBSOLETE[r.id];console.log(JSON.stringify(r));}console.log('browser page errors: '+JSON.stringify(errors));if(errors.length||rows.some(r=>!r.pass&&!r.obsolete))process.exitCode=1;}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
