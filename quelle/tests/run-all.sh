@@ -102,6 +102,10 @@ run "R108-01/02/03/09: drei Geräte über lokalen Socket" node tests/r108-networ
 run "R108-06/07: Speicher und Kampfabschluss-Marker" node tests/r108-storage.test.js
 run "dev.198: Generationen wiederverwendeter Gegner-IDs" node tests/dev198-target-generation.test.js
 run "dev.198 D150-01: Snapshot- und TP-Abgleich" node tests/dev198-sync.test.js
+run "D150-01: Effekt-Kapazität" node tests/d150-01-effect-capacity.test.js
+run "D150-02: Gegnerlimit 300, Überlauf nie gespeichert oder gesendet" node tests/d150-02-capacity.test.js
+run "D150-02: Gegner aus der Suche einfügen, Schutzprüfungen" node tests/d150-02-search.test.js
+run "D150-06: Aufladungen unabhängig, ohne Verlust" node tests/d150-06-recharge.test.js
 run "dev.198 GK07: gültige Altwerte, Text und Löschung" node tests/dev198-legacy.test.js
 run "MAX-Audit: Snapshot-Grenzen" node tests/max-snapshot.test.js
 run "MAX-02: geordnete Befall- und TP-Ereignisse" node tests/max-effects.test.js
