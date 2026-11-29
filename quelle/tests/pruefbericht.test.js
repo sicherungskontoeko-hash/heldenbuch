@@ -76,7 +76,8 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
     ch = mk({ cls: 'hxthread', level: 1, sub: 'marionette' }); r.tail1 = hxPulseTail(derive(ch, S.hb), 'hxthread'); ch = mk({ cls: 'hxmind', level: 1 }); r.tailM = hxPulseTail(derive(ch, S.hb), 'hxmind');
     r.ts = hxExtraEligible({ hxGroup: 'hxexec' }, { idx: 0, melee: true }, mk({ cls: 'hxexec', level: 5 }), { ts: true });
     const c1 = mk({ cls: 'hxmind', level: 3 }), c2b = normChar(newChar({ name: 'B', cls: 'fig' })); S.chars[c2b.id] = c2b; S.sa = { name: 'Geistimpuls', sid: 'hx_mind', k: 1, count: 1, expr: '1W8', cid: c1.id }; S.cur = c2b.id; const nlog = S.log.length; saHit(); r.saBound = S.sa === null && !/Geistimpuls: Schaden/.test((S.log[0] || {}).label || '');
-    r.big = rollExpr('99999W99999+2').groups[0].rolls.length;
+    /* seit FC68-08 (dev.52) und Fehlerliste #20 (dev.78, PO): Übergrenzen werden abgewiesen statt auf 1000 Würfel gekürzt; Grenzwert selbst bleibt gültig (wie audit68) */
+    { const x = rollExpr('99999W99999+2'), y = rollExpr('1000W10000+2'); r.big = x.invalid === true && x.groups.length === 0 && x.total === 0 && !y.invalid && y.groups[0].rolls.length === 1000; }
     return r; });
   T('HB-01: ungültige Wandelgestalt wird beim Import gemeldet und bricht die Berechnung nicht', au.v1 && au.d1 === true, au);
   T('HB-02: doppelte Mehrklasse wird gemeldet und nur einmal gezählt', au.v2 && au.lv2 === 4 && au.w2, au);
@@ -87,7 +88,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   T('HB-09/10: keine Unterklassenhinweise vor Stufe 3, klarer Geistimpuls-Hinweis', !/Marionettenhieb/.test(au.tail1) && /Einmal pro Magieaktion/.test(au.tailM), [au.tail1, au.tailM]);
   T('HB-13: Urteil auch mit True Strike', au.ts === true, au.ts);
   T('HB-14: Angriffsdialog bricht nach Heldenwechsel ab', au.saBound, au);
-  T('HB-15: Würfelausdruck begrenzt', au.big === 1000, au.big);
+  T('HB-15: Würfelausdruck begrenzt (Übergrenze abgewiesen, 1000 Würfel erlaubt)', au.big === true, au.big);
   /* HB-12: nur regelkonformes Multiclassing (Entscheid 25.11.) */
   const mcr = await p.evaluate(() => { const ch = normChar(newChar({ name: 'M', cls: 'wiz', level: 3, base: { str: 10, dex: 12, con: 14, int: 16, wis: 13, cha: 8 } })); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'build';
     let opts = null; for (let st = 0; st < 7; st++) { S.step = st; render(); const sel = document.getElementById('addMc'); if (sel) { opts = [...sel.options].filter((o) => o.value).map((o) => o.value + (o.disabled ? '-' : '+')); break; } }
