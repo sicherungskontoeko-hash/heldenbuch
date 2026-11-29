@@ -193,6 +193,7 @@ run "Spielabend sichern, Stolpersteine (pflege.test.js)" node tests/pflege.test.
 run "Import aus D&D Beyond (ddbimport.test.js)" node tests/ddbimport.test.js
 run "Import aus D&D Beyond (ddbimport.test.js app)" node tests/ddbimport.test.js app/Heldenbuch.html
 run "Spielabend sichern, Stolpersteine, Server (pflege.test.js app)" node tests/pflege.test.js app/Heldenbuch.html
+run "Rückmeldung: Art, Absender, Prüfung, Sammeln bei der SL (rueckmeldung.test.js)" node tests/rueckmeldung.test.js
 run "Kampagnenbuch: Personen, Orte, Aufträge (kbuch.test.js)" node tests/kbuch.test.js
 run "Kampagnenbuch in der App (kbuch.test.js app)" node tests/kbuch.test.js app/Heldenbuch.html
 run "Überdeckungen: 9 Bildschirmgrössen, alle Ansichten (overlap.test.js)" node tests/overlap.test.js

@@ -64,20 +64,42 @@ function stCtx() {
   return p.join(' · ');
 }
 const stTime = (t) => { const d = new Date(t); return d.toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); };
-function stText() { const L = stLoad(); return 'Stolpersteine aus Fablecrown (' + stVer() + '), ' + L.length + ' Einträge:\n' + L.map((x) => '- ' + stTime(x.t) + ' | ' + x.w + ' | ' + x.x).join('\n'); }
+/* Rückmeldung (PO 29.11.): Art, Absender und Weitergabe an die Spielleitung über das Spielerdokument am Tisch.
+   Technische Kennungen (stOpen, 'stolper', hb_stolper) bleiben, damit vorhandene Einträge erhalten bleiben. */
+const ST_KIND = { bug: '🐞 Fehler', wunsch: '💡 Wunsch', hinweis: '📝 Hinweis', regel: '📜 Regelfrage' };
+const ST_SEND = 20, FB_MAX = 500, FB_KEY = (camp) => 'hb_fb_' + camp;
+const stKind = (k) => ST_KIND[k] || ST_KIND.hinweis;
+function stBy() { const n = typeof myName === 'function' ? myName() : ''; let c = ''; try { const ch = typeof cur === 'function' ? cur() : null; c = ch ? String(ch.name || '').replace(/^Beispiel:\s*/, '') : ''; } catch (e) {} return n && c ? n + ' (' + c + ')' : n || c || 'Ich'; }
+/* Eigene Einträge für das Spielerdokument: nur solche mit Kennung (ältere Stolpersteine bleiben lokal) */
+function stMine() { return stLoad().filter((x) => x && typeof x.id === 'string' && Number.isFinite(x.t)).slice(-ST_SEND).map((x) => ({ id: x.id, t: x.t, k: ST_KIND[x.k] ? x.k : 'hinweis', x: String(x.x || '').slice(0, 600), w: String(x.w || '').slice(0, 300) })); }
+function fbLoad(camp) { if (!camp) return []; try { const L = JSON.parse(localStorage.getItem(FB_KEY(camp)) || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } }
+/* Spielleitung: Rückmeldungen der Mitspieler aus deren Spielerdokumenten einsammeln (geprüft in playerDoc), dauerhaft auf diesem Gerät */
+function fbCollect(table) {
+  if (!S.camp || typeof isDM !== 'function' || !isDM() || !table) return;
+  const L = fbLoad(S.camp), seen = new Set(L.map((x) => x.uid + ':' + x.id)); let n = 0;
+  for (const [uid, p] of Object.entries(table)) { if (uid === UID || !Array.isArray(p.fb)) continue; for (const f of p.fb) { const key = uid + ':' + f.id; if (seen.has(key)) continue; seen.add(key); L.push({ uid, id: f.id, by: (p.pl ? p.pl + ' (' + p.char + ')' : p.char) || '?', t: f.t, k: f.k, x: f.x, w: f.w || '' }); n++; } }
+  if (!n) return; try { localStorage.setItem(FB_KEY(S.camp), JSON.stringify(L.sort((a, b) => a.t - b.t).slice(-FB_MAX))); } catch (e) {}
+  if (S.modal === 'stolper') stOpen(true);
+}
+function stAll() { const own = stLoad().map((x) => ({ by: x.by || stBy(), t: x.t, k: x.k, x: x.x, w: x.w })); const tab = S.camp && typeof isDM === 'function' && isDM() ? fbLoad(S.camp) : []; return own.concat(tab).filter((x) => x && Number.isFinite(x.t)).sort((a, b) => a.t - b.t); }
+function stText() { const L = stAll(); return 'Rückmeldungen aus Fablecrown (' + stVer() + (S.camp ? ', Tisch ' + S.camp : '') + '), ' + L.length + ' Einträge:\n' + L.map((x) => '- ' + stTime(x.t) + ' | ' + x.by + ' | ' + stKind(x.k) + ' | ' + (x.w || '?') + ' | ' + x.x).join('\n'); }
 function stOpen(keep) {
   const L = stLoad(); const m = $('#modal'); S.modal = 'stolper'; S.more = false;
   document.querySelectorAll('details.mnu[open]').forEach((d) => { d.open = false; });
-  if (!S.stCtx) S.stCtx = stCtx();
-  m.innerHTML = '<div class="dlg stdlg" role="dialog" aria-modal="true" aria-label="Stolperstein melden"><div class="dph"><b>Stolperstein melden</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
-    '<p class="hint">Was hat gerade gestört, gefehlt oder verwirrt? Ein Satz genügt. Die App merkt sich dazu, wo du warst.</p>' +
-    '<div class="chradd"><input id="stX" type="text" maxlength="300" enterkeyhint="done" autocomplete="off" placeholder="z. B. «Ich habe den Knopf für Bardische Inspiration nicht gefunden»">' + (typeof micBtn === 'function' ? micBtn('stX') : '') + '<button class="btn sm" data-act="stAdd">Festhalten</button></div>' +
-    '<p class="stctx"><small>Ort: ' + esc(S.stCtx) + '</small></p>' +
-    (L.length ? '<ul class="stl">' + L.slice(-8).reverse().map((x) => '<li><time>' + stTime(x.t) + '</time><span>' + esc(x.x) + '<small>' + esc(x.w) + '</small></span></li>').join('') + '</ul>' +
+  if (!S.stCtx) S.stCtx = stCtx(); if (!ST_KIND[S.stKind]) S.stKind = 'bug';
+  const dm = !!S.camp && typeof isDM === 'function' && isDM(), T = dm ? fbLoad(S.camp) : [], all = stAll().length;
+  const li = (x, who) => '<li><time>' + stTime(x.t) + '</time><span>' + (who ? '<b>' + esc(who) + '</b> ' : '') + esc(stKind(x.k)) + ' – ' + esc(x.x) + '<small>' + esc(x.w || '') + '</small></span></li>';
+  m.innerHTML = '<div class="dlg stdlg" role="dialog" aria-modal="true" aria-label="Rückmeldung"><div class="dph"><b>Rückmeldung</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
+    '<p class="hint">Fehler, Wunsch oder Idee melden. Ein Satz genügt – die App merkt sich dazu Zeit, wo du warst und wer du bist.' + (S.camp && !dm ? ' Am Tisch geht deine Rückmeldung automatisch an die Spielleitung.' : '') + '</p>' +
+    '<div class="chips stkind">' + Object.entries(ST_KIND).map(([k, l]) => '<button class="chip' + (S.stKind === k ? ' on' : '') + '" data-act="stKind" data-arg="' + esc(k) + '" aria-pressed="' + (S.stKind === k) + '">' + esc(l) + '</button>').join('') + '</div>' +
+    '<div class="chradd"><input id="stX" type="text" maxlength="600" enterkeyhint="done" autocomplete="off" placeholder="z. B. «Ich habe den Knopf für Bardische Inspiration nicht gefunden»">' + (typeof micBtn === 'function' ? micBtn('stX') : '') + '<button class="btn sm" data-act="stAdd">Festhalten</button></div>' +
+    '<p class="stctx"><small>Ort: ' + esc(S.stCtx) + ' · von ' + esc(stBy()) + '</small></p>' +
+    (L.length ? '<h4>Deine Rückmeldungen</h4><ul class="stl">' + L.slice(-8).reverse().map((x) => li(x)).join('') + '</ul>' +
       (L.length > 8 ? '<p class="hint">… und ' + (L.length - 8) + ' ältere. «Alle kopieren» nimmt alle mit.</p>' : '') : '') +
-    '<div class="chips end">' + (L.length ? '<button class="btn ghost" data-act="stCopy">Alle kopieren (' + L.length + ')</button>' + (navigator.share ? '<button class="btn ghost" data-act="stShare">Teilen</button>' : '') +
-      '<button class="btn ghost" data-act="stClear" data-confirm="Alle Stolpersteine auf diesem Gerät löschen?">Leeren</button>' : '') + '<button class="btn" data-act="closeModal">Schliessen</button></div>' +
-    (L.length ? '<p class="hint">Kopiere die Liste nach dem Spielabend und schick sie Claude: So wird die nächste Version gezielt besser.</p>' : '') + '</div>';
+    (dm ? '<h4>Vom Tisch (' + T.length + ')</h4>' + (T.length ? '<ul class="stl">' + T.slice(-8).reverse().map((x) => li(x, x.by)).join('') + '</ul>' : '<p class="hint">Noch keine Rückmeldungen der Mitspieler.</p>') : '') +
+    '<div class="chips end">' + (all ? '<button class="btn ghost" data-act="stCopy">Alle kopieren (' + all + ')</button>' + (navigator.share ? '<button class="btn ghost" data-act="stShare">Teilen</button>' : '') : '') +
+      (L.length ? '<button class="btn ghost" data-act="stClear" data-confirm="Deine Rückmeldungen auf diesem Gerät löschen?">Leeren</button>' : '') + '<button class="btn" data-act="closeModal">Schliessen</button></div>' +
+    (all ? '<p class="hint">' + (dm ? 'Als Spielleitung kopierst du hier alles vom Tisch als einen Text, nach Zeit geordnet. ' : '') + 'Schick die Liste nach dem Spielabend an Claude: So wird die nächste Version gezielt besser.</p>' : '') + '</div>';
   m.hidden = false; if (!keep) { const i = $('#stX'); if (i) i.focus(); }
 }
 Object.assign(XA, {
@@ -86,10 +108,12 @@ Object.assign(XA, {
   stOpen: () => { S.stCtx = stCtx(); stOpen(); },
   stAdd: () => {
     const el = $('#stX'); const v = el && el.value.trim(); if (!v) { if (el) el.focus(); return; }
-    const L = stLoad(); L.push({ t: Date.now(), x: v.slice(0, 300), w: S.stCtx || stCtx() }); stSave(L); stOpen();
+    const L = stLoad(); L.push({ id: typeof uidX === 'function' ? uidX() : String(Date.now()), t: Date.now(), k: ST_KIND[S.stKind] ? S.stKind : 'hinweis', by: stBy(), x: v.slice(0, 600), w: (S.stCtx || stCtx()).slice(0, 300) }); stSave(L); stOpen();
+    if (S.camp && typeof queueMe === 'function') queueMe(); /* am Tisch: mit dem Spielerdokument an die Spielleitung */
   },
+  stKind: (t, a) => { if (!ST_KIND[a]) return; S.stKind = a; const v = ($('#stX') || {}).value || ''; stOpen(true); const i = $('#stX'); if (i) { i.value = v; i.focus(); } },
   stCopy: async (t) => { const ok = typeof slCopy === 'function' ? await slCopy(stText()) : false; if (t) t.textContent = ok ? 'Kopiert ✓' : 'Kopieren ging nicht'; },
-  stShare: () => { try { navigator.share({ title: 'Stolpersteine', text: stText() }).catch(() => {}); } catch (e) {} },
+  stShare: () => { try { navigator.share({ title: 'Rückmeldungen Fablecrown', text: stText() }).catch(() => {}); } catch (e) {} },
   stClear: () => { stSave([]); stOpen(true); }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing && ev.target && ev.target.id === 'stX') { ev.preventDefault(); XA.stAdd(); } });
