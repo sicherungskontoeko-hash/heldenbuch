@@ -1899,7 +1899,16 @@ function subHello() {
     helloReplyTm = setTimeout(() => { helloReplyTm = 0; if (S.camp !== camp) return; helloReplyLast = Date.now(); writeMe(); if (isDM()) { metaRef().set(S.meta).catch(() => {}); if (S.combat&&!hpEndBlocked()) combatRef().set(hpWire(S.combat,!!DB?.hpTransactions)).catch(() => {}); } }, wait);
   }, () => {}); } catch (e) { helloUnsub = null; }
 }
-if (typeof HBNET !== 'undefined' && HBNET.onState) HBNET.onState((st) => { if (st === 'online' && S.camp) setTimeout(() => { writeMe(); hpRepublish(); sendHello(true); }, 800); });
+/* OFFLINE-15 (bekannte Einschränkung, PO 29.11.): nach einem längeren unfreiwilligen Verbindungsabbruch ehrlich auf einen Abgleich hinweisen; die Verbindungsanzeige allein garantiert keinen vollständigen Stand. */
+const OFFLINE_HINT_MS = 60000; let hbOfflineSince = 0;
+if (typeof HBNET !== 'undefined' && HBNET.onState) HBNET.onState((st) => {
+  if (st === 'offline') { if (!HBNET.want) hbOfflineSince = 0; else if (!hbOfflineSince) hbOfflineSince = Date.now(); return; }
+  if (st !== 'online') return;
+  const away = hbOfflineSince ? Date.now() - hbOfflineSince : 0; hbOfflineSince = 0;
+  if (!S.camp) return;
+  setTimeout(() => { writeMe(); hpRepublish(); sendHello(true); }, 800);
+  if (away >= OFFLINE_HINT_MS) bannerToast('Wieder verbunden', 'Die Verbindung war ' + Math.round(away / 60000) + ' Min. unterbrochen. Was in dieser Zeit am Tisch geschah, kommt nicht immer vollständig an – bitte TP und Zustände kurz mit der Spielleitung abgleichen.');
+});
 function leaveCamp() {
   if (campUnsub) { try { campUnsub(); } catch (e) {} campUnsub = null; }
   if (helloUnsub) { try { helloUnsub(); } catch (e) {} helloUnsub = null; } clearTimeout(helloReplyTm); helloReplyTm = 0;
