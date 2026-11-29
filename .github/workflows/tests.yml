@@ -18,7 +18,7 @@ concurrency:
 jobs:
   gesamttest:
     name: Gesamttest (Linux)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.56 (quelle/package.json) unterstützt ubuntu-latest (26.04) nicht
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
