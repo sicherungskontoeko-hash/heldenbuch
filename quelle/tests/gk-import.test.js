@@ -46,7 +46,7 @@ const TABS = [['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['she
   /* T03 */
   r = await p.evaluate(() => { const n0 = Object.keys(S.chars).length; const min = { id: 'minimal1', name: 'Minimal', cls: 'fig', level: 2 }; const x = __try(__exp(min)); const c = S.chars.minimal1;
     const old = JSON.parse(JSON.stringify(sampleChar())); old.id = 'alt1'; old.name = 'Alt'; old.base = { str: '15', dex: '10', con: '13', int: '8', wis: '12', cha: '14' }; old.play.exh = '1'; old.play.hp = null; delete old.coins; delete old.comps; const y = __try(__exp(old)); const o = S.chars.alt1;
-    return { msg: x.msg + y.msg, added: Object.keys(S.chars).length - n0, play: !!c && typeof c.play.res === 'object' && Array.isArray(c.play.cond) && c.play.hp === null, misc: !!c && typeof c.misc === 'object', oldOk: !!o && o.base.str === '15' && o.play.exh === '1' && o.play.hp === null }; });
+    return { msg: x.msg + y.msg, added: Object.keys(S.chars).length - n0, play: !!c && typeof c.play.res === 'object' && Array.isArray(c.play.cond) && c.play.hp === null, misc: !!c && typeof c.misc === 'object', oldOk: !!o && o.base.str === '15' && o.play.exh === 1 && o.play.hp === null }; }); /* exh: Zahlentext bleibt gültig und wird seit AUD141-05 (a89b586, dev.144) beim Laden zur Zahl normalisiert */
   T('GK03-T03 Fehlende optionale Altfelder → Standardwerte; hp:null und Zahlentexte aus Auswahllisten bleiben gültig', !r.msg && r.added === 2 && r.play && r.misc && r.oldOk, r);
   /* T04 */
   r = await p.evaluate(() => { const good = JSON.parse(JSON.stringify(sampleChar())); good.name = 'Gut'; const bad = JSON.parse(JSON.stringify(sampleChar())); bad.name = 'Kaputt'; bad.play.slots = null;
@@ -91,9 +91,13 @@ const TABS = [['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['she
     out.noPol = ({}).gkPol === undefined && Object.prototype.gkPol === undefined; return out; });
   T('GK03-T08 Gefährliche Schlüssel, ungültige Wurzel-/Listen-/Objektformen, Tiefe und Grösse: abgelehnt, kein Prototyp-Eingriff', Object.values(r).every(Boolean), r);
   /* T09 */
-  r = await p.evaluate(() => { const ls0 = localStorage.getItem('heldenbuch'); const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'heldenbuch') { const e = new Error('Quota exceeded'); e.name = 'QuotaExceededError'; throw e; } return set0.call(this, k, v); };
-    const c = JSON.parse(JSON.stringify(sampleChar())); c.name = 'Voll'; let msg = ''; try { importJson(JSON.stringify(__exp(c))); } catch (e) { msg = e.message; } Storage.prototype.setItem = set0;
-    const log = S.log[0]; const res = { msg, warn: log && /nicht gespeichert/.test(log.label), stored: localStorage.getItem('heldenbuch') === ls0, open: Object.values(S.chars).some((y) => y.name === 'Voll') }; S.saveErr = false; lsSet(); return res; });
+  /* PO 29.11.: seit dev.119 (dd76738, R108-06=B) speichert die App in IndexedDB; «Speicher voll» heisst jetzt: der Datenbank-Schreibvorgang scheitert (QuotaExceededError).
+     Meldung statt Erfolg = Import meldet «Speicherung läuft» statt «Geladen», danach Speicheranzeige «Nicht gespeichert». */
+  r = await p.evaluate(async () => { const db0 = JSON.stringify(await __idbGet()); const put0 = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (this.name === 'data') throw new DOMException('Quota exceeded', 'QuotaExceededError'); return put0.call(this, v, k); };
+    const c = JSON.parse(JSON.stringify(sampleChar())); c.name = 'Voll'; let msg = ''; try { importJson(JSON.stringify(__exp(c))); } catch (e) { msg = e.message; } const log = S.log[0];
+    while (atomicBusy) await new Promise((res) => setTimeout(res, 20)); IDBObjectStore.prototype.put = put0;
+    const res = { msg, log: log && log.label, warn: !!log && !/^Geladen$/.test(log.label) && /Speicherung läuft|nicht gespeichert/.test(log.label) && S.saveErr === true && /Nicht gespeichert/.test(($('#saveState') || {}).textContent || ''), stored: JSON.stringify(await atomicRead(atomicDB)) === db0, open: Object.values(S.chars).some((y) => y.name === 'Voll') };
+    S.saveErr = false; lsSet(); return res; });
   T('GK03-T09 Speicher voll: klare Meldung statt Erfolg, gespeicherter Stand unverändert, Held bleibt geöffnet', !r.msg && r.warn && r.stored && r.open, r);
   /* T10 */
   r = await p.evaluate(() => { const ch = cur(); const payload = { heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() }; const x = __try(payload); return { msg: x.msg, ddb: typeof ddbImportFile === 'function' }; });
