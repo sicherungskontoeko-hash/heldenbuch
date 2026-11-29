@@ -9,7 +9,10 @@ const TABS = [['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['she
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext(); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
-  await ctx.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
+  await ctx.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus');
+    /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: Hilfen zum Lesen (nach Abschluss ausstehender Speicherungen) und Schreiben des Stands */
+    window.__idbGet = async () => { while (typeof atomicBusy === 'undefined' || atomicBusy || !atomicDB) await new Promise((r) => setTimeout(r, 20)); return atomicRead(atomicDB); };
+    window.__idbPut = (st) => new Promise((res, rej) => { const tx = atomicDB.transaction('data', 'readwrite'); tx.objectStore('data').put(st, 'main'); tx.oncomplete = res; tx.onabort = () => rej(tx.error); }); });
   /* Neustart = neue Seite im selben Kontext (gleicher Speicher) */
   /* Neustart = dieselbe Seite neu laden. Chromium verliert in dieser Testumgebung bei file:// gelegentlich den eben
      geschriebenen localStorage über ein Neuladen (auch auf b6d5552 und mit Profil nachgestellt, über http nie; Befund GK-N04).
@@ -103,18 +106,20 @@ const TABS = [['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['she
   r = await q.evaluate(() => ({ n: Object.keys(S.chars).length, broken: S.broken.size }));
   T('GK03-T11 Neustart: alle Helden wieder da, nichts als beschädigt markiert', r.n === n0 && r.broken === 0, { r, n0 });
   /* T12 beschädigter gespeicherter Bestand */
-  await q.evaluate(() => { const raw = JSON.parse(localStorage.getItem('heldenbuch')); const good = Object.values(raw.chars)[0]; const bad = JSON.parse(JSON.stringify(good)); bad.id = 'kaputt1'; bad.name = 'Kaputtheld'; bad.play.res = null;
-    raw.chars = { [good.id]: good, kaputt1: bad, leer1: null }; localStorage.setItem('heldenbuch', JSON.stringify(raw)); localStorage.setItem('gk_good', good.id); });
+  await q.evaluate(async () => { const raw = await __idbGet(); const good = Object.values(raw.chars)[0]; const bad = JSON.parse(JSON.stringify(good)); bad.id = 'kaputt1'; bad.name = 'Kaputtheld'; bad.play.res = null;
+    raw.chars = { [good.id]: good, kaputt1: bad, leer1: null }; await __idbPut(raw); localStorage.setItem('gk_good', good.id); });
   await restart();
-  r = await q.evaluate(() => { const good = localStorage.getItem('gk_good'); S.view = 'heroes'; render(); const box = (document.querySelector('.brokenp') || {}).textContent || '';
-    S.chars[good].notes = 'nach Neustart geändert'; persist('c', good); const raw = JSON.parse(localStorage.getItem('heldenbuch'));
+  r = await q.evaluate(async () => { const good = localStorage.getItem('gk_good'); S.view = 'heroes'; render(); const box = (document.querySelector('.brokenp') || {}).textContent || '';
+    S.chars[good].notes = 'nach Neustart geändert'; persist('c', good); const raw = await __idbGet();
     return { open: !!S.chars[good] && !S.chars.kaputt1, broken: [...S.broken.keys()].sort().join(','), box: /Kaputtheld/.test(box), kept: !!raw.chars.kaputt1 && raw.chars.kaputt1.play.res === null && 'leer1' in raw.chars, saved: raw.chars[good].notes === 'nach Neustart geändert' }; });
   T('GK03-T12 Beschädigter Held isoliert und angezeigt, gültiger Held normal nutzbar', r.open && r.broken === 'kaputt1,leer1' && r.box, r);
   T('GK03-T12 Beschädigter Held bleibt beim Speichern unverändert erhalten (kein stilles Überschreiben)', r.kept && r.saved, r);
   r = await q.evaluate(async () => { XA.brokenExport(null, 'kaputt1'); await new Promise((res) => setTimeout(res, 200)); const t = ($('#exText') || {}).value || ''; S.modal = null; $('#modal').hidden = true; const exp = /Kaputtheld/.test(t);
-    XA.brokenDel(null, 'kaputt1'); const raw = JSON.parse(localStorage.getItem('heldenbuch')); return { exp, gone: !raw.chars.kaputt1 && !S.broken.has('kaputt1'), other: 'leer1' in raw.chars }; });
+    XA.brokenDel(null, 'kaputt1'); const raw = await __idbGet(); return { exp, gone: !raw.chars.kaputt1 && !S.broken.has('kaputt1'), other: 'leer1' in raw.chars }; });
   T('GK03-T12 Rettung: exportieren möglich, Entfernen nur auf ausdrücklichen Wunsch', r.exp && r.gone && r.other, r);
-  await q.evaluate(() => { localStorage.setItem('heldenbuch', '{"v":2,"chars":{"a":'); });
+  /* seit dev.119 (dd76738, R108-06=B): ein unlesbarer Altstand wird nur beim Anlegen der Datenbank gelesen. Darum Datenbank schliessen und löschen, dann den kaputten Rohtext unter localStorage['heldenbuch'] ablegen */
+  await q.evaluate(() => __idbGet());
+  await q.evaluate(() => new Promise((res) => { atomicDB.close(); const d = indexedDB.deleteDatabase('fablecrown-local'); d.onsuccess = d.onerror = d.onblocked = () => { localStorage.setItem('heldenbuch', '{"v":2,"chars":{"a":'); res(); }; }));
   await restart();
   r = await q.evaluate(() => { const copy = localStorage.getItem('heldenbuch_defekt'); const c = sampleChar(); S.chars[c.id] = c; persist('c', c.id); return { copy: copy === '{"v":2,"chars":{"a":', still: localStorage.getItem('heldenbuch_defekt') === '{"v":2,"chars":{"a":', flag: S.lsDefekt === true }; });
   T('GK03-T12 Unlesbarer Gesamtstand: Rohtext bleibt als «heldenbuch_defekt» erhalten', r.copy && r.still && r.flag, r);
