@@ -9133,8 +9133,7 @@ function hpIncompatible() {
   return (
     !!DB?.hpTransactions &&
     Object.entries(S.table || {}).some(
-      ([id, p]) =>
-        id !== UID && p.hpProtocol !== (hpAuthorityMode() ? 7 : 5) && Math.abs(Date.now() - (p.t || 0)) < 120000
+      ([id, p]) => id !== UID && p.hpProtocol !== 7 && Math.abs(Date.now() - (p.t || 0)) < 120000
     )
   );
 }
@@ -9227,8 +9226,8 @@ function hpWaitRetry() {
 function hpMergeSnapshot(c, prev) {
   if (!c?.active) return c;
   const same = prev?.id === c.id && prev.active;
-  if (DB?.hpTransactions && same && prev.hpOps?.length && !(hpAuthorityMode() ? [6, 7] : [5]).includes(c.hpProtocol))
-    hpWarnLegacy();
+  /* Nur Protokoll 7; Protokoll 6 (dev.118–dev.197) wird seit PO 30.11. nicht mehr angenommen */
+  if (DB?.hpTransactions && same && prev.hpOps?.length && c.hpProtocol !== 7) hpWarnLegacy();
   const scope = hpScopeOf(S.camp, c.id);
   let local = [];
   try {
@@ -9487,7 +9486,7 @@ function hpEndValidate(camp, doc) {
     !c ||
     c.active !== false ||
     c.id !== '' ||
-    ![6, 7].includes(c.hpProtocol) ||
+    c.hpProtocol !== 7 ||
     !c.hpClosed ||
     c.hpLifecycle?.leader !== c.w
   )
@@ -9501,8 +9500,13 @@ function hpEndRecords(camp = null) {
     if (!k?.startsWith(HP_END_OUT)) continue;
     const room = k.slice(HP_END_OUT.length).split(':')[0];
     if (camp !== null && room !== camp) continue;
-    const doc = hpEndValidate(room, JSON.parse(localStorage.getItem(k)));
+    const stored = JSON.parse(localStorage.getItem(k));
+    /* Ein vor dem Update gespeicherter Abschluss mit Protokoll 6 wird einmalig auf 7 gehoben (ein Abschluss hat keine TP-Buchungen,
+       der Unterschied 6/7 betrifft ihn nicht). Sonst bliebe der Kampf auf diesem Gerät gesperrt (hpEndBlocked). */
+    const upgrade = nvPlain(stored) && stored.hpProtocol === 6;
+    const doc = hpEndValidate(room, upgrade ? { ...stored, hpProtocol: 7 } : stored);
     if (k !== hpEndKey(room, doc)) throw Error('Widersprüchlicher Abschluss-Schlüssel');
+    if (upgrade) localStorage.setItem(k, JSON.stringify(doc));
     rows.push({ camp: room, doc });
   }
   return rows;
@@ -9570,7 +9574,7 @@ function hpRetryEnd() {
             active: false,
             rev: 0,
             w: UID,
-            hpProtocol: 6,
+            hpProtocol: 7,
             hpClosed: life.closed,
             hpLifecycle: life
           })
@@ -9624,7 +9628,7 @@ function hpLifeGate(incoming) {
     else hpWarn();
     return { ok: false };
   }
-  if (!incoming.hpLifecycle || ![6, 7].includes(incoming.hpProtocol)) {
+  if (!incoming.hpLifecycle || incoming.hpProtocol !== 7) {
     hpWarnLegacy();
     return { ok: false };
   }
@@ -9777,26 +9781,8 @@ function hpAcceptCombat(incoming) {
     .filter((x) => x?.active && x.id === incoming.id)
     .map((x) => x.round || 0);
   const knownRound = sameRounds.length ? Math.max(...sameRounds) : 0;
-  // Old, unjournaled documents can carry a corrected round and stats at
-  // the same revision from the same writer. Do not apply this exception to
-  // journalized fights, other writers or older transport revisions.
-  const legacyCorrection =
-    !hpAuthorityMode() &&
-    prev?.active &&
-    incoming.active &&
-    prev.id === incoming.id &&
-    !prev.hpProtocol &&
-    !incoming.hpProtocol &&
-    !prev.hpLifecycle &&
-    !incoming.hpLifecycle &&
-    !prev.hpOps?.length &&
-    !incoming.hpOps?.length &&
-    prev.rev === incoming.rev &&
-    prev.w === incoming.w &&
-    Number.isFinite(prev.t) &&
-    Number.isFinite(incoming.t) &&
-    incoming.t >= prev.t;
-  const olderRound = !legacyCorrection && !authority.changed && incoming.active && knownRound > incoming.round;
+  // Die frühere Ausnahme «legacyCorrection» für alte Kampfdokumente ganz ohne Protokoll und Journal ist entfernt (PO 30.11.).
+  const olderRound = !authority.changed && incoming.active && knownRound > incoming.round;
   const newerRound = !authority.changed && incoming.active && knownRound > 0 && knownRound < incoming.round;
   const turnProgress =
     authority.changed || olderRound || newerRound
@@ -10101,7 +10087,7 @@ async function saveCombat(c) {
       hpWarnLegacy();
       return;
     }
-    if (!boundary && (!hpLifeCurrent(S.combat) || ![6, 7].includes(S.combat.hpProtocol))) {
+    if (!boundary && (!hpLifeCurrent(S.combat) || S.combat.hpProtocol !== 7)) {
       hpWarnLegacy();
       return;
     }

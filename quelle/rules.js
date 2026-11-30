@@ -1784,7 +1784,8 @@ function hpTxProject(c, ...lists) {
     });
   const out = {
     ...c,
-    hpProtocol: c.hpLifecycle ? (c.hpProtocol === 7 || ops.some((o) => o.npcPatch?.length) ? 7 : 6) : 5,
+    /* mit Lebenszyklus immer Protokoll 7 (6 seit PO 30.11. abgeschafft); ohne (Testfassung ohne Tisch-Transaktionen) 5 */
+    hpProtocol: c.hpLifecycle ? 7 : 5,
     hpOps: ops,
     npcs
   };
