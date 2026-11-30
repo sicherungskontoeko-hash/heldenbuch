@@ -3258,8 +3258,11 @@ function renderHeroes() {
       ? '<div class="sheetfilter"><label for="heroFilterQ">Helden suchen</label><input type="search" id="heroFilterQ" placeholder="Name, Klasse, Volk …" autocomplete="off"><small id="heroFilterCount" aria-live="polite"></small></div>'
       : '') +
     '<div class="heroes">';
-  h +=
+  /* UX09-01: Der aktive, darstellbare Held steht vor «Neuen Helden erschaffen»; ohne Helden bleibt Erschaffen die Hauptaktion. */
+  const newHero =
     '<button class="newhero" data-act="newChar"><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
+  let first = '',
+    rest = '';
   for (const id of ids) {
     const ch = S.chars[id];
     let c;
@@ -3274,7 +3277,7 @@ function renderHeroes() {
       continue;
     }
     const conf = S.confirm === 'del:' + id;
-    h +=
+    const card =
       '<article class="hero' +
       (id === S.cur ? ' cur' : '') +
       '" data-hero-search="' +
@@ -3316,8 +3319,13 @@ function renderHeroes() {
           '">Wirklich löschen?</button><button data-act="noDel">Nein</button>'
         : '<button class="del" data-act="askDel" data-arg="' + esc(id) + '">Löschen</button>') +
       '</div></article>';
+    if (id === S.cur && !first) first = card;
+    else rest += card;
   }
   h +=
+    first +
+    newHero +
+    rest +
     '</div>' +
     brokenHtml(failed) +
     (isApp() ? transferHtml() : '') +
