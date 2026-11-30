@@ -13,15 +13,15 @@ const CLASS_FLAVOR = {
   wlk: 'Deine Magie erwächst aus einem Pakt oder der Verbindung mit einer ausserweltlichen Macht. Paktmagie und schauerliche Anrufungen lassen dich deine Fähigkeiten auf ungewöhnliche Weise formen.',
   wiz: 'Dein Zauberbuch füllt sich auf Reisen mit Formeln, Randnotizen und neuen Entdeckungen. Was andere für ein Wunder halten, hast du oft lange studiert. Mit Vorbereitung und Wissen stellst du dich auch den ungewöhnlichsten Gefahren.',
   rk: '✦ Du ritzt Zeichen der Macht in Stein, Stahl und Haut. In deinen Runen verbinden sich Handwerk und Magie: Sie verstärken deine Angriffe, schützen Gefährten und entfalten im richtigen Augenblick ihre Kraft.',
-  bw: '✦ Dein eigenes Blut ist die Quelle ungewöhnlicher Magie. Du kannst damit Feinde schwächen oder Wunden versorgen, doch jeder Einsatz verlangt dir etwas ab.',
-  fk: '✦ Du bindest Flüche an deine Waffe und richtest sie gegen ausgewählte Gegner. Deine Stärke liegt darin, Beute zu markieren, ihre Schwächen auszunutzen und den entscheidenden Treffer zu setzen.',
+  bw: '✦ Dein Blut ist die Quelle deiner Magie. Du formst daraus rote Lanzen und Riten, die Feinde schwächen oder Wunden schliessen. Gehen dir die Blutladungen aus, bezahlst du manche Kräfte mit eigener Lebenskraft.',
+  fk: '✦ Du legst ausgewählten Gegnern eine Fluchmarke auf. Bei jedem Treffer deiner Waffe glüht das Mal auf: Du schwächst deine Beute, schneidest ihr den Fluchtweg ab oder nutzt ihre Blösse für den entscheidenden Schlag.',
   ma: '✦ Zahnräder, Mechanik und alchemistische Stoffe bilden dein Handwerkszeug. Mit selbst entwickelten Modulen und Geräten passt du deine Ausrüstung an die Herausforderungen des Augenblicks an.'
 };
 const SPECIES_FLAVOR = {
-  dragonborn: 'Das Erbe der Drachen zeichnet sich in den Schuppen und der Gestalt der Drachenblütigen ab. In ihrer Brust ruht die Kraft einer elementaren Atemwaffe, deren Art und Widerstandskraft von ihrer Abstammung geprägt sind.',
+  dragonborn: 'Das Erbe der Drachen zeigt sich in den Schuppen und der Gestalt der Drachenblütigen. In ihrer Brust ruht ein elementarer Odem, und dieselbe Kraft, die in ihm lodert, schützt sie vor Schaden seiner Art.',
   dwarf: 'Viele zwergische Gemeinschaften pflegen seit Generationen die Kunst, Stein und Metall zu bearbeiten. Ihre Augen finden sich auch in dunklen Tiefen zurecht, und ihre natürliche Widerstandskraft hilft ihnen, selbst gefährliche Gifte zu überstehen.',
   elf: 'Elfen erleben den Wandel vieler Generationen und bewahren Erinnerungen an Zeiten, die für andere längst Geschichte sind. Ihre Herkunft prägt ihre angeborene Magie; statt zu schlafen, können sie in einer tiefen Trance zur Ruhe kommen.',
-  gnome: 'In vielen Gemeinschaften der Gnome werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt. Ihre angeborenen Gaben unterscheiden sich nach Abstammung, und ihr Geist widersteht so manchem magischen Einfluss.',
+  gnome: 'In vielen Gemeinschaften der Gnome werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt. Ihre angeborenen Gaben unterscheiden sich nach Abstammung, und ihr wacher Geist widersteht so manchem Angriff auf Verstand und Willen.',
   goliath: 'In den Goliaths lebt das Erbe der Riesen weiter. Je nach Abstammung äussert sich diese Kraft auf unterschiedliche Weise. Mit wachsender Erfahrung lernen sie, für kurze Zeit eine noch gewaltigere Gestalt anzunehmen.',
   halfling: 'Halblinge finden Wege, die grösseren Wesen oft verborgen bleiben. Ihre kleine Gestalt hilft ihnen, sich im Gedränge zu bewegen. Wenn Gefahr droht, stehen ihnen eine besondere Unerschrockenheit und bisweilen ein erstaunliches Glück zur Seite.',
   human: 'Von abgelegenen Dörfern bis zu den geschäftigen Strassen grosser Städte haben Menschen ganz unterschiedliche Lebensweisen entwickelt. Ihre Vielseitigkeit zeigt sich in den Fertigkeiten und Talenten, die sie auf ihren eigenen Wegen erwerben.',

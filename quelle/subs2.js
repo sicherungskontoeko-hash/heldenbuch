@@ -1,7 +1,7 @@
 /* ==== Weitere eigene Unterklassen (✦ Heldenbuch-Erfindungen, eigene Mechanik und eigene Texte) ==== */
 const MORE_SUBS = {
  bar:[
-  { id:'ahnen', name:'✦ Pfad der Ahnenwacht', desc:'Die Erinnerung an deine Ahnen begleitet dich in den Kampf. Im Rausch rufst du ihren Schutz herbei und stärkst Gefährten, während du die Angriffe der Gegner auf dich ziehst.', feats:[
+  { id:'ahnen', name:'✦ Pfad der Ahnenwacht', desc:'Die Erinnerung an deine Ahnen begleitet dich in den Kampf. Im Rausch rufst du ihre Geister herbei: Sie schirmen dich und deine Gefährten ab und stehen euch in den gefährlichsten Augenblicken bei.', feats:[
    [3,'Ahnenschild','Einmal pro Zug im Kampfrausch, wenn du eine Kreatur triffst: Ein Verbündeter in 9 m erhält temporäre TP in Höhe deines Kampfrausch-Bonus + KON-Mod.'],
    [3,'Stimmen der Ahnen','Übung in Geschichte. Einmal pro langer Rast darfst du der Spielleitung eine kurze Frage zur Vergangenheit eines Ortes stellen.'],
    [6,'Sippenruf','Reaktion, wenn einem Verbündeten in 9 m ein Rettungswurf misslingt: Er wiederholt ihn mit einem Bonus in Höhe deines KON-Mods. KON-Mod-mal pro langer Rast.'],
@@ -167,14 +167,14 @@ const MORE_SUBS = {
    [14,'Ruf aus der Tiefe','Aktion, 1× pro langer Rast: Für 1 Minute öffnet sich ein 6-m-Spalt in 18 m; Kreaturen, die ihren Zug darin beginnen, machen einen STÄ-Rettungswurf oder sind festgesetzt und erleiden 3W6 psychischen Schaden.']],
    res:(l,c)=>[{k:'echo',n:'Echo der Tiefe',max:Math.max(1,c.mod.cha),reset:'long'}].concat(l>=14?[{k:'ruftiefe',n:'Ruf aus der Tiefe',max:1,reset:'long'}]:[]) } ],
  wiz:[
-  { id:'schicksal', name:'✦ Schule der Schicksalsspuren', desc:'Für dich ist jeder Moment ein Gewebe aus Fäden. Du siehst, welche reissen werden – und manchmal ziehst du ein wenig daran.', feats:[
+  { id:'schicksal', name:'✦ Schule der Schicksalsspuren', desc:'Für dich ist jeder Moment ein Gewebe aus Fäden. Du spürst, wo sie sich spannen, und ziehst im richtigen Augenblick daran – für dich oder für deine Gefährten.', feats:[
    [3,'Fadenlesen','Nach jeder langen Rast erhältst du INT-Mod Schicksalsfäden (mindestens 1). Reaktion: Eine Kreatur in 18 m addiert +1W4 zu einem W20-Wurf oder zieht 1W4 ab (nach dem Wurf, bevor das Ergebnis feststeht).'],
    [3,'Spurenkunde','Erkenntniszauber kopierst du in halber Zeit und für halbe Kosten in dein Zauberbuch.'],
    [6,'Vorahnung','Du kannst nicht überrascht werden, erhältst +2 auf Initiative und Vorteil auf Wahrnehmung gegen Hinterhalte.'],
    [10,'Verknoteter Faden','Deine Schicksalsfäden verwenden W8 statt W4.'],
    [14,'Schicksal schneiden','1× pro langer Rast, bevor eine Kreatur in 18 m einen W20 würfelt: Das Ergebnis ist eine natürliche 20 oder eine natürliche 1 – du entscheidest.']],
    res:(l,c)=>[{k:'faden',n:'Schicksalsfäden',max:Math.max(1,c.mod.int),reset:'long'}].concat(l>=14?[{k:'schneiden',n:'Schicksal schneiden',max:1,reset:'long'}]:[]) },
-  { id:'spiegel', name:'✦ Schule des Spiegelwerks', desc:'Jeder Spiegel ist ein Fenster, und du hast gelernt hindurchzusehen. Deine Trugbilder werfen Licht – und schneiden wie Glas.', feats:[
+  { id:'spiegel', name:'✦ Schule des Spiegelwerks', desc:'Jeder Spiegel fängt Licht und Magie. Deine Trugbilder glänzen wie poliertes Glas, ihre Scherben können Angreifer schneiden, und mit der Zeit wirfst du sogar fremde Magie zurück.', feats:[
    [3,'Spiegelscherbe','Spiegelbilder ist für dich immer vorbereitet und erzeugt ein zusätzliches Bild.'],
    [3,'Glanzlicht','Du lernst Kleine Illusion; deine Illusionen können helles Licht in 3 m ausstrahlen.'],
    [6,'Spiegelsplitter','Wird eines deiner Spiegelbilder zerstört, erleidet der Angreifer 2W6 Hiebschaden durch Scherben.'],
@@ -221,25 +221,25 @@ const SUB_DESC = {
  'bar/berserker': 'Dein Zorn kennt kein Mass. Im Kampfrausch schlägst du rücksichtslos zu, schüttelst Furcht und Bezauberung ab und kannst nahe Angreifer mit einem Gegenschlag überraschen.',
  'bar/glut': 'Im Kampfrausch entfachst du die Glut in dir. Du setzt Feuer gegen nahe Gegner ein und entwickelst Techniken, mit denen du dich durch das Kampfgetümmel bewegst und selbst nach schweren Treffern weiterkämpfst.',
  'brd/lore': 'Du sammelst Geschichten, Geheimnisse und Zauber aus allen Ecken der Welt. Mit spitzen Worten bringst du Feinde aus dem Takt und lernst Magie, die anderen Barden verschlossen bleibt.',
- 'brd/stars': 'Deine Lieder folgen den Sternbildern. Deine Inspiration schützt Verbündete wie ein Leitstern, und wenn du singst, fällt Sternenlicht auf das Schlachtfeld.',
+ 'brd/stars': 'Deine Lieder folgen den Sternbildern. Deine Inspiration leuchtet Gefährten wie ein Leitstern, und später lässt du Sternenlicht aufflammen, das sie schützt und sich gegen eure Feinde richtet.',
  'cle/life': 'Du widmest deine göttliche Magie dem Schutz des Lebens. Deine Heilzauber gewinnen an Kraft, und mit göttlicher Macht kannst du mehrere Verwundete zugleich versorgen.',
  'cle/tide': 'Du dienst einer Gottheit des Meeres und der Strömung. Du nutzt die Kraft der Gezeiten, um Feinde zurückzudrängen, dich im Wasser zu bewegen und Verbündete in Sicherheit zu bringen.',
- 'dru/land': 'Du bist mit einer Landschaft verbunden – Wüste, Eis, Wald oder Dschungel. Ihre Zauber sind dir immer zur Hand, und ihre Kraft schützt dich und deine Gefährten.',
+ 'dru/land': 'Du bist mit einem Land verbunden: der trockenen Wüste, dem polaren Eis, den gemässigten Wäldern oder dem tropischen Dschungel. Seine Zauber sind dir immer zur Hand, und mit der Zeit legst du seine Kraft schützend über deine Gefährten.',
  'dru/storm': 'Du lauschst dem Wind in den Baumkronen und lernst, die Kraft des Sturms zu lenken. Deine Sturmgestalt eröffnet dir neue Bewegungsmöglichkeiten und Techniken gegen nahe Gegner.',
  'fig/champion': 'Du verfeinerst deine körperlichen und kämpferischen Fähigkeiten durch beharrliches Training. Du erzielst häufiger kritische Treffer und entwickelst eine besondere Ausdauer.',
  'fig/warden': 'Du wachst über den Raum zwischen deinen Gefährten und ihren Gegnern. Mit geschulten Reaktionen und defensiven Techniken erschwerst du Angriffe auf deine Verbündeten.',
- 'mon/openhand': 'Du meisterst den waffenlosen Kampf bis zur Vollendung. Deine Schläge werfen Gegner um, stossen sie fort oder unterbinden ihre Gelegenheitsangriffe – und dein Körper heilt sich selbst.',
+ 'mon/openhand': 'Du meisterst den waffenlosen Kampf. Ein gezielter Schlaghagel kann Gegner zu Boden werfen, fortstossen oder so aus dem Tritt bringen, dass sie niemandem mehr nachschlagen – und später lernst du, deine eigenen Wunden aus innerer Ruhe heraus zu schliessen.',
  'mon/water': 'Du orientierst deine Kampfkunst an der Bewegung des Wassers. Du verlängerst die Reichweite deiner Schläge, weichst Angriffen aus und lernst, Gegner mit einem Strudel zu bedrängen.',
  'pal/devotion': 'Du hast geschworen, Güte, Ehrlichkeit und Ehre zu verteidigen – das Bild des strahlenden Ritters. Deine Waffe leuchtet heilig, und deine Aura schützt Verbündete vor Bezauberung.',
  'pal/dawn': 'Du trägst das Licht der Morgenröte in die Dunkelheit. Deine göttliche Macht stärkt Gefährten und eröffnet dir besondere Möglichkeiten im Kampf gegen Untote und Unholde.',
  'ran/hunter': 'Du hast gelernt, die gefährlichsten Bestien und Feinde zu jagen. Du erkennst die Schwächen deiner Beute, triffst verletzte Gegner härter und weisst dich gegen eine Übermacht zu schützen.',
  'ran/stormh': 'Du jagst bei Blitz und Donner. Deine Treffer knistern vor Elektrizität, du liest das Wetter wie eine Fährte, und später springt dein Blitz von Feind zu Feind.',
- 'rog/thief': 'Einbrecher, Taschendieb, Schatzjäger. Du bist flinker mit den Fingern als andere, kletterst Fassaden hoch und kannst später fast jeden magischen Gegenstand benutzen.',
+ 'rog/thief': 'Einbrecher, Taschendieb, Schatzjäger. Deine Finger sind flinker als die anderer, Fassaden sind für dich nur eine weitere Treppe, und mit der Zeit entlockst du magischen Gegenständen und Schriftrollen mehr als andere.',
  'rog/poison': 'Du studierst giftige Stoffe und ihre Wirkung. Nach einer langen Rast stellst du Gifte für deine Waffen her. Mit wachsender Erfahrung entwickelst du einen besseren Schutz gegen Gift.',
- 'sor/draconic': 'Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später wachsen dir Drachenflügel.',
+ 'sor/draconic': 'Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später breitest du für eine Weile Drachenflügel aus und erhebst dich in die Lüfte.',
  'sor/moon': 'Die Phasen des Mondes prägen deine angeborene Magie. Nach einer langen Rast wählst du eine Phase mit eigenen Vorteilen und lernst, dich mit dem Silberschleier aus Gefahr zu lösen.',
  'wlk/fiend': 'Du hast einen Pakt mit einem Wesen der Unterwelt geschlossen. Fallende Feinde stärken dich, Feuer gehört zu deinem Repertoire, und später schleuderst du Gegner kurz durch die Hölle.',
- 'wiz/evoker': 'Du formst rohe Energie zu Feuer, Blitz und Kälte. Deine Schadenszauber treffen härter, und du kannst Verbündete aus ihrem Wirkungsbereich aussparen.',
+ 'wiz/evoker': 'Du formst rohe Energie zu Feuer, Blitz und Kälte. Deine Hervorrufungen treffen härter, und du lernst, Gefährten mitten im Sturm deiner Hervorrufungen zu verschonen.',
  'wiz/chrono': 'Du studierst die Magie der Zeit. Durch gezielte Eingriffe in kurze Augenblicke veränderst du Würfe und Bewegungen; mit zunehmender Erfahrung kannst du sogar einen verhängnisvollen Moment abwenden.',
  'rk/guard': 'Deine Runen sind Schild und Mauer. Du schützt Verbündete in deiner Nähe, teilst deine Schutzrune mit ihnen und wirst am Ende zur lebendigen Festung.',
  'rk/war': 'Du ritzt Glut und Sturm in deine Klingen. Deine runenbeschrifteten Waffen schlagen mit Elementarkraft zu und entladen sich bei kritischen Treffern rund um das Ziel.',

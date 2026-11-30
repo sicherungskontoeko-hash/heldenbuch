@@ -146,14 +146,14 @@ const MAGIC_ITEMS = {
     r: 'selten',
     att: true,
     atk: 2,
-    text: '+2 auf Zauberangriffe; ignoriert halbe Deckung.'
+    text: '+2 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung.'
   },
   'wand-war-3': {
     name: 'Zauberstab des Kriegsmagiers +3',
     r: 'sehr selten',
     att: true,
     atk: 3,
-    text: '+3 auf Zauberangriffe; ignoriert halbe Deckung.'
+    text: '+3 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung.'
   },
   'flame-tongue': {
     name: 'Flammenzunge',
@@ -1968,7 +1968,7 @@ const BESTIARY = {
     '9 m',
     0,
     [['Grossschwert', 5, '2W6+3', 'Hieb']],
-    'Mehrfachangriff: zwei Angriffe. Mutig: Vorteil gegen verängstigt.'
+    'Mehrfachangriff: zwei Angriffe. Mutig: Vorteil auf Rettungswürfe gegen den Zustand verängstigt.'
   ],
   priest: [
     'Priester',
@@ -2074,7 +2074,7 @@ const BESTIARY = {
       ['Zerfetzen', 4, '1W6+2', 'Stich'],
       ['Knochenbogen', 3, '1W10+1', 'Stich']
     ],
-    'Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich halb und greift als Bonusaktion an.'
+    'Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich bis zur Hälfte seiner Bewegungsrate und greift als Bonusaktion an.'
   ],
   skeleton: [
     'Skelett',
@@ -4705,8 +4705,8 @@ function appJoinHtml() {
   return (
     '<div class="campjoin"><div class="hero-intro banner" style="' +
     bannerStyle('waldlaeufer') +
-    '"><h1>Gemeinsamer Tisch</h1><p>Handys und PCs spielen zusammen: Alle im selben Raum sehen Würfe, Initiative und die Gruppe live. Kein Konto nötig.</p></div>' +
-    '<section class="panel"><h2>Als Spielleitung: Raum erstellen</h2><p class="hint">Gib deiner Runde einen Namen – die App hängt einen Zufallscode an, damit niemand Fremdes hineinfindet.</p><div class="row"><label class="fld"><span>Name der Runde</span><input type="text" id="roomName" placeholder="z. B. Schatten von Valdris" autocomplete="off"></label></div><div class="chips"><button class="btn big" data-act="roomNew">Raum erstellen</button></div></section>' +
+    '"><h1>Gemeinsamer Tisch</h1><p>Handy, Tablet und PC spielen zusammen, ganz ohne Konto. Solange die Verbindung steht, teilt ihr Initiative und Gruppe. Bei Würfen entscheidet die gewählte Sichtbarkeit, wer sie sieht.</p></div>' +
+    '<section class="panel"><h2>Als Spielleitung: Raum erstellen</h2><p class="hint">Gib deiner Runde einen Namen – die App hängt einen Zufallscode an. Teile den vollständigen Raumcode nur mit deiner Gruppe.</p><div class="row"><label class="fld"><span>Name der Runde</span><input type="text" id="roomName" placeholder="z. B. Schatten von Valdris" autocomplete="off"></label></div><div class="chips"><button class="btn big" data-act="roomNew">Raum erstellen</button></div></section>' +
     '<section class="panel"><h2>Als Spieler: Raum beitreten</h2><p class="hint">Den Raumcode bekommst du von deiner Spielleitung, z. B. per WhatsApp. Er ist gleichzeitig der Schlüssel für die Verschlüsselung.</p><div class="row"><label class="fld"><span>Raumcode</span><input type="text" id="campCode" placeholder="z. B. schatten-von-valdris-k7m2q" autocomplete="off" autocapitalize="none"></label></div><div class="chips"><button class="btn big" data-act="campJoin">Beitreten</button></div>' +
     serverPicker() +
     '</section></div>'
@@ -4714,7 +4714,7 @@ function appJoinHtml() {
 }
 function transferHtml() {
   return (
-    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem alten Gerät „Senden“ tippen, auf dem neuen Gerät den Code eingeben. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
+    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
     (S.txCode
       ? '<p class="txcode">Code: <b>' + esc(S.txCode) + '</b> <small>– gültig, bis er empfangen wurde</small></p>'
       : '') +

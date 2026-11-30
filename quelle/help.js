@@ -8,7 +8,7 @@ const HELP = {
       'Angriffe und Zauber zählen automatisch mit. Im Kampf (am Tisch oder mit „⚔ Kampfmodus“) gelten die Zugregeln: Ist etwas verbraucht, blockiert die App die Aktion. Ausserhalb eines Kampfes zählt sie nur mit. Unter Hausregeln → Regeloptionen kannst du „Regeln streng durchsetzen“ ausschalten, dann warnt sie nur.',
       'D&D 2024: Pro Zug darfst du nur einen Zauberplatz zum Wirken eines Zaubers verbrauchen (Zaubertricks und Gratiswirkungen zählen nicht). Fähigkeiten „1× pro Zug“ wie Hinterhältiger Angriff oder Kolossjäger lassen sich nur einmal anwählen.',
       'Im Kampf am Tisch kannst du oben ein Ziel wählen. Dann wirken seine Zustände automatisch: z. B. Vorteil auf Angriffe aus höchstens 1,5 m gegen ein liegendes Ziel; Treffer aus höchstens 1,5 m gegen ein bewusstloses Ziel sind kritisch, Mal des Jägers nur gegen das markierte Ziel.',
-      '„Neuer Zug“ setzt alles zurück. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.',
+      '„Neuer Zug“ setzt deine Zugressourcen zurück, etwa Aktion, Bonusaktion und Bewegung. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.',
       'Vorbereiten: Du legst einen Auslöser in eigenen Worten fest. Tritt er ein, tippst du „Auslösen (R)“; das kostet deine Reaktion. Die Vorbereitung verfällt zu Beginn deines nächsten Zugs.',
       'Du willst deinen Zug lieber selbst führen? Unter Mehr → Hilfen die Stufe „Erfahren“ wählen oder nur die Zugleiste ausschalten. Dann zählt und sperrt die App nichts. Umgekehrt lässt sich die Zugleiste auch bei „Erfahren“ einschalten.',
       'Mit echten Würfeln spielen: Rast · ⋯ → Würfel-Set → „Eigene Würfel“. Dann trägst du im Feld „Wurf“ ein, was dein W20 zeigt (bei Vorteil oder Nachteil beide Werte, z. B. 17 9), beim Schaden die Augensumme, und tippst den Wurf an. Die App rechnet Boni und Zustände dazu.'
@@ -19,7 +19,7 @@ const HELP = {
     [
       'Die sechs Attribute sind Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit und Charisma. Die grosse Zahl ist der Modifikator, der beim Würfeln zählt; die kleine ist der Attributswert.',
       'Attributswurf: Die Spielleitung verlangt z. B. einen Stärkewurf, um eine Tür aufzudrücken. Tippe auf das Attribut.',
-      'Rettungswurf (RW): Du wehrst etwas ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Hervorgehobene Rettungswürfe sind geübt, dort zählt dein Übungsbonus mit.'
+      'Rettungswurf (RW): Du wehrst eine Gefahr ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Bei hervorgehobenen Rettungswürfen bist du geübt und addierst deinen Übungsbonus.'
     ]
   ],
   fert: [
@@ -65,9 +65,9 @@ const HELP = {
   effekt: [
     'Effekte im Kampf',
     [
-      'Effekte sind laufende Zauber und Zustände mit Dauer, z. B. Segnen für 10 Runden. Die App zählt die Runden bei jedem „Nächster Zug“ herunter.',
+      'Effekte sind laufende Zauber und Zustände mit Dauer, z. B. Segnen für 10 Runden. Die App zählt ihre Runden beim Zugwechsel herunter – je nach Effekt zu Beginn oder am Ende des passenden Zuges.',
       'Effekte aus Konzentrationszaubern enden automatisch, wenn deine Konzentration endet.',
-      'Erinnerungen an Rettungswürfe („am Ende des Zuges wiederholen“) erscheinen genau dann, wenn die betroffene Kreatur dran ist.'
+      'Erinnerungen an wiederholte Rettungswürfe erscheinen zu Beginn oder am Ende des Zuges der betroffenen Kreatur – so, wie es der Effekt verlangt.'
     ]
   ],
   kampf: [
@@ -110,7 +110,7 @@ const HELP = {
   tisch: [
     'Am Tisch',
     [
-      'Am Tisch spielt ihr gemeinsam: Würfe, Initiative, Effekte und Handouts sind für alle sichtbar, die im selben Raum sind.',
+      'Am Tisch spielt ihr gemeinsam im selben Raum: Initiative, gemeinsame Effekte und freigegebene Handouts sehen alle. Bei Würfen entscheidet die gewählte Sichtbarkeit, wer sie sieht.',
       'Die Spielleitung erstellt einen Raum und teilt den Code. Spielerinnen und Spieler treten mit diesem Code bei – ein Konto braucht es nicht.',
       'Wirst du getroffen, bietet die App passende Reaktionen an: Schild (wenn er den Angriff abwehrt), Unglaubliches Ausweichen, und sie markiert „Halb“, wenn du resistent bist (z. B. im Kampfrausch). Entrinnen rechnet sie bei GES-Rettungswürfen automatisch.',
       'Mit dem Schalter oben bestimmst du, wer deine Würfe sieht: alle, nur die Spielleitung oder niemand (verdeckt).',
@@ -128,7 +128,7 @@ const HELP = {
     'Helden erstellen',
     [
       'Gehe die Schritte oben der Reihe nach durch: Klasse, Spezies, Hintergrund, Attribute, Zauber, Abschluss. Du kannst jederzeit zurückspringen.',
-      'Unterklassen werden ab Stufe 3 wählbar. Mit ✦ markierte Inhalte sind Eigenkreationen von Fablecrown, alles andere stammt aus dem SRD 5.2.',
+      'Unterklassen werden ab Stufe 3 wählbar. Mit ✦ markierte Inhalte sind Eigenkreationen von Fablecrown. Die übrigen Inhalte beruhen auf dem SRD 5.2.1; stammt etwas aus einer anderen Quelle, steht das beim Eintrag.',
       'Fehlt noch etwas, zeigt die App einen Hinweis mit Link zur passenden Stelle.'
     ]
   ],
@@ -137,13 +137,13 @@ const HELP = {
     [
       'Automatisch: deine Werte, Angriffs- und Schadenswürfe, Zauberplätze, Ressourcen, Aktionsökonomie, Dauer deiner Wirkungen, deine Zustände, Konzentrationsproben bei eigenem Schaden, Rasten.',
       'Mit „SL entscheidet“ markiert: ob ein Angriff trifft (RK des Ziels), Rettungswürfe und Konzentration von Gegnern, Resistenz/Immunität/Verwundbarkeit, Abstand, Deckung, Sicht, Positionen (Stoss) und Beschwörungen.',
-      'Die App rät nie: Wo sie etwas nicht wissen kann, fragt sie nach oder zeigt den SG an.'
+      'Wo der App Angaben für eine Regelentscheidung fehlen, zeigt sie den SG oder einen Hinweis an – die Entscheidung trifft dann eure Spielleitung.'
     ]
   ],
   regeln: [
     'Regeloptionen',
     [
-      'Standard ist D&D 2024 nach SRD 5.2. Jede abweichende Einstellung ist eine Hausregel und wird so markiert.',
+      'Standard ist D&D 2024 nach SRD 5.2.1. Jede abweichende Einstellung ist eine Hausregel und wird so markiert.',
       'Die Optionen gelten auf diesem Gerät. Sprecht am Tisch ab, welche Hausregeln ihr nutzt.'
     ]
   ],
@@ -151,7 +151,7 @@ const HELP = {
     'Unterklassen',
     [
       'Ab Stufe 3 wählst du eine Unterklasse. Sie gibt deiner Klasse eine Richtung und bringt auf bestimmten Stufen eigene Merkmale.',
-      'Die erste Unterklasse jeder SRD-Klasse stammt aus dem SRD 5.2. Alle mit ✦ markierten sind Eigenkreationen von Fablecrown – mit eigenen Ideen, Namen und Regeln. Frag deine Spielleitung, ob sie am Tisch erlaubt sind.',
+      'Pro SRD-Klasse stammt eine Unterklasse aus dem SRD 5.2.1. Alle mit ✦ markierten sind Eigenkreationen von Fablecrown – mit eigenen Ideen, Namen und Regeln. Frag deine Spielleitung, ob sie am Tisch erlaubt sind.',
       'Ressourcen, Zusatzschaden und Aktionen der gewählten Unterklasse erscheinen automatisch auf dem Bogen, in der Zugleiste und im Trefferdialog.'
     ]
   ],
@@ -160,7 +160,7 @@ const HELP = {
     [
       'Standardwerte: Verteile 15, 14, 13, 12, 10 und 8 auf die sechs Attribute. Punktekauf: 27 Punkte, jeder Wert zwischen 8 und 15. Gewürfelt / frei: Trage eigene Werte ein, z. B. aus 4W6, bei denen der niedrigste Würfel wegfällt.',
       'Der Hintergrund gibt zusätzlich +2/+1 oder dreimal +1 auf die angegebenen Attribute.',
-      'Der Modifikator (in Klammern) ist das, was bei Würfen zählt: (Wert − 10) ÷ 2, abgerundet.'
+      'Der Modifikator (in Klammern) zählt bei Würfen: (Attributswert − 10) ÷ 2, abgerundet.'
     ]
   ]
 };

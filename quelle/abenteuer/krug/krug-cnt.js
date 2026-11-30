@@ -9,7 +9,7 @@ const DEF = {
     hint: 'Jeder Blick durchs Schlüsselloch zählt einen hoch. Der Zähler läuft den ganzen Tag weiter, auch an anderen Türen.' }],
   verdacht: ['Verdacht im Palast', { start: 0, min: 0, max: 6, tone: 'kampf', icon: '👁',
     steps: [[0, 'Niemand ahnt etwas.'], [2, 'Der Hofkoch beobachtet die neuen Lieferanten.'], [4, 'Zwei Wachen folgen den Helden unauffällig. Heimlichkeit mit Nachteil.'], [6, '**Alarm.** Die Wachen rücken an. Weiter mit „Der Weg hinaus“, Flucht aus dem Palast.']],
-    hint: 'Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten).' }],
+    hint: 'Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten).' }],
   hitze: ['Hitze des Phönixeis', { start: 0, min: 0, max: 6, tone: 'kampf', icon: '🔥',
     steps: [[0, 'Warm wie ein frisches Brot.'], [2, 'Heiss: Wer es ohne Schutz trägt, erleidet zu Beginn seines Zugs 1W6 Feuer.'], [4, 'Glühend: 2W6 Feuer pro Zug für den Träger ohne Ofenhandschuhe, Stoff fängt Feuer.'], [6, 'Es will schlüpfen. Jetzt muss es an Barnabas\' Brust, sonst ist die Magie verloren.']],
     hint: 'Steigt bei jedem Misserfolg auf dem Rückweg um 1 und in der Schlägerei immer dann, wenn das Ei zu Boden fällt.' }],

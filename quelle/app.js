@@ -417,7 +417,7 @@ function lsSet(keys) {
       bannerToast(
         'Speichern im Browser fehlgeschlagen',
         (e && /quota/i.test(e.name + e.message) ? 'Der Speicher ist voll. ' : '') +
-          'Sichere deine Helden jetzt über „Exportieren“.'
+          'Sichere deine Helden jetzt unter „Helden“ mit „Alles sichern“.'
       );
     }
     paintSave();
@@ -4228,7 +4228,7 @@ function renderBuild(c) {
       ) +
       '</div>';
     body +=
-      buildFilterHtml('buildClassQ', 'Klasse wählen / suchen') +
+      buildFilterHtml('buildClassQ', 'Klasse suchen') +
       '</div><div class="cards pics">' +
       Object.entries(CLASSES)
         .filter(([k, C]) => homeOk(C, ch.cls === k))

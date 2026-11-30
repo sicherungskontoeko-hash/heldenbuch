@@ -102,7 +102,7 @@ add(creature({
 add(creature({
   title: 'Borka, die Leitbärin',
   look: 'Eine Braunbärin, grösser als ein Pferd, mit eingerissenem Ohr und blauen Manaadern im Fell.',
-  lore: 'Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit der Spalt im Dorfplatz offen liegt, ist sie stärker und schneller wütend.',
+  lore: 'Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit sich auf dem Dorfplatz der Spalt geöffnet hat, ist sie stärker und gerät schneller in Rage.',
   fight: 'Sie bleibt in Brannoks Nähe und schlägt zu, wenn er pfeift. Gerät er in Gefahr, lässt sie alles stehen und rennt zu ihm.',
   stat: {
     name: 'Borka', type: 'Grosses Tier, gesinnungslos',

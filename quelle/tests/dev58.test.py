@@ -12,6 +12,13 @@ with sync_playwright() as p:
  if os.getenv('FC_BASELINE_OUTPUT'):
   Path(os.environ['FC_BASELINE_OUTPUT']).write_text(json.dumps(snap,ensure_ascii=False,indent=2));print('Baseline',digest);sys.exit(0)
  base=json.loads((root/'tests/dev58-baseline.json').read_text());checks=[]
+ # Pendenz 3 (PO 29.11.): die freigegebenen Textkorrekturen (tests/textkorrekturen-p3.json) werden vor dem Vergleich
+ # zurückgerechnet – wie #19 unten. Hash und Zählungen bleiben unverändert; jede andere Abweichung scheitert weiterhin.
+ adv_now=copy.deepcopy(snap['adventures'])
+ _s=json.dumps(snap,ensure_ascii=False)
+ for _p in sorted(json.loads((root/'tests/textkorrekturen-p3.json').read_text())['paare'],key=lambda p:-len(p['neu'])):
+  raw_rules=raw_rules.replace(_p['neu'],_p['alt']);_s=_s.replace(_p['neu'],_p['alt'])
+ snap=json.loads(_s)
  def check(name,v):
   checks.append(bool(v));print(('✔' if v else '✘'),name,flush=True)
  def narration(adv):return [b for c in adv['chapters'] for s in c['scenes'] for b in s['blocks'] if b.get('t')=='vorlese']
@@ -40,7 +47,7 @@ with sync_playwright() as p:
   check(name+': alle Daten ausser Vorlesetexten unverändert',stripped(current)==stripped(previous))
   check(name+': Vorlesetexte geändert',sum(x!=y for x,y in zip(narration(current),narration(previous)))==(3 if i==0 else 3))
   f=root/'abenteuer'/('machtader/Die_Machtader.heldenbuch.json' if i==0 else 'krug/Wirtshaus_zum_letzten_Krug.heldenbuch.json')
-  export=json.loads(f.read_text());check(name+': Export und integriertes Abenteuer identisch',export["extra"]["adv"][0]==current)
+  export=json.loads(f.read_text());check(name+': Export und integriertes Abenteuer identisch',export["extra"]["adv"][0]==adv_now[i])
  check('Keine leeren Flavourtexte oder HTML-Markierungen',all(isinstance(v,str) and v.strip() and '<' not in v for v in [*snap['flav'].values(),*snap['items'].values()]))
  check('Flavour vom Regeltext getrennt',a.evaluate("()=>infoContent('sp1','fireball').flav===SPELL_FLAV['fireball']&&infoContent('sp1','fireball').more.includes('8W6')"))
  check('Keine Browserfehler',not err)

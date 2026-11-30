@@ -922,7 +922,7 @@
            ],
            [
             "6",
-            "*„Im Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*",
+            "*„Auf dem Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*",
             "ja"
            ]
           ]
@@ -1850,7 +1850,7 @@
          },
          {
           "t": "p",
-          "x": "Wer eine passive Wahrnehmung von 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*"
+          "x": "Wer eine passive Wahrnehmung von mindestens 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*"
          },
          {
           "t": "kampf",
@@ -1876,7 +1876,7 @@
          },
          {
           "t": "p",
-          "x": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege befreit ihn:"
+          "x": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege hilft, ihn zu befreien oder seine Gegenwehr zu brechen:"
          },
          {
           "t": "table",
@@ -2390,7 +2390,7 @@
      "mach-borka1": {
       "title": "Borka, die Leitbärin",
       "look": "Eine Braunbärin, grösser als ein Pferd, mit eingerissenem Ohr und blauen Manaadern im Fell.",
-      "lore": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit der Spalt im Dorfplatz offen liegt, ist sie stärker und schneller wütend.",
+      "lore": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit sich auf dem Dorfplatz der Spalt geöffnet hat, ist sie stärker und gerät schneller in Rage.",
       "fight": "Sie bleibt in Brannoks Nähe und schlägt zu, wenn er pfeift. Gerät er in Gefahr, lässt sie alles stehen und rennt zu ihm.",
       "weak": [
        "Ihr Schutzinstinkt lässt sich ausnutzen: Wer Brannok bedroht, zieht sie von ihrer Position weg.",

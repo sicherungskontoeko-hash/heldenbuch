@@ -4,7 +4,7 @@ const { C } = require('./krug-cnt');
 
 const vor = { id: 'vor', kicker: 'Vorbereitung', title: 'Bevor die Tür aufgeht', sub: 'Für dich als Spielleitung, nicht vorlesen', level: '', intro: [], scenes: [
   { title: 'Was wirklich los ist', blocks: [
-    P('Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie auf Stufe 5 aufsteigen, das ist freiwillig. Der Ton ist Komödie: Niemand Wichtiges stirbt, Monster sind eher Hindernisse als Bedrohungen, und die beste Lösung ist oft die dümmste.'),
+    P('Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie freiwillig auf Stufe 5 aufsteigen. Der Ton ist Komödie: Monster sind eher Hindernisse als Bedrohungen, Kämpfe müssen nicht tödlich enden, und die beste Lösung ist oft die dümmste. Nur für Barnabas geht es wirklich um Leben und Tod.'),
     DM('Die Wahrheit hinter dem Tag',
       '**Barnabas Krug**, Wirt des „Letzten Krugs“, ist der Ziehvater der Helden. Er hat sie alle als kleine Kinder von der Strasse aufgelesen und im Wirtshaus grossgezogen. Vor einer Woche wollte er das Portal in Zimmer 3 auf „Frühling“ stellen. Er erwischte „Sternenleere“, einen Hauch aus der Leere zwischen den Ebenen, und fiel in einen Zauberschlaf. Ohne Hilfe wacht er nie wieder auf, und die Heilerin gibt ihm Zeit bis zum nächsten Sonnenaufgang.',
       'Das einzige Mittel ist ein **Phönixei**, warm an seine Brust gelegt. Im ganzen Reich gibt es genau eines. **König Leopold IV.** hat es gekauft, für den Höhepunkt seiner Hochzeit: Es liegt oben auf der Torte, und beim Anschnitt lässt der Hofmagier es schlüpfen, ein Phönix als Glücksbringer für das Brautpaar. Danach ist es kein Ei mehr, und ein geschlüpfter Phönix hilft Barnabas nicht. Warten bis nach dem Fest geht also nicht. Bis zum Abend liegt das Ei in der Schatzkammer, erst dann kommt es in die Hofküche.',
@@ -16,7 +16,7 @@ const vor = { id: 'vor', kicker: 'Vorbereitung', title: 'Bevor die Tür aufgeht'
     DM('So spielst du es lustig',
       '- Der Witz entsteht aus der Lage, nicht aus Pointen. Spiel die Nebenfiguren mit vollem Ernst, dann lachen die Spieler von selbst.',
       '- Ein Gag pro Szene reicht. Lass Raum für das, was die Spieler erfinden, das ist meist lustiger als alles im Buch.',
-      '- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und lass es klappen.',
+      '- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und damit eine echte Chance, dass es klappt.',
       '- Die Not ist echt. Barnabas stirbt, wenn sie scheitern. Erinnere sie zwischendurch daran, mit Holles Zetteln und Barnabas\' Atem, der langsamer wird. Das gibt dem Unsinn Gewicht.',
       '- Kämpfe sind kurz und laut. Gegner geben auf, fliehen, werden gezähmt oder bestochen. Getötet wird fast nur, was sich wirklich wehrt.'),
     TAB(['Klassiker der D&D-Szene', 'Wo im Abenteuer'], [
@@ -69,7 +69,7 @@ const vor = { id: 'vor', kicker: 'Vorbereitung', title: 'Bevor die Tür aufgeht'
       '- **Akt 3:** Zwick kommt, ob alles fertig ist oder nicht. Ein unfertiges Haus kostet Sternepunkte, nicht das Abenteuer.',
       '- **Akt 4:** Pippo kennt jeden Gang. Für etwas Süsses führt er die Helden zur Tortenkammer.',
       '- **Finale:** Gnarz, die Goblins oder Lirroy tauchen auf und helfen.',
-      '- **Immer:** Kein Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es.'),
+      '- **Rückschläge:** Kein einzelner Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es.'),
     TAB(['Schwierigkeit', 'SG', 'Wann'], [
       ['Leicht', '10', 'Jeder Held schafft es meistens. Für Dinge, die nur ein bisschen schiefgehen können.'],
       ['Normal', '12', 'Die meisten Proben in diesem Abenteuer.'],
