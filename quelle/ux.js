@@ -71,6 +71,7 @@ function undoBtnsRefresh(flash) {
     if (h) ub.outerHTML = h;
     else ub.remove();
   } else if (h) nav.insertAdjacentHTML('beforeend', h);
+  if (typeof mnavReveal === 'function') mnavReveal(nav); /* aktiver Reiter nicht unter dem ↶ */
   if (flash) {
     const b = nav.querySelector('.undobtn');
     if (b) {

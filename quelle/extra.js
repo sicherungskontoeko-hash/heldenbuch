@@ -4491,8 +4491,22 @@ XA.mg = (t, a) => {
   if (n) {
     const top = n.getBoundingClientRect().top + window.scrollY - 70;
     if (window.scrollY > top) window.scrollTo(0, top);
+    mnavReveal(n);
   }
 };
+/* Die Reiterleiste wird neu gezeichnet und stünde wieder am Anfang: den aktiven Reiter sichtbar halten,
+   links vom am Rand klebenden Rückgängig-Knopf (sonst läge z. B. «Ausrüstung» darunter). */
+function mnavReveal(n) {
+  const on = n.querySelector('button.on');
+  if (!on || n.scrollWidth <= n.clientWidth + 1) return;
+  const u = n.querySelector('.udo'),
+    nr = n.getBoundingClientRect(),
+    ar = on.getBoundingClientRect();
+  const right = nr.right - (u ? u.getBoundingClientRect().width : 0) - 8,
+    left = nr.left + 16;
+  if (ar.right > right) n.scrollLeft += ar.right - right;
+  else if (ar.left < left) n.scrollLeft -= left - ar.left;
+}
 function mgOf(c) {
   if (S.mg === undefined) {
     try {
