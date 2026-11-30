@@ -40,6 +40,10 @@ html[data-theme="romantisch"] #scene .hb-ambient-light{background:radial-gradien
 html[data-theme="lustig"] #scene .hb-ambient-light{animation-duration:6s}
 html[data-theme="kalt"] #scene .hb-ambient-light{background:radial-gradient(ellipse at 24% 20%,rgba(167,220,255,.28),transparent 44%);animation-duration:18s}
 html[data-theme="blutig"] #scene .hb-ambient-light{background:radial-gradient(ellipse at 20% 21%,rgba(255,45,30,.35),transparent 35%),radial-gradient(ellipse at 92% 60%,rgba(255,65,25,.30),transparent 24%);animation-duration:7s}
+/* UX10-03: «Blutig» – gefüllte Aktionen mit dunkler Schrift auf hellerem Rotverlauf (Kontrast 7,9:1 bzw. 5,1:1 an den Enden).
+   Nur Verlaufsflächen; Warnrot, Zustands-Chips und die übrigen Themes bleiben unverändert. */
+html[data-theme="blutig"] .btn:not(.ghost):not(.danger):not(.dmg):not(.heal):not(.wa),html[data-theme="blutig"] .tabs button.on,html[data-theme="blutig"] .chip.on,html[data-theme="blutig"] .steps button.on span,html[data-theme="blutig"] .seg button.on,html[data-theme="blutig"] .mnav button.on,html[data-theme="blutig"] .tmore>summary.on,html[data-theme="blutig"] .lusteps .on b{background:linear-gradient(180deg,#FF7B7B,#E34C54);color:#140507}
+html[data-theme="blutig"] .conds .chip.on{background:linear-gradient(180deg,#E58A62,var(--wine));color:#fff}
 html[data-theme="mystisch"] #scene .hb-ambient-light{background:radial-gradient(ellipse at 70% 22%,rgba(158,108,255,.36),transparent 36%);animation-duration:13s}
 html[data-theme="wueste"] #scene .hb-ambient-light{background:radial-gradient(ellipse at 20% 27%,rgba(255,185,100,.35),transparent 42%);animation-duration:15s}
 @keyframes hbAmbientBreath{from{opacity:.12}to{opacity:.38}}
@@ -525,6 +529,7 @@ h4 small{font-family:var(--f-body);font-weight:400;font-size:.75rem}
   .cols{display:block!important}*{color:#000!important;text-shadow:none!important}
   textarea,input,select{border:none!important;background:none!important;resize:none}
 }
+@media (pointer:coarse){#view .sheet button.pip{width:32px;height:32px;flex:0 0 32px}}
 /* ---- Navigation Handy ---- */
 #bnav{display:none}.mnav{display:none}
 ul.help{margin:0;padding-left:1.1em;display:grid;gap:8px;color:var(--ink)}ul.help li{line-height:1.5}
@@ -537,7 +542,10 @@ ul.help{margin:0;padding-left:1.1em;display:grid;gap:8px;color:var(--ink)}ul.hel
   .bn button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .bn button.on{color:var(--gold-hi)}.bn button.on svg{filter:drop-shadow(0 0 6px rgba(var(--gold-rgb),.6))}
   .bn .dot{position:absolute;top:7px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:var(--ember);box-shadow:0 0 8px var(--ember)}
-  .bmore{display:grid;gap:4px;padding:8px 12px 10px;border-top:1px solid var(--line)}
+  /* UX10-01: Mehr-Menü als begrenztes Panel oberhalb der feststehenden Leiste – die Leiste springt nicht mehr, alles bleibt erreichbar */
+  .bmore{display:grid;gap:4px;padding:8px 12px 10px;border-top:1px solid var(--line2);position:absolute;left:0;right:0;bottom:100%;background:rgb(var(--bg-rgb));max-height:calc(100vh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 132px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -10px 24px rgba(0,0,0,.35)}
+  /* UX10-02: Ressourcen- und Zauberplatzpunkte im Bogen mit grösserer Trefferfläche (auch Touch im Querformat, siehe unten) */
+  #view .sheet button.pip{width:32px;height:32px;flex:0 0 32px}
   .bmore button{background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px;text-align:left;font-weight:700}
   .bmore button.on{border-color:var(--gold);color:var(--gold-hi)}
   #diceFab{bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px}

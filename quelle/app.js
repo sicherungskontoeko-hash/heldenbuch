@@ -5835,9 +5835,9 @@ function renderSheet(c) {
   if (P.hp <= 0)
     h +=
       '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b><span>Erfolge</span>' +
-      pips('ds0', 3, P.ds[0]) +
+      pips('ds0', 3, P.ds[0], 'Todesrettungswurf Erfolg', ['angekreuzt', 'offen']) +
       '<span>Fehlschläge</span>' +
-      pips('ds1', 3, P.ds[1]) +
+      pips('ds1', 3, P.ds[1], 'Todesrettungswurf Fehlschlag', ['angekreuzt', 'offen']) +
       '<button class="btn sm" data-act="deathRoll">Würfeln</button></div>';
   /* Am Handy rücken ruhige Zeilen (nichts aktiv) hinter die Angriffe – siehe CSS «M01». Aktives bleibt oben. */
   const fxOn = Object.entries(P.fx || {}).some(([k, v]) => v && !k.endsWith('_L') && !k.endsWith('Tgt'));
@@ -6101,7 +6101,7 @@ function renderSheet(c) {
                 '" data-max="' +
                 esc(r.max) +
                 '" data-d="-1" aria-label="zurück">+</button></div>'
-              : pips('res.' + r.k, r.max, used)) +
+              : pips('res.' + r.k, r.max, used, resLabel(c, r))) +
             resWhy(c, r) +
             '</div>'
           );
@@ -6271,7 +6271,7 @@ function slotsRows(c) {
           '<div class="sl"><small>Grad ' +
           (i + 1) +
           '</small>' +
-          pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0) +
+          pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0, 'Zauberplatz Grad ' + (i + 1)) +
           '</div>'
       )
       .join('') +
@@ -6279,7 +6279,7 @@ function slotsRows(c) {
       ? '<div class="sl"><small>Pakt (Grad ' +
         sc.pact.lvl +
         ')</small>' +
-        pips('pact', sc.pact.n, +P.pact || 0) +
+        pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
         '</div>'
       : '') +
     '</div>' +
@@ -6438,7 +6438,7 @@ function slotsMini(c) {
           '<div class="sl"><small>Grad ' +
           (i + 1) +
           '</small>' +
-          pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0) +
+          pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0, 'Zauberplatz Grad ' + (i + 1)) +
           '</div>'
       )
       .join('') +
@@ -6446,15 +6446,20 @@ function slotsMini(c) {
       ? '<div class="sl"><small>Pakt (Grad ' +
         sc.pact.lvl +
         ')</small>' +
-        pips('pact', sc.pact.n, +P.pact || 0) +
+        pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
         '</div>'
       : '') +
     '</div></section>'
   );
 }
-function pips(path, max, used) {
+/* UX10-02: Jeder Punkt nennt Art, Nummer und Zustand (Screenreader, Fehlgriffe erkennbar); aria-pressed = verbraucht/angekreuzt. */
+function pips(path, max, used, label, words) {
+  const what = label || 'Punkt',
+    [on, off] = words || ['verbraucht', 'verfügbar'];
   return (
-    '<div class="pips">' +
+    '<div class="pips" role="group" aria-label="' +
+    esc(what) +
+    '">' +
     Array.from(
       { length: max },
       (_, i) =>
@@ -6464,8 +6469,10 @@ function pips(path, max, used) {
         esc(path) +
         '" data-arg="' +
         (i < used ? i : i + 1) +
+        '" aria-pressed="' +
+        (i < used) +
         '" aria-label="' +
-        (i + 1) +
+        esc(what + ': ' + (i + 1) + ' von ' + max + ', ' + (i < used ? on : off)) +
         '"></button>'
     ).join('') +
     '</div>'
@@ -6510,7 +6517,7 @@ function spellBlock(c) {
         '<div class="sl"><span>Grad ' +
         (i + 1) +
         '</span>' +
-        pips('slots.' + (i + 1), n, +(P.slots[i + 1] || 0)) +
+        pips('slots.' + (i + 1), n, +(P.slots[i + 1] || 0), 'Zauberplatz Grad ' + (i + 1)) +
         '</div>';
     });
     if (sc.pact)
@@ -6518,7 +6525,7 @@ function spellBlock(c) {
         '<div class="sl"><span>Paktplätze · Grad ' +
         sc.pact.lvl +
         '</span>' +
-        pips('pact', sc.pact.n, +P.pact || 0) +
+        pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
         '</div>';
     h +=
       '<button class="btn sm ghost" data-act="d20" data-kind="attack:spell" data-mod="' +

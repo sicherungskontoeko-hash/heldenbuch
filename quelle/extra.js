@@ -4523,6 +4523,7 @@ function bnavHtml() {
     esc(act) +
     '" data-arg="' +
     esc(k) +
+    (k === 'more' ? '" aria-expanded="' + !!S.more : '') +
     '"><svg viewBox="0 0 24 24" aria-hidden="true">' +
     NAV_ICON[k] +
     '</svg><span>' +
@@ -4567,6 +4568,29 @@ XA.more = () => {
   S.more = !S.more;
   navPaint($('#bnav'), bnavHtml());
 };
+/* UX10-01: Das Panel liegt über dem Inhalt – Escape oder ein Tipp daneben schliesst es, ohne dass der Tipp darunter etwas auslöst. */
+const moreShown = () => {
+  const b = document.getElementById('bnav');
+  return !!(S.more && b && b.querySelector('.bmore') && getComputedStyle(b).display !== 'none');
+};
+const moreClose = (focus) => {
+  S.more = false;
+  navPaint($('#bnav'), bnavHtml());
+  if (focus) $('#bnav [data-act="more"]')?.focus();
+};
+document.addEventListener(
+  'click',
+  (ev) => {
+    if (!moreShown() || ev.target.closest('#bnav')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    moreClose(false);
+  },
+  true
+);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && moreShown() && $('#modal').hidden) moreClose(true);
+});
 
 /* ---------- Hilfe ---------- */
 function helpView() {
