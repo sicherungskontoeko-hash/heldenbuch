@@ -59,7 +59,7 @@ jobs:
           if [ -f tests/RESULTS.md ]; then grep -E '^\| ' tests/RESULTS.md | grep -vE '^\| Suite|^\|---' | grep -vE '^\|[^|]+\| 0 \|' | head -n 30 | while IFS= read -r l; do
             log=$(printf '%s' "$l" | grep -oE 'tests/run-logs/[0-9]+\.log' | head -n 1)
             detail=""; [ -n "$log" ] && [ -f "$log" ] && detail=$(grep -E '✘|Error|ABBRUCH|Traceback|not defined|Timeout' "$log" | head -n 6 | cut -c1-300 | tr '\n\r' '  ')
-            echo "::error title=Suite rot::$l ${detail}"; done; fi
+            echo "::error title=Suite rot::$l ${detail}"; done || true; fi  # ohne rote Suite findet grep nichts (Exit 1 unter pipefail)
           exit $rc
       - name: Zusammenfassung
         if: always()
