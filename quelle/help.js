@@ -121,7 +121,7 @@ const HELP = {
     'Nachbessern',
     [
       'Bei offenen Attributs- und Rettungswürfen sowie Waffenangriffen kannst du passende Würfelhilfen verwenden. Automatisch ausgewertete Würfe und Initiative werden nicht nachträglich geändert. Die Spielleitung bestätigt erforderliche Fehlschläge und zusätzliche Würfel.',
-      'Bekommst du von anderen einen Bonus (z. B. Segnen +1W4 oder Bardische Inspiration), wählst du den Würfel unter „Von Verbündeten“.'
+      'Bekommst du von anderen einen Bonus (z. B. Segnen +1W4 oder Bardische Inspiration), wählst du den Würfel nach dem Wurf unter „Zusätzliche Würfel von Verbündeten“.'
     ]
   ],
   build: [
