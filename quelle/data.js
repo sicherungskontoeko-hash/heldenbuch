@@ -471,7 +471,7 @@ const FEATS = {
  'skilled':{ name:'Talentiert', cat:'origin', text:'Übung in drei Fertigkeiten oder Werkzeugen deiner Wahl.', skills:3 },
  'tough':{ name:'Zäh', cat:'origin', text:'TP-Maximum +2 pro Stufe.', hpPerLevel:2, home:true },
  'asi':{ name:'Attributswerterhöhung', cat:'general', text:'+2 auf einen Attributswert oder +1 auf zwei (max. 20).', asi:true },
- 'grappler':{ name:'Ringer', cat:'general', text:'+1 STÄ oder GES. Vorteil auf Angriffe gegen von dir gepackte Kreaturen; bei einem Treffer mit einem waffenlosen Schlag kannst du zugleich packen; gepackte Kreaturen ziehst du ohne zusätzliche Bewegungskosten mit.', plus:['str','dex'] },
+ 'grappler':{ name:'Ringer', cat:'general', text:'+1 STÄ oder GES. Vorteil auf Angriffe gegen Kreaturen, die du gepackt hältst. Triffst du in deinem Zug mit einem waffenlosen Schlag als Teil der Angriffsaktion, kannst du einmal pro Zug Schaden zufügen und zugleich packen. Gepackte Kreaturen deiner Grösse oder kleiner ziehst du ohne zusätzliche Bewegungskosten mit.', plus:['str','dex'] },
  'fs-archery':{ name:'Kampfstil: Bogenschiessen', cat:'style', text:'+2 auf Angriffswürfe mit Fernkampfwaffen.', archery:true },
  'fs-defense':{ name:'Kampfstil: Verteidigung', cat:'style', text:'+1 RK, solange du leichte, mittelschwere oder schwere Rüstung trägst.', defense:true },
  'fs-gwf':{ name:'Kampfstil: Kampf mit grossen Waffen', cat:'style', text:'Würfelst du Schaden mit einer zweihändigen oder beidhändig geführten vielseitigen Nahkampfwaffe, zählt jede 1 oder 2 als 3.' },

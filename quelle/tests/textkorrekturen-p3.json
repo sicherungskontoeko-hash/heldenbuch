@@ -1,5 +1,5 @@
 {
- "zweck": "Pendenz 3 (PO 29.11.): freigegebene Textkorrekturen aus der Korrekturliste (118 Vorschläge, ohne die 5 Regelbefunde). dev58 rechnet sie vor dem Vergleich mit der eingefrorenen Basis zurück; jede andere Abweichung scheitert weiter.",
+ "zweck": "Pendenz 3 (PO 29.11.): freigegebene Textkorrekturen aus der Korrekturliste (118 Vorschläge; die 5 Regelbefunde C02-19 bis C02-23 einzeln vom PO am 30.11. freigegeben). dev58 rechnet sie vor dem Vergleich mit der eingefrorenen Basis zurück; jede andere Abweichung scheitert weiter.",
  "paare": [
   {
    "id": "animal-friendship",
@@ -672,6 +672,41 @@
    "quelle": "quelle/items2.js",
    "alt": "1× pro Tag: Kreaturen deiner Wahl in 36 m WEI SG 15, sonst 8 Stunden bezaubert.",
    "neu": "1× pro Tag: Kreaturen deiner Wahl in 36 m legen einen WEI-Rettungswurf gegen SG 15 ab. Bei Misserfolg sind sie 8 Stunden bezaubert."
+  },
+  {
+   "id": "C02-19",
+   "quelle": "quelle/data.js",
+   "alt": "+1 STÄ oder GES. Vorteil auf Angriffe gegen von dir gepackte Kreaturen; bei einem Treffer mit einem waffenlosen Schlag kannst du zugleich packen; gepackte Kreaturen ziehst du ohne zusätzliche Bewegungskosten mit.",
+   "neu": "+1 STÄ oder GES. Vorteil auf Angriffe gegen Kreaturen, die du gepackt hältst. Triffst du in deinem Zug mit einem waffenlosen Schlag als Teil der Angriffsaktion, kannst du einmal pro Zug Schaden zufügen und zugleich packen. Gepackte Kreaturen deiner Grösse oder kleiner ziehst du ohne zusätzliche Bewegungskosten mit.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-20",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (1 Minute). Beim nächsten Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. 1× pro Tag.",
+   "neu": "+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (bis zu 1 Minute oder bis zum nächsten Treffer). Beim Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. Danach erst ab dem nächsten Morgengrauen wieder.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-21",
+   "quelle": "quelle/items2.js",
+   "alt": "Treffer wahlweise als Blitzschaden. 1× pro Tag geworfen als Blitzstrahl: 1,5 × 36 m, GES SG 13, 4W6 Blitz.",
+   "neu": "Treffer wahlweise als Blitzschaden statt Stich. Geworfen auf ein Ziel in bis zu 36 m: statt des Angriffswurfs ein 1,5 m breiter Blitz zwischen dir und dem Ziel. Das Ziel und alle anderen in der Linie (ausser dir): GES SG 13, 4W6 Blitz, halb bei Erfolg. Danach erscheint der Speer wieder in deiner Hand. Erst ab dem nächsten Morgengrauen wieder.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-22",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 auf Angriff, Schaden und Rettungswürfe. 1× pro Tag einen W20-Wurf wiederholen. Manche Klingen gewähren Wünsche (1W4−1).",
+   "neu": "+1 auf Angriff und Schaden; +1 auf Rettungswürfe, solange du sie bei dir trägst. 1× bis zum nächsten Morgengrauen einen misslungenen W20-Test wiederholen, sofern du nicht kampfunfähig bist; das zweite Ergebnis gilt. 1W3 Wunschladungen: Eine Ladung wirkt Wunsch, höchstens eine pro Morgengrauen; ohne Ladungen verliert die Klinge diese Eigenschaft.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-23",
+   "quelle": "quelle/items2.js",
+   "alt": "Erkläre einen Feind zum geschworenen Feind: Vorteil gegen ihn, er hat keine Deckung, zusätzlich 3W6 Stich.",
+   "neu": "Beim Fernkampfangriff mit dem Bogen erklärst du das Ziel zum geschworenen Feind (bis es stirbt oder 7 Tage später der Morgen anbricht; nur einer zugleich, ein neuer erst nach dem nächsten Morgengrauen). Gegen ihn: Vorteil mit diesem Bogen, kein Nachteil auf grosse Distanz, halbe und Dreivierteldeckung zählen nicht, Treffer +3W6 Stich. Solange er lebt, hast du Nachteil auf Angriffe mit allen anderen Waffen.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
   }
  ]
 }
