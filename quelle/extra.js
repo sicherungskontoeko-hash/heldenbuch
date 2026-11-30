@@ -4463,11 +4463,17 @@ function sheetNav(c) {
     list
       .map(
         ([k, l]) =>
-          '<button class="' + (g === k ? 'on' : '') + '" data-act="mg" data-arg="' + esc(k) + '">' + l + '</button>'
+          '<button class="' +
+          (g === k ? 'on" aria-current="page' : '') +
+          '" data-act="mg" data-arg="' +
+          esc(k) +
+          '">' +
+          l +
+          '</button>'
       )
       .join('') +
     '<button class="mall' +
-    (g === 'alle' ? ' on' : '') +
+    (g === 'alle' ? ' on" aria-current="page' : '') +
     '" data-act="mg" data-arg="alle" title="Alles auf einer Seite">Alles</button>' +
     (typeof undoBtns === 'function' ? undoBtns() : '') +
     '</nav>'
@@ -4516,6 +4522,8 @@ function bnavHtml() {
     ['camp', 'Tisch']
   ];
   const moreOn = ['spells', 'adv', 'mobs', 'hb', 'help'].includes(S.view);
+  const viewBtn = (k, l) =>
+    '<button class="' + (S.view === k ? 'on' : '') + '" data-act="view" data-arg="' + esc(k) + '">' + l + '</button>';
   const btn = (k, l, act, on) =>
     '<button class="' +
     (on ? 'on' : '') +
@@ -4537,26 +4545,18 @@ function bnavHtml() {
     btn('more', 'Mehr', 'more', moreOn || S.more) +
     '</div>' +
     (S.more
-      ? '<div class="bmore">' +
-        [
-          ['spells', 'Zauberbuch'],
-          ['adv', 'Abenteuer'],
-          ['mobs', 'Bestiarium'],
-          ['hb', 'Hausregeln'],
-          ['help', 'Hilfe und Anleitung']
-        ]
-          .map(
-            ([k, l]) =>
-              '<button class="' +
-              (S.view === k ? 'on' : '') +
-              '" data-act="view" data-arg="' +
-              esc(k) +
-              '">' +
-              l +
-              '</button>'
-          )
-          .join('') +
-        '<button data-act="histOpen">Würfelverlauf</button><button data-act="chrOpen">📜 Chronik und Personen</button><button data-act="slOpen">✦ Claude fragen</button><button data-act="hlOpen">Hilfen: ' +
+      ? /* UX09-07: dieselben elf Ziele, in drei Gruppen mit Zwischentitel (keine neue Navigation) */
+        '<div class="bmore">' +
+        '<p class="bmgrp" aria-hidden="true">Nachschlagen</p>' +
+        viewBtn('spells', 'Zauberbuch') +
+        viewBtn('mobs', 'Bestiarium') +
+        viewBtn('hb', 'Hausregeln') +
+        '<p class="bmgrp" aria-hidden="true">Spiel und Verlauf</p>' +
+        viewBtn('adv', 'Abenteuer') +
+        '<button data-act="histOpen">Würfelverlauf</button><button data-act="chrOpen">📜 Chronik und Personen</button><button data-act="slOpen">✦ Claude fragen</button>' +
+        '<p class="bmgrp" aria-hidden="true">Hilfe und Einstellungen</p>' +
+        viewBtn('help', 'Hilfe und Anleitung') +
+        '<button data-act="hlOpen">Hilfen: ' +
         hlLabel() +
         '</button><button data-act="stOpen">💬 Rückmeldung</button><button data-act="themeOpen">Stimmung: ' +
         THEMES[themeNow()].name +
@@ -4730,10 +4730,11 @@ function appJoinHtml() {
     '<div class="campjoin"><div class="hero-intro banner" style="' +
     bannerStyle('waldlaeufer') +
     '"><h1>Gemeinsamer Tisch</h1><p>Handy, Tablet und PC spielen zusammen, ganz ohne Konto. Solange die Verbindung steht, teilt ihr Initiative und Gruppe. Bei Würfen entscheidet die gewählte Sichtbarkeit, wer sie sieht.</p></div>' +
-    '<section class="panel"><h2>Als Spielleitung: Raum erstellen</h2><p class="hint">Gib deiner Runde einen Namen – die App hängt einen Zufallscode an. Teile den vollständigen Raumcode nur mit deiner Gruppe.</p><div class="row"><label class="fld"><span>Name der Runde</span><input type="text" id="roomName" placeholder="z. B. Schatten von Valdris" autocomplete="off"></label></div><div class="chips"><button class="btn big" data-act="roomNew">Raum erstellen</button></div></section>' +
+    /* UX09-06: Beitreten (häufigster Fall) vor Raum erstellen */
     '<section class="panel"><h2>Als Spieler: Raum beitreten</h2><p class="hint">Den Raumcode bekommst du von deiner Spielleitung, z. B. per WhatsApp. Er ist gleichzeitig der Schlüssel für die Verschlüsselung.</p><div class="row"><label class="fld"><span>Raumcode</span><input type="text" id="campCode" placeholder="z. B. schatten-von-valdris-k7m2q" autocomplete="off" autocapitalize="none"></label></div><div class="chips"><button class="btn big" data-act="campJoin">Beitreten</button></div>' +
     serverPicker() +
-    '</section></div>'
+    '</section>' +
+    '<section class="panel"><h2>Als Spielleitung: Raum erstellen</h2><p class="hint">Gib deiner Runde einen Namen – die App hängt einen Zufallscode an. Teile den vollständigen Raumcode nur mit deiner Gruppe.</p><div class="row"><label class="fld"><span>Name der Runde</span><input type="text" id="roomName" placeholder="z. B. Schatten von Valdris" autocomplete="off"></label></div><div class="chips"><button class="btn big" data-act="roomNew">Raum erstellen</button></div></section></div>'
   );
 }
 function transferHtml() {
