@@ -19,7 +19,7 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
   {
     const ctx = await b.newContext(); const p = await page(ctx, '/app.html');
     /* B-01 VERALTET (PO 29.11.): prüfte die Einzelkopie in der Gerätedatenbank (hbdb:data/…, hb_pend:). Seit dd76738 (dev.119, R108-06 = B)
-       ist dieser Weg absichtlich abgeschaltet (pendMark/persist bei atomicRequired, app.js); der Gesamtstand liegt in IndexedDB.
+       ist dieser Weg absichtlich abgeschaltet und seit PO 30.11. ganz entfernt (pendMark, Kontokopie); der Gesamtstand liegt in IndexedDB.
        Das Ziel «Neustart vor dem Schreiben: lokaler Stand gilt» prüfen r124-storage-recovery und r118-indexeddb-browser (Schreibabsichten-Ausgang). */
     console.log('ℹ B-01 veraltet: Einzelkopie unter IndexedDB abgeschaltet – siehe r124-storage-recovery, r118-indexeddb-browser');
 
@@ -33,7 +33,8 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
 
     /* ---------- B-08: SL-Notiz bleibt beim Raum ---------- */
     await p.evaluate(() => { S.camp = 'raum-a'; dmNoteSet('Notiz für A'); S.camp = 'raum-b'; }); await p.waitForTimeout(1100);
-    T('B-08: verspätete Notiz landet bei Raum A, nicht bei B', await p.evaluate(() => { const a = localStorage.getItem('hbdb:data/users/' + UID + '/n_raum-a'), bb = localStorage.getItem('hbdb:data/users/' + UID + '/n_raum-b'); return !!a && /Notiz für A/.test(a) && !bb; }));
+    /* B-08: seit PO 30.11. gibt es keine verzögerte Kontokopie (hbdb:data/users/…/n_<Raum>) mehr; die Notiz liegt nur noch unter heldenbuch_dm_<Raum> */
+    T('B-08: verspätete Notiz landet bei Raum A, nicht bei B', await p.evaluate(() => { const a = localStorage.getItem('heldenbuch_dm_raum-a'), bb = localStorage.getItem('heldenbuch_dm_raum-b'); return !!a && /Notiz für A/.test(a) && !bb; }));
     await p.evaluate(() => { S.camp = ''; });
     await ctx.close();
   }

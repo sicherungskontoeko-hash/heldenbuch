@@ -1,6 +1,6 @@
 /* ==== Claude als Helfer der Spielleitung ====
    „Lage für Claude“: fasst Abenteuer-Szene, Gruppe, Kampf und letzte Würfe als Text zusammen – zum Kopieren oder Teilen in die Claude-App.
-   In der claude.ai-Fassung (Fähigkeit „sample“) fragt der Assistent Claude direkt; die Antwort lässt sich kopieren oder als Handout teilen. */
+   Die direkte Claude-Antwort der früheren claude.ai-Fassung ist entfernt (PO 30.11.). */
 const SL_ROLE =
   'Du bist Co-Spielleiter bei einer D&D-Runde (Regeln 2024, SRD 5.2). Die Spielleitung fragt dich mitten im Spiel. ' +
   'Antworte auf Deutsch in Schweizer Rechtschreibung (ss statt ß), kurz und direkt am Tisch verwendbar: zuerst das, was die Spielleitung jetzt sagen oder entscheiden kann, dann höchstens drei knappe Punkte. ' +
@@ -216,26 +216,7 @@ async function slCopy(text) {
     return false;
   }
 }
-/* Gibt es die direkte Claude-Anbindung? (nur in claude.ai mit der Fähigkeit „sample“) */
-let SL_SAMPLE = null,
-  SL_SAMPLE_ASKED = false;
-function slSampleInit() {
-  if (SL_SAMPLE_ASKED) return;
-  SL_SAMPLE_ASKED = true;
-  if (typeof isApp === 'function' && isApp()) return;
-  try {
-    if (window.claude && window.claude.use)
-      window.claude
-        .use('sample')
-        .then((s) => {
-          SL_SAMPLE = s || null;
-          if (S.modal === 'slh') slOpen(true);
-        })
-        .catch(() => {});
-  } catch (e) {}
-}
 function slOpen(keep) {
-  slSampleInit();
   const m = $('#modal');
   S.modal = 'slh';
   S.more = false;
@@ -243,15 +224,9 @@ function slOpen(keep) {
     d.open = false;
   });
   const q = keep && $('#slQ') ? $('#slQ').value : S.slQ || '';
-  const chat = S.slChat || [];
-  const direct = !!SL_SAMPLE;
   m.innerHTML =
     '<div class="dlg sldlg" role="dialog" aria-modal="true" aria-label="Claude als Spielleiter-Helfer"><div class="dph"><b>Claude · Helfer der Spielleitung</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
-    '<p class="hint">' +
-    (direct
-      ? 'Claude kennt die aktuelle Szene, die Gruppe, den Kampf und die letzten Würfe. Frag, was du brauchst.'
-      : 'Schreib deine Frage, dann «Lage kopieren» und in der Claude-App einfügen. Die Szene, die Gruppe, der Kampf und die letzten Würfe sind schon dabei.') +
-    '</p>' +
+    '<p class="hint">Schreib deine Frage, dann «Lage kopieren» und in der Claude-App einfügen. Die Szene, die Gruppe, der Kampf und die letzten Würfe sind schon dabei.</p>' +
     '<div class="chips slq">' +
     SL_QUICK.map(
       ([k, l]) => '<button class="chip" data-act="slQuick" data-arg="' + esc(k) + '">' + l + '</button>'
@@ -260,105 +235,14 @@ function slOpen(keep) {
     '<textarea id="slQ" rows="3" placeholder="Was passiert, was brauchst du? z. B. «Die Helden wollen den Elch mit einem Spiegel verwirren»">' +
     esc(q) +
     '</textarea>' +
-    (chat.length
-      ? '<div class="slchat" id="slChat">' +
-        chat
-          .map(
-            (x) => '<div class="slm ' + x.r + '">' + (x.r === 'a' ? slMd(x.t) : '<p>' + esc(x.q) + '</p>') + '</div>'
-          )
-          .join('') +
-        '</div>'
-      : '') +
     '<div class="chips end">' +
-    (direct
-      ? '<button class="btn ghost" data-act="slCopy">Lage kopieren</button>' +
-        (chat.length ? '<button class="btn ghost" data-act="slReset">Neu beginnen</button>' : '') +
-        '<button class="btn" data-act="slAsk" id="slAskBtn">Claude fragen</button>'
-      : (navigator.share ? '<button class="btn ghost" data-act="slShare">Teilen …</button>' : '') +
-        '<button class="btn" data-act="slCopy">Lage kopieren</button>') +
+    (navigator.share ? '<button class="btn ghost" data-act="slShare">Teilen …</button>' : '') +
+    '<button class="btn" data-act="slCopy">Lage kopieren</button>' +
     '</div>' +
     '<details class="sllage"><summary>Was Claude erfährt</summary><pre>' +
     esc(slLage(q)) +
     '</pre></details></div>';
   m.hidden = false;
-  const c = $('#slChat');
-  if (c) c.scrollTop = c.scrollHeight;
-}
-const slMd = (t) =>
-  esc(t)
-    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .split(/\n{2,}/)
-    .map((p) => '<p>' + p.replace(/\n/g, '<br>') + '</p>')
-    .join('');
-async function slAsk() {
-  const q = (($('#slQ') || {}).value || '').trim();
-  if (!q) {
-    const e = $('#slQ');
-    if (e) e.focus();
-    return;
-  }
-  if (!SL_SAMPLE || S.slBusy) return;
-  S.slBusy = true;
-  S.slChat = (S.slChat || []).concat([{ r: 'q', q }]);
-  const msgs = [];
-  /* Gespräch: erste Frage mit voller Lage, Folgefragen mit aktualisierter Lage am Ende */
-  const prev = S.slChat.slice(0, -1);
-  for (const x of prev)
-    msgs.push(x.r === 'q' ? { role: 'user', content: x.full || x.q } : { role: 'assistant', content: x.t });
-  const full = slLage(q);
-  S.slChat[S.slChat.length - 1].full = prev.length
-    ? q + '\n\n(Aktuelle Lage:)\n' + slLage('').split('\n## Frage')[0]
-    : full;
-  msgs.push({ role: 'user', content: S.slChat[S.slChat.length - 1].full });
-  const ans = { r: 'a', t: 'Claude denkt nach …' };
-  S.slChat.push(ans);
-  S.slQ = '';
-  slOpen();
-  const qe = $('#slQ');
-  if (qe) qe.value = '';
-  const paint = () => {
-    const c = $('#slChat');
-    if (c && c.lastChild) {
-      c.lastChild.innerHTML = slMd(ans.t);
-      c.scrollTop = c.scrollHeight;
-    }
-  };
-  try {
-    const r = await SL_SAMPLE(msgs, {
-      modelTier: 'default',
-      cache: false,
-      onText: ({ text }) => {
-        ans.t = text;
-        paint();
-      }
-    });
-    ans.t = (r && r.text) || ans.t;
-    paint();
-  } catch (e) {
-    ans.t =
-      e && e.code === 'not_granted'
-        ? 'Claude ist für diese Seite nicht freigegeben. Nutze «Lage kopieren».'
-        : e && e.code === 'rate_limited'
-          ? 'Gerade zu viele Anfragen. Versuch es in einer Minute nochmals.'
-          : 'Keine Antwort erhalten. «Lage kopieren» funktioniert immer.';
-    if (e && e.code === 'not_granted') SL_SAMPLE = null;
-  }
-  S.slBusy = false;
-  if (S.modal === 'slh') {
-    slOpen(true);
-    const btns = document.querySelectorAll('#slChat .slm.a');
-    const last = btns[btns.length - 1];
-    if (last && typeof isDM === 'function' && isDM() && S.camp)
-      last.insertAdjacentHTML(
-        'beforeend',
-        '<div class="chips"><button class="chip" data-act="slHo">Als Handout teilen</button><button class="chip" data-act="slCopyA">Kopieren</button></div>'
-      );
-    else if (last)
-      last.insertAdjacentHTML(
-        'beforeend',
-        '<div class="chips"><button class="chip" data-act="slCopyA">Kopieren</button></div>'
-      );
-  }
 }
 Object.assign(XA, {
   slOpen: () => slOpen(),
@@ -387,28 +271,6 @@ Object.assign(XA, {
     try {
       await navigator.share({ title: 'Lage am Spieltisch', text: slLage(q) });
     } catch (e) {}
-  },
-  slAsk: () => slAsk(),
-  slReset: () => {
-    S.slChat = [];
-    slOpen();
-  },
-  slCopyA: async () => {
-    const a = (S.slChat || []).filter((x) => x.r === 'a').pop();
-    if (a) {
-      const ok = await slCopy(a.t);
-      bannerToast(ok ? 'Antwort kopiert' : 'Kopieren nicht möglich', '');
-    }
-  },
-  slHo: () => {
-    const a = (S.slChat || []).filter((x) => x.r === 'a').pop();
-    if (!a || !(typeof isDM === 'function' && isDM()) || typeof saveMeta !== 'function') return;
-    saveMeta({
-      handouts: ((S.meta && S.meta.handouts) || [])
-        .concat([{ id: uidX(), title: 'Von der Spielleitung', text: a.t, t: Date.now() }])
-        .slice(-20)
-    });
-    bannerToast('Handout geteilt', 'Die Antwort ist jetzt bei allen am Tisch unter Handouts.');
   }
 });
 /* Knopf für die Spielleitung am Tisch und im Abenteuer */

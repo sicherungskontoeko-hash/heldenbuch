@@ -1,5 +1,4 @@
 /* ==== Heldenbuch-Erweiterung: Gegenstände, Inventar, Begleiter, Bestiarium, Spielleitung, Stufenaufstieg ==== */
-const APP_URL = 'https://claude.ai/artifact/TKockfJH2cR2kDJKqb1CCK';
 const XP_LV = [
   0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000,
   265000, 305000, 355000
@@ -3293,16 +3292,7 @@ function dmNoteSet(v) {
   try {
     localStorage.setItem('heldenbuch_dm_' + camp, v);
   } catch (e) {}
-  if (DB && UID && camp) {
-    const db = DB,
-      uid = UID;
-    later('dmn_' + camp, 800, () => {
-      db.collection('data/users/' + uid)
-        .doc('n_' + camp)
-        .set({ kind: 'n', json: JSON.stringify({ camp, text: v }) })
-        .catch(() => {});
-    });
-  }
+  /* Die frühere Kopie ins Claude-Konto (data/users/…/n_<Raum>) ist entfernt (PO 30.11.): niemand las sie in der App. */
 }
 function applyMeta() {
   const ch = cur();
@@ -3812,14 +3802,7 @@ function optUse(ch, key, k, paid) {
 
 /* ---------- WhatsApp-Einladung ---------- */
 function inviteText() {
-  if (isApp()) return appInviteText();
-  return (
-    'Komm an unseren Tisch in Fablecrown! ⚔\n' +
-    APP_URL +
-    '\nKampagne: ' +
-    (S.camp || 'unsere-kampagne') +
-    '\n(Beim ersten Mal lädt dich die Spielleitung per E-Mail als Bearbeiter ein.)'
-  );
+  return appInviteText();
 }
 function inviteHtml() {
   const t = encodeURIComponent(inviteText());
@@ -4593,7 +4576,6 @@ function helpView() {
     '</h2><ul class="help">' +
     items.map((x) => '<li>' + x + '</li>').join('') +
     '</ul></section>';
-  const app = typeof APP_MODE !== 'undefined' && APP_MODE === 'app';
   return (
     '<div class="camp helpv"><div class="hero-intro banner" style="' +
     bannerStyle('magier') +
@@ -4617,23 +4599,19 @@ function helpView() {
       'Der Würfelbecher (am Computer unten links, auf dem Handy oben in der Kopfleiste) würfelt beliebige Würfel (bis 30 Stück).'
     ]) +
     sec('Gemeinsam spielen', [
-      app
-        ? 'Unter <b>Tisch</b> erstellt die Spielleitung einen Raum. Den <b>Raumcode</b> schickst du per WhatsApp – Mitspieler tippen ihn ein und sind verbunden (Handy und PC gemischt).'
-        : 'Unter <b>Tisch</b> treten alle derselben Kampagne bei. Mitspieler musst du einmal per E-Mail als Bearbeiter einladen.',
+      'Unter <b>Tisch</b> erstellt die Spielleitung einen Raum. Den <b>Raumcode</b> schickst du per WhatsApp – Mitspieler tippen ihn ein und sind verbunden (Handy und PC gemischt).',
       'Die Spielleitung startet den Kampf, alle würfeln Initiative, und wer am Zug ist, sieht seinen Bildschirm leuchten.',
       'Gegner fügt die Spielleitung im Kampf über <b>+ Gegner</b> hinzu (Bestiarium, Zufallsbegegnung oder ohne Werte). Ist ein Gegner am Zug, zeigt ein Kasten seine Angriffe und zählt mit. Spieler sehen bei Gegnern nur den Zustand (z. B. „schwer verletzt“), nicht die genauen TP.',
       'Rast, Beute, EP und Handouts verteilt die Spielleitung für alle mit einem Tipp.',
       'Abenteuer leitet die Spielleitung unter <b>Abenteuer</b>: Vorlesetext als Handout teilen, Kampf mit einem Tipp beginnen, Beute ins Formular übernehmen. Würfeltabellen der Spielleitung bleiben geheim.',
       '<b>Was tust du?</b> Spieler sagen am Tisch oder auf dem Bogen an, was ihr Held tut – tippen oder mit dem Mikrofon der Handytastatur sprechen. Die Spielleitung sieht die Ansagen oben, hakt sie ab (✓) oder gibt sie mit «An Claude» weiter.',
       'Die <b>Chronik</b> der Spielleitung schreibt von selbst mit: Szenen, Handouts, Kämpfe, Beute, Entscheidungen, Rasten, Stufenaufstiege und erledigte Ansagen. «Was bisher geschah» macht daraus mit Claude einen Rückblick zum Vorlesen.',
-      '<b>✦ Claude fragen</b> (Tisch, Abenteuer oder Mehr) fasst Szene, Gruppe, Kampf und letzte Würfe zusammen. In claude.ai antwortet Claude direkt, in der App kopierst du die Lage in die Claude-App.',
+      '<b>✦ Claude fragen</b> (Tisch, Abenteuer oder Mehr) fasst Szene, Gruppe, Kampf und letzte Würfe zusammen. Mit «Lage kopieren» fügst du sie in die Claude-App ein.',
       'Unter <b>📜 Chronik</b> schreibt die App mit, was am Spielabend passiert. Daneben liegen die Reiter <b>Personen</b>, <b>Orte</b> und <b>Aufträge</b>: Name, ein Satz, eine geheime Notiz und der Stand (z. B. verbündet, erledigt). Setzt die Spielleitung «Die Spieler wissen davon», sehen die Spieler den Eintrag am Tisch unter <b>Bekannt</b> – die geheime Notiz nie.',
       'In der <b>PC-App</b> kann Claude Desktop den Tisch direkt lesen und für die Spielleitung handeln: unter <b>✦ Claude fragen › Claude Desktop</b> einmal «Mit Claude Desktop verbinden», Claude Desktop neu starten, dann im Chat zum Beispiel «Wie ist die Lage?» oder «Der Goblin-Krieger 1 greift Ilva an». Claude würfelt für Gegner, trägt Personen und Aufträge ein, schreibt in die Chronik und schickt Handouts. Am Ende des Abends «Abend abschliessen» sagen: Die Zusammenfassung landet im Reiter <b>Spielstand</b>, und ein neuer Chat setzt dort an. Das läuft über dein Claude-Abo; für den Spielabend Sonnet statt Opus wählen und pro Abend einen neuen Chat beginnen spart Nutzung.'
     ]) +
     sec('Sichern', [
-      app
-        ? 'Deine Helden werden zuerst auf diesem Gerät gespeichert. Unter <b>Helden</b> sicherst du mit <b>Alles sichern</b> Helden, Hausregeln, eigene Monster und Notizen in einer Datei. Für den Gerätewechsel kannst du die Sicherungsdatei auf dem anderen Gerät laden. '
-        : 'Deine Helden werden in deinem Claude-Konto gespeichert. Unter <b>Helden</b> erhältst du mit <b>Alles sichern</b> zusätzlich eine Datei mit allem.',
+      'Deine Helden werden zuerst auf diesem Gerät gespeichert. Unter <b>Helden</b> sicherst du mit <b>Alles sichern</b> Helden, Hausregeln, eigene Monster und Notizen in einer Datei. Für den Gerätewechsel kannst du die Sicherungsdatei auf dem anderen Gerät laden. ',
       'Der private Vault benötigt einen eingerichteten Synchronisationsdienst; ein Tischcode allein synchronisiert deine privaten Spielstände nicht.',
       'Beim ersten Start fragt die App nach deinem Namen. So sehen die anderen am Tisch, wer welchen Helden spielt.',
       'Hast du seit der letzten Sicherung viel gespielt, fragt die App beim nächsten Start einmal, ob sie eine Sicherungsdatei anlegen soll.',
@@ -4655,7 +4633,7 @@ const WEB_APP = 'https://sicherungskontoeko-hash.github.io/heldenbuch/';
 function appLink(code) {
   if (!/^https?:/.test(location.protocol) || /^https?:\/\/localhost/.test(location.href))
     return WEB_APP + '#raum=' + encodeURIComponent(code);
-  const srv = hbLs.get('hb_server', 'hivemq');
+  const srv = typeof hbLs !== 'undefined' ? hbLs.get('hb_server', 'hivemq') : 'hivemq';
   return (
     location.origin +
     location.pathname +

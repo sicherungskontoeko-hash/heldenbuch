@@ -445,55 +445,11 @@ function flushLater() {
     } catch (e) {}
   }
 }
-/* Ausstehende Einzelkopien: bis zur bestätigten Übertragung gilt beim Start der lokale Stand. */
-const PEND = 'hb_pend:';
-function pendMark(key) {
-  if (atomicRequired && typeof HBDB !== 'undefined' && DB === HBDB) return 0;
-  if (!(window.claude && window.claude.use)) return 0;
-  const t = Date.now() + Math.random();
-  try {
-    localStorage.setItem(PEND + key, String(t));
-  } catch (e) {}
-  return t;
-}
-function pendClear(key, t) {
-  try {
-    if (localStorage.getItem(PEND + key) === String(t)) localStorage.removeItem(PEND + key);
-  } catch (e) {}
-}
-function pendKeys() {
-  const out = new Set();
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(PEND)) out.add(k.slice(PEND.length));
-    }
-  } catch (e) {}
-  return out;
-}
+/* Speichern: nur noch lokal (IndexedDB) und optional der Vault. Die frühere Einzelkopie im Claude-Konto
+   (Claude-Artifact-Fassung, hb_pend:, data/users/…) ist entfernt (PO 30.11.). */
 function persist(kind, id) {
-  const key = kind + '_' + id;
-  const t = pendMark(key);
-  lsSet([key]);
+  lsSet([kind + '_' + id]);
   if (typeof vaultMark === 'function') vaultMark(kind, id);
-  if (!DB || (atomicRequired && typeof HBDB !== 'undefined' && DB === HBDB)) return;
-  S.saving = 'Speichert …';
-  paintSave();
-  later(key, 700, async () => {
-    try {
-      const obj = kind === 'c' ? S.chars[id] : S.hb[id];
-      const ref = DB.collection('data/users/' + UID).doc(key);
-      if (obj) await ref.set({ kind, json: JSON.stringify(obj) });
-      else await ref.delete();
-      S.dbErr = false;
-      S.saving = 'Gespeichert';
-      pendClear(key, t);
-    } catch (e) {
-      S.dbErr = true;
-      S.saving = S.saveErr ? 'Speichern fehlgeschlagen' : 'Speichern fehlgeschlagen – lokal gesichert';
-    }
-    paintSave();
-  });
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('pagehide', flushLater);
@@ -504,7 +460,6 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 function paintSave() {
   const el = $('#saveState');
   if (!el) return;
-  const ok = S.store === 'db' && S.saving === 'Gespeichert';
   if (atomicCorruptPending) {
     el.textContent = '⚠ Beschädigte ausstehende Speicherung – Original erhalten';
     return;
@@ -513,98 +468,24 @@ function paintSave() {
     el.textContent = 'Speichert lokal …';
     return;
   }
-  if (S.saveErr && (!ok || atomicRequired)) {
+  if (S.saveErr) {
     el.textContent = '⚠ Nicht gespeichert – bitte exportieren';
     return;
   }
-  el.textContent =
-    S.store === 'db'
-      ? S.saving
-        ? S.saving + (S.saveErr ? ' · ' + (isApp() ? 'Gerätespeicher' : 'Browserspeicher') + ' voll' : '')
-        : isApp()
-          ? 'Auf diesem Gerät gespeichert'
-          : 'In deinem Konto gespeichert'
-      : 'Nur in diesem Browser gespeichert';
+  el.textContent = 'Nur in diesem Browser gespeichert';
   if (typeof vaultSaveTxt === 'function') el.textContent += vaultSaveTxt();
 }
+/* Verbindet die App-Datenbank (appnet.js, HBDB) für den Online-Tisch. Andere Anbieter (früher claude.ai) werden nicht mehr genutzt. */
 async function connectDb() {
   try {
-    if (!window.claude || !window.claude.use) return;
+    if (!window.claude || !window.claude.use || typeof HBDB === 'undefined') return;
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    if (!db || !user) return;
+    if (!db || db !== HBDB || !user) return;
     const id = await user.id();
     if (!id) return;
     DB = db;
     UID = id;
-    S.store = 'db';
-    if (atomicRequired && typeof HBDB !== 'undefined' && db === HBDB) {
-      S.store = 'local';
-      if (S.camp) joinCamp(S.camp, true);
-      if (isApp()) appAutoJoin();
-      render();
-      return;
-    }
-    const snap = await db.collection('data/users/' + id).get();
-    /* Je Datensatz zusammenführen: ausstehende lokale Änderungen (auch Löschungen) gewinnen, bei Helden sonst der neuere Stand.
-       Nur lokal vorhandene Datensätze werden beim ersten Abgleich und bei leerer Kopie übernommen, später gelten sie als anderswo gelöscht. */
-    const pend = pendKeys();
-    let first = true;
-    try {
-      first = !localStorage.getItem('hb_merge2');
-    } catch (e) {}
-    const dbC = {},
-      dbH = {},
-      dbBad = new Map();
-    snap.docs.forEach((d) => {
-      const v = d.data();
-      try {
-        const o = JSON.parse(v.json);
-        if (v.kind === 'n') {
-          try {
-            if (o.camp && !localStorage.getItem('heldenbuch_dm_' + o.camp))
-              localStorage.setItem('heldenbuch_dm_' + o.camp, o.text || '');
-          } catch (x) {}
-          return;
-        }
-        if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !o.id || nvProto(o.id)) return;
-        if (v.kind === 'c') {
-          const e = charShapeErrors(o);
-          if (e.length) dbBad.set(o.id, { c: o, err: e, src: 'Konto' });
-          else dbC[o.id] = normChar(o);
-        } else if (v.kind === 'h') dbH[o.id] = o;
-      } catch (e) {}
-    });
-    /* Beschädigte Kopie im Konto: gültige Kopie auf diesem Gerät behalten und neu hochladen, sonst abseits halten */
-    for (const [i, b] of dbBad) if (!S.chars[i]) S.broken.set(i, b);
-    const push = new Set(pend);
-    const pick = (kind, local, remote, union) => {
-      const out = {};
-      for (const [i, o] of Object.entries(remote)) {
-        const k = kind + '_' + i;
-        if (pend.has(k)) continue;
-        const l = local[i];
-        if (kind === 'c' && l && (+l.updated || 0) > (+o.updated || 0)) {
-          out[i] = l;
-          push.add(k);
-        } else out[i] = o;
-      }
-      for (const [i, l] of Object.entries(local)) {
-        const k = kind + '_' + i;
-        if (pend.has(k) || (union && !(i in remote)) || (kind === 'c' && dbBad.has(i))) {
-          out[i] = l;
-          push.add(k);
-        }
-      }
-      return out;
-    };
-    S.chars = pick('c', S.chars, dbC, first || snap.empty || !Object.keys(dbC).length);
-    S.hb = pick('h', S.hb, dbH, first || snap.empty);
-    if (!S.chars[S.cur]) S.cur = Object.keys(S.chars)[0] || null;
-    lsSet();
-    try {
-      localStorage.setItem('hb_merge2', '1');
-    } catch (e) {}
-    push.forEach((k) => persist(k[0], k.slice(2)));
+    S.store = 'local';
     if (S.camp) joinCamp(S.camp, true);
     if (isApp()) appAutoJoin();
     render();

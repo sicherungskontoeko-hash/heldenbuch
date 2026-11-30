@@ -1,5 +1,6 @@
-/* GK-09: Prüfpaket mit beiden Build-Varianten und Manifest (pruefpaket.py).
-   Baut das Paket in einen Temp-Ordner, prüft Manifest gegen die Dateien, startet beide Varianten (auch nach Umkopieren).
+/* GK-09: Prüfpaket mit den App-Varianten und Manifest (pruefpaket.py).
+   Baut das Paket in einen Temp-Ordner, prüft Manifest gegen die Dateien, startet die Standalone-Fassung (auch nach Umkopieren).
+   GK09-T01 (Claude-Artifact-Fassung) entfällt seit PO 30.11.: die Fassung wird nicht mehr ausgeliefert.
    Aufruf: node tests/gk-paket.test.js */
 const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const os = require('os'); const crypto = require('crypto'); const { execFileSync } = require('child_process');
 let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? '✔ ' : '✘ ') + n + (ok || info === undefined ? '' : '  → ' + JSON.stringify(info).slice(0, 600))); };
@@ -11,7 +12,8 @@ const Q = path.resolve(__dirname, '..');
   const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
   const mism = man.dateien.filter((f) => { const p = path.join(out, f.pfad); return !fs.existsSync(p) || fs.statSync(p).size !== f.bytes || sha(p) !== f.sha256; });
   T('GK09-T06 Manifest: Pfade, Bytes und SHA-256 stimmen mit den Dateien überein (' + man.dateien.length + ')', mism.length === 0 && man.dateien.length >= 8, mism.slice(0, 3));
-  T('GK09 Manifest enthält Revision, Version, Datum, Buildbefehle, Abhängigkeiten, Variantenprüfung', /^[0-9a-f]{40}$/.test(man.git_revision) && man.version && man.erstellt && man.buildbefehle.length === 3 && man.abhaengigkeiten.node && Object.values(man.variantenpruefung).every(Boolean), man.variantenpruefung);
+  T('GK09 Manifest enthält Revision, Version, Datum, Buildbefehle, Abhängigkeiten, Variantenprüfung', /^[0-9a-f]{40}$/.test(man.git_revision) && man.version && man.erstellt && man.buildbefehle.length === 2 && man.abhaengigkeiten.node && Object.values(man.variantenpruefung).every(Boolean), man.variantenpruefung);
+  T('GK09-T01 entfällt: keine Artifact-Datei mehr im Paket', !fs.existsSync(path.join(A, 'Heldenbuch_Artifact.html')));
   T('GK09 Alter Paketpfad app/Heldenbuch.html ist die Standalone-Fassung', sha(path.join(A, 'Heldenbuch.html')) === sha(path.join(A, 'Heldenbuch_Standalone.html')));
   /* T05 PWA */
   const pwa = path.join(A, 'pwa'); const wm = JSON.parse(fs.readFileSync(path.join(pwa, 'manifest.webmanifest'), 'utf8')); const sw = fs.readFileSync(path.join(pwa, 'sw.js'), 'utf8');
@@ -21,7 +23,7 @@ const Q = path.resolve(__dirname, '..');
   /* T07: Paket an anderen Ort kopieren und beide Varianten starten */
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'gk-paket-kopie-')); fs.cpSync(A, path.join(copy, 'app'), { recursive: true });
   const b = await chromium.launch(); const errs = [];
-  for (const [name, file, wantApp] of [['Artifact', 'Heldenbuch_Artifact.html', false], ['Standalone', 'Heldenbuch_Standalone.html', true]]) {
+  for (const [name, file, wantApp] of [['Standalone', 'Heldenbuch_Standalone.html', true]]) {
     const ctx = await b.newContext(); const p = await ctx.newPage(); const ext = []; p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
     p.on('request', (r) => { const u = r.url(); if (!/^(file:|data:|blob:|about:)/.test(u)) ext.push(u); });
     await p.addInitScript(() => { localStorage.setItem('hb_dice_fx', 'aus'); });

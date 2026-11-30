@@ -51,7 +51,6 @@ scripts = ['appnet.js', 'data.js', 'spells.js', 'spells2.js', 'spelldata.js', 'c
 ASSETS = ['scenes.js', 'pics.js', 'subpics.js', 'assets.js', 'mobpics.js']
 asset_js = ''.join('<script>\n' + rd(s) + '\n</script>' for s in ASSETS)
 js = '\n'.join(rd(s) for s in scripts if s not in ASSETS)
-js = js.replace("const APP_URL = 'https://claude.ai/artifact/TKockfJH2cR2kDJKqb1CCK';", "const APP_URL = '';")
 boot = rd('appboot.js').replace('__HB_BUILD__', str(BUILD)).replace('__HB_VERSION__', VERSION)
 m = re.search(r'<meta charset="[^"]*">', shell, re.I)
 assert m, 'meta charset fehlt'

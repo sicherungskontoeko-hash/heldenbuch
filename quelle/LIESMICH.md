@@ -7,9 +7,9 @@ Sprache: Schweizer Hochdeutsch (ss statt ß).
 
 ## Bauen
 ```
-bash build.sh          # erzeugt index.html (prüft Vollständigkeit und Syntax, bricht bei Fehlern ab)
-python3 build_app.py   # optional: App-Version (PWA) in app/www
-python3 pruefpaket.py <Ziel>   # Prüfpaket: Artifact- und Standalone-Fassung, PWA-Ordner, MANIFEST.json (SHA-256)
+bash build.sh          # erzeugt index.html (Testfassung ohne Online-Tisch; prüft Vollständigkeit und Syntax)
+python3 build_app.py   # App-Version (PWA) in app/www und app/Heldenbuch.html
+python3 pruefpaket.py <Ziel>   # Prüfpaket: Standalone-Fassung, PWA-Ordner, MANIFEST.json (SHA-256)
 ```
 `build.sh` läuft aus jedem Verzeichnis, nutzt nur relative Pfade und braucht `node` für die Syntaxprüfung.
 
@@ -75,7 +75,7 @@ bash tests/run-all.sh       # alle Suiten, Protokoll in tests/RESULTS.md
 | tests/combos.test.js | alle Klassen × Unterklassen × Stufen 1–20 |
 | tests/turnfuzz.test.js | jede Zugleisten-Option je Klasse einmal ausführen |
 | tests/undo.test.js | Rückgängig, Wiederholen, Zug zurückspulen |
-| tests/slhelfer.test.js | Claude-Helfer: Lagebericht, Kopieren, Assistent (nachgebildet) |
+| tests/slhelfer.test.js | Claude-Helfer: Lagebericht, Kopieren, Teilen |
 | tests/sitzung.test.js | Spielabend mit Abenteuer über den Online-Tisch: Handout, Kampf, Monsterangriff, Beute, geheime Tabellen |
 | tests/kbuch.test.js | Kampagnenbuch: anlegen, bearbeiten, Stand, Freigabe, Chronik, Buchwahl, Sicherung/Wiederherstellung, Claude-Lage (Handy und PC); Teilen am Tisch prüft sitzung.test.js |
 | tests/overlap.test.js, tests/overlap-lib.js | Überdeckungen: 9 Bildschirmgrössen × alle Ansichten und Fenster – jedes Bedienelement und jeder Text muss in einer Scrollposition unverdeckt sichtbar sein, keine abgeschnittenen Knöpfe, kein Querscrollen, deckende Leisten; auch im Kampf am Tisch (sitzung.test.js) |
@@ -93,7 +93,7 @@ bash tests/run-all.sh       # alle Suiten, Protokoll in tests/RESULTS.md
 | tests/gk-import.test.js | GK-03: Import mit Feldpfad-Meldung, keine Teilübernahme, Speicher voll, beschädigter Bestand isoliert |
 | tests/gk-zug.test.js | GK-04/05/06: Zauber und Folgeangriffe im fremden Zug, Vorbereiten erst bei Bestätigung |
 | tests/gk-b64.test.js | GK-08: grosse verschlüsselte Nachrichten, Grenzen, Wiederverbindung (braucht `python3 build_app.py`) |
-| tests/gk-paket.test.js | GK-09: Prüfpaket mit beiden Fassungen und Manifest |
+| tests/gk-paket.test.js | GK-09: Prüfpaket mit der Standalone-Fassung, PWA und Manifest |
 | tests/gk-lizenz.test.js | GK-10: SRD-5.2.1-Attribution wortgetreu in Hilfe, Fusszeile, README, Anleitung, Download-Seite (mit SRD_PDF=… direkt gegen die PDF) |
 | tests/gk-gnade.test.js | GK-11: Gnaden-Dialog auf Deutsch |
 | tests/boot.test.js | Selbst-Update der Android-App: neue Version laden, Helden behalten, kaputte Version verwerfen, offline (braucht `python3 build_app.py`) |
@@ -135,8 +135,8 @@ bash tests/run-all.sh       # alle Suiten, Protokoll in tests/RESULTS.md
 | explain.js | Rechenweg, Nachbessern nach dem Wurf |
 | ux.js | Rückgängig, Bestätigungen, Layout |
 | help.js | Kontexthilfe |
-| chronik.js | Abenteuerverfolgung: Chronik der Spielleitung (automatisch + Notizen, je Abenteuer/Tisch), Ansagen der Spieler (Feld „Was tust du?“, Tisch-Dokument ans, Meta ansSeen), Mikrofon in claude.ai (dictation) |
-| slhelfer.js | Claude als Helfer der Spielleitung: Lagebericht (Szene, Gruppe, Kampf, Würfe) zum Kopieren/Teilen; in claude.ai direkte Antworten (Fähigkeit „sample“) |
+| chronik.js | Abenteuerverfolgung: Chronik der Spielleitung (automatisch + Notizen, je Abenteuer/Tisch), Ansagen der Spieler (Feld „Was tust du?“, Tisch-Dokument ans, Meta ansSeen) |
+| slhelfer.js | Claude als Helfer der Spielleitung: Lagebericht (Szene, Gruppe, Kampf, Würfe) zum Kopieren/Teilen in die Claude-App |
 | kbuch.js | Kampagnenbuch: Personen, Orte, Aufträge als Reiter im Chronik-Fenster (hb_kbuch je Buch wie die Chronik), Freigabe an den Tisch (Meta kb, ohne geheime Notiz), Chronik-Einträge bei Stand/Freigabe, Spieleransicht «Bekannt», Abschnitt in der Claude-Lage |
 | claudebr.js | Claude-Brücke: Werkzeuge für Claude Desktop (lage, nachschlagen, notieren, buch, an_spieler, gegner, naechster_zug, wuerfeln) mit kurzen Antworten; in der PC-App Empfang über window.hbDesk und Knopf «Mit Claude Desktop verbinden» im Claude-Fenster. Gegenstück: electron/main.js, preload.js, claude-desk.js (Empfänger auf 127.0.0.1 mit Schlüssel, Eintrag in claude_desktop_config.json), mcp-bruecke.js (MCP über stdin/stdout, von Claude Desktop mit der App als Node gestartet) |
 | stand.js | Spielstand: Zusammenfassungen der Abende und Gesamtstand je Buch (hb_stand), Reiter «Spielstand» im Chronik-Fenster, Entwurf aus der Chronik, Handout, Datei; Claude-Werkzeug abend_abschliessen; lage beginnt mit «Bisher» und zeigt Neues ab dem Abschluss; Abschnitt in der kopierten Lage |
@@ -159,9 +159,9 @@ Helden tragen ein Feld `v` (Schemaversion, aktuell 2). `migrateChar()` in rules.
 vor der ersten Migration legt die App eine Sicherung unter `localStorage['heldenbuch_backup_v1']` an.
 
 ## Speicherung
-- `heldenbuch` im localStorage: Gesamtstand. `lsSet(keys)` schreibt nur die genannten Datensätze in den gespeicherten Stand (zweiter Tab überschreibt nichts); ein `storage`-Ereignis übernimmt Änderungen anderer Tabs.
-- Einzelkopien je Datensatz in der Datenbank (claude.ai-Konto bzw. `hbdb:` in der App), 700 ms verzögert; beim Verlassen der Seite sofort (`flushLater`).
-- `hb_pend:<c|h>_<id>`: noch nicht bestätigte Einzelkopie. Beim Start gewinnt dafür der lokale Stand (auch Löschungen); sonst bei Helden der neuere `updated`, bei Hausregeln die Kopie.
+- Gesamtstand in IndexedDB (`atomicstore.js`, Datenbank `fablecrown-local`): `lsSet(keys)` → `atomicStage` → Schreibabsicht → `atomicCommit`; andere Tabs übernehmen den bestätigten Stand (`atomicAdopt`).
+- `heldenbuch` im localStorage: nur noch Altbestand (wird beim ersten Start nach IndexedDB übernommen) und Notfall-Leseweg, wenn IndexedDB fehlt.
+- Die frühere Einzelkopie je Datensatz im claude.ai-Konto (`hb_pend:`, `data/users/…`) ist seit 30.11. entfernt; ältere `hbdb:data/users/…`-Einträge liest nur noch die Datenrettung beim Start.
 - Schlägt ein Schreibvorgang fehl, bleibt «Nicht gespeichert – bitte exportieren» stehen, bis wieder gespeichert ist.
 
 ## Daten von aussen

@@ -230,7 +230,6 @@ function kbRender(keep) {
     '<div class="chradd"><input id="kbN" type="text" aria-label="Name des neuen Eintrags" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="' +
     esc(KB_HINT[t]) +
     '">' +
-    (typeof micBtn === 'function' ? micBtn('kbN') : '') +
     '<button class="btn sm" data-act="kbAdd">Hinzufügen</button></div>' +
     chrSearchHtml('kbQ', 'Einträge durchsuchen') +
     '<ul class="kbl" data-book="' +

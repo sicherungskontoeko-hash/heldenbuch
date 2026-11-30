@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüfpaket-Builds (GK-09): beide Varianten aus demselben Quellstand, eindeutig benannt, mit Manifest.
+"""Prüfpaket-Builds (GK-09): App-Varianten aus demselben Quellstand, eindeutig benannt, mit Manifest.
+(Die frühere Claude-Artifact-Fassung gehört seit PO 30.11. nicht mehr dazu.)
 
 Aufruf:  python3 pruefpaket.py <Zielordner>
-Baut neu (bash build.sh, python3 build_app.py) und legt ab:
-  app/Heldenbuch_Artifact.html    Claude-Artifact-Fassung (index.html; isApp() falsch, kein MQTT, Schriften extern)
+Baut neu (python3 build_app.py) und legt ab:
   app/Heldenbuch_Standalone.html  eigenständige App als Einzeldatei (APP_MODE 'app', HBNET/MQTT, Schriften eingebettet)
   app/Heldenbuch.html             wie Standalone; alter Paketpfad, bleibt aus Kompatibilität (= Ausgabe von build_app.py)
   app/pwa/                        PWA-Ordner (index.html, manifest.webmanifest, sw.js, version.json, icons/)
@@ -38,12 +38,10 @@ def main():
     for need in ['fonts', 'icons']:
         if not os.path.exists(os.path.join(ROOT, need)):
             sys.exit('BLOCKIERT: %s fehlt (versionierte Quellen erforderlich)' % need)
-    run(['bash', 'build.sh']); run(['python3', 'build_app.py'], env=dict(os.environ))
-    art, std, www = os.path.join(ROOT, 'index.html'), os.path.join(ROOT, 'app', 'Heldenbuch.html'), os.path.join(ROOT, 'app', 'www')
-    a_txt = open(art, encoding='utf-8').read(); s_txt = open(std, encoding='utf-8').read()
+    run(['python3', 'build_app.py'], env=dict(os.environ))
+    std, www = os.path.join(ROOT, 'app', 'Heldenbuch.html'), os.path.join(ROOT, 'app', 'www')
+    s_txt = open(std, encoding='utf-8').read()
     checks = {
-        'artifact_kein_app_mode': "APP_MODE = 'app'" not in a_txt and 'APP_MODE="app"' not in a_txt,
-        'artifact_ohne_hbnet': 'class HbMqtt' not in a_txt,
         'standalone_app_mode': "APP_MODE = 'app'" in s_txt,
         'standalone_hbnet': 'class HbMqtt' in s_txt and 'const HBNET' in s_txt,
         'standalone_schriften_eingebettet': '@font-face' in s_txt and 'data:font/woff2;base64,' in s_txt,
@@ -55,12 +53,11 @@ def main():
     if os.path.exists(app):
         shutil.rmtree(app)
     os.makedirs(app)
-    shutil.copyfile(art, os.path.join(app, 'Heldenbuch_Artifact.html'))
     shutil.copyfile(std, os.path.join(app, 'Heldenbuch_Standalone.html'))
     shutil.copyfile(std, os.path.join(app, 'Heldenbuch.html'))
     shutil.copytree(www, os.path.join(app, 'pwa'), symlinks=False)
     ver = json.load(open(os.path.join(www, 'version.json'), encoding='utf-8'))
-    kind = {'Heldenbuch_Artifact.html': 'artifact', 'Heldenbuch_Standalone.html': 'standalone', 'Heldenbuch.html': 'standalone (alter Paketpfad)'}
+    kind = {'Heldenbuch_Standalone.html': 'standalone', 'Heldenbuch.html': 'standalone (alter Paketpfad)'}
     files = []
     for dp, _, fs in os.walk(app):
         for f in sorted(fs):
@@ -70,12 +67,11 @@ def main():
     man = {
         'paket': 'Heldenbuch Prüfpaket (GK-09)', 'git_revision': rev, 'arbeitskopie_sauber': not dirty, 'abweichungen_arbeitskopie': dirty.splitlines(),
         'version': ver.get('version'), 'build': ver.get('build'), 'erstellt': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
-        'buildbefehle': ['bash build.sh  → index.html (Artifact)', 'python3 build_app.py  → app/Heldenbuch.html (Standalone) und app/www/ (PWA)', 'python3 pruefpaket.py <Ziel>  → dieses Paket'],
+        'buildbefehle': ['python3 build_app.py  → app/Heldenbuch.html (Standalone) und app/www/ (PWA)', 'python3 pruefpaket.py <Ziel>  → dieses Paket'],
         'abhaengigkeiten': {'node': tool(['node', '--version']), 'python': tool(['python3', '--version']), 'bash': tool(['bash', '--version']),
                             'benoetigt': 'build_app.py braucht quelle/fonts und quelle/icons; Tests: npm ci (Playwright, aedes, websocket-stream sowie Python-Testumgebung)'},
         'variantenpruefung': checks,
         'was_wo_pruefbar': {
-            'artifact': 'Claude-Artifact (window.claude: Konto-Speicher, Downloads); Online-Tisch nur über die Claude-Datenbank, kein MQTT. Lokal: file:// mit Ersatz-Datenbank in den Tests.',
             'standalone': 'Eigenständige App: MQTT-Online-Tisch mit Ende-zu-Ende-Verschlüsselung (WebCrypto nur in sicherem Kontext: https oder http://localhost), Schriften eingebettet, offline lesbar.',
             'pwa': 'Wie Standalone, zusätzlich Service Worker und Manifest; nur über http(s) testbar (z. B. lokaler Webserver).',
             'android_electron': 'Nicht Teil dieses Pakets; nur mit der jeweiligen Toolchain/CI baubar.'},

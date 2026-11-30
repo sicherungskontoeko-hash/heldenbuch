@@ -286,7 +286,6 @@ function stOpen(keep) {
       .join('') +
     '</div>' +
     '<div class="chradd"><input id="stX" type="text" maxlength="600" enterkeyhint="done" autocomplete="off" placeholder="z. B. «Ich habe den Knopf für Bardische Inspiration nicht gefunden»">' +
-    (typeof micBtn === 'function' ? micBtn('stX') : '') +
     '<button class="btn sm" data-act="stAdd">Festhalten</button></div>' +
     '<p class="stctx"><small>Ort: ' +
     esc(S.stCtx) +

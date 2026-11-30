@@ -487,7 +487,6 @@ function chrOpen(keep) {
     (L.length ? ' hidden' : '') +
     '>Noch nichts aufgeschrieben. Die Chronik füllt sich von selbst: Szenen, Handouts, Kämpfe, Beute, Entscheidungen, Rasten, Stufenaufstiege und erledigte Ansagen. Eigene Notizen kannst du unten ergänzen.</p>' +
     '<div class="chradd"><input id="chrN" type="text" maxlength="400" aria-label="Eigene Notiz" placeholder="Notiz, z. B. «Die Helden haben Prunella die Wahrheit gesagt»" enterkeyhint="done">' +
-    micBtn('chrN') +
     '<button class="btn sm" data-act="chrNote">Eintragen</button></div>' +
     '<div class="chips end"><button class="btn ghost sm" data-act="chrAbend">Neuer Spielabend</button><button class="btn ghost sm" data-act="chrCopy"' +
     (L.length ? '' : ' disabled') +
@@ -539,7 +538,6 @@ function ansBox(where) {
     '<div class="ansbox"' +
     (where === 'sheet' ? ' data-grp="kampf"' : '') +
     '><label for="ansX"><b>Was tust du?</b> <small>Ansage an die Spielleitung</small></label><div class="ansrow"><input id="ansX" type="text" enterkeyhint="send" autocomplete="off" placeholder="z. B. «Ich verwirre den Elch mit einem Spiegel»">' +
-    micBtn('ansX') +
     '<button class="btn sm" data-act="ansSend">Ansagen</button></div>' +
     hlTip('Sprechen statt tippen: im Textfeld das Mikrofon der Handytastatur antippen.') +
     (mine.length
@@ -631,53 +629,6 @@ function ansModal() {
   m.hidden = false;
 }
 
-/* ---------- Mikrofon (nur in claude.ai mit der Fähigkeit „dictation“; sonst das Mikrofon der Tastatur) ---------- */
-let HB_DICT = null;
-const micBtn = (id) =>
-  '<button type="button" class="micbtn" data-act="mic" data-arg="' +
-  esc(id) +
-  '"' +
-  (HB_DICT ? '' : ' hidden') +
-  ' aria-label="Sprechen" title="Sprechen">🎤</button>';
-setTimeout(() => {
-  try {
-    if (typeof isApp === 'function' && isApp()) return;
-    if (window.claude && window.claude.use)
-      window.claude
-        .use('dictation')
-        .then((d) => {
-          if (!d) return;
-          HB_DICT = d;
-          let base = '';
-          d.onPartial(({ text }) => {
-            const el = S.micEl && document.getElementById(S.micEl);
-            if (el) el.value = base + text;
-          });
-          d.onFinal(({ text }) => {
-            const el = S.micEl && document.getElementById(S.micEl);
-            if (el) {
-              base = base + text + ' ';
-              el.value = base;
-            }
-          });
-          d.onState(({ state }) => {
-            S.micOn = state === 'listening';
-            document
-              .querySelectorAll('.micbtn')
-              .forEach((b) => b.classList.toggle('on', S.micOn && b.dataset.arg === S.micEl));
-            if (S.micOn) {
-              const el = document.getElementById(S.micEl);
-              base = el && el.value ? el.value.replace(/\s*$/, ' ') : '';
-            }
-          });
-          document.querySelectorAll('.micbtn').forEach((b) => {
-            b.hidden = false;
-          });
-        })
-        .catch(() => {});
-  } catch (e) {}
-}, 0);
-
 /* ---------- Aktionen ---------- */
 Object.assign(XA, {
   chrOpen: () => chrOpen(),
@@ -734,7 +685,6 @@ Object.assign(XA, {
     try {
       localStorage.setItem(ansStoreKey(), JSON.stringify(S.myAns));
     } catch (e) {}
-    if (S.micOn && HB_DICT) HB_DICT.stop().catch(() => {});
     el.value = '';
     if (typeof queueMe === 'function') queueMe();
     bannerToast('Angesagt', 'Die Spielleitung sieht deine Ansage.');
@@ -750,23 +700,6 @@ Object.assign(XA, {
       L.map((a) => '- ' + a.who + ': ' + a.x).join('\n') +
       '\nWas passiert? Nenne pro Held die nötige Probe mit SG (falls eine nötig ist) und was bei Erfolg und Misserfolg geschieht. Kurz.';
     if (typeof slOpen === 'function') slOpen();
-  },
-  mic: (t, a) => {
-    const d = HB_DICT;
-    if (!d) return;
-    if (S.micOn) {
-      d.stop().catch(() => {});
-      return;
-    }
-    S.micEl = a;
-    d.start().catch((e) => {
-      if (e && e.code === 'not_granted') {
-        HB_DICT = null;
-        document.querySelectorAll('.micbtn').forEach((b) => {
-          b.hidden = true;
-        });
-      }
-    });
   }
 });
 /* Enter sendet Ansage bzw. Notiz */
