@@ -714,6 +714,8 @@ function charShapeErrors(o) {
     listOf(b, 'abil', 'bgCustom.', (v) => typeof v === 'string', 'Text');
     listOf(b, 'skills', 'bgCustom.', (v) => typeof v === 'string', 'Text');
   }
+  listOf(o, 'rolled', '', isNum, 'eine Zahl');
+  recOf(o, 'startKit', '', (v) => typeof v === 'string', 'Text');
   recOf(o, 'coins', '', isNumS, 'eine Zahl');
   recOf(o, 'bgPlus', '', isNumS, 'eine Zahl');
   recOf(o, 'misc', '', isNumS, 'eine Zahl');

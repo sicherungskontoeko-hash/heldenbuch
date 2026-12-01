@@ -1,0 +1,20 @@
+{
+  "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
+  "paare": [
+    {
+      "grund": "PO 1.12.: Scharfrichter Stufe 3 – Präziser Schnitt ersetzt durch Blutspur und Henkersschlag (Rückmeldung vom Tisch)",
+      "alt": "[3,\"Präziser Schnitt\",\"Bei einem eigenen Waffenangriff gegen ein angeschlagenes Ziel kannst du einmal pro kurzer Rast vor dem Wurf Vorteil wählen.\"]",
+      "neu": "[3,\"Blutspur\",\"Jeder Treffer mit Urteil hinterlässt am Ziel eine Blutspur, höchstens drei. Dein Urteil gegen eine Kreatur mit Blutspur verursacht +2 Schaden pro Spur, die sie vor dem Treffer trägt (höchstens +6). Triffst du mit Urteil eine andere Kreatur, endet der Kampf oder rastest du, verfallen die Spuren.\"],[3,\"Henkersschlag\",\"Einmal pro langer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"]"
+    },
+    {
+      "grund": "PO 1.12.: Scharfrichter Stufe 18 – zweite Nutzung gilt jetzt für Henkersschlag",
+      "alt": "\"Präziser Schnitt ist zweimal pro kurzer Rast verfügbar.\"",
+      "neu": "\"Henkersschlag ist zweimal pro langer Rast verfügbar.\""
+    },
+    {
+      "grund": "PO 1.12.: Ressource des Scharfrichters (Henkersschlag, lange Rast)",
+      "alt": "HX_R('hxe_precise','Präziser Schnitt',l>=18?2:1,'short')",
+      "neu": "HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'long')"
+    }
+  ]
+}

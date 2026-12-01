@@ -18,6 +18,9 @@ with sync_playwright() as p:
  _s=json.dumps(snap,ensure_ascii=False)
  for _p in sorted(json.loads((root/'tests/textkorrekturen-p3.json').read_text())['paare'],key=lambda p:-len(p['neu'])):
   raw_rules=raw_rules.replace(_p['neu'],_p['alt']);_s=_s.replace(_p['neu'],_p['alt'])
+ # Vom PO freigegebene Regeländerungen (tests/regelaenderungen-po.json, je mit Grund) – gleiches Verfahren
+ for _p in json.loads((root/'tests/regelaenderungen-po.json').read_text(encoding='utf-8'))['paare']:
+  raw_rules=raw_rules.replace(_p['neu'],_p['alt'])
  snap=json.loads(_s)
  def check(name,v):
   checks.append(bool(v));print(('✔' if v else '✘'),name,flush=True)

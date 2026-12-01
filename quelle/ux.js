@@ -1,4 +1,16 @@
 /* ==== Bedienkomfort: Rückgängig (P04), Bestätigungen, automatisches Seitenlayout ==== */
+/* Rückmeldung 1.12.: Die Ja/Nein-Fragen der App laufen über die Browser-Abfrage, die nur «OK» und «Abbrechen» kennt.
+   Wo eine Frage die Zuordnung nicht selbst nennt, steht sie darunter – «Abbrechen» heisst hier «Nein», nicht «alles abbrechen». */
+(() => {
+  const nat = typeof window.confirm === 'function' ? window.confirm.bind(window) : null;
+  if (!nat || window.confirm.hbYesNo) return;
+  const yn = (m) => {
+    const s = String(m ?? '');
+    return nat(/OK\s*=/.test(s) ? s : s + '\n\nOK = Ja · Abbrechen = Nein');
+  };
+  yn.hbYesNo = true;
+  window.confirm = yn;
+})();
 const UNDO_MAX = 25;
 const UNDO_LABEL = {
   hp: 'TP-Änderung',

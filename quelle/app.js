@@ -509,6 +509,64 @@ function hxFormsClean(c) {
   if (f.length) c.play.hxForms = f;
   else delete c.play.hxForms;
 }
+/* Sprachen (Rückmeldung 1.12.): Auswahl als Knöpfe; gespeichert bleibt die bisherige Textliste «Gemeinsprache, Elfisch» */
+const LANGS_STD = [
+  'Gemeinsprache',
+  'Gemeinsame Zeichensprache',
+  'Drakonisch',
+  'Elfisch',
+  'Gnomisch',
+  'Goblinisch',
+  'Halblingisch',
+  'Orkisch',
+  'Riesisch',
+  'Zwergisch'
+];
+const LANGS_RARE = [
+  'Abyssisch',
+  'Diebessprache',
+  'Druidisch',
+  'Himmlisch',
+  'Infernalisch',
+  'Sylvanisch',
+  'Tiefensprache',
+  'Unterreichsprache',
+  'Urtümlich'
+];
+function langList(ch) {
+  return String(ch.languages || '')
+    .split(/\s*[,;]\s*/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+function langPicker(ch) {
+  const have = langList(ch);
+  const row = (l) => l.map((n) => chip(have.includes(n), n, 'data-act="langT" data-arg="' + esc(n) + '"')).join('');
+  return (
+    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und zwei weitere Sprachen deiner Wahl. Manche Merkmale geben mehr; Schurken kennen zusätzlich die Diebessprache, Druiden Druidisch. Gewählt: <b>' +
+    have.length +
+    '</b>.</p><div class="chips">' +
+    row(LANGS_STD) +
+    '</div><details class="langrare"><summary>Seltene Sprachen</summary><div class="chips">' +
+    row(LANGS_RARE) +
+    '</div></details>'
+  );
+}
+/* 4W6-Attribute: gültig sind genau sechs ganze Zahlen 3–18 */
+function abilRolled(ch) {
+  const r = ch && ch.rolled;
+  return Array.isArray(r) && r.length === 6 && r.every((v) => Number.isSafeInteger(v) && v >= 3 && v <= 18)
+    ? r.slice()
+    : null;
+}
+/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann in der üblichen Reihenfolge */
+function abilAssign(ch, vals) {
+  const prim = (CLASSES[ch.cls] && CLASSES[ch.cls].prim) || [];
+  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const sorted = vals.slice().sort((x, y) => y - x);
+  ch.base = {};
+  order.forEach((a, i) => (ch.base[a] = sorted[i]));
+}
 function normChar(c) {
   if (c && typeof migrateChar === 'function') migrateChar(c);
   const d = newChar();
@@ -537,6 +595,17 @@ function normChar(c) {
     )
   )
     delete c.play.hxTrail;
+  if (c.rolled !== undefined && !abilRolled(c)) delete c.rolled;
+  if (
+    c.startKit !== undefined &&
+    !(
+      c.startKit &&
+      typeof c.startKit === 'object' &&
+      !Array.isArray(c.startKit) &&
+      Object.entries(c.startKit).every(([k, v]) => ['cls', 'bg'].includes(k) && typeof v === 'string')
+    )
+  )
+    delete c.startKit;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
@@ -1230,7 +1299,9 @@ function hxEdgeApply(ch, token) {
     return false;
   if (
     !window.confirm(
-      'SL: Dieser Waffenangriff hat ein angeschlagenes Ziel verfehlt? Scharfe Kante erhöht das Ergebnis um 1, nicht die natürliche Zahl.'
+      'Scharfe Kante: Ist das verfehlte Ziel angeschlagen (höchstens die Hälfte seiner TP)? ' +
+        hxBloodyHint(derive(ch, S.hb)) +
+        ' Das Ergebnis steigt um 1, die natürliche Zahl bleibt.'
     )
   )
     return false;
@@ -1608,16 +1679,19 @@ function dmgRoll(ch) {
   if (
     judgment === 'swing' &&
     !window.confirm(
-      'SL: Zweite, andere feindliche Kreatur innerhalb ' +
+      'Schwung: Steht eine zweite feindliche Kreatur höchstens ' +
         (c.lv('hxexec') >= 14 ? '3' : '1,5') +
-        ' m des angeschlagenen Ziels bestätigt?'
+        ' m vom angeschlagenen Ziel entfernt? Frag die SL, wenn du unsicher bist.'
     )
   )
     return;
   if (
     judgment &&
     judgment !== 'swing' &&
-    !window.confirm('SL: Urteil gegen ein angeschlagenes, nicht bewusstloses feindliches Ziel bestätigt?')
+    !window.confirm(
+      'Urteil mit Folgeeffekt: Ist das Ziel ein Feind, bei Bewusstsein und angeschlagen (höchstens die Hälfte seiner TP)? ' +
+        hxBloodyHint(c)
+    )
   )
     return;
   const parts = [];
@@ -4618,7 +4692,8 @@ function renderBuild(c) {
       [
         ['standard', 'Standardwerte'],
         ['pointbuy', 'Punktekauf (27)'],
-        ['manual', 'Gewürfelt / frei']
+        ['roll', '4W6 würfeln'],
+        ['manual', 'Frei eingeben']
       ]
         .map(([k, l]) => chip(ch.method === k, l, 'data-act="method" data-arg="' + esc(k) + '"'))
         .join('') +
@@ -4633,6 +4708,23 @@ function renderBuild(c) {
         ' zuerst ' +
         c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
         '.</p>';
+    /* Rückmeldung 1.12.: 4W6 würfeln, tiefsten Würfel streichen, die sechs Werte frei verteilen */
+    const rolled = abilRolled(ch);
+    if (ch.method === 'roll')
+      body += rolled
+        ? '<p class="hint">Gewürfelt: <b>' +
+          rolled
+            .slice()
+            .sort((x, y) => y - x)
+            .join(', ') +
+          '</b>. Verteile jeden Wert genau einmal; für ' +
+          c.cls.name +
+          ' zuerst ' +
+          c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
+          '.</p><div class="chips"><button class="btn ghost sm" data-act="rollAbil" data-confirm="Neu würfeln? Die bisherigen sechs Werte gehen verloren. Würfle nur neu, wenn die SL einverstanden ist.">Neu würfeln</button></div>'
+        : '<p class="hint">Die App würfelt sechsmal 4W6 und streicht jedes Mal den tiefsten Würfel. Die sechs Werte verteilst du danach auf die Attribute; die App setzt die höchsten zuerst auf die wichtigsten Attribute deiner Klasse.</p><div class="chips"><button class="btn" data-act="rollAbil">Sechs Werte würfeln</button></div>';
+    if (ch.method === 'manual')
+      body += '<p class="hint">Trage Werte von 3 bis 20 ein, zum Beispiel mit echten Würfeln gewürfelte.</p>';
     body +=
       '<div class="abgrid" id="a-abil">' +
       AB.map((a) => {
@@ -4644,6 +4736,15 @@ function renderBuild(c) {
             [15, 14, 13, 12, 10, 8].map((v) => [v, v]),
             'data-type="num" aria-label="' + AB_DE[a] + '"'
           );
+        else if (ch.method === 'roll')
+          inp = rolled
+            ? sel(
+                'base.' + a,
+                ch.base[a],
+                [...new Set(rolled)].sort((x, y) => y - x).map((v) => [v, v]),
+                'data-type="num" aria-label="' + AB_DE[a] + '"'
+              )
+            : '<b>–</b>';
         else if (ch.method === 'pointbuy')
           inp =
             '<div class="stepper"><button data-act="pb" data-path="' +
@@ -5094,6 +5195,7 @@ function renderBuild(c) {
       a.name +
         (a.ac ? ' (RK ' + a.ac + (a.type === 'light' ? ' + GES' : a.type === 'medium' ? ' + GES max 2' : '') + ')' : '')
     ]);
+    body += kitBlock(ch, c);
     body +=
       '<h2 id="a-armor">Rüstung</h2><div class="row">' +
       field('Rüstung', sel('armor', ch.armor, armorOpts)) +
@@ -5231,6 +5333,7 @@ function renderBuild(c) {
       portraitPicker(ch) +
       (typeof diceRow === 'function' ? '<h3>Würfel-Set</h3>' + diceRow(ch) : '') +
       alignPicker(ch) +
+      langPicker(ch) +
       '<div class="row">' +
       field('Sprachen', txt('languages', ch.languages)) +
       '</div>' +
@@ -10814,7 +10917,7 @@ function warnTarget(c, w) {
   if (/^Kampfstil/.test(w)) return [3, 'a-style'];
   if (/^Einstimmung/.test(w)) return [5, 'a-items'];
   if (/^Hintergrund-Boni/.test(w)) return [1, 'a-bgplus'];
-  if (/^(Punktekauf|Standardwerte)/.test(w)) return [2, 'a-abil'];
+  if (/^(Punktekauf|Standardwerte|4W6 würfeln|Basiswerte)/.test(w)) return [2, 'a-abil'];
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
   if (/^Anrufungen/.test(w)) return [3, 'a-inv'];
@@ -11462,6 +11565,29 @@ document.addEventListener('click', (ev) => {
       ch.method = arg;
       if (arg === 'standard') ch.base = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
       if (arg === 'pointbuy') ch.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
+      commit();
+    },
+    langT: () => {
+      const l = langList(ch);
+      const i = l.indexOf(arg);
+      if (i >= 0) l.splice(i, 1);
+      else l.push(arg);
+      ch.languages = l.join(', ');
+      commit();
+    },
+    rollAbil: () => {
+      const vals = [],
+        det = [];
+      for (let i = 0; i < 6; i++) {
+        const d = [0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)).sort((x, y) => y - x);
+        vals.push(d[0] + d[1] + d[2]);
+        det.push(d[0] + d[1] + d[2] + ' (' + d.slice(0, 3).join('+') + ', ' + d[3] + ' gestrichen)');
+      }
+      ch.method = 'roll';
+      ch.rolled = vals;
+      abilAssign(ch, vals);
+      pushLog({ label: 'Attributswerte (4W6, tiefsten streichen)', total: Math.max(...vals), detail: det.join(' · ') });
       commit();
     },
     pb: () => {

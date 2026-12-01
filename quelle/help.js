@@ -158,7 +158,7 @@ const HELP = {
   attr: [
     'Attributswerte',
     [
-      'Standardwerte: Verteile 15, 14, 13, 12, 10 und 8 auf die sechs Attribute. Punktekauf: 27 Punkte, jeder Wert zwischen 8 und 15. Gewürfelt / frei: Trage eigene Werte ein, z. B. aus 4W6, bei denen der niedrigste Würfel wegfällt.',
+      'Standardwerte: Verteile 15, 14, 13, 12, 10 und 8 auf die sechs Attribute. Punktekauf: 27 Punkte, jeder Wert zwischen 8 und 15. 4W6 würfeln: Die App würfelt sechsmal 4W6 und streicht jedes Mal den tiefsten Würfel; die sechs Werte verteilst du selbst. Frei eingeben: Trag eigene Werte ein, zum Beispiel mit echten Würfeln gewürfelte.',
       'Der Hintergrund gibt zusätzlich +2/+1 oder dreimal +1 auf die angegebenen Attribute.',
       'Der Modifikator (in Klammern) zählt bei Würfen: (Attributswert − 10) ÷ 2, abgerundet.'
     ]

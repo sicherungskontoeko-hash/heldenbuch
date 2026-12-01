@@ -422,6 +422,13 @@ function derive(ch, hb) {
       .join();
     if (s !== '15,14,13,12,10,8') warn.push('Standardwerte: Jeder Wert (15, 14, 13, 12, 10, 8) genau einmal.');
   }
+  if (ch.method === 'roll') {
+    const r = Array.isArray(ch.rolled) && ch.rolled.length === 6 ? ch.rolled.map(Number) : null;
+    const desc = (l) => l.slice().sort((a, b) => b - a);
+    if (!r) warn.push('4W6 würfeln: Die sechs Werte sind noch nicht gewürfelt.');
+    else if (desc(AB.map((k) => +ch.base[k])).join() !== desc(r).join())
+      warn.push('4W6 würfeln: Jeden gewürfelten Wert (' + desc(r).join(', ') + ') genau einmal verteilen.');
+  }
   for (const x of c.feats) {
     const cap = x.f.cap30 || (typeof rule === 'function' && !rule('abilcap')) ? 30 : 20;
     if (x.f.asi) {

@@ -1515,17 +1515,78 @@ const FEAT_ACTIONS = [
     run: (ch, c) => tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)')
   }
 ];
+/* [id, Name, Kosten, Kurzzeile, Erklärung (ⓘ im Aktionsmenü, Rückmeldung 1.12.)] */
 const STD_ACTIONS = [
-  ['dash', 'Spurt', 'a', 'Zusätzliche Bewegung'],
-  ['disengage', 'Rückzug', 'a', 'Keine Gelegenheitsangriffe'],
-  ['dodge', 'Ausweichen', 'a', 'Angriffe gegen dich mit Nachteil, Vorteil auf GES-RW'],
-  ['help', 'Helfen', 'a', 'Verbündeter erhält Vorteil'],
-  ['hide', 'Verstecken', 'a', 'Heimlichkeit SG 15'],
-  ['influence', 'Beeinflussen', 'a', 'Charisma- oder Weisheitswurf'],
-  ['search', 'Suchen', 'a', 'Weisheitswurf (Wahrnehmung …)'],
-  ['study', 'Studieren', 'a', 'Intelligenzwurf (Nachforschungen …)'],
-  ['utilize', 'Gegenstand benutzen', 'a', ''],
-  ['ready', 'Vorbereiten', 'a', 'Auslöser festlegen, Reaktion nutzen']
+  [
+    'dash',
+    'Spurt',
+    'a',
+    'Zusätzliche Bewegung',
+    'Du erhältst für diesen Zug zusätzliche Bewegung in Höhe deiner Bewegungsrate. Mit 9 m Bewegungsrate kommst du also bis 18 m weit.'
+  ],
+  [
+    'disengage',
+    'Rückzug',
+    'a',
+    'Keine Gelegenheitsangriffe',
+    'Bis zum Ende dieses Zugs löst deine Bewegung keine Gelegenheitsangriffe aus. So kannst du dich von Gegnern direkt neben dir lösen, ohne dass sie dich beim Weggehen angreifen.'
+  ],
+  [
+    'dodge',
+    'Ausweichen',
+    'a',
+    'Angriffe gegen dich mit Nachteil, Vorteil auf GES-RW',
+    'Bis zum Beginn deines nächsten Zugs haben Angriffe gegen dich Nachteil, wenn du den Angreifer siehst, und du hast Vorteil auf Geschicklichkeitsrettungswürfe. Die Wirkung endet vorher, wenn du kampfunfähig wirst oder deine Bewegungsrate 0 ist.'
+  ],
+  [
+    'help',
+    'Helfen',
+    'a',
+    'Verbündeter erhält Vorteil',
+    'Du unterstützt einen Verbündeten. Bei einer Probe: Du nennst eine Fertigkeit oder ein Werkzeug, in dem du geübt bist; sein nächster Wurf damit hat Vorteil. Bei einem Angriff: Du lenkst einen Feind in 1,5 m von dir ab; der nächste Angriffswurf eines Verbündeten gegen ihn hat Vorteil. Beides gilt bis zum Beginn deines nächsten Zugs.'
+  ],
+  [
+    'hide',
+    'Verstecken',
+    'a',
+    'Heimlichkeit SG 15',
+    'Du würfelst Geschicklichkeit (Heimlichkeit) gegen SG 15. Dafür musst du stark verdeckt oder hinter mindestens drei Viertel Deckung sein und darfst von keinem Gegner gesehen werden. Gelingt es, bist du unsichtbar, bis du lauter als flüsternd bist, angreifst, einen Zauber mit verbaler Komponente wirkst oder ein Gegner dich findet. Dein Ergebnis ist der SG, um dich zu finden.'
+  ],
+  [
+    'influence',
+    'Beeinflussen',
+    'a',
+    'Charisma- oder Weisheitswurf',
+    'Du versuchst, eine Kreatur zu etwas zu bewegen: mit Charisma (Täuschen, Einschüchtern, Auftreten oder Überzeugen) oder mit Weisheit (Mit Tieren umgehen). Die SL entscheidet, ob die Kreatur bereit ist, zögert oder ablehnt; der SG ist meist 15 oder ihr Intelligenzwert, je nachdem, was höher ist.'
+  ],
+  [
+    'search',
+    'Suchen',
+    'a',
+    'Weisheitswurf (Wahrnehmung …)',
+    'Du suchst etwas, das nicht offensichtlich ist, mit einem Weisheitswurf: Motiv erkennen (Absichten einer Kreatur), Heilkunde (Krankheit, Todesursache), Wahrnehmung (versteckte Kreatur oder Gegenstand) oder Überlebenskunst (Spuren, Nahrung).'
+  ],
+  [
+    'study',
+    'Studieren',
+    'a',
+    'Intelligenzwurf (Nachforschungen …)',
+    'Du denkst nach oder untersuchst etwas genauer, mit einem Intelligenzwurf: Arkane Kunde (Magie), Geschichte (Legenden, Ereignisse), Nachforschungen (Hinweise, Mechanismen), Naturkunde (Tiere, Pflanzen, Wetter) oder Religion (Götter, Rituale).'
+  ],
+  [
+    'utilize',
+    'Gegenstand benutzen',
+    'a',
+    '',
+    'Du benutzt einen nichtmagischen Gegenstand, der eine Aktion braucht, zum Beispiel einen Mechanismus bedienen oder ein Seil festknoten. Einen Gegenstand nebenbei handhaben, etwa eine Tür öffnen oder eine Waffe ziehen, kannst du einmal pro Zug ohne Aktion.'
+  ],
+  [
+    'ready',
+    'Vorbereiten',
+    'a',
+    'Auslöser festlegen, Reaktion nutzen',
+    'Du legst einen Auslöser fest («Wenn der Ork durch die Tür kommt …») und was du dann tust: eine Aktion oder Bewegung bis zu deiner Bewegungsrate. Tritt der Auslöser vor deinem nächsten Zug ein, führst du das als Reaktion aus oder lässt es bleiben. Ein vorbereiteter Zauber braucht Konzentration, und der Zauberplatz ist auch verbraucht, wenn du ihn nicht auslöst.'
+  ]
 ];
 /* Optional resource attached to an actual triggering action. No separate action or resource spending on rejection. */
 function hxOptional(ch, c, key, message) {
@@ -1534,6 +1595,10 @@ function hxOptional(ch, c, key, message) {
   if (!r || u === null || u >= r.max || canAct(ch) || !window.confirm(message)) return false;
   ch.play.res[key] = u + 1;
   return true;
+}
+/* «Angeschlagen» kennt nur die SL; ab Stufe 7 nennt sie es dem Vollstrecker dank Kampfblick ohne Aktion (Rückmeldung 1.12.) */
+function hxBloodyHint(c) {
+  return c && c.lv('hxexec') >= 7 ? 'Dank Kampfblick sagt dir die SL das ohne Aktion.' : 'Das weiss die SL – frag sie.';
 }
 /* Henkersschlag (Scharfrichter, PO 1.12.): vorher angesagt, wirkt beim nächsten eigenen Waffenangriff dieses Zugs; verbraucht wird erst beim Wurf */
 function hxStrikeLeft(ch, c) {
@@ -2449,9 +2514,26 @@ function turnGuide(c, t, opts, mvLeft) {
     '</p></div>'
   );
 }
+/* Rückmeldung 1.12.: Erklärung je Aktion – Standardaktionen mit eigenem Text, Zauber und Merkmale mit ihrer Beschreibung */
+function turnOptInfo(c, o) {
+  if (o.id.startsWith('std:')) {
+    const s = STD_ACTIONS.find((x) => 'std:' + x[0] === o.id);
+    return (s && s[4]) || '';
+  }
+  if (o.id.startsWith('sp:')) {
+    const s = getSpell(o.id.slice(3), S.hb);
+    return s ? String(s.text || '') : '';
+  }
+  const n = String(o.n || '');
+  const f = (c.features || [])
+    .filter((x) => x.t && x.n && (n === x.n || n.startsWith(x.n + ' ') || n.startsWith(x.n + ':')))
+    .sort((a, b) => b.n.length - a.n.length)[0];
+  return f ? String(f.t) : '';
+}
 function openTurnPicker(k) {
   const ch = cur();
   if (!ch) return;
+  S.turnPickK = k;
   const c = derive(ch, S.hb);
   const t = turnSt(ch);
   const favs = ch.favs || [];
@@ -2498,8 +2580,9 @@ function openTurnPicker(k) {
           esc(g) +
           '</h4><div class="tlist">' +
           groups[g]
+            .map((o) => [o, turnOptInfo(c, o)])
             .map(
-              (o) =>
+              ([o, info]) =>
                 '<div class="trow' +
                 (o.empty ? ' empty' : '') +
                 '"><button class="tgo" data-act="tUse" data-arg="' +
@@ -2516,13 +2599,26 @@ function openTurnPicker(k) {
                 esc(
                   [o.sub, o.left !== null && o.left !== undefined ? 'noch ' + o.left : ''].filter(Boolean).join(' · ')
                 ) +
-                '</small></button><button class="tstar' +
+                '</small></button>' +
+                (info
+                  ? '<button class="tinf' +
+                    (S.tInfo === o.id ? ' on' : '') +
+                    '" data-act="tInfo" data-arg="' +
+                    esc(o.id) +
+                    '" aria-expanded="' +
+                    (S.tInfo === o.id) +
+                    '" aria-label="Erklärung: ' +
+                    esc(o.n) +
+                    '">ⓘ</button>'
+                  : '') +
+                '<button class="tstar' +
                 (favs.includes(o.id) ? ' on' : '') +
                 '" data-act="tFav" data-arg="' +
                 esc(o.id) +
                 '" aria-label="Favorit">' +
                 (favs.includes(o.id) ? '★' : '☆') +
-                '</button></div>'
+                '</button></div>' +
+                (info && S.tInfo === o.id ? '<p class="tinfx">' + esc(info) + '</p>' : '')
             )
             .join('') +
           '</div>'
@@ -2536,7 +2632,17 @@ function openTurnPicker(k) {
   m.hidden = false;
 }
 Object.assign(XA, {
-  tPick: (t, a) => openTurnPicker(a),
+  tPick: (t, a) => {
+    S.tInfo = null;
+    openTurnPicker(a);
+  },
+  tInfo: (t, a) => {
+    if (S.modal !== 'turn' || !S.turnPickK) return;
+    S.tInfo = S.tInfo === a ? null : a;
+    openTurnPicker(S.turnPickK);
+    const b = [...document.querySelectorAll('#modal [data-act="tInfo"]')].find((x) => x.dataset.arg === a);
+    if (b) b.focus();
+  },
   tUse: (t, a, p, ch) => {
     if (S.modal === 'turn') {
       S.modal = null;
