@@ -42,7 +42,7 @@ jobs:
           HB_ENGINE: ${{ matrix.engine }}
         run: bash quelle/tests/engines.sh
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: protokoll-${{ matrix.engine }}-${{ matrix.os }}
           path: quelle/tests/engine-log
@@ -77,7 +77,7 @@ jobs:
         run: |
           node tests/echt.test.js --server=${{ matrix.server }} || { echo "Zweiter Versuch (öffentlicher Server)"; sleep 20; node tests/echt.test.js --server=${{ matrix.server }}; }
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: tisch-${{ matrix.server }}
           path: quelle/tests/echt-bilder
