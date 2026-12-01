@@ -1535,6 +1535,33 @@ function hxOptional(ch, c, key, message) {
   ch.play.res[key] = u + 1;
   return true;
 }
+/* Henkersschlag (Scharfrichter, PO 1.12.): vorher angesagt, wirkt beim nächsten eigenen Waffenangriff dieses Zugs; verbraucht wird erst beim Wurf */
+function hxStrikeLeft(ch, c) {
+  const r = c.res.find((x) => x.k === 'hxe_strike'),
+    u = r ? validResUsed(ch.play, 'hxe_strike', r.max) : null;
+  return r && u !== null ? r.max - u : 0;
+}
+function hxStrikeUse(ch, c) {
+  const t = turnSt(ch);
+  if (!t.hxStrikeArmed) return false;
+  delete t.hxStrikeArmed;
+  if (canAct(ch) || hxStrikeLeft(ch, c) <= 0) return false;
+  ch.play.res.hxe_strike = (+ch.play.res.hxe_strike || 0) + 1;
+  return true;
+}
+/* Blutspur (Scharfrichter, PO 1.12.): Spuren gelten nur im selben Kampf und am selben Ziel */
+function hxTrailFight() {
+  return onlineFight() ? 'o:' + (S.combat.id || '') : 'l';
+}
+function hxTrailNow(ch, d) {
+  const t = ch.play.hxTrail,
+    fight = hxTrailFight(),
+    tgt = (d && d.tgt) || '';
+  const n = t && t.fight === fight && Number.isSafeInteger(t.n) ? Math.max(0, Math.min(3, t.n)) : 0;
+  if (!n) return { fight, tgt, n: 0 };
+  const same = tgt && t.tgt ? tgt === t.tgt : !(d && d.hxNew);
+  return { fight, tgt, n: same ? n : 0 };
+}
 function stdRun(ch, c, id) {
   if (id === 'dash') {
     turnSt(ch).mvMax += c.speed;
@@ -2290,6 +2317,10 @@ function turnExtras(c, slim) {
     extra.push(
       '<button class="chip" data-act="tFxOff" data-arg="recklessArmed" title="Wahl vor dem Angriff zurücknehmen">Tollkühn gewählt ×</button>'
     );
+  if (t.hxStrikeArmed)
+    extra.push(
+      '<button class="chip" data-act="tFxOff" data-arg="hxStrikeArmed" title="Ansage zurücknehmen, ohne Verbrauch">Henkersschlag angesagt ×</button>'
+    );
   if (act.length)
     extra.push(
       '<span class="tinfo">Aktiv:</span>' +
@@ -2661,8 +2692,8 @@ Object.assign(XA, {
   tFxOff: (t, a, p, ch) => {
     const P = ch.play;
     if (a === 'reckless') return;
-    if (a === 'recklessArmed') {
-      delete turnSt(ch).recklessArmed;
+    if (a === 'recklessArmed' || a === 'hxStrikeArmed') {
+      delete turnSt(ch)[a];
       return commit();
     }
     if (a === 'rage') rageEnd(P, 'freiwillig beendet');
@@ -3652,6 +3683,34 @@ function hxPulseTail(c, cid) {
       }
     });
   }
+  add({
+    id: 'hx_strike',
+    n: 'Henkersschlag ansagen',
+    cost: 'f',
+    active: true,
+    when: (c) =>
+      c.res.some((x) => x.k === 'hxe_strike') &&
+      !offTurn() &&
+      !canAct(c.char) &&
+      !turnSt(c.char).hxStrikeArmed &&
+      hxStrikeLeft(c.char, c) > 0,
+    sub: (c) => 'Nächster Waffenangriff kritisch ab 18 · noch ' + hxStrikeLeft(c.char, c) + '× bis zur langen Rast',
+    check: (ch, c) =>
+      offTurn()
+        ? 'Nur im eigenen Zug möglich.'
+        : hxStrikeLeft(ch, c) <= 0
+          ? 'Keine Nutzung mehr bis zur langen Rast.'
+          : turnSt(ch).hxStrikeArmed
+            ? 'Bereits angesagt.'
+            : null,
+    run: (ch) => {
+      turnSt(ch).hxStrikeArmed = true;
+      tLog(
+        'Henkersschlag',
+        'Angesagt: Dein nächster Waffenangriff in diesem Zug ist bei 18–20 kritisch. Verbraucht wird die Nutzung erst beim Angriffswurf.'
+      );
+    }
+  });
   const remaining = {
     hxf_dread: 'b',
     hxm_step: 'b',
@@ -3686,7 +3745,6 @@ function hxPulseTail(c, cid) {
       hxs_flap: 'Flügelschlag',
       hxt_snare: 'Fadenschlinge',
       hxt_break: 'Fadenbruch',
-      hxe_precise: 'Präziser Schnitt',
       hxe_swing: 'Schwung',
       hxe_pressure: 'Kampfdruck',
       hxb_spread: 'Wandernde Seuche',

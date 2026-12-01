@@ -523,6 +523,20 @@ function normChar(c) {
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
   /* Wandelgestalt ist nur ein Zug-Zustand */ hxFormsClean(c);
+  const tr = c.play.hxTrail;
+  if (
+    tr !== undefined &&
+    !(
+      tr &&
+      typeof tr === 'object' &&
+      typeof tr.fight === 'string' &&
+      typeof tr.tgt === 'string' &&
+      Number.isSafeInteger(tr.n) &&
+      tr.n >= 1 &&
+      tr.n <= 3
+    )
+  )
+    delete c.play.hxTrail;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
@@ -1038,29 +1052,18 @@ function weaponAttack(ch, i, o = {}) {
   const fx = ch.play.fx || {};
   const holy = fx.sacred && a.melee && a.idx !== undefined ? Math.max(1, c.mod.cha) : 0;
   const tg = typeof tgtEntry === 'function' ? tgtEntry() : null;
-  const hxAdv =
-    a.idx !== undefined &&
-    !a.ws &&
-    !canAct(ch) &&
-    hxOptional(
-      ch,
-      c,
-      'hxe_precise',
-      'Präziser Schnitt: Ist das Ziel dieses Waffenangriffs angeschlagen (höchstens 50 % TP), und möchtest du Vorteil nutzen?'
-    )
-      ? 'Präziser Schnitt'
-      : null;
+  const hxStrike = a.idx !== undefined && !a.ws && hxStrikeUse(ch, c);
   const total = d20(
     a.atk + holy,
     a.name +
       ': Angriff' +
       (o.cleave ? ' (Durchspalten)' : '') +
       (holy ? ' (Heilige Waffe +' + holy + ')' : '') +
+      (hxStrike ? ' (Henkersschlag, kritisch ab 18)' : '') +
       (tg ? ' gegen ' + tg.name : ''),
     {
       kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''),
-      crit: c.critRange,
-      hxAdv,
+      crit: hxStrike ? Math.min(c.critRange, 18) : c.critRange,
       parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : [])
     }
   );
@@ -1387,6 +1390,19 @@ function renderDmgPrompt() {
     d.nat === 19
   )
     opts.push(chip(d.crit, 'Scharfrichter: Ziel angeschlagen (kritisch)', 'data-act="dpT" data-arg="crit"'));
+  /* Blutspur: Ohne gewähltes Ziel am Online-Tisch fragt die App nicht, sondern zeigt die Annahme «gleiches Ziel» zum Umschalten */
+  if (c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman' && a.idx !== undefined) {
+    const t = P.hxTrail;
+    const n = t && t.fight === hxTrailFight() && Number.isSafeInteger(t.n) ? Math.min(3, t.n) : 0;
+    if (n > 0 && !(d.tgt && t.tgt))
+      opts.push(
+        chip(
+          !d.hxNew,
+          'Blutspur: gleiches Ziel wie zuletzt (' + n + (n > 1 ? ' Spuren' : ' Spur') + ', +' + 2 * n + ' mit Urteil)',
+          'data-act="dpT" data-arg="hxNew" title="Ausschalten, wenn du eine andere Kreatur triffst"'
+        )
+      );
+  }
   const bo =
     !late && typeof boostOpts === 'function'
       ? boostOpts(c, 'attack').filter((x) => boostOptionOK(d.attackRoll, x, d.fumble))
@@ -1680,6 +1696,16 @@ function dmgRoll(ch) {
       });
     if (x.flat) flat += x.flat;
   }
+  /* Blutspur (Scharfrichter, PO 1.12.): +2 je Spur, die das Ziel vor diesem Urteil trägt; danach eine Spur mehr (höchstens 3) */
+  let trailNote = '';
+  if (hxJudged && c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman') {
+    const tr = hxTrailNow(ch, d);
+    if (tr.n) {
+      flat += 2 * tr.n;
+      trailNote = ' · Blutspur ' + tr.n + ': +' + 2 * tr.n + ' Schaden';
+    }
+    P.hxTrail = { fight: tr.fight, tgt: tr.tgt, n: Math.min(3, tr.n + 1) };
+  }
   if (d.smite) {
     const inF = inFight(ch);
     const so = late || (inF && rule('strict') && offTurn());
@@ -1791,7 +1817,7 @@ function dmgRoll(ch) {
     label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''),
     groups: r.groups,
     total: r.total,
-    detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + smiteNote + (mast.note ? ' · ' + mast.note : ''),
+    detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + trailNote + smiteNote + (mast.note ? ' · ' + mast.note : ''),
     sides: base ? base.s : 0,
     nat: r.total,
     crit: d.crit

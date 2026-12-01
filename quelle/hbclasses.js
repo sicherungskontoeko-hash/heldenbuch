@@ -430,11 +430,12 @@ const HX_CLASSES = {
  [20,'Endurteil','Wenn ein angeschlagenes Ziel unmittelbar vor deinem Urteil höchstens ein Viertel seiner maximalen TP hat, verursachst du insgesamt vier statt drei Urteilswürfel. Kein automatisches Töten.']],
  subs:[
  HX_S('headsman','Pfad des Scharfrichters','Headsman','Du wartest auf den Moment, in dem dein Gegner seine Schwäche zeigt. Gegen bereits angeschlagene Feinde eröffnet dir dein Urteil besondere Möglichkeiten, um mit präzisen Schnitten den entscheidenden Treffer zu setzen.',[
- [3,'Präziser Schnitt','Bei einem eigenen Waffenangriff gegen ein angeschlagenes Ziel kannst du einmal pro kurzer Rast vor dem Wurf Vorteil wählen.'],
+ [3,'Blutspur','Jeder Treffer mit Urteil hinterlässt am Ziel eine Blutspur, höchstens drei. Dein Urteil gegen eine Kreatur mit Blutspur verursacht +2 Schaden pro Spur, die sie vor dem Treffer trägt (höchstens +6). Triffst du mit Urteil eine andere Kreatur, endet der Kampf oder rastest du, verfallen die Spuren.'],
+ [3,'Henkersschlag','Einmal pro langer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).'],
  [6,'Unnachgiebig','Bei einem Treffer mit Urteil erhältst du temporäre TP in Höhe deines ÜB, falls das Ziel vor dem Treffer angeschlagen war. 1× pro Runde; sie stapeln nicht.'],
  [10,'Scharfe Kante','Einmal pro eigener Angriffsaktion darfst du bei einem verfehlten Waffenangriff gegen ein angeschlagenes Ziel den Würfel um 1 erhöhen, nachdem du das Ergebnis kennst. Keine Änderung der natürlichen Zahl oder Kritschwelle.'],
  [14,'Kritischer Abschluss','Waffenangriffe gegen angeschlagene Ziele sind bei einer natürlichen 19 oder 20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).'],
- [18,'Präzision der Meister','Präziser Schnitt ist zweimal pro kurzer Rast verfügbar.']],l=>[HX_R('hxe_precise','Präziser Schnitt',l>=18?2:1,'short')]),
+ [18,'Präzision der Meister','Henkersschlag ist zweimal pro langer Rast verfügbar.']],l=>[HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'long')]),
  HX_S('reaper','Pfad des Schnitters','Reaper','Du nutzt die Lücken, die fallende Gegner hinterlassen. Deine Techniken ermöglichen Folgeangriffe und übertragen die Wucht deines Urteils auf weitere Gegner in der Nähe.',[
  [3,'Nachsetzen','Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst, darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Urteil weiterhin nur einmal.'],
  [6,'Offener Weg','Wenn du Nachsetzen nutzt, darfst du dich davor bis 3 m bewegen. Normale Gelegenheitsangriffe bleiben.'],

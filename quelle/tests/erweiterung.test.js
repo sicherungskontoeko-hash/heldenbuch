@@ -150,7 +150,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
     const two = derive(normChar(newChar({ name: 'M2', cls: 'hxguard', level: 6, sub: 'bastion', multi: [{ cls: 'hxexec', level: 3, sub: 'headsman' }], base: { str: 15, dex: 14, con: 15, int: 10, wis: 10, cha: 8 } })), S.hb); const keys = two.res.map((r) => r.k); return { a, b, c, d, e, w, ok, dup: keys.length !== new Set(keys).size, keys }; });
   T('Mehrklassen: Zusatzangriff addiert sich nicht (5+5 → 2, Kämpfer 11 → 3)', mc.a === 2 && mc.b === 2 && mc.c === 3 && mc.d === 1 && mc.e === 2, mc);
   T('Mehrklassen-Voraussetzungen der neuen Klassen werden geprüft', /Multiclassing Bollwerk/.test(mc.w) && mc.ok.length === 0, mc);
-  T('Mehrklassen: Ressourcen beider Klassen getrennt, keine doppelten Schlüssel', !mc.dup && mc.keys.includes('hxg_bastion') && mc.keys.includes('hxe_precise'), mc.keys);
+  T('Mehrklassen: Ressourcen beider Klassen getrennt, keine doppelten Schlüssel', !mc.dup && mc.keys.includes('hxg_bastion') && mc.keys.includes('hxe_strike'), mc.keys);
 
   /* ---------- Völker im Kampf ---------- */
   const spc = await p.evaluate(() => { const mk = (o) => { const ch = normChar(newChar(Object.assign({ name: 'V', level: 5, weapons: [{ w: 'longsword' }] }, o))); S.chars = { [ch.id]: ch }; S.cur = ch.id; ch.play.localFight = true; turnReset(ch); return ch; };
