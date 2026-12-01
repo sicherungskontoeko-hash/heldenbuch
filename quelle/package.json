@@ -6,6 +6,8 @@
   "scripts": {
     "build": "bash build.sh",
     "test": "bash tests/run-all.sh",
+    "format": "npx --yes prettier@3.3.3 --write \"*.js\"",
+    "format:check": "npx --yes prettier@3.3.3 --check \"*.js\"",
     "postinstall": "node tests/install-python.cjs && playwright install chromium"
   },
   "devDependencies": {

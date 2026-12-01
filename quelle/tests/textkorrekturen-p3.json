@@ -1,0 +1,712 @@
+{
+ "zweck": "Pendenz 3 (PO 29.11.): freigegebene Textkorrekturen aus der Korrekturliste (118 Vorschläge; die 5 Regelbefunde C02-19 bis C02-23 einzeln vom PO am 30.11. freigegeben). dev58 rechnet sie vor dem Vergleich mit der eingefrorenen Basis zurück; jede andere Abweichung scheitert weiter.",
+ "paare": [
+  {
+   "id": "animal-friendship",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Du sprichst leise zu dem Tier und lässt Magie in deine Stimme fliessen. Kann es dem Zauber nicht widerstehen, verliert es seine Scheu vor dir.",
+   "neu": "Du sprichst leise zu dem Tier und lässt Magie in deine Stimme fliessen. Erliegt es dem Zauber, sieht es in dir für eine Weile einen Freund statt einer Gefahr."
+  },
+  {
+   "id": "shillelagh",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Dein Knüppel oder Stab erwacht unter deiner Hand. Die Maserung leuchtet grün, das Holz wird schwer und hart wie Eisen.",
+   "neu": "Dein Knüppel oder Stab erwacht unter deiner Hand. Grünes Licht kriecht durch die Maserung, und jeder Hieb trifft, als wäre das Holz aus Eisen geschmiedet."
+  },
+  {
+   "id": "shocking-grasp",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Elektrische Funken tanzen über deine Hand. Bei einem Treffer fährt der Blitz durch dein Gegenüber und nimmt ihm für einen Moment die Gelegenheit, nach dir zu schlagen.",
+   "neu": "Funken tanzen über deine Hand. Bei einem Treffer zuckt der Blitz durch dein Gegenüber – bis es sich wieder gefangen hat, kann es niemandem nachschlagen, der an ihm vorbeizieht."
+  },
+  {
+   "id": "divine-smite",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Im Moment des Treffers entlädt sich göttliche Macht durch deine Waffe. Ein gleissender Schlag, der Untote und Unholde besonders hart treffen kann.",
+   "neu": "Im Augenblick des Treffers bricht göttliche Macht aus deiner Waffe oder deiner Faust hervor – ein gleissender Schlag, der Untote und Unholde besonders hart trifft."
+  },
+  {
+   "id": "sanctuary",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Ein sanftes, heiliges Licht umgibt die Person. Wer sie angreifen will, spürt plötzlich Zweifel, Scham oder Furcht.",
+   "neu": "Ein sanftes, heiliges Licht umgibt die Person. Wer sie angreifen will, muss erst gegen eine stille, heilige Macht ankämpfen – mancher wendet sich ab und sucht sich ein anderes Ziel."
+  },
+  {
+   "id": "ray-of-enfeeblement",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Ein schwarzer Strahl trifft dein Ziel. Die Kraft fliesst aus seinen Muskeln, seine Schläge werden matt und schwach.",
+   "neu": "Ein schwarzer Strahl schiesst auf dein Ziel zu. Hält es der Magie nicht stand, rinnt ihm die Kraft aus den Muskeln wie Wasser aus einem gesprungenen Krug, und seine Schläge verlieren an Wucht."
+  },
+  {
+   "id": "wall-of-fire",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Eine Mauer aus Flammen schiesst aus dem Boden empor, brüllend und knisternd, und versperrt den Weg.",
+   "neu": "Eine Mauer aus Flammen schiesst brüllend und knisternd aus dem Boden. Wer ihr zu nahe kommt oder sie durchschreitet, bekommt ihre sengende Hitze zu spüren."
+  },
+  {
+   "id": "protection-from-poison",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Du berührst eine Person, und das Gift in ihrem Körper weicht. Neue Gifte greifen kaum noch.",
+   "neu": "Du berührst eine Person, und ein warmer Schimmer treibt das Gift aus ihren Adern. Für eine Weile haben es neue Gifte deutlich schwerer, sie zu packen."
+  },
+  {
+   "id": "staggering-smite",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Dein Treffer erschüttert den Geist deines Ziels, und es taumelt benommen zurück.",
+   "neu": "Dein Treffer fährt deinem Ziel wie ein Donnerschlag durch den Geist. Hält es nicht stand, steht es für einen Augenblick betäubt da, unfähig, sich zu rühren."
+  },
+  {
+   "id": "cloudkill",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Eine giftige Wolke wälzt sich über den Boden. In ihrem Inneren drohen Atemnot und schwere Vergiftungen.",
+   "neu": "Eine gelbgrüne Giftwolke wälzt sich über den Boden und kriecht in jede Senke. Wer in ihr gefangen ist, spürt das Gift in Lunge und Haut brennen."
+  },
+  {
+   "id": "blade-barrier",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Eine wirbelnde Wand aus unzähligen, rasiermesserscharfen Klingen entsteht und zerschneidet alle, die sie durchschreiten.",
+   "neu": "Eine Wand aus wirbelnden Klingen magischer Energie entsteht und surrt wie ein Schwarm aus Stahl. Wer sie durchschreitet, kommt selten ohne tiefe Schnitte davon."
+  },
+  {
+   "id": "prismatic-wall",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Eine schillernde Wand aus sieben Farben erhebt sich, und jede Schicht birgt eine eigene, tödliche Magie.",
+   "neu": "Eine schillernde Wand aus sieben Farben erhebt sich, und jede Schicht birgt ihre eigene, gefährliche Magie."
+  },
+  {
+   "id": "druidcraft",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Du flüsterst der Welt etwas zu, und sie antwortet: Eine Knospe öffnet sich, ein Windhauch dreht, eine Kerze erlischt mit einem leisen Seufzer.",
+   "neu": "Du flüsterst der Welt etwas zu, und sie antwortet: Eine Knospe öffnet sich, ein Windhauch dreht sich oder eine Kerze erlischt mit einem leisen Seufzer."
+  },
+  {
+   "id": "prestidigitation",
+   "quelle": "quelle/spellflav.js",
+   "alt": "Ein Fingerschnippen: Funken stieben, Staub verschwindet, der kalte Eintopf dampft wieder. Kleine Magie für den Alltag.",
+   "neu": "Ein Fingerschnippen genügt: Funken stieben, Staub verschwindet oder der kalte Eintopf wird wieder warm. Kleine Magie für den Alltag."
+  },
+  {
+   "id": "rog/thief",
+   "quelle": "quelle/subs2.js",
+   "alt": "Einbrecher, Taschendieb, Schatzjäger. Du bist flinker mit den Fingern als andere, kletterst Fassaden hoch und kannst später fast jeden magischen Gegenstand benutzen.",
+   "neu": "Einbrecher, Taschendieb, Schatzjäger. Deine Finger sind flinker als die anderer, Fassaden sind für dich nur eine weitere Treppe, und mit der Zeit entlockst du magischen Gegenständen und Schriftrollen mehr als andere."
+  },
+  {
+   "id": "dru/land",
+   "quelle": "quelle/subs2.js",
+   "alt": "Du bist mit einer Landschaft verbunden – Wüste, Eis, Wald oder Dschungel. Ihre Zauber sind dir immer zur Hand, und ihre Kraft schützt dich und deine Gefährten.",
+   "neu": "Du bist mit einem Land verbunden: der trockenen Wüste, dem polaren Eis, den gemässigten Wäldern oder dem tropischen Dschungel. Seine Zauber sind dir immer zur Hand, und mit der Zeit legst du seine Kraft schützend über deine Gefährten."
+  },
+  {
+   "id": "C02-01",
+   "quelle": "quelle/help.js",
+   "alt": "Unterklassen werden ab Stufe 3 wählbar. Mit ✦ markierte Inhalte sind Eigenkreationen von Fablecrown, alles andere stammt aus dem SRD 5.2.",
+   "neu": "Unterklassen werden ab Stufe 3 wählbar. Mit ✦ markierte Inhalte sind Eigenkreationen von Fablecrown. Die übrigen Inhalte beruhen auf dem SRD 5.2.1; stammt etwas aus einer anderen Quelle, steht das beim Eintrag."
+  },
+  {
+   "id": "C02-02",
+   "quelle": "quelle/help.js",
+   "alt": "Standard ist D&D 2024 nach SRD 5.2. Jede abweichende Einstellung ist eine Hausregel und wird so markiert.",
+   "neu": "Standard ist D&D 2024 nach SRD 5.2.1. Jede abweichende Einstellung ist eine Hausregel und wird so markiert."
+  },
+  {
+   "id": "C02-03",
+   "quelle": "quelle/help.js",
+   "alt": "Die erste Unterklasse jeder SRD-Klasse stammt aus dem SRD 5.2. Alle mit ✦ markierten sind Eigenkreationen von Fablecrown – mit eigenen Ideen, Namen und Regeln. Frag deine Spielleitung, ob sie am Tisch erlaubt sind.",
+   "neu": "Pro SRD-Klasse stammt eine Unterklasse aus dem SRD 5.2.1. Alle mit ✦ markierten sind Eigenkreationen von Fablecrown – mit eigenen Ideen, Namen und Regeln. Frag deine Spielleitung, ob sie am Tisch erlaubt sind."
+  },
+  {
+   "id": "C02-04",
+   "quelle": "quelle/help.js",
+   "alt": "Effekte sind laufende Zauber und Zustände mit Dauer, z. B. Segnen für 10 Runden. Die App zählt die Runden bei jedem „Nächster Zug“ herunter.",
+   "neu": "Effekte sind laufende Zauber und Zustände mit Dauer, z. B. Segnen für 10 Runden. Die App zählt ihre Runden beim Zugwechsel herunter – je nach Effekt zu Beginn oder am Ende des passenden Zuges."
+  },
+  {
+   "id": "C02-05",
+   "quelle": "quelle/help.js",
+   "alt": "Erinnerungen an Rettungswürfe („am Ende des Zuges wiederholen“) erscheinen genau dann, wenn die betroffene Kreatur dran ist.",
+   "neu": "Erinnerungen an wiederholte Rettungswürfe erscheinen zu Beginn oder am Ende des Zuges der betroffenen Kreatur – so, wie es der Effekt verlangt."
+  },
+  {
+   "id": "C02-06",
+   "quelle": "quelle/help.js",
+   "alt": "„Neuer Zug“ setzt alles zurück. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.",
+   "neu": "„Neuer Zug“ setzt deine Zugressourcen zurück, etwa Aktion, Bonusaktion und Bewegung. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist."
+  },
+  {
+   "id": "C02-07",
+   "quelle": "quelle/help.js",
+   "alt": "Rettungswurf (RW): Du wehrst etwas ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Hervorgehobene Rettungswürfe sind geübt, dort zählt dein Übungsbonus mit.",
+   "neu": "Rettungswurf (RW): Du wehrst eine Gefahr ab, etwa Gift (KON), einen Feuerball (GES) oder eine Bezauberung (WEI). Bei hervorgehobenen Rettungswürfen bist du geübt und addierst deinen Übungsbonus."
+  },
+  {
+   "id": "C02-08",
+   "quelle": "quelle/help.js",
+   "alt": "Der Modifikator (in Klammern) ist das, was bei Würfen zählt: (Wert − 10) ÷ 2, abgerundet.",
+   "neu": "Der Modifikator (in Klammern) zählt bei Würfen: (Attributswert − 10) ÷ 2, abgerundet."
+  },
+  {
+   "id": "C02-09",
+   "quelle": "quelle/help.js",
+   "alt": "Am Tisch spielt ihr gemeinsam: Würfe, Initiative, Effekte und Handouts sind für alle sichtbar, die im selben Raum sind.",
+   "neu": "Am Tisch spielt ihr gemeinsam im selben Raum: Initiative, gemeinsame Effekte und freigegebene Handouts sehen alle. Bei Würfen entscheidet die gewählte Sichtbarkeit, wer sie sieht."
+  },
+  {
+   "id": "C02-10",
+   "quelle": "quelle/help.js",
+   "alt": "Die App rät nie: Wo sie etwas nicht wissen kann, fragt sie nach oder zeigt den SG an.",
+   "neu": "Wo der App Angaben für eine Regelentscheidung fehlen, zeigt sie den SG oder einen Hinweis an – die Entscheidung trifft dann eure Spielleitung."
+  },
+  {
+   "id": "C02-11",
+   "quelle": "quelle/extra.js",
+   "alt": "+2 auf Zauberangriffe; ignoriert halbe Deckung.",
+   "neu": "+2 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung."
+  },
+  {
+   "id": "C02-12",
+   "quelle": "quelle/extra.js",
+   "alt": "+3 auf Zauberangriffe; ignoriert halbe Deckung.",
+   "neu": "+3 auf Zauberangriffe; deine Zauberangriffe ignorieren halbe Deckung."
+  },
+  {
+   "id": "C02-13",
+   "quelle": "quelle/items2.js",
+   "alt": "Sieht aus wie ein Heiltrank. Getrunken: 4W6 Gift und KON SG 13, sonst 1 Stunde vergiftet.",
+   "neu": "Sieht aus wie ein Heiltrank. Getrunken: 4W6 Giftschaden; misslingt ein KON-Rettungswurf gegen SG 13, bist du 1 Stunde vergiftet."
+  },
+  {
+   "id": "C02-14",
+   "quelle": "quelle/data.js",
+   "alt": "+1 auf KON, WEI oder CHA. Wenn du mit einem Zauber oder einer Fähigkeit heilst, heilt das Ziel zusätzlich TP in Höhe deines Übungsbonus.",
+   "neu": "+1 auf KON, WEI oder CHA. Wenn du mit einem Zauber oder einer Fähigkeit heilst, erhält das Ziel zusätzlich TP in Höhe deines Übungsbonus zurück."
+  },
+  {
+   "id": "C02-15",
+   "quelle": "quelle/data.js",
+   "alt": "+1 auf KON oder WEI. Dein TP-Maximum steigt um 1 pro Stufe. Du hast Vorteil auf Rettungswürfe gegen verängstigt.",
+   "neu": "+1 auf KON oder WEI. Dein TP-Maximum steigt um 1 pro Stufe. Du hast Vorteil auf Rettungswürfe gegen den Zustand verängstigt."
+  },
+  {
+   "id": "C02-16",
+   "quelle": "quelle/data.js",
+   "alt": "Übung in einer zusätzlichen Fertigkeit (z. B. Heilkunde oder Naturkunde). Gibt eine Kreatur während einer kurzen Rast mit deiner Pflege einen Trefferwürfel aus, heilt sie zusätzlich 1W6. Nutzungen = ÜB pro langer Rast.",
+   "neu": "Übung in einer zusätzlichen Fertigkeit (z. B. Heilkunde oder Naturkunde). Gibt eine Kreatur während einer kurzen Rast mit deiner Pflege einen Trefferwürfel aus, erhält sie zusätzlich 1W6 TP zurück. Nutzungen = ÜB pro langer Rast."
+  },
+  {
+   "id": "C02-17",
+   "quelle": "quelle/extra.js",
+   "alt": "Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich halb und greift als Bonusaktion an.",
+   "neu": "Toben: Bringt er eine Kreatur auf 0 TP, bewegt er sich bis zur Hälfte seiner Bewegungsrate und greift als Bonusaktion an."
+  },
+  {
+   "id": "C02-18",
+   "quelle": "quelle/extra.js",
+   "alt": "Mehrfachangriff: zwei Angriffe. Mutig: Vorteil gegen verängstigt.",
+   "neu": "Mehrfachangriff: zwei Angriffe. Mutig: Vorteil auf Rettungswürfe gegen den Zustand verängstigt."
+  },
+  {
+   "id": "C02-24",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Seidlinge sind ein mottenartiges Volk aus moosigen Wäldern und alten Seidenstädten. Ihre Flügel ermöglichen ihnen das Gleiten; mit zunehmender Erfahrung können sie für kurze Zeit fliegen. Fühler, Webkunst und Gastfreundschaft prägen ihre Erscheinung und viele ihrer Gemeinschaften.",
+   "neu": "✦ Seidlinge sind ein mottenartiges Volk aus moosigen Wäldern und alten Seidenstädten. Fühler und weiche Flügel bestimmen ihre Gestalt: Stürzen sie, breiten sie die Flügel aus und gleiten sanft zu Boden, und mit wachsender Erfahrung tragen die Flügel sie für kurze Zeit auch in die Luft. Webkunst und Gastfreundschaft prägen viele ihrer Gemeinschaften."
+  },
+  {
+   "id": "C02-25",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Oculi besitzen einen etwas grösseren Kopf mit drei Augen. Das dritte Auge nimmt feine magische Veränderungen wahr. Die Kunst der Beobachtung prägt ihre Handwerks- und Erzähltraditionen.",
+   "neu": "✦ Oculi besitzen einen etwas grösseren Kopf mit drei Augen. Richten sie den Blick konzentriert auf etwas, erkennen sie das Flimmern wirkender Magie, und für kurze Zeit öffnet ihnen das dritte Auge sogar den Blick auf Unsichtbares. Die Kunst der Beobachtung prägt ihre Handwerks- und Erzähltraditionen."
+  },
+  {
+   "id": "C02-26",
+   "quelle": "quelle/subs2.js",
+   "alt": "Du meisterst den waffenlosen Kampf bis zur Vollendung. Deine Schläge werfen Gegner um, stossen sie fort oder unterbinden ihre Gelegenheitsangriffe – und dein Körper heilt sich selbst.",
+   "neu": "Du meisterst den waffenlosen Kampf. Ein gezielter Schlaghagel kann Gegner zu Boden werfen, fortstossen oder so aus dem Tritt bringen, dass sie niemandem mehr nachschlagen – und später lernst du, deine eigenen Wunden aus innerer Ruhe heraus zu schliessen."
+  },
+  {
+   "id": "C02-27",
+   "quelle": "quelle/subs2.js",
+   "alt": "Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später wachsen dir Drachenflügel.",
+   "neu": "Die Macht der Drachen hat deine Magie geprägt. Deine Haut wird zäh wie Schuppen, deine Zauber tragen die Kraft deines Ahnen, und später breitest du für eine Weile Drachenflügel aus und erhebst dich in die Lüfte."
+  },
+  {
+   "id": "C03-01",
+   "quelle": "quelle/flavor.js",
+   "alt": "✦ Dein eigenes Blut ist die Quelle ungewöhnlicher Magie. Du kannst damit Feinde schwächen oder Wunden versorgen, doch jeder Einsatz verlangt dir etwas ab.",
+   "neu": "✦ Dein Blut ist die Quelle deiner Magie. Du formst daraus rote Lanzen und Riten, die Feinde schwächen oder Wunden schliessen. Gehen dir die Blutladungen aus, bezahlst du manche Kräfte mit eigener Lebenskraft."
+  },
+  {
+   "id": "C03-02",
+   "quelle": "quelle/flavor.js",
+   "alt": "✦ Du bindest Flüche an deine Waffe und richtest sie gegen ausgewählte Gegner. Deine Stärke liegt darin, Beute zu markieren, ihre Schwächen auszunutzen und den entscheidenden Treffer zu setzen.",
+   "neu": "✦ Du legst ausgewählten Gegnern eine Fluchmarke auf. Bei jedem Treffer deiner Waffe glüht das Mal auf: Du schwächst deine Beute, schneidest ihr den Fluchtweg ab oder nutzt ihre Blösse für den entscheidenden Schlag."
+  },
+  {
+   "id": "C03-03",
+   "quelle": "quelle/flavor.js",
+   "alt": "Das Erbe der Drachen zeichnet sich in den Schuppen und der Gestalt der Drachenblütigen ab. In ihrer Brust ruht die Kraft einer elementaren Atemwaffe, deren Art und Widerstandskraft von ihrer Abstammung geprägt sind.",
+   "neu": "Das Erbe der Drachen zeigt sich in den Schuppen und der Gestalt der Drachenblütigen. In ihrer Brust ruht ein elementarer Odem, und dieselbe Kraft, die in ihm lodert, schützt sie vor Schaden seiner Art."
+  },
+  {
+   "id": "C03-04",
+   "quelle": "quelle/flavor.js",
+   "alt": "In vielen Gemeinschaften der Gnome werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt. Ihre angeborenen Gaben unterscheiden sich nach Abstammung, und ihr Geist widersteht so manchem magischen Einfluss.",
+   "neu": "In vielen Gemeinschaften der Gnome werden Geschichten, feines Handwerk und die Kunst der Illusion gepflegt. Ihre angeborenen Gaben unterscheiden sich nach Abstammung, und ihr wacher Geist widersteht so manchem Angriff auf Verstand und Willen."
+  },
+  {
+   "id": "C03-05",
+   "quelle": "quelle/subs2.js",
+   "alt": "Die Erinnerung an deine Ahnen begleitet dich in den Kampf. Im Rausch rufst du ihren Schutz herbei und stärkst Gefährten, während du die Angriffe der Gegner auf dich ziehst.",
+   "neu": "Die Erinnerung an deine Ahnen begleitet dich in den Kampf. Im Rausch rufst du ihre Geister herbei: Sie schirmen dich und deine Gefährten ab und stehen euch in den gefährlichsten Augenblicken bei."
+  },
+  {
+   "id": "C03-06",
+   "quelle": "quelle/subs.js",
+   "alt": "Dein Schutzherr ist ein Wesen aus dem Raum zwischen Licht und Dunkel. Es leiht dir eine Klinge aus Schatten – und die Fähigkeit, selbst zum Schatten zu werden.",
+   "neu": "Dein Schutzherr ist ein Wesen aus dem Raum zwischen Licht und Dunkel. Mit seinem Mal hüllst du Gegner in Schatten, und später lernst du, einem Treffer als Schatten zu entgleiten und aus der Dunkelheit zurückzuschlagen."
+  },
+  {
+   "id": "C03-07",
+   "quelle": "quelle/subs2.js",
+   "alt": "Deine Lieder folgen den Sternbildern. Deine Inspiration schützt Verbündete wie ein Leitstern, und wenn du singst, fällt Sternenlicht auf das Schlachtfeld.",
+   "neu": "Deine Lieder folgen den Sternbildern. Deine Inspiration leuchtet Gefährten wie ein Leitstern, und später lässt du Sternenlicht aufflammen, das sie schützt und sich gegen eure Feinde richtet."
+  },
+  {
+   "id": "C03-08",
+   "quelle": "quelle/subs2.js",
+   "alt": "Du formst rohe Energie zu Feuer, Blitz und Kälte. Deine Schadenszauber treffen härter, und du kannst Verbündete aus ihrem Wirkungsbereich aussparen.",
+   "neu": "Du formst rohe Energie zu Feuer, Blitz und Kälte. Deine Hervorrufungen treffen härter, und du lernst, Gefährten mitten im Sturm deiner Hervorrufungen zu verschonen."
+  },
+  {
+   "id": "C03-09",
+   "quelle": "quelle/subs2.js",
+   "alt": "Für dich ist jeder Moment ein Gewebe aus Fäden. Du siehst, welche reissen werden – und manchmal ziehst du ein wenig daran.",
+   "neu": "Für dich ist jeder Moment ein Gewebe aus Fäden. Du spürst, wo sie sich spannen, und ziehst im richtigen Augenblick daran – für dich oder für deine Gefährten."
+  },
+  {
+   "id": "C03-10",
+   "quelle": "quelle/subs2.js",
+   "alt": "Jeder Spiegel ist ein Fenster, und du hast gelernt hindurchzusehen. Deine Trugbilder werfen Licht – und schneiden wie Glas.",
+   "neu": "Jeder Spiegel fängt Licht und Magie. Deine Trugbilder glänzen wie poliertes Glas, ihre Scherben können Angreifer schneiden, und mit der Zeit wirfst du sogar fremde Magie zurück."
+  },
+  {
+   "id": "C03-11",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du formst deinen Fadenträger als Schwarm aus Insekten, Sporen oder Fäden. Über ihn erreichst du weitere Gegner, erschwerst Bewegungen und erkundest deine Umgebung.",
+   "neu": "Du formst deinen Fadenträger zu einem magischen Schwarm aus Insekten, Sporen oder Fäden. Durch ihn erreichst du weitere Gegner, hemmst ihre Schritte und siehst ein Stück weiter, als deine Augen reichen. Der Schwarm bleibt ein Gebilde deiner Magie und handelt nie aus eigenem Willen."
+  },
+  {
+   "id": "C04-01",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie auf Stufe 5 aufsteigen, das ist freiwillig. Der Ton ist Komödie: Niemand Wichtiges stirbt, Monster sind eher Hindernisse als Bedrohungen, und die beste Lösung ist oft die dümmste.",
+   "neu": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie freiwillig auf Stufe 5 aufsteigen. Der Ton ist Komödie: Monster sind eher Hindernisse als Bedrohungen, Kämpfe müssen nicht tödlich enden, und die beste Lösung ist oft die dümmste. Nur für Barnabas geht es wirklich um Leben und Tod."
+  },
+  {
+   "id": "C04-02",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und lass es klappen.",
+   "neu": "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und damit eine echte Chance, dass es klappt."
+  },
+  {
+   "id": "C04-03",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "- **Immer:** Kein Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es.",
+   "neu": "- **Rückschläge:** Kein einzelner Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es."
+  },
+  {
+   "id": "C04-04",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten).",
+   "neu": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten)."
+  },
+  {
+   "id": "C04-06",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (bei 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen.",
+   "neu": "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (ab 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen."
+  },
+  {
+   "id": "C04-07",
+   "quelle": "quelle/adv-krug.js",
+   "alt": "Nur bei 11 Sternepunkten",
+   "neu": "Ab 11 Sternepunkten"
+  },
+  {
+   "id": "C04-08",
+   "quelle": "quelle/adv-machtader.js",
+   "alt": "*„Im Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*",
+   "neu": "*„Auf dem Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*"
+  },
+  {
+   "id": "C04-09",
+   "quelle": "quelle/adv-machtader.js",
+   "alt": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit der Spalt im Dorfplatz offen liegt, ist sie stärker und schneller wütend.",
+   "neu": "Sie wuchs bei Brannok auf und kennt nichts anderes als ihn. Seit sich auf dem Dorfplatz der Spalt geöffnet hat, ist sie stärker und gerät schneller in Rage."
+  },
+  {
+   "id": "C04-10",
+   "quelle": "quelle/adv-machtader.js",
+   "alt": "Wer eine passive Wahrnehmung von 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*",
+   "neu": "Wer eine passive Wahrnehmung von mindestens 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*"
+  },
+  {
+   "id": "C04-11",
+   "quelle": "quelle/adv-machtader.js",
+   "alt": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege befreit ihn:",
+   "neu": "Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege hilft, ihn zu befreien oder seine Gegenwehr zu brechen:"
+  },
+  {
+   "id": "C05-01",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du kannst mit der Kreatur, die dein Roter Faden markiert, telepathisch sprechen (Reichweite 1,5 km).",
+   "neu": "Du kannst mit der Kreatur, die dein Roter Faden markiert, telepathisch sprechen (Reichweite 1,5 km)."
+  },
+  {
+   "id": "C05-02",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Deine Nahkampfreichweite mit gerunten Waffen steigt um 1,5 m.",
+   "neu": "Deine Nahkampfreichweite mit runenbeschrifteten Waffen steigt um 1,5 m."
+  },
+  {
+   "id": "C05-03",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du und Verbündete in 3 m habt Vorteil auf Rettungswürfe gegen verängstigt und gegen Umwerfen oder Verschieben.",
+   "neu": "Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Umwerfen und Verschieben."
+  },
+  {
+   "id": "C05-04",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Aktion, 1× pro langer Rast: 1 Minute lang haben Verbündete in 3 m (auch du) Resistenz gegen allen Schaden ausser psychischem.",
+   "neu": "Aktion, 1× pro langer Rast: Du und deine Verbündeten in 3 m habt 1 Minute lang Resistenz gegen alle Schadensarten ausser psychischem Schaden."
+  },
+  {
+   "id": "C05-05",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Aktion: Bewege ein unbeaufsichtigtes Objekt bis 5 kg in 9 m um bis zu 3 m. Kein Angriff, keine Aktivierung magischer Gegenstände, keine Manipulation getragener Gegenstände.",
+   "neu": "Aktion: Bewege ein unbeaufsichtigtes Objekt von höchstens 5 kg in 9 m Reichweite um bis zu 3 m. Kein Angriff, keine Aktivierung magischer Gegenstände, keine Manipulation getragener Gegenstände."
+  },
+  {
+   "id": "C05-06",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Keine Angriffe, keine magischen Gegenstände aktivieren.",
+   "neu": "Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Damit kannst du weder angreifen noch magische Gegenstände aktivieren."
+  },
+  {
+   "id": "C05-07",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Biss packt (Entkommen SG 12) mittelgrosse Ziele. Verschlucken: blind, festgesetzt, 3W6 Säure pro Zug.",
+   "neu": "Biss packt mittelgrosse Ziele (Entkommen SG 12). Verschlucken: blind, festgesetzt, 3W6 Säure pro Zug."
+  },
+  {
+   "id": "C05-08",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Schwarm: bei halben TP oder weniger nur 1W4 Schaden. Resistenz gegen Wucht/Stich/Hieb.",
+   "neu": "Schwarm: bei halben TP oder weniger nur 1W4 Schaden. Resistenz gegen Wucht-, Stich- und Hiebschaden."
+  },
+  {
+   "id": "C06-01",
+   "quelle": "quelle/items2.js",
+   "alt": "+2 RK. Wirst du gegen deinen Willen über den Boden bewegt, verringert deine Reaktion das um bis zu 3 m.",
+   "neu": "+2 RK. Wirst du gegen deinen Willen über den Boden bewegt, kannst du die Strecke als Reaktion um bis zu 3 m verkürzen."
+  },
+  {
+   "id": "C06-02",
+   "quelle": "quelle/items2.js",
+   "alt": "Immun gegen Gedankenlesen, Lügenerkennung und Gesinnung erkennen. Telepathie nur mit deiner Erlaubnis.",
+   "neu": "Immun gegen Gedankenlesen sowie das Erkennen von Lügen und deiner Gesinnung. Telepathie nur mit deiner Erlaubnis."
+  },
+  {
+   "id": "C06-03",
+   "quelle": "quelle/items2.js",
+   "alt": "Alle 10 Minuten 1W6 TP zurück (ab 1 TP). Verlorene Körperteile wachsen nach.",
+   "neu": "Alle 10 Minuten erhältst du 1W6 TP zurück (ab 1 TP). Verlorene Körperteile wachsen nach."
+  },
+  {
+   "id": "C06-04",
+   "quelle": "quelle/items2.js",
+   "alt": "Speichert Zauber bis zu insgesamt 5 Graden; der Träger wirkt sie später.",
+   "neu": "Speichert Zauber mit insgesamt bis zu 5 Zaubergraden. Der Träger kann sie später wirken."
+  },
+  {
+   "id": "C06-05",
+   "quelle": "quelle/items2.js",
+   "alt": "Magieaktion: Du und bis zu 199 Gefährten verschwinden in eine sichere Halbebene, bis zu 200 Tage geteilt durch die Anzahl.",
+   "neu": "Magieaktion: Du und bis zu 199 Gefährten gelangen in eine sichere Halbebene. Höchstdauer: 200 Tage geteilt durch die Anzahl der Anwesenden."
+  },
+  {
+   "id": "C06-06",
+   "quelle": "quelle/items2.js",
+   "alt": "7 Ladungen: 1 Minute lang die Richtung des nächsten feindseligen Wesens in 18 m.",
+   "neu": "7 Ladungen: Zeigt 1 Minute lang die Richtung des nächsten feindseligen Wesens innerhalb von 18 m an."
+  },
+  {
+   "id": "C06-07",
+   "quelle": "quelle/items2.js",
+   "alt": "Resistenz gegen Kälte, Eis und Schnee sind kein schwieriges Gelände für dich.",
+   "neu": "Resistenz gegen Kälte. Eis und Schnee gelten für dich nicht als schwieriges Gelände."
+  },
+  {
+   "id": "C06-08",
+   "quelle": "quelle/items2.js",
+   "alt": "Geöffnet quillt dichter Rauch heraus (18 m und wachsend, stark verdeckt).",
+   "neu": "Aus der geöffneten Flasche quillt dichter Rauch (18 m und wachsend, stark verdeckt)."
+  },
+  {
+   "id": "C06-09",
+   "quelle": "quelle/items2.js",
+   "alt": "Vorteil auf Wahrnehmung, die auf Sicht beruht; erkennt Details auf grosse Entfernung.",
+   "neu": "Vorteil auf Wahrnehmung, die auf Sicht beruht. Du erkennst Details auf grosse Entfernung."
+  },
+  {
+   "id": "C06-10",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 RK; du giltst als geübt darin, auch ohne Übung in mittlerer oder schwerer Rüstung.",
+   "neu": "+1 RK. Du giltst im Tragen dieser Rüstung als geübt, auch ohne Übung in mittlerer oder schwerer Rüstung."
+  },
+  {
+   "id": "C06-11",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Biss: STÄ SG 11 oder liegend (nur höchstens mittelgrosse Ziele).",
+   "neu": "Biss: STÄ SG 11 oder liegend (nur Ziele bis einschliesslich mittelgross)."
+  },
+  {
+   "id": "C06-12",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Mehrfachangriff: zwei Schnabelhiebe, einer kann Krallen sein. Krallen packen (Entkommen SG 19), festgesetzt, und tragen Beute fort.",
+   "neu": "Mehrfachangriff: zwei Schnabelhiebe, einer davon kann ein Krallenangriff sein. Krallen packen (Entkommen SG 19), das Ziel ist festgesetzt. Der Roc trägt Beute fort."
+  },
+  {
+   "id": "C06-13",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Tentakel packt (Entkommen SG 13), festgesetzt. Tintenwolke zur Flucht. Wasseratmer.",
+   "neu": "Tentakel packt (Entkommen SG 13), das Ziel ist festgesetzt. Tintenwolke zur Flucht. Wasseratmer."
+  },
+  {
+   "id": "C06-14",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Himmlisch. Lässt sich als Reittier zähmen.",
+   "neu": "Himmlisches Wesen. Lässt sich als Reittier zähmen."
+  },
+  {
+   "id": "C07-01",
+   "quelle": "quelle/items2.js",
+   "alt": "Kletter- und Schwimmbewegung gleich deiner Bewegungsrate, +5 auf Athletik dafür.",
+   "neu": "Deine Kletter- und Schwimmbewegung entsprechen deiner Bewegungsrate. +5 auf Athletik beim Klettern oder Schwimmen."
+  },
+  {
+   "id": "C07-02",
+   "quelle": "quelle/items2.js",
+   "alt": "Angriffe gegen dich haben Nachteil. Erleidest du Schaden, wirkt er bis zu deinem nächsten Zug nicht.",
+   "neu": "Angriffe gegen dich haben Nachteil. Erleidest du Schaden, setzt diese Wirkung bis zu deinem nächsten Zug aus."
+  },
+  {
+   "id": "C07-03",
+   "quelle": "quelle/items2.js",
+   "alt": "Magieaktion: 1 Minute durch feste Stoffe sehen (9 m). Mehrmals täglich: KON SG 15, sonst Erschöpfung.",
+   "neu": "Magieaktion: 1 Minute durch feste Stoffe sehen (9 m). Bei mehrmaliger Nutzung am selben Tag: KON SG 15, sonst Erschöpfung."
+  },
+  {
+   "id": "C07-04",
+   "quelle": "quelle/items2.js",
+   "alt": "Reaktion: Fernkampfschaden um 1W10 + GES verringern; bei 0 fängst du das Geschoss.",
+   "neu": "Reaktion: Fernkampfschaden um 1W10 + GES verringern. Sinkt er auf 0, fängst du das Geschoss."
+  },
+  {
+   "id": "C07-05",
+   "quelle": "quelle/items2.js",
+   "alt": "Waffe oder 20 Geschosse werden 1 Stunde zu +3.",
+   "neu": "Waffe oder 20 Geschosse erhalten für 1 Stunde einen Bonus von +3."
+  },
+  {
+   "id": "C07-06",
+   "quelle": "quelle/items2.js",
+   "alt": "Vorteil auf Wahrnehmung (Sicht), Dunkelsicht 36 m, siehst Unsichtbares und Ätherisches.",
+   "neu": "Vorteil auf Wahrnehmung (Sicht), Dunkelsicht 36 m. Du siehst Unsichtbares und Ätherisches."
+  },
+  {
+   "id": "C07-07",
+   "quelle": "quelle/items2.js",
+   "alt": "Treffer: +2W6 nekrotisch und KON SG 15, sonst keine Heilung bis zum Beginn deines nächsten Zuges.",
+   "neu": "Treffer: +2W6 nekrotischer Schaden. Misslingt dem Ziel ein KON-Rettungswurf gegen SG 15, kann es bis zum Beginn deines nächsten Zuges nicht geheilt werden."
+  },
+  {
+   "id": "C07-08",
+   "quelle": "quelle/items2.js",
+   "alt": "3 Ladungen: Reaktion, um einen misslungenen GES-Rettungswurf in einen Erfolg zu verwandeln.",
+   "neu": "3 Ladungen: Als Reaktion kannst du einen misslungenen GES-Rettungswurf in einen Erfolg verwandeln."
+  },
+  {
+   "id": "C07-09",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 RK, Vorteil auf Rettungswürfe gegen Drachenodem und Resistenz gegen die Schadensart des Drachen. 1× pro Tag nächsten Drachen dieser Art spüren.",
+   "neu": "+1 RK, Vorteil auf Rettungswürfe gegen Drachenodem und Resistenz gegen die Schadensart des Drachen. 1× pro Tag kannst du den nächsten Drachen dieser Art spüren."
+  },
+  {
+   "id": "C07-10",
+   "quelle": "quelle/items2.js",
+   "alt": "Kampfstab +3. 10 Ladungen: Treffer +1W6 Energie pro Ladung (bis 3).",
+   "neu": "Kampfstab +3. 10 Ladungen: Bei einem Treffer +1W6 Energieschaden pro Ladung (bis 3)."
+  },
+  {
+   "id": "C07-11",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Aggressiv: Bonusaktion bis zur Bewegungsrate auf einen Feind zu.",
+   "neu": "Aggressiv: Als Bonusaktion bewegt er sich bis zu seiner Bewegungsrate auf einen Feind zu."
+  },
+  {
+   "id": "C07-12",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Rammen nach 6 m Anlauf: +2W4 Wucht und liegend. Trittsicher.",
+   "neu": "Rammen nach 6 m Anlauf: +2W4 Wuchtschaden, das Ziel wird umgeworfen. Trittsicher."
+  },
+  {
+   "id": "C07-13",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Mehrfachangriff: Biss und Schwanzstachel. Biss packt (Entkommen SG 19), festgesetzt. Verschlucken: STÄ SG 19, Säure pro Zug.",
+   "neu": "Mehrfachangriff: Biss und Schwanzstachel. Biss: Das Ziel wird gepackt (Entkommen SG 19) und festgesetzt. Verschlucken: STÄ SG 19, Säure pro Zug."
+  },
+  {
+   "id": "C07-14",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Biss packt (Entkommen SG 17), festgesetzt. Hitzeaura: Berührung 3W6 Feuer. Verschlucken: STÄ SG 19.",
+   "neu": "Biss: Das Ziel wird gepackt (Entkommen SG 17) und festgesetzt. Hitzeaura: Berührung 3W6 Feuerschaden. Verschlucken: STÄ SG 19."
+  },
+  {
+   "id": "C07-15",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Klaue: KON SG 10 oder gelähmt (bis zum Ende seines nächsten Zuges, nicht Untote). Gestank: KON SG 10 oder vergiftet.",
+   "neu": "Klaue: KON SG 10 oder gelähmt (bis zum Ende seines nächsten Zuges; ausgenommen Untote). Gestank: KON SG 10 oder vergiftet."
+  },
+  {
+   "id": "C07-16",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Ätherischer Schritt mit Reiter. Verleiht Licht 3 m.",
+   "neu": "Ätherischer Schritt mit Reiter. Strahlt Licht in 3 m aus."
+  },
+  {
+   "id": "C07-17",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Mehrfachangriff: zwei Fäuste. Schützt seinen Träger (Schaden geteilt), speichert einen Zauber.",
+   "neu": "Mehrfachangriff: zwei Faustangriffe. Schützt seinen Träger (Schaden geteilt) und speichert einen Zauber."
+  },
+  {
+   "id": "C07-18",
+   "quelle": "quelle/monsters2.js",
+   "alt": "Schere packt (SG 11). Amphibisch.",
+   "neu": "Schere: Das Ziel wird gepackt (SG 11). Amphibisch."
+  },
+  {
+   "id": "C07-19",
+   "quelle": "quelle/extra.js",
+   "alt": "Handys und PCs spielen zusammen: Alle im selben Raum sehen Würfe, Initiative und die Gruppe live. Kein Konto nötig.",
+   "neu": "Handy, Tablet und PC spielen zusammen, ganz ohne Konto. Solange die Verbindung steht, teilt ihr Initiative und Gruppe. Bei Würfen entscheidet die gewählte Sichtbarkeit, wer sie sieht."
+  },
+  {
+   "id": "C07-20",
+   "quelle": "quelle/extra.js",
+   "alt": "Gib deiner Runde einen Namen – die App hängt einen Zufallscode an, damit niemand Fremdes hineinfindet.",
+   "neu": "Gib deiner Runde einen Namen – die App hängt einen Zufallscode an. Teile den vollständigen Raumcode nur mit deiner Gruppe."
+  },
+  {
+   "id": "C07-21",
+   "quelle": "quelle/extra.js",
+   "alt": "Vom Handy auf den PC oder umgekehrt: Auf dem alten Gerät „Senden“ tippen, auf dem neuen Gerät den Code eingeben. Beide Geräte brauchen Internet.",
+   "neu": "Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet."
+  },
+  {
+   "id": "C07-22",
+   "quelle": "quelle/app.js",
+   "alt": "Sichere deine Helden jetzt über „Exportieren“.",
+   "neu": "Sichere deine Helden jetzt unter „Helden“ mit „Alles sichern“."
+  },
+  {
+   "id": "C07-23",
+   "quelle": "quelle/app.js",
+   "alt": "Klasse wählen / suchen",
+   "neu": "Klasse suchen"
+  },
+  {
+   "id": "C08-01",
+   "quelle": "quelle/items2.js",
+   "alt": "+3 auf Angriff und Schaden, gegen Unholde und Untote +2W10 gleissend. Du und Verbündete in 3 m habt Vorteil auf Rettungswürfe gegen Zauber. Einstimmung nur für Paladine.",
+   "neu": "+3 auf Angriff und Schaden. Gegen Unholde und Untote zusätzlich +2W10 gleissender Schaden. Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen Zauber. Einstimmung nur für Paladine."
+  },
+  {
+   "id": "C08-02",
+   "quelle": "quelle/items2.js",
+   "alt": "Treffer: zusätzlich 1W6 Kälte. Resistenz gegen Feuer. Bei Frost leuchtet die Klinge, sie kann Feuer löschen.",
+   "neu": "Treffer: zusätzlich 1W6 Kälteschaden. Resistenz gegen Feuer. Bei Frost leuchtet die Klinge. Sie kann Feuer löschen."
+  },
+  {
+   "id": "C08-03",
+   "quelle": "quelle/items2.js",
+   "alt": "Griff ohne Klinge: Bonusaktion erzeugt eine Klinge aus Licht. +2 auf Angriff und Schaden, gleissender Schaden, gegen Untote +1W8.",
+   "neu": "Griff ohne Klinge: Als Bonusaktion erzeugst du eine Klinge aus Licht. +2 auf Angriff und Schaden; die Klinge verursacht gleissenden Schaden, gegen Untote zusätzlich +1W8."
+  },
+  {
+   "id": "C08-04",
+   "quelle": "quelle/items2.js",
+   "alt": "Bei einer 20: zusätzlich 15 nekrotisch, du erhältst 15 temporäre TP (nicht gegen Konstrukte und Untote).",
+   "neu": "Bei einer 20: zusätzlich 15 nekrotischer Schaden, und du erhältst 15 temporäre TP. Gilt nicht gegen Konstrukte und Untote."
+  },
+  {
+   "id": "C08-05",
+   "quelle": "quelle/items2.js",
+   "alt": "Plattenpanzer: Resistenz gegen Wucht, Stich und Hieb. 1× pro Tag 10 Minuten Immunität dagegen.",
+   "neu": "Plattenpanzer: Resistenz gegen Wucht-, Stich- und Hiebschaden. 1× pro Tag für 10 Minuten Immunität gegen diese Schadensarten."
+  },
+  {
+   "id": "C08-06",
+   "quelle": "quelle/items2.js",
+   "alt": "Resistenz gegen Wucht, Stich oder Hieb. Fluch: Gegen die beiden anderen Arten bist du verwundbar, und du willst die Rüstung nicht ablegen.",
+   "neu": "Resistenz gegen Wucht-, Stich- oder Hiebschaden. Fluch: Gegen die beiden anderen Schadensarten bist du verwundbar, und du willst die Rüstung nicht ablegen."
+  },
+  {
+   "id": "C08-07",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 RK. Bonusaktion: Die Rüstung sieht aus wie gewöhnliche Kleidung oder eine andere Rüstung.",
+   "neu": "+1 RK. Als Bonusaktion lässt du die Rüstung wie gewöhnliche Kleidung oder eine andere Rüstung aussehen."
+  },
+  {
+   "id": "C08-08",
+   "quelle": "quelle/items2.js",
+   "alt": "1× pro Tag: Kreaturen deiner Wahl in 36 m WEI SG 15, sonst 8 Stunden bezaubert.",
+   "neu": "1× pro Tag: Kreaturen deiner Wahl in 36 m legen einen WEI-Rettungswurf gegen SG 15 ab. Bei Misserfolg sind sie 8 Stunden bezaubert."
+  },
+  {
+   "id": "C02-19",
+   "quelle": "quelle/data.js",
+   "alt": "+1 STÄ oder GES. Vorteil auf Angriffe gegen von dir gepackte Kreaturen; bei einem Treffer mit einem waffenlosen Schlag kannst du zugleich packen; gepackte Kreaturen ziehst du ohne zusätzliche Bewegungskosten mit.",
+   "neu": "+1 STÄ oder GES. Vorteil auf Angriffe gegen Kreaturen, die du gepackt hältst. Triffst du in deinem Zug mit einem waffenlosen Schlag als Teil der Angriffsaktion, kannst du einmal pro Zug Schaden zufügen und zugleich packen. Gepackte Kreaturen deiner Grösse oder kleiner ziehst du ohne zusätzliche Bewegungskosten mit.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-20",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (1 Minute). Beim nächsten Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. 1× pro Tag.",
+   "neu": "+1 auf Angriff und Schaden. Bonusaktion: Klinge vergiften (bis zu 1 Minute oder bis zum nächsten Treffer). Beim Treffer KON SG 15, sonst 2W10 Gift und 1 Minute vergiftet. Danach erst ab dem nächsten Morgengrauen wieder.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-21",
+   "quelle": "quelle/items2.js",
+   "alt": "Treffer wahlweise als Blitzschaden. 1× pro Tag geworfen als Blitzstrahl: 1,5 × 36 m, GES SG 13, 4W6 Blitz.",
+   "neu": "Treffer wahlweise als Blitzschaden statt Stich. Geworfen auf ein Ziel in bis zu 36 m: statt des Angriffswurfs ein 1,5 m breiter Blitz zwischen dir und dem Ziel. Das Ziel und alle anderen in der Linie (ausser dir): GES SG 13, 4W6 Blitz, halb bei Erfolg. Danach erscheint der Speer wieder in deiner Hand. Erst ab dem nächsten Morgengrauen wieder.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-22",
+   "quelle": "quelle/items2.js",
+   "alt": "+1 auf Angriff, Schaden und Rettungswürfe. 1× pro Tag einen W20-Wurf wiederholen. Manche Klingen gewähren Wünsche (1W4−1).",
+   "neu": "+1 auf Angriff und Schaden; +1 auf Rettungswürfe, solange du sie bei dir trägst. 1× bis zum nächsten Morgengrauen einen misslungenen W20-Test wiederholen, sofern du nicht kampfunfähig bist; das zweite Ergebnis gilt. 1W3 Wunschladungen: Eine Ladung wirkt Wunsch, höchstens eine pro Morgengrauen; ohne Ladungen verliert die Klinge diese Eigenschaft.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "C02-23",
+   "quelle": "quelle/items2.js",
+   "alt": "Erkläre einen Feind zum geschworenen Feind: Vorteil gegen ihn, er hat keine Deckung, zusätzlich 3W6 Stich.",
+   "neu": "Beim Fernkampfangriff mit dem Bogen erklärst du das Ziel zum geschworenen Feind (bis es stirbt oder 7 Tage später der Morgen anbricht; nur einer zugleich, ein neuer erst nach dem nächsten Morgengrauen). Gegen ihn: Vorteil mit diesem Bogen, kein Nachteil auf grosse Distanz, halbe und Dreivierteldeckung zählen nicht, Treffer +3W6 Stich. Solange er lebt, hast du Nachteil auf Angriffe mit allen anderen Waffen.",
+   "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  }
+ ]
+}

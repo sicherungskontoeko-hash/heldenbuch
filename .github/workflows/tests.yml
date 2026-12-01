@@ -1,0 +1,77 @@
+# Gesamttest: führt die komplette Regression (quelle/tests/run-all.sh) unter Linux aus.
+# Läuft bei jedem Hochladen eines Arbeitszweigs (nicht main) und von Hand (Actions → Gesamttest → Run workflow).
+# Baut und veröffentlicht nichts – nur Prüfung. Ergebnis: Zusammenfassung im Lauf und Protokolle als Artefakt.
+name: Gesamttest
+
+on:
+  push:
+    branches-ignore: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gesamttest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gesamttest:
+    name: Gesamttest (Linux)
+    runs-on: ubuntu-24.04   # Playwright 1.56 (quelle/package.json) unterstützt ubuntu-latest (26.04) nicht
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # run-all.sh baut historische Stände (dev.56/57) aus der Git-Historie
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Systempakete (virtueller Bildschirm für den Desktop-Test)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+      - name: Electron für den Desktop-Test
+        run: npm install --no-save --no-audit --no-fund electron@31.7.7
+      - name: Testabhängigkeiten (Node, Python, Chromium)
+        working-directory: quelle
+        shell: bash
+        run: |
+          # Fehler als öffentlich lesbare Annotation melden (letzte Zeilen der Ausgabe)
+          step() { local t=$1; shift; "$@" > /tmp/step.log 2>&1 || { tail -n 25 /tmp/step.log; echo "::error title=$t::$(tail -c 1500 /tmp/step.log | tr '\n\r' '  ')"; exit 1; }; tail -n 5 /tmp/step.log; }
+          step "npm ci" npm ci --no-audit --no-fund
+          step "playwright install-deps" npx playwright install-deps chromium   # ruft apt-get selbst mit sudo auf
+          # Python der Testumgebung zuerst (websockets für die lokale MQTT-Testfixture, numpy/Pillow für fc-marke)
+          echo "$PWD/node_modules/.fc-python/bin" >> "$GITHUB_PATH"
+      - name: Code-Formatierung prüfen (npm run format behebt es)
+        working-directory: quelle
+        shell: bash
+        run: npm run format:check || { echo "::error title=Formatierung::Code ist nicht formatiert – in quelle/ «npm run format» ausführen und erneut hochladen."; exit 1; }
+      - name: Gesamttest
+        if: success() || failure()
+        working-directory: quelle
+        shell: bash
+        run: |
+          export HB_VERSION="1.9.${{ github.run_number }}-test"
+          rc=0; npm test || rc=$?
+          # rote Suiten als Annotation, damit sie im PR ohne Protokoll-Download sichtbar sind
+          if [ -f tests/RESULTS.md ]; then grep -E '^\| ' tests/RESULTS.md | grep -vE '^\| Suite|^\|---' | grep -vE '^\|[^|]+\| 0 \|' | head -n 30 | while IFS= read -r l; do
+            log=$(printf '%s' "$l" | grep -oE 'tests/run-logs/[0-9]+\.log' | head -n 1)
+            detail=""; [ -n "$log" ] && [ -f "$log" ] && detail=$(grep -E '✘|Error|ABBRUCH|Traceback|not defined|Timeout' "$log" | head -n 6 | cut -c1-300 | tr '\n\r' '  ')
+            echo "::error title=Suite rot::$l ${detail}"; done || true; fi  # ohne rote Suite findet grep nichts (Exit 1 unter pipefail)
+          exit $rc
+      - name: Zusammenfassung
+        if: always()
+        working-directory: quelle
+        shell: bash
+        run: '[ -f tests/RESULTS.md ] && cat tests/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || echo "Kein Testprotokoll erzeugt." >> "$GITHUB_STEP_SUMMARY"'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gesamttest-protokolle
+          path: |
+            quelle/tests/RESULTS.md
+            quelle/tests/run-logs/
+          if-no-files-found: ignore
+          retention-days: 14

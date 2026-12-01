@@ -147,7 +147,7 @@ async function teil1() {
       res.noPollution = ({}).gkPolluted === undefined && Object.prototype.gkPolluted === undefined;
       return res; });
     T('GK07-T03 Ungültige/doppelte IDs, Runde, Initiative, Revision, gefährliche Schlüssel: keine Übernahme, keine Prototyp-Veränderung', Object.values(r).every(Boolean), r);
-    const r2 = await p.evaluate(() => { const d = __base(); d.npcs[0].v = -5; d.npcs[0].hp = 0; d.npcs[1].hp = null; d.npcs[1].hpMax = null; d.round = 1; __C(d); return { v: S.combat.npcs[0].v, hp: S.combat.npcs[0].hp, nul: S.combat.npcs[1].hp }; });
+    const r2 = await p.evaluate(() => { const d = __base(); d.npcs[0].v = -5; d.npcs[0].hp = 0; d.npcs[1].hp = null; d.npcs[1].hpMax = null; /* bis PO 30.11. mit round = 1 bei gleicher Revision (nur über die entfernte legacyCorrection zulässig); jetzt regulär neuerer Stand */ d.rev = 4; __C(d); return { v: S.combat.npcs[0].v, hp: S.combat.npcs[0].hp, nul: S.combat.npcs[1].hp }; });
     T('GK07-T03 Negative Initiative, 0 TP und explizites null aus älteren Daten bleiben gültig', r2.v === -5 && r2.hp === 0 && r2.nul === null, r2);
   }
   {

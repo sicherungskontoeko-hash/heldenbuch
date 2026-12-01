@@ -3,149 +3,748 @@
    2. Gegnerangriff gegen Helden: Zustand des Ziels (liegend, gelähmt, ausweichend …) → Vorteil/Nachteil, Kritisch in 1,5 m.
    3. Treffer beim Helden: Reaktionen (Schild, Unglaubliches Ausweichen), Resistenz-Hinweis, Zusatzeffekt des Angriffs (Rettungswurf oder gepackt).
    4. Rettungswurf-Anforderung: Entrinnen (Schurke/Mönch 7), Zusatzeffekt bei Misserfolg. */
-const AB_KEY = { 'STÄ': 'str', 'GES': 'dex', 'KON': 'con', 'INT': 'int', 'WEI': 'wis', 'CHA': 'cha' };
-const COND_WORD = [[/gelähmt/, 'paralyzed'], [/vergiftet/, 'poisoned'], [/liegend|liegt\b|umgeworfen/, 'prone'], [/festgesetzt/, 'restrained'], [/bewusstlos/, 'unconscious'], [/\bblind/, 'blinded'], [/verängstigt/, 'frightened'], [/betäubt/, 'stunned'], [/bezaubert/, 'charmed'], [/gepackt|\bpackt?\b|packen/, 'grappled'], [/kampfunfähig/, 'incapacitated'], [/\btaub\b/, 'deafened']];
+const AB_KEY = { STÄ: 'str', GES: 'dex', KON: 'con', INT: 'int', WEI: 'wis', CHA: 'cha' };
+const COND_WORD = [
+  [/gelähmt/, 'paralyzed'],
+  [/vergiftet/, 'poisoned'],
+  [/liegend|liegt\b|umgeworfen/, 'prone'],
+  [/festgesetzt/, 'restrained'],
+  [/bewusstlos/, 'unconscious'],
+  [/\bblind/, 'blinded'],
+  [/verängstigt/, 'frightened'],
+  [/betäubt/, 'stunned'],
+  [/bezaubert/, 'charmed'],
+  [/gepackt|\bpackt?\b|packen/, 'grappled'],
+  [/kampfunfähig/, 'incapacitated'],
+  [/\btaub\b/, 'deafened']
+];
 const condsIn = (t) => COND_WORD.filter(([re]) => re.test(String(t || ''))).map(([, k]) => k);
-const condNames = (l) => (l || []).filter((k) => COND[k]).map((k) => COND[k].name).join(', ');
+const condNames = (l) =>
+  (l || [])
+    .filter((k) => COND[k])
+    .map((k) => COND[k].name)
+    .join(', ');
 const condKeyOf = (name) => Object.keys(COND).find((k) => COND[k].name === name);
 
 /* Zauber ohne Schaden, deren Wirkung ein misslungener Rettungswurf auslöst: [Zustände, Wirkung bei Misserfolg] */
 const SPELL_COND = {
-  'hold-person': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'], 'hold-monster': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'],
-  'sleep': [['incapacitated'], 'am Ende seines nächsten Zuges erneuter Rettungswurf, sonst bewusstlos'], 'color-spray': [['blinded'], 'bis zum Ende deines nächsten Zuges'],
-  'stinking-cloud': [['poisoned'], 'ohne Aktion, solange es in der Wolke ist'], 'grease': [['prone'], ''], 'hideous-laughter': [['prone', 'incapacitated'], 'Wiederholung am Zugende und bei Schaden mit Vorteil'],
-  'command': [[], 'gehorcht dem Befehl im nächsten Zug'], 'faerie-fire': [[], 'leuchtet: Angriffe gegen es haben Vorteil, nicht unsichtbar'],
-  'slow': [[], 'halbe Bewegung, −2 RK und GES-Rettungswürfe, keine Reaktionen'], 'bane': [[], '−1W4 auf Angriffs- und Rettungswürfe'],
-  'irresistible-dance': [[], 'tanzt: Nachteil auf GES-Rettungswürfe und Angriffe, Angriffe gegen es mit Vorteil'], 'blindness-deafness': [['blinded'], 'oder taub (du wählst)'],
-  'fear': [['frightened'], 'muss fliehen'], 'entangle': [['restrained'], ''], 'web': [['restrained'], ''], 'charm-person': [['charmed'], ''], 'charm-monster': [['charmed'], ''],
-  'dominate-person': [['charmed'], 'du lenkst es'], 'dominate-monster': [['charmed'], 'du lenkst es'], 'dominate-beast': [['charmed'], 'du lenkst es'],
-  'hypnotic-pattern': [['charmed', 'incapacitated'], 'Bewegungsrate 0'], 'banishment': [['incapacitated'], 'verbannt'], 'flesh-to-stone': [['restrained'], 'am Zugende erneut, nach 3 Fehlschlägen versteinert'],
-  'suggestion': [['charmed'], 'folgt dem Vorschlag'], 'geas': [['charmed'], ''], 'confusion': [[], 'handelt verwirrt'], 'eyebite': [[], 'eingeschlafen, verängstigt oder krank (du wählst)'], 'polymorph': [[], 'verwandelt'],
-  'enthrall': [[], '−10 auf Wahrnehmung, auch passiv'], 'true-polymorph': [[], 'verwandelt']
+  'hold-person': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'],
+  'hold-monster': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'],
+  sleep: [['incapacitated'], 'am Ende seines nächsten Zuges erneuter Rettungswurf, sonst bewusstlos'],
+  'color-spray': [['blinded'], 'bis zum Ende deines nächsten Zuges'],
+  'stinking-cloud': [['poisoned'], 'ohne Aktion, solange es in der Wolke ist'],
+  grease: [['prone'], ''],
+  'hideous-laughter': [['prone', 'incapacitated'], 'Wiederholung am Zugende und bei Schaden mit Vorteil'],
+  command: [[], 'gehorcht dem Befehl im nächsten Zug'],
+  'faerie-fire': [[], 'leuchtet: Angriffe gegen es haben Vorteil, nicht unsichtbar'],
+  slow: [[], 'halbe Bewegung, −2 RK und GES-Rettungswürfe, keine Reaktionen'],
+  bane: [[], '−1W4 auf Angriffs- und Rettungswürfe'],
+  'irresistible-dance': [[], 'tanzt: Nachteil auf GES-Rettungswürfe und Angriffe, Angriffe gegen es mit Vorteil'],
+  'blindness-deafness': [['blinded'], 'oder taub (du wählst)'],
+  fear: [['frightened'], 'muss fliehen'],
+  entangle: [['restrained'], ''],
+  web: [['restrained'], ''],
+  'charm-person': [['charmed'], ''],
+  'charm-monster': [['charmed'], ''],
+  'dominate-person': [['charmed'], 'du lenkst es'],
+  'dominate-monster': [['charmed'], 'du lenkst es'],
+  'dominate-beast': [['charmed'], 'du lenkst es'],
+  'hypnotic-pattern': [['charmed', 'incapacitated'], 'Bewegungsrate 0'],
+  banishment: [['incapacitated'], 'verbannt'],
+  'flesh-to-stone': [['restrained'], 'am Zugende erneut, nach 3 Fehlschlägen versteinert'],
+  suggestion: [['charmed'], 'folgt dem Vorschlag'],
+  geas: [['charmed'], ''],
+  confusion: [[], 'handelt verwirrt'],
+  eyebite: [[], 'eingeschlafen, verängstigt oder krank (du wählst)'],
+  polymorph: [[], 'verwandelt'],
+  enthrall: [[], '−10 auf Wahrnehmung, auch passiv'],
+  'true-polymorph': [[], 'verwandelt']
 };
-const COND_MULTI_BASE={'hold-person':2,'hold-monster':5,'banishment':4,'bane':-3,'slow':-6,'fear':-40,'hypnotic-pattern':-40,'entangle':-40,'faerie-fire':-40,'confusion':-40,'color-spray':-40};
-function condSpellLimit(id,grade){const n=COND_MULTI_BASE[id];return n===undefined?0:id==='bane'?3+Math.max(0,grade-1):n<0?-n:1+Math.max(0,grade-n);}
-function condAreaRender(o){const targets=damageTableTargets();if(!targets.length)return false;o.areaKeys=targets.map(x=>x.key);orbPrompt('<div class="pr resolution-card sv-area"><b>'+esc(o.label)+' · '+esc(o.ab)+'-RW SG '+o.dc+'</b><p>SL bestätigt betroffene NSC (maximal '+o.areaMax+'). Digitale RW für bekannte Monster; Sonderregeln und Immunitäten durch SL. Weitere Ziele manuell.</p><div class="sv-area-list">'+targets.map((x,i)=>'<label class="sv-area-row"><span>'+esc(x.name)+'</span><select id="scArea'+i+'"><option value="">Nicht betroffen</option><option value="fail">Misslungen</option><option value="ok">Geschafft</option>'+npcSaveOptions(x.key,o.ab)+'</select></label>').join('')+'</div><div class="chips end">'+(targets.some(x=>npcSaveOptions(x.key,o.ab))?'<button class="btn ghost" data-act="scRes" data-arg="areaRoll">Digitale RW vorab</button>':'')+'<button class="btn" data-act="scRes" data-arg="areaGo">Auswerten</button><button class="btn ghost" data-act="scRes" data-arg="back">Zurück</button></div></div>',{noRoll:true});resolutionStamp(o,'scRes');return true;}
-function condAreaApply(o,targets){const c=S.combat,root=o.effId&&(c.effects||[]).find(e=>e.id===o.effId&&e.src==='p:'+UID&&e.spell===o.spell&&!e.tgt);if(o.effId&&!root){bannerToast('Effekt nicht mehr verfügbar','Bitte manuell verwalten.');return false;}const effects=(c.effects||[]).slice();const cs=o.conds||[],what=[condNames(cs),o.fx].filter(Boolean).join(' · ');for(const x of targets){const n=tgtNpc(x.key);if(!n)continue;pushLog({label:o.label,cid:o.cid,total:x.save==='ok'?'✓':'✗',detail:n.name+': Rettungswurf '+(x.save==='ok'?'geschafft':'misslungen – '+what),share:true});if(x.save==='ok')continue;if(root){effects.push({...root,id:effUnique(effects),parent:root.id,tgt:x.key,conds:cs,conc:false,note:o.fx||'',t:Date.now()});}else if(o.spell==='color-spray'){effects.push({id:effUnique(effects),name:o.label,src:'p:'+UID,tgt:x.key,left:2,at:'end',conds:cs,t:Date.now()});}}if(root||o.spell==='color-spray')effSave({effects});return true;}
+const COND_MULTI_BASE = {
+  'hold-person': 2,
+  'hold-monster': 5,
+  banishment: 4,
+  bane: -3,
+  slow: -6,
+  fear: -40,
+  'hypnotic-pattern': -40,
+  entangle: -40,
+  'faerie-fire': -40,
+  confusion: -40,
+  'color-spray': -40
+};
+function condSpellLimit(id, grade) {
+  const n = COND_MULTI_BASE[id];
+  return n === undefined ? 0 : id === 'bane' ? 3 + Math.max(0, grade - 1) : n < 0 ? -n : 1 + Math.max(0, grade - n);
+}
+function condAreaRender(o) {
+  const targets = damageTableTargets();
+  if (!targets.length) return false;
+  o.areaKeys = targets.map((x) => x.key);
+  orbPrompt(
+    '<div class="pr resolution-card sv-area"><b>' +
+      esc(o.label) +
+      ' · ' +
+      esc(o.ab) +
+      '-RW SG ' +
+      o.dc +
+      '</b><p>SL bestätigt betroffene NSC (maximal ' +
+      o.areaMax +
+      '). Digitale RW für bekannte Monster; Sonderregeln und Immunitäten durch SL. Weitere Ziele manuell.</p><div class="sv-area-list">' +
+      targets
+        .map(
+          (x, i) =>
+            '<label class="sv-area-row"><span>' +
+            esc(x.name) +
+            '</span><select id="scArea' +
+            i +
+            '"><option value="">Nicht betroffen</option><option value="fail">Misslungen</option><option value="ok">Geschafft</option>' +
+            npcSaveOptions(x.key, o.ab) +
+            '</select></label>'
+        )
+        .join('') +
+      '</div><div class="chips end">' +
+      (targets.some((x) => npcSaveOptions(x.key, o.ab))
+        ? '<button class="btn ghost" data-act="scRes" data-arg="areaRoll">Digitale RW vorab</button>'
+        : '') +
+      '<button class="btn" data-act="scRes" data-arg="areaGo">Auswerten</button><button class="btn ghost" data-act="scRes" data-arg="back">Zurück</button></div></div>',
+    { noRoll: true }
+  );
+  resolutionStamp(o, 'scRes');
+  return true;
+}
+function condAreaApply(o, targets) {
+  const c = S.combat,
+    root =
+      o.effId &&
+      (c.effects || []).find((e) => e.id === o.effId && e.src === 'p:' + UID && e.spell === o.spell && !e.tgt);
+  if (o.effId && !root) {
+    bannerToast('Effekt nicht mehr verfügbar', 'Bitte manuell verwalten.');
+    return false;
+  }
+  const effects = (c.effects || []).slice();
+  const cs = o.conds || [],
+    what = [condNames(cs), o.fx].filter(Boolean).join(' · ');
+  for (const x of targets) {
+    const n = tgtNpc(x.key);
+    if (!n) continue;
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      total: x.save === 'ok' ? '✓' : '✗',
+      detail: n.name + ': Rettungswurf ' + (x.save === 'ok' ? 'geschafft' : 'misslungen – ' + what),
+      share: true
+    });
+    if (x.save === 'ok') continue;
+    if (root) {
+      effects.push({
+        ...root,
+        id: effUnique(effects),
+        parent: root.id,
+        tgt: x.key,
+        conds: cs,
+        conc: false,
+        note: o.fx || '',
+        t: Date.now()
+      });
+    } else if (o.spell === 'color-spray') {
+      effects.push({
+        id: effUnique(effects),
+        name: o.label,
+        src: 'p:' + UID,
+        tgt: x.key,
+        left: 2,
+        at: 'end',
+        conds: cs,
+        t: Date.now()
+      });
+    }
+  }
+  if (root || o.spell === 'color-spray') effSave({ effects });
+  return true;
+}
 /* Ziel wird beim Auslösen festgehalten (o.tgt) – ein späterer Zielwechsel ändert nichts mehr */
-const tgtNpc = (k) => (typeof onlineFight === 'function' && onlineFight() && k && k.startsWith('n:') ? ((S.combat && S.combat.npcs) || []).find((x) => 'n:' + x.id === k) : null);
+const tgtNpc = (k) =>
+  typeof onlineFight === 'function' && onlineFight() && k && k.startsWith('n:')
+    ? ((S.combat && S.combat.npcs) || []).find((x) => 'n:' + x.id === k)
+    : null;
 
 /* ---- 1. Zustand durch Rettungswurf ---- */
 function saveCond(o) {
-  const ch=cur(); if(!ch||!o||!Number.isSafeInteger(o.dc)||o.dc<1||o.dc>100)return false; if(outgoingResolutionOpen()){bannerToast('Offene Auswertung','Schliesse den vorherigen Dialog zuerst ab.');return false;} const concRef=o.spell&&ch.play.conc?.id===o.spell?ch.play.conc:null; const ef=o.spell&&(S.combat?.effects||[]).slice().reverse().find(e=>e.spell===o.spell&&e.src==='p:'+UID&&!e.tgt); o={...o,...resolutionRef(ch),concRef,effId:o.effId??ef?.id,tgt:o.tgt===undefined?S.tgt||'':o.tgt,conds:condKeys(o.conds)}; S.sc=o; const n = tgtNpc(o.tgt); const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
-  orbPrompt('<div class="pr svp resolution-card"><b>' + esc(o.label) + ': ' + esc(o.ab) + '-Rettungswurf SG ' + o.dc + '</b>' +
-    '<p>Zuerst würfelt ' + (n ? esc(n.name) : 'das Ziel') + '. Misslungen: ' + esc(what) + '.' + (o.okFx ? ' Geschafft: ' + esc(o.okFx) + '.' : '') + ' ' + slTag() + '</p>' +
-    '<div class="chips end"><button class="btn ghost" data-act="scRes" data-arg="ok">Geschafft</button><button class="btn" data-act="scRes" data-arg="fail">Misslungen' + (o.conds && o.conds.length ? ' – ' + esc(condNames(o.conds)) : '') + '</button></div>' +
-    '<div class="chips end svx">'+(npcSaveCan(o.tgt,o.ab,'roll')?'<button class="btn sm ghost" data-act="scRes" data-arg="roll"'+(o.singleRolled?' disabled':'')+'>'+(o.singleRolled?'Digitaler RW: '+(o.singleRolled.save==='ok'?'geschafft':'misslungen'):'Digitalen RW würfeln')+'</button>':'')+(o.areaMax&&damageTableTargets().length?'<button class="btn sm ghost" data-act="scRes" data-arg="area">NSC einzeln auswählen</button>':'')+'<button class="link" data-act="scRes" data-arg="multi">Mehrere Ziele, verschieden</button><button class="link" data-act="scRes" data-arg="x">Schliessen</button></div></div>'); resolutionStamp(o,'scRes');return true;
+  const ch = cur();
+  if (!ch || !o || !Number.isSafeInteger(o.dc) || o.dc < 1 || o.dc > 100) return false;
+  if (outgoingResolutionOpen()) {
+    bannerToast('Offene Auswertung', 'Schliesse den vorherigen Dialog zuerst ab.');
+    return false;
+  }
+  const concRef = o.spell && ch.play.conc?.id === o.spell ? ch.play.conc : null;
+  const ef =
+    o.spell &&
+    (S.combat?.effects || [])
+      .slice()
+      .reverse()
+      .find((e) => e.spell === o.spell && e.src === 'p:' + UID && !e.tgt);
+  o = {
+    ...o,
+    ...resolutionRef(ch),
+    concRef,
+    effId: o.effId ?? ef?.id,
+    tgt: o.tgt === undefined ? S.tgt || '' : o.tgt,
+    conds: condKeys(o.conds)
+  };
+  S.sc = o;
+  const n = tgtNpc(o.tgt);
+  const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
+  orbPrompt(
+    '<div class="pr svp resolution-card"><b>' +
+      esc(o.label) +
+      ': ' +
+      esc(o.ab) +
+      '-Rettungswurf SG ' +
+      o.dc +
+      '</b>' +
+      '<p>Zuerst würfelt ' +
+      (n ? esc(n.name) : 'das Ziel') +
+      '. Misslungen: ' +
+      esc(what) +
+      '.' +
+      (o.okFx ? ' Geschafft: ' + esc(o.okFx) + '.' : '') +
+      ' ' +
+      slTag() +
+      '</p>' +
+      '<div class="chips end"><button class="btn ghost" data-act="scRes" data-arg="ok">Geschafft</button><button class="btn" data-act="scRes" data-arg="fail">Misslungen' +
+      (o.conds && o.conds.length ? ' – ' + esc(condNames(o.conds)) : '') +
+      '</button></div>' +
+      '<div class="chips end svx">' +
+      (npcSaveCan(o.tgt, o.ab, 'roll')
+        ? '<button class="btn sm ghost" data-act="scRes" data-arg="roll"' +
+          (o.singleRolled ? ' disabled' : '') +
+          '>' +
+          (o.singleRolled
+            ? 'Digitaler RW: ' + (o.singleRolled.save === 'ok' ? 'geschafft' : 'misslungen')
+            : 'Digitalen RW würfeln') +
+          '</button>'
+        : '') +
+      (o.areaMax && damageTableTargets().length
+        ? '<button class="btn sm ghost" data-act="scRes" data-arg="area">NSC einzeln auswählen</button>'
+        : '') +
+      '<button class="link" data-act="scRes" data-arg="multi">Mehrere Ziele, verschieden</button><button class="link" data-act="scRes" data-arg="x">Schliessen</button></div></div>'
+  );
+  resolutionStamp(o, 'scRes');
+  return true;
 }
 XA.scRes = (t, a) => {
-  const o=S.sc;if(!o||!['ok','fail','multi','x','area','areaGo','back','roll','areaRoll'].includes(a)||!resolutionButtonOK(t,o,'scRes')||!resolutionLive('sc','scRes')||!pendingOwnerOK(o,o.label))return;if(a==='area'){if(o.areaMax)condAreaRender(o);return;}if(a==='back'){S.sc=null;orbPrompt('');delete o.areaKeys;return saveCond(o);}if(a==='areaGo'||a==='areaRoll'){const sel=(o.areaKeys||[]).map((key,i)=>({key,save:$('#scArea'+i)?.value})).filter(x=>x.save);if(!sel.length||sel.length>o.areaMax||sel.some(x=>!tgtNpc(x.key)||!damageTableTargets().some(t=>t.key===x.key)||(!['ok','fail'].includes(x.save)&&!npcSaveCan(x.key,o.ab,x.save)))){bannerToast('Ziele prüfen','Wähle gültige Ziele (höchstens '+o.areaMax+').');return;}if(o.effId&&!(S.combat.effects||[]).some(e=>e.id===o.effId&&e.src==='p:'+UID&&e.spell===o.spell&&!e.tgt)){bannerToast('Effekt nicht mehr verfügbar','Bitte manuell verwalten.');return;}if(a==='areaRoll')return npcSavePreview(o,sel,'scArea');const resolved=npcSaveResolveList(o,sel);if(resolved&&condAreaApply(o,resolved)){S.sc=null;orbPrompt('');}return;}if(o.areaKeys&&a!=='x')return; if(a==='roll'){if(o.singleRolled||!npcSaveCan(o.tgt,o.ab,a))return;const result=npcSaveResolveList(o,[{key:o.tgt,save:a}]);if(!result)return;o.singleRolled=result[0];const v=result[0].save;const b=document.querySelector('#prompt [data-act="scRes"][data-arg="roll"]');if(b){b.disabled=true;b.textContent='Digitaler RW: '+(v==='ok'?'geschafft':'misslungen');}return;} S.sc=null;orbPrompt('');if(a==='x')return; const tail = o.tail ? ' · ' + o.tail : ''; const n = tgtNpc(o.tgt);
-  if (a === 'ok') { pushLog({ label: o.label, cid:o.cid, total: '✓', detail: (n ? n.name + ': ' : '') + o.ab + '-Rettungswurf geschafft' + (o.okFx ? ' – ' + o.okFx : ' – keine Wirkung') + tail, share: true }); return; }
+  const o = S.sc;
+  if (
+    !o ||
+    !['ok', 'fail', 'multi', 'x', 'area', 'areaGo', 'back', 'roll', 'areaRoll'].includes(a) ||
+    !resolutionButtonOK(t, o, 'scRes') ||
+    !resolutionLive('sc', 'scRes') ||
+    !pendingOwnerOK(o, o.label)
+  )
+    return;
+  if (a === 'area') {
+    if (o.areaMax) condAreaRender(o);
+    return;
+  }
+  if (a === 'back') {
+    S.sc = null;
+    orbPrompt('');
+    delete o.areaKeys;
+    return saveCond(o);
+  }
+  if (a === 'areaGo' || a === 'areaRoll') {
+    const sel = (o.areaKeys || []).map((key, i) => ({ key, save: $('#scArea' + i)?.value })).filter((x) => x.save);
+    if (
+      !sel.length ||
+      sel.length > o.areaMax ||
+      sel.some(
+        (x) =>
+          !tgtNpc(x.key) ||
+          !damageTableTargets().some((t) => t.key === x.key) ||
+          (!['ok', 'fail'].includes(x.save) && !npcSaveCan(x.key, o.ab, x.save))
+      )
+    ) {
+      bannerToast('Ziele prüfen', 'Wähle gültige Ziele (höchstens ' + o.areaMax + ').');
+      return;
+    }
+    if (
+      o.effId &&
+      !(S.combat.effects || []).some((e) => e.id === o.effId && e.src === 'p:' + UID && e.spell === o.spell && !e.tgt)
+    ) {
+      bannerToast('Effekt nicht mehr verfügbar', 'Bitte manuell verwalten.');
+      return;
+    }
+    if (a === 'areaRoll') return npcSavePreview(o, sel, 'scArea');
+    const resolved = npcSaveResolveList(o, sel);
+    if (resolved && condAreaApply(o, resolved)) {
+      S.sc = null;
+      orbPrompt('');
+    }
+    return;
+  }
+  if (o.areaKeys && a !== 'x') return;
+  if (a === 'roll') {
+    if (o.singleRolled || !npcSaveCan(o.tgt, o.ab, a)) return;
+    const result = npcSaveResolveList(o, [{ key: o.tgt, save: a }]);
+    if (!result) return;
+    o.singleRolled = result[0];
+    const v = result[0].save;
+    const b = document.querySelector('#prompt [data-act="scRes"][data-arg="roll"]');
+    if (b) {
+      b.disabled = true;
+      b.textContent = 'Digitaler RW: ' + (v === 'ok' ? 'geschafft' : 'misslungen');
+    }
+    return;
+  }
+  S.sc = null;
+  orbPrompt('');
+  if (a === 'x') return;
+  const tail = o.tail ? ' · ' + o.tail : '';
+  const n = tgtNpc(o.tgt);
+  if (a === 'ok') {
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      total: '✓',
+      detail:
+        (n ? n.name + ': ' : '') +
+        o.ab +
+        '-Rettungswurf geschafft' +
+        (o.okFx ? ' – ' + o.okFx : ' – keine Wirkung') +
+        tail,
+      share: true
+    });
+    return;
+  }
   const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ');
-  if (a === 'multi') { pushLog({ label: o.label, cid:o.cid, total: '✦', detail: 'Wer den ' + o.ab + '-Rettungswurf (SG ' + o.dc + ') nicht schafft: ' + (what || 'Wirkung tritt ein') + tail, share: true }); return; }
-  pushLog({ label: o.label, cid:o.cid, total: '✗', detail: (n ? n.name : 'Ziel') + ': Rettungswurf misslungen' + (what ? ' – ' + what : '') + tail, share: true });
+  if (a === 'multi') {
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      total: '✦',
+      detail:
+        'Wer den ' + o.ab + '-Rettungswurf (SG ' + o.dc + ') nicht schafft: ' + (what || 'Wirkung tritt ein') + tail,
+      share: true
+    });
+    return;
+  }
+  pushLog({
+    label: o.label,
+    cid: o.cid,
+    total: '✗',
+    detail: (n ? n.name : 'Ziel') + ': Rettungswurf misslungen' + (what ? ' – ' + what : '') + tail,
+    share: true
+  });
   if (!n || !S.combat) return;
   /* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt */
-  const c = S.combat; const effects = (c.effects || []).slice(); if(o.effId&&!effects.some(e=>e.id===o.effId&&e.src==='p:'+UID&&!e.tgt)){bannerToast('Effekt nicht mehr verfügbar','Zustand bei Bedarf manuell verwalten.');return;} let hooked = false; const cs = o.conds || [];
-  if (o.effId) for (let i = effects.length - 1; i >= 0; i--) if (effects[i].id === o.effId && effects[i].spell === o.spell && effects[i].src === 'p:' + UID && !effects[i].tgt) { effects[i] = Object.assign({}, effects[i], { tgt: o.tgt, conds: cs,note:o.fx||'' }); hooked = true; break; }
-  if(!hooked&&o.spell==='color-spray'&&cs.length){effects.push({id:effUnique(effects),name:o.label,src:'p:'+UID,tgt:o.tgt,left:2,at:'end',conds:cs,t:Date.now()});hooked=true;}
-  if (!hooked && o.dur === 'next' && cs.length) { effects.push({ id: effUid(), name: o.label, src: 'p:' + UID, tgt: o.tgt, left: 1, at: 'start', conds: cs, t: Date.now() }); hooked = true; }
-  saveCombat(Object.assign({}, c, { effects, npcs: hooked || !cs.length ? c.npcs : (c.npcs || []).map((x) => (x.id === n.id ? Object.assign({}, x, { cond: [...new Set((x.cond || []).concat(cs))] }) : x)), t: Date.now(), log: clog(c, n.name + ': ' + o.label + (what ? ' – ' + what : '')) }));
+  const c = S.combat;
+  const effects = (c.effects || []).slice();
+  if (o.effId && !effects.some((e) => e.id === o.effId && e.src === 'p:' + UID && !e.tgt)) {
+    bannerToast('Effekt nicht mehr verfügbar', 'Zustand bei Bedarf manuell verwalten.');
+    return;
+  }
+  let hooked = false;
+  const cs = o.conds || [];
+  if (o.effId)
+    for (let i = effects.length - 1; i >= 0; i--)
+      if (
+        effects[i].id === o.effId &&
+        effects[i].spell === o.spell &&
+        effects[i].src === 'p:' + UID &&
+        !effects[i].tgt
+      ) {
+        effects[i] = Object.assign({}, effects[i], { tgt: o.tgt, conds: cs, note: o.fx || '' });
+        hooked = true;
+        break;
+      }
+  if (!hooked && o.spell === 'color-spray' && cs.length) {
+    effects.push({
+      id: effUnique(effects),
+      name: o.label,
+      src: 'p:' + UID,
+      tgt: o.tgt,
+      left: 2,
+      at: 'end',
+      conds: cs,
+      t: Date.now()
+    });
+    hooked = true;
+  }
+  if (!hooked && o.dur === 'next' && cs.length) {
+    effects.push({
+      id: effUid(),
+      name: o.label,
+      src: 'p:' + UID,
+      tgt: o.tgt,
+      left: 1,
+      at: 'start',
+      conds: cs,
+      t: Date.now()
+    });
+    hooked = true;
+  }
+  saveCombat(
+    Object.assign({}, c, {
+      effects,
+      npcs:
+        hooked || !cs.length
+          ? c.npcs
+          : (c.npcs || []).map((x) =>
+              x.id === n.id ? Object.assign({}, x, { cond: [...new Set((x.cond || []).concat(cs))] }) : x
+            ),
+      t: Date.now(),
+      log: clog(c, n.name + ': ' + o.label + (what ? ' – ' + what : ''))
+    })
+  );
 };
 
 /* ---- 2. Zustand des Ziels beim Gegnerangriff ---- */
 function tgtState(k) {
-  let conds = [], dodge = false, name = '';
-  if (k === 'me' || k === 'p:' + UID) { const ch = cur(); if (ch) { conds = (ch.play.cond || []).filter((x) => COND[x]); dodge = !!(ch.play.fx || {}).dodge; name = ch.name; } }
-  else if (k && k.startsWith('p:')) { const p = (S.table || {})[k.slice(2)] || {}; conds = (p.cond || []).map(condKeyOf).filter(Boolean); dodge = !!p.dodge; name = p.char || ''; }
+  let conds = [],
+    dodge = false,
+    name = '';
+  if (k === 'me' || k === 'p:' + UID) {
+    const ch = cur();
+    if (ch) {
+      conds = (ch.play.cond || []).filter((x) => COND[x]);
+      dodge = !!(ch.play.fx || {}).dodge;
+      name = ch.name;
+    }
+  } else if (k && k.startsWith('p:')) {
+    const p = (S.table || {})[k.slice(2)] || {};
+    conds = (p.cond || []).map(condKeyOf).filter(Boolean);
+    dodge = !!p.dodge;
+    name = p.char || '';
+  }
   const incap = conds.some((x) => ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'].includes(x));
-  const adv = conds.filter((x) => ['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(x)).map((x) => COND[x].name);
-  const dis = []; if (conds.includes('invisible')) dis.push('Unsichtbar'); if (dodge && !incap) dis.push('weicht aus');
-  return { name, adv, dis, prone: conds.includes('prone'), crit5: conds.some((x) => x === 'paralyzed' || x === 'unconscious') };
+  const adv = conds
+    .filter((x) => ['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'].includes(x))
+    .map((x) => COND[x].name);
+  const dis = [];
+  if (conds.includes('invisible')) dis.push('Unsichtbar');
+  if (dodge && !incap) dis.push('weicht aus');
+  return {
+    name,
+    adv,
+    dis,
+    prone: conds.includes('prone'),
+    crit5: conds.some((x) => x === 'paralyzed' || x === 'unconscious')
+  };
 }
 function npcTgtNote(o, btnsOnly) {
-  if (!o || !o.tgt) return ''; const s = tgtState(o.tgt); const parts = []; const btn = [];
+  if (!o || !o.tgt) return '';
+  const s = tgtState(o.tgt);
+  const parts = [];
+  const btn = [];
   if (s.adv.length) parts.push(s.adv.join(', ') + ' → Vorteil');
   if (s.dis.length) parts.push(s.dis.join(', ') + ' → Nachteil');
   if (s.prone) parts.push('liegend → aus 1,5 m Vorteil, weiter weg Nachteil');
   if (s.crit5) parts.push('Treffer aus 1,5 m sind kritisch');
   if (!parts.length) return '';
-  const both = s.dis.length && s.adv.length; const can = !o.re && o.nat !== undefined && !o.pair && !both;
-  if (can && (s.adv.length || s.prone)) btn.push('<button class="chip" data-act="npcRe" data-arg="adv">Mit Vorteil auswerten</button>');
-  if (can && (s.dis.length || s.prone)) btn.push('<button class="chip" data-act="npcRe" data-arg="dis">Mit Nachteil auswerten</button>');
+  const both = s.dis.length && s.adv.length;
+  const can = !o.re && o.nat !== undefined && !o.pair && !both;
+  if (can && (s.adv.length || s.prone))
+    btn.push('<button class="chip" data-act="npcRe" data-arg="adv">Mit Vorteil auswerten</button>');
+  if (can && (s.dis.length || s.prone))
+    btn.push('<button class="chip" data-act="npcRe" data-arg="dis">Mit Nachteil auswerten</button>');
   if (btnsOnly) return btn.join('');
-  return '<p class="tgtnote">⚠ ' + esc(s.name) + ': ' + esc(parts.join(' · ')) + (both ? ' – Vorteil und Nachteil heben sich auf.' : '') + '</p>';
+  return (
+    '<p class="tgtnote">⚠ ' +
+    esc(s.name) +
+    ': ' +
+    esc(parts.join(' · ')) +
+    (both ? ' – Vorteil und Nachteil heben sich auf.' : '') +
+    '</p>'
+  );
 }
-XA.npcRe = (t, a) => { const o = S.npcA; if (!o || o.re) return; const r2 = 1 + Math.floor(rnd() * 20); const n1 = o.nat; const keep = a === 'adv' ? Math.max(n1, r2) : Math.min(n1, r2);
-  o.re = a; o.nat = keep; o.total = keep + (+o.bonus || 0);
-  pushLog({ label: o.name + ' (' + (a === 'adv' ? 'Vorteil' : 'Nachteil') + ')', total: o.total, detail: 'zweiter W20 ' + r2 + ' · ' + (a === 'adv' ? 'höherer' : 'niedrigerer') + ' zählt: ' + keep + ' ' + sgn(+o.bonus || 0), crit: keep === 20, fumble: keep === 1, sides: 20, nat: keep, pair: [n1, r2], keep: keep === n1 ? 0 : 1, adv: a === 'adv', share: true });
-  setTimeout(npcPrompt, typeof d3fx === 'function' && d3fx() === 'voll' ? 950 : 150); };
-XA.npcCrit5 = () => { const o = S.npcA; if (!o) return; o.forceCrit = !o.forceCrit; npcPrompt(); };
-XA.npcRider = () => { const o = S.npcA; if (!o) return; o.riderOn = !o.riderOn; npcPrompt(); };
+XA.npcRe = (t, a) => {
+  const o = S.npcA;
+  if (!o || o.re) return;
+  const r2 = 1 + Math.floor(rnd() * 20);
+  const n1 = o.nat;
+  const keep = a === 'adv' ? Math.max(n1, r2) : Math.min(n1, r2);
+  o.re = a;
+  o.nat = keep;
+  o.total = keep + (+o.bonus || 0);
+  pushLog({
+    label: o.name + ' (' + (a === 'adv' ? 'Vorteil' : 'Nachteil') + ')',
+    total: o.total,
+    detail:
+      'zweiter W20 ' +
+      r2 +
+      ' · ' +
+      (a === 'adv' ? 'höherer' : 'niedrigerer') +
+      ' zählt: ' +
+      keep +
+      ' ' +
+      sgn(+o.bonus || 0),
+    crit: keep === 20,
+    fumble: keep === 1,
+    sides: 20,
+    nat: keep,
+    pair: [n1, r2],
+    keep: keep === n1 ? 0 : 1,
+    adv: a === 'adv',
+    share: true
+  });
+  setTimeout(npcPrompt, typeof d3fx === 'function' && d3fx() === 'voll' ? 950 : 150);
+};
+XA.npcCrit5 = () => {
+  const o = S.npcA;
+  if (!o) return;
+  o.forceCrit = !o.forceCrit;
+  npcPrompt();
+};
+XA.npcRider = () => {
+  const o = S.npcA;
+  if (!o) return;
+  o.riderOn = !o.riderOn;
+  npcPrompt();
+};
 
 /* Zusatzeffekt eines Monsterangriffs aus dem Merkmalstext: „Klauen: KON-Rettungswurf (SG 10) oder gelähmt“, „Biss packt (SG 13)“ */
 function mobRider(mid, atk) {
-  const M = BESTIARY[mid]; if (!M || !atk) return null; const sens = String(M[8] || '').split(/\.\s+(?=[A-ZÄÖÜ✦])/);
-  const sen = sens.find((s) => s.indexOf(atk) >= 0 && /SG\s*\d+/.test(s)); if (!sen) return null;
-  const dc = +(/SG\s*(\d+)/.exec(sen) || [])[1]; const ab = (/(STÄ|GES|KON|INT|WEI|CHA)(?:-Rettungswurf)?[^.]{0,6}SG/.exec(sen) || [])[1];
-  const txt = sen.replace(/\.$/, '').trim(); const charge = /Sturmangriff|Anlauf|nach \d/.test(sen);
-  if (!ab && /packt|packen/.test(sen)) return { kind: 'grab', dc, conds: ['grappled'].concat(/festgesetzt/.test(sen) ? ['restrained'] : []), txt, charge };
+  const M = BESTIARY[mid];
+  if (!M || !atk) return null;
+  const sens = String(M[8] || '').split(/\.\s+(?=[A-ZÄÖÜ✦])/);
+  const sen = sens.find((s) => s.indexOf(atk) >= 0 && /SG\s*\d+/.test(s));
+  if (!sen) return null;
+  const dc = +(/SG\s*(\d+)/.exec(sen) || [])[1];
+  const ab = (/(STÄ|GES|KON|INT|WEI|CHA)(?:-Rettungswurf)?[^.]{0,6}SG/.exec(sen) || [])[1];
+  const txt = sen.replace(/\.$/, '').trim();
+  const charge = /Sturmangriff|Anlauf|nach \d/.test(sen);
+  if (!ab && /packt|packen/.test(sen))
+    return { kind: 'grab', dc, conds: ['grappled'].concat(/festgesetzt/.test(sen) ? ['restrained'] : []), txt, charge };
   const fx = (sen.split(/\boder\b/)[1] || '').replace(/\.$/, '').trim();
-  return { kind: 'save', ab: ab || 'KON', dc, conds: condsIn((fx || sen).replace(/\([^)]*\)/g, '')), /* Klammern = Sonderfall, entscheidet die SL */ fx: fx || txt.replace(/^[^:]*:\s*/, ''), txt, charge };
+  return {
+    kind: 'save',
+    ab: ab || 'KON',
+    dc,
+    conds: condsIn((fx || sen).replace(/\([^)]*\)/g, '')),
+    /* Klammern = Sonderfall, entscheidet die SL */ fx: fx || txt.replace(/^[^:]*:\s*/, ''),
+    txt,
+    charge
+  };
 }
-const riderShort = (r) => r.kind === 'grab' ? 'packt (Entkommen SG ' + r.dc + ')' : r.ab + ' SG ' + r.dc + (r.conds && r.conds.length ? ' · ' + condNames(r.conds) : r.fx ? ' · ' + r.fx.slice(0, 30) : '');
+const riderShort = (r) =>
+  r.kind === 'grab'
+    ? 'packt (Entkommen SG ' + r.dc + ')'
+    : r.ab +
+      ' SG ' +
+      r.dc +
+      (r.conds && r.conds.length ? ' · ' + condNames(r.conds) : r.fx ? ' · ' + r.fx.slice(0, 30) : '');
 
 /* ---- 3. Treffer beim eigenen Helden: Reaktionen und Hinweise ---- */
 function heroRes(ch, c) {
-  const out = []; if (!ch) return out; const P = ch.play || {};
-  if (c.lv && c.lv('bar') && P.raging && !c.heavyArmor) out.push(['Wucht', 'Kampfrausch'], ['Stich', 'Kampfrausch'], ['Hieb', 'Kampfrausch']);
+  const out = [];
+  if (!ch) return out;
+  const P = ch.play || {};
+  if (c.lv && c.lv('bar') && P.raging && !c.heavyArmor)
+    out.push(['Wucht', 'Kampfrausch'], ['Stich', 'Kampfrausch'], ['Hieb', 'Kampfrausch']);
   if (ch.species === 'dwarf') out.push(['Gift', 'Zwergische Unverwüstlichkeit']);
-  if(ch.species==='hxgolem')out.push(['Gift','Werkstoffkörper']);
-  if(ch.species==='mykori')out.push(['Gift','Fäulnisfest']);
-  if(ch.species==='hxleaf')out.push(['Gift','Lebende Fasern']);
-  if(ch.species==='vesperkin')out.push(['Nekrotisch','Schattenerbe']);
-  if(c.optSets?.find(o=>o.key==='runes')?.active.includes('frost'))out.push(['Kälte','Frostrune']);
-  if(c.lv&&c.lv('bw')>=5)out.push(['Nekrotisch','Verdichtetes Blut']);
-  if(c.lv&&c.lv('ma')>=6&&c.subOf('ma')==='alch')out.push(['Säure','Reagenzienkunde'],['Gift','Reagenzienkunde']);
-  if(c.lv&&c.lv('ma')>=14&&c.subOf('ma')==='combat'&&P.fx?.maSuit)out.push(['Wucht','Schlachtanzug'],['Stich','Schlachtanzug'],['Hieb','Schlachtanzug']);
-  if(c.lv&&c.lv('hxmind')>=7)out.push(['Psychisch','Klarer Geist']);
-  const sp = SPECIES[ch.species]; if (sp && sp.choice && ch.speciesChoice && /\(([^)]+)\)/.test(sp.choice.opts[ch.speciesChoice] || '') && ['dragonborn', 'tiefling'].includes(ch.species)) out.push([/\(([^)]+)\)/.exec(sp.choice.opts[ch.speciesChoice])[1], sp.name]);
+  if (ch.species === 'hxgolem') out.push(['Gift', 'Werkstoffkörper']);
+  if (ch.species === 'mykori') out.push(['Gift', 'Fäulnisfest']);
+  if (ch.species === 'hxleaf') out.push(['Gift', 'Lebende Fasern']);
+  if (ch.species === 'vesperkin') out.push(['Nekrotisch', 'Schattenerbe']);
+  if (c.optSets?.find((o) => o.key === 'runes')?.active.includes('frost')) out.push(['Kälte', 'Frostrune']);
+  if (c.lv && c.lv('bw') >= 5) out.push(['Nekrotisch', 'Verdichtetes Blut']);
+  if (c.lv && c.lv('ma') >= 6 && c.subOf('ma') === 'alch')
+    out.push(['Säure', 'Reagenzienkunde'], ['Gift', 'Reagenzienkunde']);
+  if (c.lv && c.lv('ma') >= 14 && c.subOf('ma') === 'combat' && P.fx?.maSuit)
+    out.push(['Wucht', 'Schlachtanzug'], ['Stich', 'Schlachtanzug'], ['Hieb', 'Schlachtanzug']);
+  if (c.lv && c.lv('hxmind') >= 7) out.push(['Psychisch', 'Klarer Geist']);
+  const sp = SPECIES[ch.species];
+  if (
+    sp &&
+    sp.choice &&
+    ch.speciesChoice &&
+    /\(([^)]+)\)/.test(sp.choice.opts[ch.speciesChoice] || '') &&
+    ['dragonborn', 'tiefling'].includes(ch.species)
+  )
+    out.push([/\(([^)]+)\)/.exec(sp.choice.opts[ch.speciesChoice])[1], sp.name]);
   return out;
 }
-function hasEvasion(c) { return !!(c.lv && (c.lv('rog') >= 7 || c.lv('mon') >= 7)); }
+function hasEvasion(c) {
+  return !!(c.lv && (c.lv('rog') >= 7 || c.lv('mon') >= 7));
+}
 function shieldInfo(ch, c, h) {
-  if (!h || h.atk == null || h.nat === 20 || !c.spell || !(c.spell.byId || {}).shield || (ch.play.fx || {}).shield) return null;
-  const s = getSpell('shield', S.hb); if (!s) return null; const lv = typeof slotLevels === 'function' ? slotLevels(c, s) : []; const pa = typeof pactAvail === 'function' ? pactAvail(c, s) : 0;
-  if (!lv.length && !pa) return null; if (typeof tLeft === 'function' && tLeft(ch, 'r') <= 0) return null;
+  if (!h || h.atk == null || h.nat === 20 || !c.spell || !(c.spell.byId || {}).shield || (ch.play.fx || {}).shield)
+    return null;
+  const s = getSpell('shield', S.hb);
+  if (!s) return null;
+  const lv = typeof slotLevels === 'function' ? slotLevels(c, s) : [];
+  const pa = typeof pactAvail === 'function' ? pactAvail(c, s) : 0;
+  if (!lv.length && !pa) return null;
+  if (typeof tLeft === 'function' && tLeft(ch, 'r') <= 0) return null;
   return { blocks: h.atk < c.ac + 5, lvl: lv[0], pact: !lv.length && pa ? pa : 0 };
 }
 /* Mantel: Nur ein tatsächlich treffender Angriff; Position bestätigt die SL. */
-function silhouetteItem(ch,c,h){if(!h||h.atk==null||!Number.isFinite(h.atk)||canAct(ch)||tLeft(ch,'r')<=0)return null;return itemList(ch).find(x=>x.id==='fc-last-silhouette'&&itemActive(x,ch,c)&&(+ch.play.res['hb_it_'+x.uid]||0)<itemUseMax(x,c))||null;}
-XA.hitSilhouette=(t)=>{const h=S.hitPend;if(!hitButtonOK(t,h)||!pendingOwnerOK(h,'Mantel der letzten Silhouette'))return false;const ch=cur(),c=derive(ch,S.hb),x=silhouetteItem(ch,c,h);if(!x||!window.confirm('SL: Trifft der Angriff, und ist ein freier sichtbarer Ort innerhalb von 3 m erreichbar?'))return false;if(!tSpend(ch,'r','Mantel der letzten Silhouette'))return false;const k='hb_it_'+x.uid;ch.play.res[k]=(+ch.play.res[k]||0)+1;S.hitPend=null;orbPrompt('');commitChar(ch);pushLog({cid:ch.id,label:'Mantel der letzten Silhouette',total:'abgewehrt',detail:'Trugbild fängt Treffer ab; kein Schaden und keine Treffer-Zusatzeffekte. Teleportation durch SL bestätigt.',share:true});return true;};
+function silhouetteItem(ch, c, h) {
+  if (!h || h.atk == null || !Number.isFinite(h.atk) || canAct(ch) || tLeft(ch, 'r') <= 0) return null;
+  return (
+    itemList(ch).find(
+      (x) =>
+        x.id === 'fc-last-silhouette' &&
+        itemActive(x, ch, c) &&
+        (+ch.play.res['hb_it_' + x.uid] || 0) < itemUseMax(x, c)
+    ) || null
+  );
+}
+XA.hitSilhouette = (t) => {
+  const h = S.hitPend;
+  if (!hitButtonOK(t, h) || !pendingOwnerOK(h, 'Mantel der letzten Silhouette')) return false;
+  const ch = cur(),
+    c = derive(ch, S.hb),
+    x = silhouetteItem(ch, c, h);
+  if (!x || !window.confirm('SL: Trifft der Angriff, und ist ein freier sichtbarer Ort innerhalb von 3 m erreichbar?'))
+    return false;
+  if (!tSpend(ch, 'r', 'Mantel der letzten Silhouette')) return false;
+  const k = 'hb_it_' + x.uid;
+  ch.play.res[k] = (+ch.play.res[k] || 0) + 1;
+  S.hitPend = null;
+  orbPrompt('');
+  commitChar(ch);
+  pushLog({
+    cid: ch.id,
+    label: 'Mantel der letzten Silhouette',
+    total: 'abgewehrt',
+    detail:
+      'Trugbild fängt Treffer ab; kein Schaden und keine Treffer-Zusatzeffekte. Teleportation durch SL bestätigt.',
+    share: true
+  });
+  return true;
+};
 function hitExtras(h, ch) {
-  let c; try { c = derive(ch, S.hb); } catch (e) { return { html: '', half: '' }; }
-  const out = []; let half = '';
-  const res = heroRes(ch, c).filter(([t]) => h.dtype && String(h.dtype).toLowerCase().indexOf(t.toLowerCase()) >= 0); if (res.length) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
-  const sh = shieldInfo(ch, c, h); if (sh) out.push('<button class="btn sm ghost" data-act="hitShield"' + (sh.blocks ? '' : ' disabled') + ' title="Reaktion: +5 RK bis zu deinem nächsten Zug">🛡 Schild' + (sh.blocks ? ' wehrt ab (RK ' + (c.ac + 5) + ')' : ' reicht nicht') + '</button>');
-  if (c.lv && c.lv('rog') >= 5 && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null) out.push('<button class="btn sm ghost" data-act="hitApply" data-arg="0.5" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen (' + Math.floor(h.amount / 2) + ')</button>');
-  if(silhouetteItem(ch,c,h))out.push('<button class="btn sm ghost" data-act="hitSilhouette">Mantel: Treffer abwehren (SL)</button>');
+  let c;
+  try {
+    c = derive(ch, S.hb);
+  } catch (e) {
+    return { html: '', half: '' };
+  }
+  const out = [];
+  let half = '';
+  const res = heroRes(ch, c).filter(([t]) => h.dtype && String(h.dtype).toLowerCase().indexOf(t.toLowerCase()) >= 0);
+  if (res.length) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
+  const sh = shieldInfo(ch, c, h);
+  if (sh)
+    out.push(
+      '<button class="btn sm ghost" data-act="hitShield"' +
+        (sh.blocks ? '' : ' disabled') +
+        ' title="Reaktion: +5 RK bis zu deinem nächsten Zug">🛡 Schild' +
+        (sh.blocks ? ' wehrt ab (RK ' + (c.ac + 5) + ')' : ' reicht nicht') +
+        '</button>'
+    );
+  if (c.lv && c.lv('rog') >= 5 && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
+    out.push(
+      '<button class="btn sm ghost" data-act="hitApply" data-arg="0.5" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen (' +
+        Math.floor(h.amount / 2) +
+        ')</button>'
+    );
+  if (silhouetteItem(ch, c, h))
+    out.push('<button class="btn sm ghost" data-act="hitSilhouette">Mantel: Treffer abwehren (SL)</button>');
   if (h.rider) out.push('<span class="hint">Danach: ' + esc(riderShort(h.rider)) + '</span>');
   return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half };
 }
-XA.hitShield = (t) => { const h = S.hitPend; if (!hitButtonOK(t,h)||!pendingOwnerOK(h, 'Schild')) return; const ch = cur(); if (!ch) return; const c = derive(ch, S.hb); const sh = shieldInfo(ch, c, h); if (!sh || !sh.blocks) return;
-  const n0 = S.log.length; orbPrompt(''); S.hitPend = null; castSpell(ch, 'shield', sh.pact || sh.lvl, sh.pact ? 'pact' : 'slot');
-  if (S.log.length > n0 && /\+5 RK/.test(String(S.log[0].total))) { pushLog({ label: 'Schild', total: 'abgewehrt', detail: h.by + ' verfehlt ' + ch.name + ' (' + h.atk + ' gegen RK ' + (c.ac + 5) + ')', share: true }); if (h.rider) setTimeout(() => bannerToast('Kein Zusatzeffekt', 'Der Angriff hat nicht getroffen.'), 300); }
-  else { S.hitPend = h; hitPrompt(h); } };
+XA.hitShield = (t) => {
+  const h = S.hitPend;
+  if (!hitButtonOK(t, h) || !pendingOwnerOK(h, 'Schild')) return;
+  const ch = cur();
+  if (!ch) return;
+  const c = derive(ch, S.hb);
+  const sh = shieldInfo(ch, c, h);
+  if (!sh || !sh.blocks) return;
+  const n0 = S.log.length;
+  orbPrompt('');
+  S.hitPend = null;
+  castSpell(ch, 'shield', sh.pact || sh.lvl, sh.pact ? 'pact' : 'slot');
+  if (S.log.length > n0 && /\+5 RK/.test(String(S.log[0].total))) {
+    pushLog({
+      label: 'Schild',
+      total: 'abgewehrt',
+      detail: h.by + ' verfehlt ' + ch.name + ' (' + h.atk + ' gegen RK ' + (c.ac + 5) + ')',
+      share: true
+    });
+    if (h.rider) setTimeout(() => bannerToast('Kein Zusatzeffekt', 'Der Angriff hat nicht getroffen.'), 300);
+  } else {
+    S.hitPend = h;
+    hitPrompt(h);
+  }
+};
 /* Zusatzeffekt nach dem Eintragen: Rettungswurf würfeln bzw. „gepackt“ übernehmen */
-function riderPrompt(h) { const r = h.rider; if (!h.cid) h.cid = S.cur; if (!r || !S.chars[h.cid]) return; S.riderPend = h;
-  orbPrompt('<div class="pr"><b>' + esc(h.by) + ' → ' + esc(S.chars[h.cid].name) + ': ' + (r.kind === 'grab' ? 'Du bist gepackt' : esc(r.ab) + '-Rettungswurf SG ' + esc(r.dc)) + '</b><p>' + esc(r.txt) + '</p><div class="chips end">' +
-    (r.kind === 'grab' ? '<button class="btn ghost" data-act="riderGo" data-arg="no">Nicht übernehmen</button><button class="btn" data-act="riderGo" data-arg="cond">' + esc(condNames(r.conds)) + ' setzen</button>' : '<button class="btn" data-act="riderGo" data-arg="roll">Rettungswurf würfeln</button>') + '</div></div>'); }
-XA.riderGo = (t, a) => { const h = S.riderPend; if (!h) return; if (a !== 'no' && !pendingOwnerOK(h, 'Zusatzeffekt')) return; S.riderPend = null; orbPrompt(''); const ch = S.chars[h.cid]; if (!ch || a === 'no') return; const r = h.rider;
+function riderPrompt(h) {
+  const r = h.rider;
+  if (!h.cid) h.cid = S.cur;
+  if (!r || !S.chars[h.cid]) return;
+  S.riderPend = h;
+  orbPrompt(
+    '<div class="pr"><b>' +
+      esc(h.by) +
+      ' → ' +
+      esc(S.chars[h.cid].name) +
+      ': ' +
+      (r.kind === 'grab' ? 'Du bist gepackt' : esc(r.ab) + '-Rettungswurf SG ' + esc(r.dc)) +
+      '</b><p>' +
+      esc(r.txt) +
+      '</p><div class="chips end">' +
+      (r.kind === 'grab'
+        ? '<button class="btn ghost" data-act="riderGo" data-arg="no">Nicht übernehmen</button><button class="btn" data-act="riderGo" data-arg="cond">' +
+          esc(condNames(r.conds)) +
+          ' setzen</button>'
+        : '<button class="btn" data-act="riderGo" data-arg="roll">Rettungswurf würfeln</button>') +
+      '</div></div>'
+  );
+}
+XA.riderGo = (t, a) => {
+  const h = S.riderPend;
+  if (!h) return;
+  if (a !== 'no' && !pendingOwnerOK(h, 'Zusatzeffekt')) return;
+  S.riderPend = null;
+  orbPrompt('');
+  const ch = S.chars[h.cid];
+  if (!ch || a === 'no') return;
+  const r = h.rider;
   if (a === 'cond') return condOnMe(ch, r.conds, h.by + (r.kind === 'grab' ? ' (Entkommen SG ' + r.dc + ')' : ''));
-  const c = derive(ch, S.hb); const k = AB_KEY[r.ab] || 'con'; const tot = d20(c.saves[k].val, h.by + ': ' + r.ab + '-Rettungswurf (SG ' + r.dc + ')', { kind: 'save:' + k, noBoost: true }); if (typeof tot !== 'number') return;
+  const c = derive(ch, S.hb);
+  const k = AB_KEY[r.ab] || 'con';
+  const tot = d20(c.saves[k].val, h.by + ': ' + r.ab + '-Rettungswurf (SG ' + r.dc + ')', {
+    kind: 'save:' + k,
+    noBoost: true
+  });
+  if (typeof tot !== 'number') return;
   if (tot >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
-  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), typeof d3fx === 'function' && d3fx() === 'voll' ? 1200 : 300); };
-function condAsk(ch, conds, fx, by) { if (!ch || S.chars[ch.id] !== ch) return; const cs = (conds || []).filter((k) => COND[k]); S.condPend = { cid: ch.id, conds: cs, by };
-  orbPrompt('<div class="pr"><b>Misslungen: ' + esc(fx || condNames(cs)) + '</b><p>' + esc(ch.name) + ' · ' + esc(by) + '</p><div class="chips end"><button class="btn ghost" data-act="condGo" data-arg="no">Schliessen</button>' + (cs.length ? '<button class="btn" data-act="condGo" data-arg="yes">' + esc(condNames(cs)) + ' setzen</button>' : '') + '</div></div>'); }
-XA.condGo = (t, a) => { const p = S.condPend; S.condPend = null; orbPrompt(''); const ch = p && S.chars[p.cid]; if (!ch || a !== 'yes') return; condOnMe(ch, p.conds, p.by); };
-function condOnMe(ch, conds, by) { const cs=condKeys(conds);if(!cs.length)return;condAddManual(ch,cs);commitChar(ch); pushLog({ cid: ch.id, label: ch.name + ': ' + condNames(cs), total: '✦', detail: 'durch ' + by, share: true }); }
+  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), typeof d3fx === 'function' && d3fx() === 'voll' ? 1200 : 300);
+};
+function condAsk(ch, conds, fx, by) {
+  if (!ch || S.chars[ch.id] !== ch) return;
+  const cs = (conds || []).filter((k) => COND[k]);
+  S.condPend = { cid: ch.id, conds: cs, by };
+  orbPrompt(
+    '<div class="pr"><b>Misslungen: ' +
+      esc(fx || condNames(cs)) +
+      '</b><p>' +
+      esc(ch.name) +
+      ' · ' +
+      esc(by) +
+      '</p><div class="chips end"><button class="btn ghost" data-act="condGo" data-arg="no">Schliessen</button>' +
+      (cs.length
+        ? '<button class="btn" data-act="condGo" data-arg="yes">' + esc(condNames(cs)) + ' setzen</button>'
+        : '') +
+      '</div></div>'
+  );
+}
+XA.condGo = (t, a) => {
+  const p = S.condPend;
+  S.condPend = null;
+  orbPrompt('');
+  const ch = p && S.chars[p.cid];
+  if (!ch || a !== 'yes') return;
+  condOnMe(ch, p.conds, p.by);
+};
+function condOnMe(ch, conds, by) {
+  const cs = condKeys(conds);
+  if (!cs.length) return;
+  condAddManual(ch, cs);
+  commitChar(ch);
+  pushLog({ cid: ch.id, label: ch.name + ': ' + condNames(cs), total: '✦', detail: 'durch ' + by, share: true });
+}

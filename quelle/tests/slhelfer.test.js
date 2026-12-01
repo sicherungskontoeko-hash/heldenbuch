@@ -27,21 +27,10 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* Kampf am Tisch als Spielleitung */
   T('Lage: Kampf mit Reihenfolge und Gegner-TP', await p.evaluate(() => { UID = 'dm1'; S.camp = 'r'; S.meta = { dm: 'dm1' }; S.table = { dm1: { char: 'SL' }, u2: { char: 'Lyra', clsName: 'Magierin', level: 5, hp: 20, hpMax: 32, ac: 12, cond: ['Liegend'], init: { cid: 'k1', v: 15 } } }; S.combat = { id: 'k1', active: true, round: 2, turn: 'n:g1', npcs: [{ id: 'g1', mid: 'goblin', name: 'Goblin 1', v: 12, hp: 3, hpMax: 7, ac: 15, cond: [] }] }; const t = slLage(''); return /## Kampf · Runde 2 · am Zug: Goblin 1/.test(t) && /Goblin 1 \(Gegner\): TP 3\/7, RK 15/.test(t) && /Lyra \(Magierin 5\): TP 20\/32, RK 12, Liegend/.test(t); }));
   T('Knopf in den Werkzeugen der Spielleitung', await p.evaluate(() => /slOpen/.test(dmTools())));
-  /* Direkte Anbindung (claude.ai, Fähigkeit sample) nachgebildet */
-  await p.evaluate(() => { window.__calls = []; const fake = async (msgs, o) => { window.__calls.push(msgs); o.onText({ text: 'Der Elch blinzelt …' }); return { text: 'Der **Elch** blinzelt zweimal.\n\nDann frisst er den Spiegel.' }; }; window.claude = Object.assign({}, window.claude || {}, { use: async (n) => (n === 'sample' ? fake : null) }); SL_SAMPLE = null; SL_SAMPLE_ASKED = false; S.slChat = []; XA.slOpen(); });
+  /* Die direkte Anbindung (claude.ai, Fähigkeit sample) ist seit PO 30.11. entfernt: auch ein Anbieter mit «sample» ändert den Dialog nicht */
+  await p.evaluate(() => { window.__asked = 0; window.claude = Object.assign({}, window.claude || {}, { use: async (n) => { if (n === 'sample') window.__asked++; return null; } }); XA.slOpen(); });
   await p.waitForTimeout(200);
-  T('Mit Anbindung: «Claude fragen» erscheint', await p.evaluate(() => !!document.querySelector('[data-act="slAsk"]')));
-  await p.fill('#slQ', 'Wie reagiert der Elch auf den Spiegel?'); await p.tap('[data-act="slAsk"]'); await p.waitForTimeout(300);
-  T('Antwort erscheint im Dialog (Fettschrift, Absätze)', await p.evaluate(() => { const a = [...document.querySelectorAll('.slm.a')].pop(); return !!a && /Elch/.test(a.textContent) && !!a.querySelector('b') && a.querySelectorAll('p').length >= 2; }));
-  T('Claude bekam die ganze Lage', await p.evaluate(() => { const m = window.__calls[0]; return m.length === 1 && m[0].role === 'user' && /Lage am Spieltisch/.test(m[0].content) && /Spiegel/.test(m[0].content); }));
-  T('Antwort als Handout teilbar (Spielleitung)', await p.evaluate(() => !!document.querySelector('.slm.a [data-act="slHo"]')));
-  await p.fill('#slQ', 'Und wenn sie ihn reiten wollen?'); await p.tap('[data-act="slAsk"]'); await p.waitForTimeout(300);
-  T('Folgefrage mit Gesprächsverlauf', await p.evaluate(() => { const m = window.__calls[1]; return m.length === 3 && m[1].role === 'assistant' && /reiten/.test(m[2].content); }));
-  await p.evaluate(() => { saveMeta = (x) => { S.meta = Object.assign({}, S.meta, x); }; }); await p.tap('.slm.a:last-child [data-act="slHo"]'); await p.waitForTimeout(100);
-  T('Handout geteilt', await p.evaluate(() => (S.meta.handouts || []).some((h) => /Elch/.test(h.text))));
-  await p.evaluate(() => { const fake = async () => { throw { code: 'not_granted' }; }; SL_SAMPLE = fake; S.slChat = []; XA.slOpen(); });
-  await p.fill('#slQ', 'Test'); await p.tap('[data-act="slAsk"]'); await p.waitForTimeout(200);
-  T('Nicht freigegeben: Hinweis und zurück zum Kopieren', await p.evaluate(() => /nicht freigegeben/.test(document.querySelector('.slchat').textContent) && !!document.querySelector('[data-act="slCopy"]') && !document.querySelector('[data-act="slAsk"]')));
+  T('Ohne Direktanbindung: kein «Claude fragen», nur «Lage kopieren»', await p.evaluate(() => !document.querySelector('[data-act="slAsk"]') && !!document.querySelector('.sldlg [data-act="slCopy"]') && window.__asked === 0));
   T('kein Querscrollen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.sldlg').scrollWidth <= document.querySelector('.sldlg').clientWidth + 1));
   await ctx.close();
   T('Keine Skriptfehler', errs.length === 0, errs);

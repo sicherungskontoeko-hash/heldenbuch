@@ -607,7 +607,7 @@
         "blocks": [
          {
           "t": "p",
-          "x": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie auf Stufe 5 aufsteigen, das ist freiwillig. Der Ton ist Komödie: Niemand Wichtiges stirbt, Monster sind eher Hindernisse als Bedrohungen, und die beste Lösung ist oft die dümmste."
+          "x": "Ein Spieltag von etwa 14 bis 22 Uhr für fünf Helden der Stufe 4. Vor dem Palast-Akt können sie freiwillig auf Stufe 5 aufsteigen. Der Ton ist Komödie: Monster sind eher Hindernisse als Bedrohungen, Kämpfe müssen nicht tödlich enden, und die beste Lösung ist oft die dümmste. Nur für Barnabas geht es wirklich um Leben und Tod."
          },
          {
           "t": "dm",
@@ -628,7 +628,7 @@
           "items": [
            "- Der Witz entsteht aus der Lage, nicht aus Pointen. Spiel die Nebenfiguren mit vollem Ernst, dann lachen die Spieler von selbst.",
            "- Ein Gag pro Szene reicht. Lass Raum für das, was die Spieler erfinden, das ist meist lustiger als alles im Buch.",
-           "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und lass es klappen.",
+           "- Sag öfter Ja. Wollen sie den Elch mit einem Spiegel verwirren, die Kassenschlange mit Wechselgeld ablenken oder Hildegard mit Wurst zähmen: Gib eine Probe und damit eine echte Chance, dass es klappt.",
            "- Die Not ist echt. Barnabas stirbt, wenn sie scheitern. Erinnere sie zwischendurch daran, mit Holles Zetteln und Barnabas' Atem, der langsamer wird. Das gibt dem Unsinn Gewicht.",
            "- Kämpfe sind kurz und laut. Gegner geben auf, fliehen, werden gezähmt oder bestochen. Getötet wird fast nur, was sich wirklich wehrt."
           ]
@@ -792,7 +792,7 @@
            "- **Akt 3:** Zwick kommt, ob alles fertig ist oder nicht. Ein unfertiges Haus kostet Sternepunkte, nicht das Abenteuer.",
            "- **Akt 4:** Pippo kennt jeden Gang. Für etwas Süsses führt er die Helden zur Tortenkammer.",
            "- **Finale:** Gnarz, die Goblins oder Lirroy tauchen auf und helfen.",
-           "- **Immer:** Kein Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es."
+           "- **Rückschläge:** Kein einzelner Misserfolg beendet das Abenteuer. Fallen die Helden durch, kommen sie als Prunellas Aushilfen in den Palast. Fliegt der Tausch auf, gibt es eine Flucht. Fällt das Ei, rollt es."
           ]
          },
          {
@@ -1034,7 +1034,7 @@
             "**Alarm.** Die Wachen rücken an. Weiter mit „Der Weg hinaus“, Flucht aus dem Palast."
            ]
           ],
-          "hint": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten)."
+          "hint": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten)."
          },
          {
           "t": "counter",
@@ -4315,7 +4315,7 @@
           "**Alarm.** Die Wachen rücken an. Weiter mit „Der Weg hinaus“, Flucht aus dem Palast."
          ]
         ],
-        "hint": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser bei 8 Sternepunkten)."
+        "hint": "Jede misslungene Probe in der Hofküche, jede auffällige Waffe und jede Panne mit der Fälschung: +1. Startwert 1, wenn Zwick am Morgen schlecht behandelt wurde (ausser ab 8 Sternepunkten)."
        }
       ],
       "id": "a4",
@@ -4572,7 +4572,7 @@
           "items": [
            "**1. Hineinkommen.** Die Wachen lassen nur Fräulein Zuckerguss, den Hofkoch und Pagen mit Bestellung hinein. Wege: als Page mit einer erfundenen Bestellung (Täuschen SG 13), Fräulein Zuckerguss ablenken (siehe Rollenspiel), durch den Speiseaufzug aus der Küche (Akrobatik SG 13, nur für Kleine oder Gorm-Geworfene), oder die Wachen ablenken.",
            "**2. Allein sein.** Der Vorkoster schläft nach zwei Gläsern Wein ein (Mundschenk!). Die Wachen schauen bei jedem Feuerwerk aus dem Fenster. Ein gezähmtes Mimik-Junges als Tablett mit Kuchen zieht beide an.",
-           "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (bei 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen.",
+           "**3. Tauschen.** Fingerfertigkeit SG 15. Vorteil mit einer gelungenen Ablenkung, mit Gorms Kochduell oder mit Zwicks Hilfe (ab 11 Sternepunkten). Das echte Ei ist heiss: Wer es ohne Ofenhandschuhe nimmt, erleidet 1W6 Feuer und muss KON SG 12 schaffen, um es nicht fallen zu lassen.",
            "Misslingt der Tausch, ist er nicht vorbei: Verdacht +2, und man muss es noch einmal versuchen."
           ]
          },
@@ -4607,7 +4607,7 @@
            ],
            [
             "Zwick",
-            "Nur bei 11 Sternepunkten",
+            "Ab 11 Sternepunkten",
             "Er verlangt von den Wachen, ihm den Weg zum Abort zu zeigen. Beide."
            ],
            [

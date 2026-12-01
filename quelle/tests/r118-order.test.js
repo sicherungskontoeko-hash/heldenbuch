@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict');const root=path.join(__dirname,'..'),s=fs.readFileSync(path.join(root,'rules.js'),'utf8');const ctx=vm.createContext({COND:{}});vm.runInContext(s.slice(s.indexOf('const NV_BAD ='),s.indexOf('/* ---------- Kampfrausch')),ctx);const run=s=>vm.runInContext(s,ctx);let n=0;const T=(name,s)=>{assert(run(s),name);n++;console.log('✔ '+name)};
-run(`const id=n=>n.toString(16).padStart(32,'0'),c={id:'k1',active:true,round:1,turn:'p:alice',hpLifecycle:{seq:1,token:id(90),leader:'sl',fight:'k1',active:true},hpProtocol:6,npcs:[{id:'n1',name:'A',hp:5,hpMax:10}],effects:[]};const h=hpTxMake(c,[{target:'n1',kind:'delta',value:8}],id(1)),d=hpTxMake(c,[{target:'n1',kind:'delta',value:-8}],id(2)),base=hpTxProject(c,[h,d]),choice=hpOrderMake(base,[d.id,h.id],'alice',id(3)),hp=x=>x.npcs[0].hp;`);
+run(`const id=n=>n.toString(16).padStart(32,'0'),c={id:'k1',active:true,round:1,turn:'p:alice',hpLifecycle:{seq:1,token:id(90),leader:'sl',fight:'k1',active:true},hpProtocol:7,npcs:[{id:'n1',name:'A',hp:5,hpMax:10}],effects:[]};const h=hpTxMake(c,[{target:'n1',kind:'delta',value:8}],id(1)),d=hpTxMake(c,[{target:'n1',kind:'delta',value:-8}],id(2)),base=hpTxProject(c,[h,d]),choice=hpOrderMake(base,[d.id,h.id],'alice',id(3)),hp=x=>x.npcs[0].hp;`);
 T('Transport tie alone remains deterministic (not a game-rule declaration)','hp(base)===2');
 T('Current player explicitly chooses damage before heal','hp(hpTxProject(base,[choice]))===8');
 T('Choice delivered first or duplicate gives same result','hp(hpTxProject(c,[choice,d,h,choice]))===8');
@@ -10,7 +10,7 @@ T('Forged choice actor mismatch rejected by validation','(()=>{try{hpTxValidate(
 T('Causally later operation cannot be reordered with earlier','(()=>{const later=hpTxMake(base,[{target:"n1",kind:"delta",value:-1}],id(5));const x=hpTxProject(base,[later]);try{hpOrderMake(x,[later.id,h.id],"alice",id(6));return false}catch(e){return true}})()');
 T('Wrong turn context ignored after replay','(()=>{const bogus=hpTxValidate({...choice,id:id(7),orderChoice:{...choice.orderChoice,context:{round:2,turn:"p:alice",decider:"alice"}}});return hp(hpTxProject(base,[bogus]))===2})()');
 T('NPC turn delegates choice to SL','(()=>{const nc={...c,turn:"n:n1"},a=hpTxMake(nc,[{target:"n1",kind:"delta",value:8}],id(1)),b=hpTxMake(nc,[{target:"n1",kind:"delta",value:-8}],id(2)),p=hpTxProject(nc,[a,b]);return hp(hpTxProject(p,[hpOrderMake(p,[b.id,a.id],"sl",id(3))]))===8})()');
-T('Protocol 6 preserves choice through snapshot validation','validateCombatDoc(true,hpWire(hpTxProject(base,[choice]),false)).ok');
+T('Protocol 7 preserves choice through snapshot validation','validateCombatDoc(true,hpWire(hpTxProject(base,[choice]),false)).ok');
 T('Reordering cannot change an inconsistent starting HP basis','(()=>{const other=hpTxValidate({...d,id:id(8),changes:d.changes.map(x=>({...x,hp:6}))}),x=hpTxProject(c,[h,other]);try{hpOrderMake(x,[other.id,h.id],"alice",id(9));return false}catch(e){return true}})()');
 T('Local choice cannot omit a third concurrent event','(()=>{const third=hpTxMake(c,[{target:"n1",kind:"delta",value:1}],id(8)),x=hpTxProject(c,[h,d,third]);try{hpOrderMake(x,[d.id,h.id],"alice",id(9));return false}catch(e){return true}})()');
 console.log(n+'/'+n+' passed');

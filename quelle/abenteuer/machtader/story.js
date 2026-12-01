@@ -99,7 +99,7 @@ add(table('vorlese', ['W6', 'Gerücht', 'Wahr?'], [
   ['3', '*„Gildenleute wollten Eschental zweimal kaufen. Die Dorfleute haben abgelehnt.“*', '**ja, Hinweis**'],
   ['4', '*„Die meisten aus Eschental sind in die Wälder geflohen. Zurück will keiner.“*', 'ja'],
   ['5', '*„Brannok hat einen Pakt mit etwas Dunklem geschlossen. Deshalb leuchten die Tiere.“*', 'nein'],
-  ['6', '*„Im Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*', 'ja'],
+  ['6', '*„Auf dem Dorfplatz klafft seit dem Brand ein Spalt, der nachts blau leuchtet.“*', 'ja'],
 ], [700, W - 700 - 1500, 1500]));
 add(dm(null, [
   'Redet ein Held freundlich mit Tobin, gibt dieser zu: *„Ich habe die Vermessungsberichte geschrieben. Unter Eschental liegt etwas Wertvolles.“* Mehr weiss er noch nicht.',
@@ -341,7 +341,7 @@ add(vorlese([
   '„VAAL!“',
   'Er springt auf die Empore zu. Der König hebt die Hand an seine Krone. Mitten im Sprung erstarrt der Mann. Tränen laufen über sein Gesicht, und langsam, ruckartig, dreht er sich zu euch um.',
 ]));
-add(P('Wer eine passive Wahrnehmung von 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*'));
+add(P('Wer eine passive Wahrnehmung von mindestens 15 hat, sieht, wie Vaal am Stein seiner Krone dreht. Wurde Brannok in Kapitel 1 verschont, presst er hervor: *„Lauft! Ich kann nicht –“* Sonst zischt er: *„Ihr. Gildenhunde.“*'));
 add(kampf('Die Nacht im Spiegelsaal', {
   gegner: 'Brannok die Halbmaschine, Borka die Eisenbärin, 3 Mechaharpyien',
   gelaende: 'Drei **Manalüster** über der Tanzfläche (Kette RK 15, 20 TP). Ein stürzender Lüster trifft alles in 3 m Radius: GE-Rettungswurf SG 15 oder 28 (8W6) Wuchtschaden, die Hälfte bei Erfolg. Glasscherben sind schwieriges Gelände, die Empore ist 3 m hoch.',
@@ -353,7 +353,7 @@ add(dm('Gäste in Gefahr', [
   'Die **Garde** evakuiert die Gäste und schirmt den König ab. Sie kämpft nicht gegen die Helden.',
 ]));
 add(L.label('!  Wichtig · Brannok befreien', C.wahl[1]));
-add(P('Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege befreit ihn:'));
+add(P('Brannok ist kein Feind, sondern ein Gefangener in seinem eigenen Körper. Jeder dieser Wege hilft, ihn zu befreien oder seine Gegenwehr zu brechen:'));
 add(table('wahl', ['Weg', 'Wie'], [
   ['Steuerknoten', 'Drei Knoten im Nacken (RK 17, je 25 TP). Regeln wie Mana-Fäden, aber Sehen SG 15 und Fadenschnitt SG 17. *Magie bannen* braucht einen Wurf gegen SG 16. Sind alle drei zerstört, ist er frei.'],
   ['Die Krone', 'An der Garde vorbei (Athletik oder Akrobatik SG 15), dann Vaal die Krone entreissen (Athletik oder Fingerfertigkeit gegen seine Athletik). Oder die Krone zerstören (RK 19, 30 TP, Nachteil). Die Krone glüht grell auf, alle Gäste sehen es.'],
