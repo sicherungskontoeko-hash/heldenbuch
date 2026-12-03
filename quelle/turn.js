@@ -1597,16 +1597,11 @@ function hxOptional(ch, c, key, message) {
   return true;
 }
 /* «Angeschlagen» kennt nur die SL; ab Stufe 7 nennt sie es dem Vollstrecker dank Kampfblick ohne Aktion (Rückmeldung 1.12.) */
-/* Scharfrichter (PO 3.12., «Gezeichnet»): angeschlagen heisst «in diesem Kampf schon selbst mit einer Waffe getroffen» */
-function hxMarkedRule(c) {
-  return !!c && c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman';
-}
+/* PO 3.12.: Für den Vollstrecker heisst angeschlagen «in diesem Kampf schon selbst mit einem Waffenangriff getroffen» */
 function hxBloodyHint(c) {
-  return hxMarkedRule(c)
+  return c && c.lv('hxexec')
     ? 'Für dich heisst das: Du hast es in diesem Kampf schon selbst mit einem Waffenangriff getroffen. Die SL bestätigt.'
-    : c && c.lv('hxexec') >= 7
-      ? 'Dank Kampfblick sagt dir die SL das ohne Aktion.'
-      : 'Das weiss die SL – frag sie.';
+    : 'Das weiss die SL – frag sie.';
 }
 /* Henkersschlag (Scharfrichter, PO 1.12.): vorher angesagt, wirkt beim nächsten eigenen Waffenangriff dieses Zugs; verbraucht wird erst beim Wurf */
 function hxStrikeLeft(ch, c) {
@@ -3795,12 +3790,12 @@ function hxPulseTail(c, cid) {
       !canAct(c.char) &&
       !turnSt(c.char).hxStrikeArmed &&
       hxStrikeLeft(c.char, c) > 0,
-    sub: (c) => 'Nächster Waffenangriff kritisch ab 18 · noch ' + hxStrikeLeft(c.char, c) + '× bis zur langen Rast',
+    sub: (c) => 'Nächster Waffenangriff kritisch ab 18 · noch ' + hxStrikeLeft(c.char, c) + '× bis zur kurzen Rast',
     check: (ch, c) =>
       offTurn()
         ? 'Nur im eigenen Zug möglich.'
         : hxStrikeLeft(ch, c) <= 0
-          ? 'Keine Nutzung mehr bis zur langen Rast.'
+          ? 'Keine Nutzung mehr bis zur nächsten Rast.'
           : turnSt(ch).hxStrikeArmed
             ? 'Bereits angesagt.'
             : null,

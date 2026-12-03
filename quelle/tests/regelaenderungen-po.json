@@ -2,19 +2,44 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
-      "grund": "PO 1.12./3.12.: Scharfrichter Stufe 3 – Präziser Schnitt ersetzt durch Gezeichnet (angeschlagen = schon selbst getroffen) und Henkersschlag (Rückmeldung vom Tisch)",
+      "grund": "PO 3.12.: Vollstrecker – angeschlagen heisst «in diesem Kampf schon selbst mit einem Waffenangriff getroffen», nicht mehr «höchstens halbe TP» (Rückmeldung Manu: verdecktes Wissen)",
+      "alt": "Hat sie unmittelbar vor diesem Treffer höchstens die Hälfte ihrer maximalen TP (angeschlagen), würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Temporäre TP zählen nicht. Bei kritischem Treffer",
+      "neu": "Hast du sie in diesem Kampf schon vorher selbst mit einem Waffenangriff getroffen, ist sie für dich angeschlagen (Treffer von Verbündeten zählen nicht; die SL bestätigt): Würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Bei kritischem Treffer"
+    },
+    {
+      "grund": "PO 3.12.: Vollstrecker Stufe 7 – Kampfblick (SL nennt angeschlagen) wird überflüssig, neu Vorteil auf Initiative",
+      "alt": "[7,\"Kampfblick\",\"Ohne Aktion erkennst du bei sichtbaren Kreaturen in 18 m, ob sie angeschlagen sind. Die SL nennt keine exakten TP.\"]",
+      "neu": "[7,\"Kampfblick\",\"Du hast Vorteil auf Initiativewürfe.\"]"
+    },
+    {
+      "grund": "PO 3.12.: Vollstrecker Stufe 20 – Endurteil nach drei eigenen Treffern statt bei einem Viertel der TP",
+      "alt": "[20,\"Endurteil\",\"Wenn ein angeschlagenes Ziel unmittelbar vor deinem Urteil höchstens ein Viertel seiner maximalen TP hat, verursachst du insgesamt vier statt drei Urteilswürfel. Kein automatisches Töten.\"]",
+      "neu": "[20,\"Endurteil\",\"Hast du ein Ziel in diesem Kampf vor deinem Urteil schon mindestens dreimal selbst mit einem Waffenangriff getroffen, verursachst du insgesamt vier statt drei Urteilswürfel. Kein automatisches Töten.\"]"
+    },
+    {
+      "grund": "PO 1.12./3.12.: Scharfrichter Stufe 3 – Präziser Schnitt (Vorteil gegen angeschlagenes Ziel) ersetzt durch Henkersschlag, 1× pro kurzer Rast",
       "alt": "[3,\"Präziser Schnitt\",\"Bei einem eigenen Waffenangriff gegen ein angeschlagenes Ziel kannst du einmal pro kurzer Rast vor dem Wurf Vorteil wählen.\"]",
-      "neu": "[3,\"Gezeichnet\",\"Für dich gilt eine Kreatur als angeschlagen, sobald du sie in diesem Kampf selbst mit einem Waffenangriff getroffen hast – für Urteil und alle Merkmale dieses Pfads. Treffer von Verbündeten zählen nicht; die SL bestätigt. Endurteil (ein Viertel der TP) bleibt unverändert.\"],[3,\"Henkersschlag\",\"Einmal pro langer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"]"
+      "neu": "[3,\"Henkersschlag\",\"Einmal pro kurzer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"]"
     },
     {
-      "grund": "PO 1.12.: Scharfrichter Stufe 18 – zweite Nutzung gilt jetzt für Henkersschlag",
+      "grund": "PO 1.12./3.12.: Scharfrichter Stufe 18 – zweite Nutzung gilt für Henkersschlag",
       "alt": "\"Präziser Schnitt ist zweimal pro kurzer Rast verfügbar.\"",
-      "neu": "\"Henkersschlag ist zweimal pro langer Rast verfügbar.\""
+      "neu": "\"Henkersschlag ist zweimal pro kurzer Rast verfügbar.\""
     },
     {
-      "grund": "PO 1.12.: Ressource des Scharfrichters (Henkersschlag, lange Rast)",
+      "grund": "PO 1.12./3.12.: Ressource des Scharfrichters (Henkersschlag, kurze Rast)",
       "alt": "HX_R('hxe_precise','Präziser Schnitt',l>=18?2:1,'short')",
-      "neu": "HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'long')"
+      "neu": "HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'short')"
+    },
+    {
+      "grund": "PO 3.12.: Fluchklinge Bannrichter Stufe 18 – Letztes Urteil verpufft bei mehr als 50 TP nicht mehr (SL wertet aus)",
+      "alt": "[18,\"Letztes Urteil\",\"Aktion, 1× pro langer Rast: Hat dein markiertes Ziel höchstens 50 TP, macht es einen CHA-Rettungswurf oder fällt auf 0 TP; bei Erfolg 6 Fluchwürfel psychischer Schaden.\"]",
+      "neu": "[18,\"Letztes Urteil\",\"Aktion, 1× pro langer Rast: Dein markiertes Ziel macht einen CHA-Rettungswurf. Hat es höchstens 50 TP, fällt es bei Misserfolg auf 0 TP und erleidet bei Erfolg 6 Fluchwürfel psychischen Schaden. Hat es mehr als 50 TP, erleidet es 6 Fluchwürfel psychischen Schaden, bei Erfolg die Hälfte. Die SL wertet aus; du musst die TP nicht kennen.\"]"
+    },
+    {
+      "grund": "PO 3.12.: Fluchklinge Schattenjäger Stufe 18 – Jagdende nach eigenem Treffer statt bei halben TP, dafür +2 statt +3 Fluchwürfel",
+      "alt": "[18,\"Jagdende\",\"Triffst du dein markiertes Ziel, während es höchstens die Hälfte seiner TP hat, verursachst du einmal pro Zug +3 Fluchwürfel Schaden.\"]",
+      "neu": "[18,\"Jagdende\",\"Triffst du dein markiertes Ziel und hast es in diesem Kampf schon vorher selbst getroffen, verursachst du einmal pro Zug +2 Fluchwürfel Schaden. Treffer von Verbündeten zählen nicht; die SL bestätigt.\"]"
     }
   ]
 }
