@@ -4445,7 +4445,15 @@ function renderBuild(c) {
       '</h3><div class="tbl"><table><tbody>' +
       c.cls
         .table(ch.level)
-        .map(([a, b]) => '<tr><th>' + a + '</th><td>' + b + '</td></tr>')
+        .map(
+          ([a, b]) =>
+            '<tr><th>' +
+            a +
+            (c.features.some((x) => x.n === a || String(a).startsWith(x.n)) ? ii('ft', a, a) : '') +
+            '</th><td>' +
+            b +
+            '</td></tr>'
+        )
         .join('') +
       (c.hasSub
         ? '<tr><th>Unterklasse</th><td>' +
@@ -4795,6 +4803,7 @@ function renderBuild(c) {
             'Geschicklichkeit',
             'Geschick­lichkeit'
           ) /* weicher Trennstrich: «GESCHICK-LICHKEIT» statt Bruch mitten im Wort */ +
+          ii('ab', a, AB_DE[a]) +
           '</span>' +
           inp +
           '<div class="abres"><b>' +
@@ -6093,6 +6102,11 @@ function renderSheet(c) {
         '">RW ' +
         sgn(c.saves[a].val) +
         '</button>' +
+        '<button type="button" class="ii abii" data-act="info" data-arg="ab:' +
+        a +
+        '" aria-label="Erklärung zu ' +
+        AB_DE[a] +
+        '" title="Wofür?">i</button>' +
         xpl(c.breakdown[a]) +
         xpl(c.saves[a].parts) +
         '</div>'
@@ -6126,7 +6140,11 @@ function renderSheet(c) {
         xpl(c.skills[s].parts) +
         '</span><b>' +
         sgn(c.skills[s].val) +
-        '</b></button></li>'
+        '</b></button><button type="button" class="ii" data-act="info" data-arg="sk:' +
+        s +
+        '" aria-label="Erklärung zu ' +
+        SKILLS[s][0] +
+        '" title="Wofür?">i</button></li>'
     ).join('') +
     '</ul></section>';
   h +=

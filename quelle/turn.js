@@ -2534,19 +2534,72 @@ function turnOptInfo(c, o) {
     const s = getSpell(o.id.slice(3), S.hb);
     return s ? String(s.text || '') : '';
   }
+  if (o.id.startsWith('it:') && typeof itemList === 'function') {
+    const x = itemList(c.char).find((i) => i.uid === o.id.slice(3));
+    return x ? String(itemDef(x).text || '') : '';
+  }
   const n = String(o.n || '');
   if (/^Packen\b/.test(n))
     return 'Statt eines Angriffs versuchst du, eine Kreatur zu packen, die höchstens eine Grösse grösser ist als du und in deiner Reichweite steht. Sie macht einen Stärke- oder Geschicklichkeitsrettungswurf (ihre Wahl) gegen deinen SG. Misslingt er, ist sie gepackt: Ihre Bewegungsrate ist 0, und du kannst sie mit halber Bewegung mitziehen. Sie kann sich in ihrem Zug mit einer Aktion befreien.';
   if (/^Stossen\b/.test(n))
     return 'Statt eines Angriffs stösst du eine Kreatur, die höchstens eine Grösse grösser ist als du und in deiner Reichweite steht. Sie macht einen Stärke- oder Geschicklichkeitsrettungswurf (ihre Wahl) gegen deinen SG. Misslingt er, stösst du sie 1,5 m weg oder wirfst sie um (liegend).';
+  /* Waffen- und Gelegenheitsangriffe: Waffe, Schaden, Eigenschaften, Meisterschaft (Rückmeldung 3.12.: ⓘ überall) */
+  let pre = '';
+  if (/^oa:/.test(o.id))
+    pre =
+      'Gelegenheitsangriff: Verlässt eine Kreatur, die du sehen kannst, deine Reichweite, darfst du mit deiner Reaktion einen Nahkampfangriff gegen sie machen. Wer Rückzug nutzt, löst keinen aus. ';
+  if (/^(atk|oa|off):/.test(o.id)) {
+    const a = c.attacks[+o.id.split(':')[1]];
+    const W = a && a.idx !== undefined ? WEAPONS[(c.char.weapons || [])[a.idx]?.w] : null;
+    if (W) {
+      const M = W[6] && MASTERY[W[6]];
+      return (
+        pre +
+        W[0] +
+        ': ' +
+        a.dmg +
+        ' ' +
+        (DT[W[4]] || '') +
+        ' bei einem Treffer.' +
+        (W[5] || [])
+          .map((p) => ' ' + ((typeof PROP_DESC !== 'undefined' && PROP_DESC[p]) || PROP_DE[p] || p))
+          .join('') +
+        (M ? ' Meisterschaft ' + M[0] + ': ' + M[1] : '')
+      );
+    }
+    if (a && /^Waffenlos/.test(a.name))
+      return (
+        pre +
+        'Waffenloser Schlag: Schlag, Tritt oder Kopfstoss. Bei einem Treffer verursachst du Wuchtschaden in Höhe von 1 + deinem Stärkemodifikator; Mönche nutzen dafür ihren Kampfkunst-Würfel. Statt Schaden kannst du auch packen oder stossen.'
+      );
+  }
   const fs = (c.features || []).filter((x) => x.t && x.n);
+  const byName = (q) =>
+    q
+      ? fs
+          .filter((x) => q === x.n || q.startsWith(x.n + ' ') || q.startsWith(x.n + ':'))
+          .sort((a, b) => b.n.length - a.n.length)[0]
+      : null;
+  const byText = (q) => (q && q.length >= 6 ? fs.find((x) => x.t.includes(q)) : null);
+  const base = n
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .replace(/\s+–\s+.*$/, '')
+    .trim();
+  const paren = (/\(([^)]+)\)/.exec(n) || [])[1] || '';
+  const head = n.split(':')[0].trim();
+  /* Aktionen, deren Merkmal anders heisst */
+  const alias = { 'f:xfaden': 'Fadenlesen', 'f:xdrohne': 'Drohnenschwarm', 'f:hx_thread_place': 'Fadenkunst' }[o.id];
   const f =
-    fs
-      .filter((x) => n === x.n || n.startsWith(x.n + ' ') || n.startsWith(x.n + ':'))
-      .sort((a, b) => b.n.length - a.n.length)[0] ||
+    (alias && fs.find((x) => x.n === alias)) ||
+    byName(n) ||
+    byName(base) ||
+    byName(paren) ||
+    /* «Wandel: Klinge» → «Wandelgestalt» */
+    (head !== n && head.length >= 5 ? fs.find((x) => x.n.startsWith(head)) : null) ||
     /* z. B. «Göttlicher Funke» steht im Text von «Göttliche Macht» */
-    (n.length >= 6 ? fs.find((x) => x.t.includes(n)) : null);
-  return f ? (f.n !== n && !n.startsWith(f.n) ? f.n + ': ' : '') + String(f.t) : '';
+    byText(n) ||
+    byText(base);
+  return f ? pre + (f.n !== n && !n.startsWith(f.n) ? f.n + ': ' : '') + String(f.t) : pre;
 }
 function openTurnPicker(k) {
   const ch = cur();
