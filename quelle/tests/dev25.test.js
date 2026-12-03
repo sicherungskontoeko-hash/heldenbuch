@@ -34,7 +34,8 @@ await t('Nach Zugwechsel alter Dialog ungültig',()=>{let h=g25(),hp=h.play.hp;a
 await t('Kampfunfähig nach Dialogöffnung: kein Verbrauch',()=>{let h=g25();ask25(h);h.play.hp=0;return !go25(2)&&!turnSt(h).r});
 await t('Alter Button nach Abbruch kann nichts anwenden',()=>{let h=g25(),hp=h.play.hp;ask25(h);let old=$('[data-act="hxGuardGo"][data-arg="ok"]');go25(null,'x');ask25(h);$('#hxGuardN').value=2;return !XA.hxGuardGo(old,'ok')&&h.play.hp===hp&&!turnSt(h).r});
 await t('Fremde TP unverändert',()=>{let h=g25(),ally=normChar(newChar({cls:'fig',level:5}));S.chars[ally.id]=ally;let hp=ally.play.hp;ask25(h);return go25(5)&&ally.play.hp===hp});
-await t('Zähigkeit: abgelehnter Auslöser ohne Ressourcenverbrauch',()=>{let h=g25({level:14});no24(()=>turnRun(h,'f:hx_use_hxg_hard'));return !turnSt(h).r&&!h.play.res.hxg_hard});
+/* PO 3.12.: Auslöser-Rückfrage entfernt */
+await t('Zähigkeit: ohne Rückfrage, verbraucht Reaktion und Nutzung',()=>{let h=g25({level:14});no24(()=>turnRun(h,'f:hx_use_hxg_hard'));return turnSt(h).r===1&&h.play.res.hxg_hard===1});
 await t('Eigene Würfel: eingegebener Abfangwürfel wird benutzt',()=>{let h=g25(),hp=h.play.hp;ask25(h);localStorage.setItem('hb_echt','1');S.echtV='1';let n=1+Math.max(1,derive(h,S.hb).mod.con);let ok=go25(100)&&h.play.hp===hp-n;localStorage.removeItem('hb_echt');return ok});
 await t('Letzter Halt: kurze Rast erhält Verbrauch, lange setzt zurück',()=>{let h=g25({level:15});h.play.res.hxg_hold=1;doRest(h,'short',true,true);let used=h.play.res.hxg_hold===1;doRest(h,'long',true,true);return used&&!h.play.res.hxg_hold});
 await t('Rettender Zug: Abbruch ohne Verbrauch',()=>{let h=g25({level:14,sub:'protector'});ask25(h,true);return go25(null,'x')&&!h.play.res.hxg_save&&!turnSt(h).r});

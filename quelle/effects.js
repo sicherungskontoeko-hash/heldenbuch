@@ -507,7 +507,7 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
     return null;
   if (
     !window.confirm(
-      'SL: Quellziel sichtbar und in 18 m, gewählte lebende Feinde sichtbar und innerhalb der zulässigen Übertragungsreichweite?'
+      'SL: Siehst du das befallene Ziel und die gewählten neuen Ziele?\nDas befallene Ziel höchstens 18 m von dir, die neuen Ziele lebende Feinde in Übertragungsreichweite.'
     )
   )
     return null;

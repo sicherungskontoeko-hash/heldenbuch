@@ -198,7 +198,7 @@ Object.assign(XA, {
     if (
       n.rech[ab.name].roll &&
       !window.confirm(
-        'Aufladung wurde bereits gewürfelt. Nur bei einem weiteren zulässigen Aufladungszeitpunkt erneut würfeln.'
+        'Die Aufladung ist in diesem Zug schon gewürfelt. Nochmals würfeln?\nNur wenn die Regel einen weiteren Wurf erlaubt.'
       )
     )
       return;

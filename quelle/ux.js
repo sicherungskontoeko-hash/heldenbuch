@@ -103,8 +103,15 @@ function ynShow(m, done) {
   d.innerHTML =
     '<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ynQ">' +
     (sl ? '<p class="ynsl">Frag die Spielleitung</p>' : '') +
-    '<p id="ynQ"></p><div class="chips end"><button class="btn ghost" data-yn="0"></button><button class="btn" data-yn="1"></button></div></div>';
-  d.querySelector('#ynQ').textContent = q;
+    '<p id="ynQ"></p><p class="ynhint" hidden></p><div class="chips end"><button class="btn ghost" data-yn="0"></button><button class="btn" data-yn="1"></button></div></div>';
+  /* Erste Zeile = die eine Frage, weitere Zeilen = kleiner Hinweis (Bedingungen, Folgen) */
+  const [head, ...rest] = q.split('\n').filter((x) => x.trim());
+  d.querySelector('#ynQ').textContent = head || q;
+  if (rest.length) {
+    const h = d.querySelector('.ynhint');
+    h.textContent = rest.join(' ');
+    h.hidden = false;
+  }
   d.querySelector('[data-yn="0"]').textContent = no;
   d.querySelector('[data-yn="1"]').textContent = yes;
   d.hidden = false;

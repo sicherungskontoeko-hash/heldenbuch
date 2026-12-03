@@ -4135,27 +4135,8 @@ function optUse(ch, key, k, paid) {
     P = ch.play;
   if (!i.available || i.empty) return no('Keine verfügbare Aktivierung.');
   if (i.act === 'f' && canAct(ch) && !ruleGate(ch, it.name + ': ' + canAct(ch), null, true)) return false;
-  if (
-    key === 'curses' &&
-    !window.confirm(
-      k === 'vergeltung'
-        ? 'SL: Hat dich das markierte Ziel gerade getroffen?'
-        : 'SL: Hast du gerade das markierte Ziel mit einer Waffe getroffen und noch keinen Fluchmarken-Effekt in diesem Zug genutzt?'
-    )
-  )
-    return false;
-  if (
-    key === 'modules' &&
-    ['daempfer', 'schild', 'phase', 'schock', 'optik'].includes(k) &&
-    !window.confirm(
-      k === 'optik'
-        ? 'SL: Steht der Fernkampfangriff unmittelbar bevor?'
-        : k === 'schock'
-          ? 'SL: Hast du gerade mit dem Schockhandschuh getroffen?'
-          : 'SL: Ist der im Regeltext genannte Auslöser eingetreten?'
-    )
-  )
-    return false;
+  /* PO 3.12.: Auslöser-Rückfragen bei Flüchen und Modulen entfallen – wer antippt, meldet den Auslöser. «Ein Fluchmarken-Effekt
+     pro Zug» zählt die App selbst, statt danach zu fragen. */
   if (!paid && !tSpend(ch, i.act, it.name)) return false;
   if (i.r && i.cost) P.res[i.rk] = i.used + i.cost;
   if (key === 'runes' && i.cost) {
@@ -4274,7 +4255,7 @@ const XA = {
       x.att &&
       itemDef(x).curse &&
       c.attuneState.valid.has(x) &&
-      !window.confirm('Wurde der Fluch gebrochen oder hat die Spielleitung die Einstimmung ausdrücklich aufgehoben?')
+      !window.confirm('Ist der Fluch gebrochen?\nOder hat die Spielleitung die Einstimmung ausdrücklich aufgehoben?')
     )
       return;
     x.att = !x.att;
@@ -4287,7 +4268,7 @@ const XA = {
       itemDef(x).curse &&
       x.att &&
       itemAttuned(x, ch) &&
-      !window.confirm('Fluch gebrochen oder Entfernung von der Spielleitung erlaubt?')
+      !window.confirm('Ist der Fluch gebrochen?\nOder erlaubt die Spielleitung, den Gegenstand abzulegen?')
     )
       return;
     ch.items = (ch.items || []).filter((i) => i.uid !== a);
@@ -4384,7 +4365,7 @@ const XA = {
     if (
       !used ||
       !window.confirm(
-        'SL: Ist ein neues Morgengrauen vergangen, das für diesen Gegenstand noch nicht ausgewertet wurde?'
+        'SL: Ist seit der letzten Auffrischung ein neuer Morgen angebrochen?\nDann lädt sich der Gegenstand wieder auf.'
       )
     )
       return false;

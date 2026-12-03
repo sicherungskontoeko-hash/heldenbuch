@@ -667,11 +667,9 @@ const FEAT_ACTIONS = [
     active: true,
     res: 'focus',
     when: (c) => c.lv('mon') >= 5 && !onceUsed(c.char, 'stun'),
-    sub: (c) => 'Nach bestätigtem Treffer (1× pro Zug) · KON-RW SG ' + (8 + c.pb + c.mod.wis),
-    check: () =>
-      window.confirm('Treffer mit einer Mönchswaffe oder einem waffenlosen Schlag durch die SL bestätigt?')
-        ? null
-        : 'Treffer nicht bestätigt.',
+    /* PO 3.12.: keine Rückfrage mehr – wer den Knopf antippt, hat getroffen (die SL hat «Treffer» gesagt) */
+    sub: (c) =>
+      'Nach einem Treffer mit Mönchswaffe oder waffenlosem Schlag (1× pro Zug) · KON-RW SG ' + (8 + c.pb + c.mod.wis),
     run: (ch, c) => (
       onceMark(ch, 'stun'),
       typeof saveCond === 'function'
@@ -2537,10 +2535,18 @@ function turnOptInfo(c, o) {
     return s ? String(s.text || '') : '';
   }
   const n = String(o.n || '');
-  const f = (c.features || [])
-    .filter((x) => x.t && x.n && (n === x.n || n.startsWith(x.n + ' ') || n.startsWith(x.n + ':')))
-    .sort((a, b) => b.n.length - a.n.length)[0];
-  return f ? String(f.t) : '';
+  if (/^Packen\b/.test(n))
+    return 'Statt eines Angriffs versuchst du, eine Kreatur zu packen, die höchstens eine Grösse grösser ist als du und in deiner Reichweite steht. Sie macht einen Stärke- oder Geschicklichkeitsrettungswurf (ihre Wahl) gegen deinen SG. Misslingt er, ist sie gepackt: Ihre Bewegungsrate ist 0, und du kannst sie mit halber Bewegung mitziehen. Sie kann sich in ihrem Zug mit einer Aktion befreien.';
+  if (/^Stossen\b/.test(n))
+    return 'Statt eines Angriffs stösst du eine Kreatur, die höchstens eine Grösse grösser ist als du und in deiner Reichweite steht. Sie macht einen Stärke- oder Geschicklichkeitsrettungswurf (ihre Wahl) gegen deinen SG. Misslingt er, stösst du sie 1,5 m weg oder wirfst sie um (liegend).';
+  const fs = (c.features || []).filter((x) => x.t && x.n);
+  const f =
+    fs
+      .filter((x) => n === x.n || n.startsWith(x.n + ' ') || n.startsWith(x.n + ':'))
+      .sort((a, b) => b.n.length - a.n.length)[0] ||
+    /* z. B. «Göttlicher Funke» steht im Text von «Göttliche Macht» */
+    (n.length >= 6 ? fs.find((x) => x.t.includes(n)) : null);
+  return f ? (f.n !== n && !n.startsWith(f.n) ? f.n + ': ' : '') + String(f.t) : '';
 }
 function openTurnPicker(k) {
   const ch = cur();
@@ -2585,6 +2591,9 @@ function openTurnPicker(k) {
         ? ' – frei'
         : ' – schon verbraucht') +
     '</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
+    (list.some((o) => /\b(RW|SG)\b/.test(String(o.sub || '')))
+      ? '<p class="hint tleg">RW = Rettungswurf · SG = Schwierigkeitsgrad · ⓘ erklärt die Aktion</p>'
+      : '') +
     keys
       .map(
         (g) =>
@@ -2854,7 +2863,7 @@ Object.assign(XA, {
     }
     if (
       a === 'ally' &&
-      !window.confirm('Bonusaktion und ' + n + ' Punkte verbrauchen? Berührung und gültiges Ziel bestätigt.')
+      !window.confirm(n + ' Punkte und deine Bonusaktion einsetzen?\nDu musst das Ziel berühren können.')
     )
       return;
     if (!tSpend(ch, 'b', 'Handauflegen')) return;
@@ -2911,8 +2920,8 @@ function hxGuardAsk(ch, c, save) {
   if (
     !window.confirm(
       save
-        ? 'SL: Verbündeter in 3 m würde durch einen Angriff auf 0 TP fallen, ohne sofort zu sterben?'
-        : 'SL: Angriff trifft eine andere Kreatur in ' + range + ' m; Angreifer sichtbar?'
+        ? 'Fällt ein Verbündeter höchstens 3 m von dir durch einen Angriff auf 0 TP?\nSein Spieler weiss das; sofortiger Tod zählt nicht.'
+        : 'SL: Trifft ein Angriff eine andere Kreatur höchstens ' + range + ' m von dir?\nDu musst den Angreifer sehen.'
     )
   )
     return false;
@@ -3244,7 +3253,7 @@ function hxPulseTail(c, cid) {
     cost: 'r',
     when: (c) =>
       c.lv('hxform') > 0 && (Array.isArray(c.char.play.hxForms) ? c.char.play.hxForms : []).includes('Panzer'),
-    check: () => (!window.confirm('SL: Ein Treffer gegen dich liegt vor?') ? 'Auslöser nicht bestätigt.' : null),
+    sub: 'Wenn dich ein Angriff trifft' /* PO 3.12.: keine Rückfrage mehr */,
     run: (ch, c) =>
       tRoll(
         (c.lv('hxform') >= 18 && c.subOf('hxform') === 'horror' ? '2' : '1') +
@@ -3342,12 +3351,7 @@ function hxPulseTail(c, cid) {
       res: 'hxm_psi',
       resN: k,
       when: (c) => c.lv('hxmind') >= lv && ((cost === 'r' && offTurn()) || !onceUsed(c.char, 'hx_psi')),
-      sub: txt,
-      check: () =>
-        id === 'hx_psi_barrier' &&
-        !window.confirm('SL: Erleidest du gerade Schaden, der nicht aus selbst geopferten TP stammt?')
-          ? 'Auslöser nicht bestätigt.'
-          : null,
+      sub: txt /* PO 3.12.: Psionische Barriere ohne Auslöser-Rückfrage; die Bedingung steht im Regeltext */,
       run: (ch, c) => {
         if (cost !== 'r' || !offTurn()) onceMark(ch, 'hx_psi');
         if (id === 'hx_psi_barrier')
@@ -3384,7 +3388,9 @@ function hxPulseTail(c, cid) {
       (c.lv('hxthread') >= 20 ? 12 : c.lv('hxthread') >= 9 ? 9 : 6) +
       ' m; keine eigene Kreatur.',
     check: () =>
-      !window.confirm('SL: Gültiger sichtbarer, unbesetzter Punkt in Reichweite bzw. zulässige Verschiebung bestätigt?')
+      !window.confirm(
+        'SL: Ist der Zielpunkt frei, in Reichweite und siehst du ihn?\nGilt auch fürs Versetzen des Trägers.'
+      )
         ? 'Position nicht bestätigt.'
         : null,
     run: (ch, c) => {
@@ -3410,7 +3416,7 @@ function hxPulseTail(c, cid) {
     cost: 'a',
     when: (c) => c.lv('hxthread') >= 2 && hxThreadLive(c.char, c),
     check: () =>
-      !window.confirm('SL: Unbeaufsichtigtes Objekt bis 10 kg, gültige Position und Verschiebung bis 3 m?')
+      !window.confirm('SL: Trägt niemand das Objekt, und wiegt es höchstens 10 kg?\nDer Faden bewegt es bis 3 m.')
         ? 'Auslöser nicht bestätigt.'
         : null,
     run: () => tLog('Fadengriff', 'Objekt bis 3 m über den Träger bewegt; kein Angriff.')
@@ -3448,7 +3454,9 @@ function hxPulseTail(c, cid) {
       hxThreadLive(c.char, c) &&
       !onceUsed(c.char, 'hx_safe_thread'),
     check: () =>
-      !window.confirm('SL: Bereitwilliger Verbündeter innerhalb 1,5 m vom Träger und freier Weg bis 3 m?')
+      !window.confirm(
+        'SL: Steht ein einverstandener Verbündeter höchstens 1,5 m vom Träger?\nDer Weg bis 3 m muss frei sein.'
+      )
         ? 'Auslöser nicht bestätigt.'
         : null,
     run: (ch) => {
@@ -3472,7 +3480,7 @@ function hxPulseTail(c, cid) {
   const mv = FEAT_ACTIONS.find((x) => x.id === 'hx_thread_move');
   const old = mv.run;
   mv.check = (ch, c) =>
-    !window.confirm('SL: Bewegung des vorhandenen Trägers bis 6 m und innerhalb seiner Reichweite bestätigt?')
+    !window.confirm('SL: Bewegst du den Träger höchstens 6 m?\nInnerhalb der Reichweite deines Fadens.')
       ? 'Position nicht bestätigt.'
       : null;
   mv.run = (ch, c) => {
@@ -3540,7 +3548,9 @@ function hxPulseTail(c, cid) {
       ])(c.lv('hxblight')) +
       ' eigene Befälle.',
     check: () =>
-      !window.confirm('SL: Lebendes, sichtbares Befallsziel in 18 m und gültige neue Ziele?')
+      !window.confirm(
+        'SL: Siehst du das befallene Ziel, und gibt es neue Ziele in Reichweite?\nDas befallene Ziel lebt und ist höchstens 18 m entfernt.'
+      )
         ? 'Ziel nicht bestätigt.'
         : null,
     pre: (ch, c) => (c.lv('hxblight') < 20 && hxOptionalOK(ch, c, 'hxb_spread') ? [['hxb_spread', HX_SPREAD_Q]] : []),
@@ -3561,7 +3571,7 @@ function hxPulseTail(c, cid) {
     when: (c) => c.lv('hxblight') >= 10 && c.subOf('hxblight') === 'defile',
     check: () =>
       (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      !window.confirm('SL: Sichtbares, bereits von dir befallenes Ziel innerhalb 18 m?')
+      !window.confirm('SL: Siehst du ein von dir befallenes Ziel höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
         : null,
     run: (ch, c) =>
@@ -3580,7 +3590,7 @@ function hxPulseTail(c, cid) {
     check: () =>
       !hxBlightTickOK() ||
       !window.confirm(
-        'SL: Beginn des Zugs eines aktuell befallenen Gegners; dieser periodische Schaden ist noch nicht ausgewertet?'
+        'SL: Beginnt gerade der Zug eines befallenen Gegners?\nDer Befall-Schaden für diesen Zug ist noch nicht gewürfelt.'
       )
         ? 'Auslöser nicht bestätigt.'
         : null,
@@ -3594,7 +3604,7 @@ function hxPulseTail(c, cid) {
     when: (c) => c.lv('hxblight') >= 2,
     check: () =>
       (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      !window.confirm('SL: Sichtbarer, bereits von dir befallener Gegner innerhalb 18 m?')
+      !window.confirm('SL: Siehst du einen von dir befallenen Gegner höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
         : null,
     run: (ch, c) => hxBlightBurst(ch, c)
@@ -3626,7 +3636,7 @@ function hxPulseTail(c, cid) {
       hxWeapon(c, false) < 0
         ? 'Keine Waffe ausgerüstet: Nachsetzen braucht einen Waffenangriff.'
         : !window.confirm(
-              'SL: Du hast in deinem Zug einen Feind mit einem Waffenangriff auf 0 TP gebracht und ein anderes gültiges Ziel gewählt?'
+              'SL: Hast du in diesem Zug einen Feind mit einem Waffenangriff auf 0 TP gebracht?\nDer weitere Angriff geht gegen eine andere Kreatur.'
             )
           ? 'Auslöser nicht bestätigt.'
           : null
@@ -3644,7 +3654,9 @@ function hxPulseTail(c, cid) {
     check: (ch, c) =>
       hxWeapon(c, true) < 0
         ? 'Keine Nahkampfwaffe ausgerüstet: Gegenschlag braucht einen Nahkampfwaffenangriff.'
-        : !window.confirm('SL: Herausgeforderter Gegner in Nahkampfreichweite hat einen Verbündeten angegriffen?')
+        : !window.confirm(
+              'SL: Hat der herausgeforderte Gegner gerade einen Verbündeten angegriffen?\nEr steht in deiner Nahkampfreichweite.'
+            )
           ? 'Auslöser nicht bestätigt.'
           : null
   });
@@ -3729,13 +3741,16 @@ function hxPulseTail(c, cid) {
   // Ergebnis und zulässigen Auslöser am Tisch bestätigen. Keine automatische Fremd-TP-Veränderung.
   // Auslöser eigener Volksmerkmale vor Reaktion bzw. Ressource bestätigen.
   const raceTriggers = {
-    hx_gefu: 'SL: Erleidest du gerade Schaden, der nicht aus unveränderlichem Abfangschaden stammt?',
-    hx_root: 'SL: Fester Boden; erzwungene Bewegung oder Umwerfen (keine Teleportation)?',
-    hx_spikes: 'SL: Kreatur in 1,5 m hat dich mit einem Nahkampfangriff getroffen oder erfolgreich gepackt?',
-    hx_tail: 'SL: Fester Boden; erzwungene Verschiebung oder Umwerfen (keine Teleportation)?',
+    hx_gefu: 'SL: Erleidest du gerade Schaden?\nNicht bei Schaden, den du beim Abfangen für andere übernimmst.',
+    hx_root:
+      'SL: Wirst du gerade weggeschoben oder umgeworfen?\nDu musst auf festem Boden stehen; gegen Teleportation wirkt es nicht.',
+    hx_spikes: 'SL: Hat dich eine Kreatur höchstens 1,5 m entfernt im Nahkampf getroffen oder gepackt?',
+    hx_tail:
+      'SL: Wirst du gerade weggeschoben oder umgeworfen?\nDu musst auf festem Boden stehen; gegen Teleportation wirkt es nicht.',
     hx_invite:
-      'SL: Bereitwilliges sichtbares Ziel, deine Grösse oder kleiner, in 9 m; beide passen an den neuen Ort, keine vollständige Deckung?',
-    hx_dust: 'SL: Sichtbares Ziel in 3 m, Augen nicht geschlossen, keine vollständige Deckung?'
+      'SL: Ist das Ziel einverstanden, höchstens 9 m entfernt und höchstens so gross wie du?\nDu musst es sehen, und ihr müsst beide an den neuen Ort passen.',
+    hx_dust:
+      'SL: Ist das Ziel höchstens 3 m entfernt und kann es dich sehen?\nGeschlossene Augen oder vollständige Deckung schützen.'
   };
   for (const [id, msg] of Object.entries(raceTriggers)) {
     const f = FEAT_ACTIONS.find((x) => x.id === id),
@@ -3758,7 +3773,7 @@ function hxPulseTail(c, cid) {
           : '6 m um dich · Konzentration bis 1 Minute',
       check: (ch, c) => {
         if (canAct(ch) || ch.play.raging) return 'Konzentration ist aktuell nicht möglich.';
-        if (key === 'hxm_read' && !window.confirm('SL: Sichtbare Kreatur in 9 m gewählt?'))
+        if (key === 'hxm_read' && !window.confirm('SL: Siehst du die Kreatur, und ist sie höchstens 9 m entfernt?'))
           return 'Ziel nicht bestätigt.';
         if (
           ch.play.conc &&
@@ -3884,22 +3899,17 @@ function hxPulseTail(c, cid) {
       when: (c) =>
         c.res.some((x) => x.k === key) &&
         (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
-      sub: 'SL: Auslöser und Ziel prüfen',
+      /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Ausbreitungswelle bleibt als Frage */
+      sub: 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
       check: (ch, c) =>
-        key === 'hxg_hard' && !window.confirm('SL: Treffer gegen dich, kein Abfangschaden?')
-          ? 'Auslöser nicht bestätigt.'
-          : key === 'hxb_wave' &&
-              !window.confirm(
-                'SL: Bis zu drei sichtbare feindliche Kreaturen in ' +
-                  (c.lv('hxblight') >= 18 ? '12' : '9') +
-                  ' m gewählt?'
-              )
-            ? 'Ziel nicht bestätigt.'
-            : key !== 'hxb_wave' &&
-                key !== 'hxg_hard' &&
-                !window.confirm('SL: Sind die Voraussetzungen und der Auslöser für ' + title + ' erfüllt?')
-              ? 'Auslöser nicht bestätigt.'
-              : null,
+        key === 'hxb_wave' &&
+        !window.confirm(
+          'SL: Siehst du alle gewählten Ziele?\nBis zu drei feindliche Kreaturen, höchstens ' +
+            (c.lv('hxblight') >= 18 ? '12' : '9') +
+            ' m entfernt.'
+        )
+          ? 'Ziel nicht bestätigt.'
+          : null,
       run: (ch, c) => {
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');
