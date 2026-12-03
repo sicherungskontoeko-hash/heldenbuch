@@ -3812,9 +3812,8 @@ function doRest(ch, kind, silent, fromDialog) {
       $('#modal').hidden = true;
     }
   }
-  delete P.hxForms; /* Wandelgestalt (Erweiterung) endet mit jeder Rast */
-  delete P.hxTrail; /* Blutspur (Scharfrichter) verfällt mit jeder Rast */
-  delete P.runeUse; /* Runenaktivierungen je Rune (MA68-09) */
+  delete P.hxForms;
+  /* Wandelgestalt (Erweiterung) endet mit jeder Rast */ delete P.runeUse; /* Runenaktivierungen je Rune (MA68-09) */
   const ro = c.optSets.find((o) => o.key === 'runes');
   if (ro) {
     const old = ro.active,

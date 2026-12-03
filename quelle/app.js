@@ -581,20 +581,6 @@ function normChar(c) {
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
   /* Wandelgestalt ist nur ein Zug-Zustand */ hxFormsClean(c);
-  const tr = c.play.hxTrail;
-  if (
-    tr !== undefined &&
-    !(
-      tr &&
-      typeof tr === 'object' &&
-      typeof tr.fight === 'string' &&
-      typeof tr.tgt === 'string' &&
-      Number.isSafeInteger(tr.n) &&
-      tr.n >= 1 &&
-      tr.n <= 3
-    )
-  )
-    delete c.play.hxTrail;
   if (c.rolled !== undefined && !abilRolled(c)) delete c.rolled;
   if (
     c.startKit !== undefined &&
@@ -1299,7 +1285,7 @@ function hxEdgeApply(ch, token) {
     return false;
   if (
     !window.confirm(
-      'Scharfe Kante: Ist das verfehlte Ziel angeschlagen (höchstens die Hälfte seiner TP)? ' +
+      'Scharfe Kante: Ist das verfehlte Ziel angeschlagen? ' +
         hxBloodyHint(derive(ch, S.hb)) +
         ' Das Ergebnis steigt um 1, die natürliche Zahl bleibt.'
     )
@@ -1460,20 +1446,7 @@ function renderDmgPrompt() {
     !d.crit0 &&
     d.nat === 19
   )
-    opts.push(chip(d.crit, 'Scharfrichter: Ziel angeschlagen (kritisch)', 'data-act="dpT" data-arg="crit"'));
-  /* Blutspur: Ohne gewähltes Ziel am Online-Tisch fragt die App nicht, sondern zeigt die Annahme «gleiches Ziel» zum Umschalten */
-  if (c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman' && a.idx !== undefined) {
-    const t = P.hxTrail;
-    const n = t && t.fight === hxTrailFight() && Number.isSafeInteger(t.n) ? Math.min(3, t.n) : 0;
-    if (n > 0 && !(d.tgt && t.tgt))
-      opts.push(
-        chip(
-          !d.hxNew,
-          'Blutspur: gleiches Ziel wie zuletzt (' + n + (n > 1 ? ' Spuren' : ' Spur') + ', +' + 2 * n + ' mit Urteil)',
-          'data-act="dpT" data-arg="hxNew" title="Ausschalten, wenn du eine andere Kreatur triffst"'
-        )
-      );
-  }
+    opts.push(chip(d.crit, 'Scharfrichter: Ziel schon von dir getroffen (kritisch)', 'data-act="dpT" data-arg="crit"'));
   const bo =
     !late && typeof boostOpts === 'function'
       ? boostOpts(c, 'attack').filter((x) => boostOptionOK(d.attackRoll, x, d.fumble))
@@ -1689,8 +1662,7 @@ function dmgRoll(ch) {
     judgment &&
     judgment !== 'swing' &&
     !window.confirm(
-      'Urteil mit Folgeeffekt: Ist das Ziel ein Feind, bei Bewusstsein und angeschlagen (höchstens die Hälfte seiner TP)? ' +
-        hxBloodyHint(c)
+      'Urteil mit Folgeeffekt: Ist das Ziel ein Feind, bei Bewusstsein und angeschlagen? ' + hxBloodyHint(c)
     )
   )
     return;
@@ -1769,16 +1741,6 @@ function dmgRoll(ch) {
         tag: x.label.replace(/ \(.*\)$/, '') + (x.note ? ' (' + x.note + ')' : '')
       });
     if (x.flat) flat += x.flat;
-  }
-  /* Blutspur (Scharfrichter, PO 1.12.): +2 je Spur, die das Ziel vor diesem Urteil trägt; danach eine Spur mehr (höchstens 3) */
-  let trailNote = '';
-  if (hxJudged && c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman') {
-    const tr = hxTrailNow(ch, d);
-    if (tr.n) {
-      flat += 2 * tr.n;
-      trailNote = ' · Blutspur ' + tr.n + ': +' + 2 * tr.n + ' Schaden';
-    }
-    P.hxTrail = { fight: tr.fight, tgt: tr.tgt, n: Math.min(3, tr.n + 1) };
   }
   if (d.smite) {
     const inF = inFight(ch);
@@ -1891,7 +1853,7 @@ function dmgRoll(ch) {
     label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''),
     groups: r.groups,
     total: r.total,
-    detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + trailNote + smiteNote + (mast.note ? ' · ' + mast.note : ''),
+    detail: r.detail + (a.dtype ? ' · ' + a.dtype : '') + smiteNote + (mast.note ? ' · ' + mast.note : ''),
     sides: base ? base.s : 0,
     nat: r.total,
     crit: d.crit

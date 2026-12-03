@@ -1597,8 +1597,16 @@ function hxOptional(ch, c, key, message) {
   return true;
 }
 /* «Angeschlagen» kennt nur die SL; ab Stufe 7 nennt sie es dem Vollstrecker dank Kampfblick ohne Aktion (Rückmeldung 1.12.) */
+/* Scharfrichter (PO 3.12., «Gezeichnet»): angeschlagen heisst «in diesem Kampf schon selbst mit einer Waffe getroffen» */
+function hxMarkedRule(c) {
+  return !!c && c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'headsman';
+}
 function hxBloodyHint(c) {
-  return c && c.lv('hxexec') >= 7 ? 'Dank Kampfblick sagt dir die SL das ohne Aktion.' : 'Das weiss die SL – frag sie.';
+  return hxMarkedRule(c)
+    ? 'Für dich heisst das: Du hast es in diesem Kampf schon selbst mit einem Waffenangriff getroffen. Die SL bestätigt.'
+    : c && c.lv('hxexec') >= 7
+      ? 'Dank Kampfblick sagt dir die SL das ohne Aktion.'
+      : 'Das weiss die SL – frag sie.';
 }
 /* Henkersschlag (Scharfrichter, PO 1.12.): vorher angesagt, wirkt beim nächsten eigenen Waffenangriff dieses Zugs; verbraucht wird erst beim Wurf */
 function hxStrikeLeft(ch, c) {
@@ -1613,19 +1621,6 @@ function hxStrikeUse(ch, c) {
   if (canAct(ch) || hxStrikeLeft(ch, c) <= 0) return false;
   ch.play.res.hxe_strike = (+ch.play.res.hxe_strike || 0) + 1;
   return true;
-}
-/* Blutspur (Scharfrichter, PO 1.12.): Spuren gelten nur im selben Kampf und am selben Ziel */
-function hxTrailFight() {
-  return onlineFight() ? 'o:' + (S.combat.id || '') : 'l';
-}
-function hxTrailNow(ch, d) {
-  const t = ch.play.hxTrail,
-    fight = hxTrailFight(),
-    tgt = (d && d.tgt) || '';
-  const n = t && t.fight === fight && Number.isSafeInteger(t.n) ? Math.max(0, Math.min(3, t.n)) : 0;
-  if (!n) return { fight, tgt, n: 0 };
-  const same = tgt && t.tgt ? tgt === t.tgt : !(d && d.hxNew);
-  return { fight, tgt, n: same ? n : 0 };
 }
 function stdRun(ch, c, id) {
   if (id === 'dash') {

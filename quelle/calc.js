@@ -1618,9 +1618,23 @@ function derive(ch, hb) {
   if (lv('hxexec')) {
     const l = lv('hxexec'),
       s = HX_DIE(l);
+    /* Scharfrichter (PO 3.12., «Gezeichnet»): angeschlagen = in diesem Kampf schon selbst mit einer Waffe getroffen */
+    const marked = l >= 3 && subOf('hxexec') === 'headsman';
     xd.push(
-      { k: 'hx_exec_full', hxGroup: 'hxexec', label: 'Urteil (Ziel über 50 % TP)', n: 1, s },
-      { k: 'hx_exec_blood', hxGroup: 'hxexec', label: 'Urteil (Ziel höchstens 50 % TP)', n: l >= 11 ? 3 : 2, s }
+      {
+        k: 'hx_exec_full',
+        hxGroup: 'hxexec',
+        label: marked ? 'Urteil (erster Treffer von dir an diesem Ziel)' : 'Urteil (Ziel über 50 % TP)',
+        n: 1,
+        s
+      },
+      {
+        k: 'hx_exec_blood',
+        hxGroup: 'hxexec',
+        label: marked ? 'Urteil (Ziel schon von dir getroffen)' : 'Urteil (Ziel höchstens 50 % TP)',
+        n: l >= 11 ? 3 : 2,
+        s
+      }
     );
     if (l >= 20)
       xd.push({ k: 'hx_exec_quarter', hxGroup: 'hxexec', label: 'Endurteil (Ziel höchstens 25 % TP)', n: 4, s });
