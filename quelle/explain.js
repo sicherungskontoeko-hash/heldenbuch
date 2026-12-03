@@ -258,21 +258,31 @@ function applyBoost(ch, k, where, token, rev) {
   }
   const was = r.total;
   r.total = total;
-  const consume =
-    !refund ||
-    window.confirm(
-      'SL: War der verbesserte Wurf (' + total + ') erfolgreich? Nur bei Erfolg wird die Ressource verbraucht.'
-    );
-  if (x.res && consume) P.res[x.res] = used + 1;
+  if (x.res && !refund) P.res[x.res] = used + 1;
   if (k === 'insp') P.insp = false;
   if (!x.ext) r.boostUsed = Object.assign({}, r.boostUsed, { [k]: true });
   r.boostRev = (r.boostRev || 0) + 1;
   pushLog({
     label: r.label + ' (nachgebessert)',
     total,
-    detail: was + ' → ' + total + ' · ' + detail + (refund && !consume ? ' · Ressource nicht verbraucht' : ''),
+    detail: was + ' → ' + total + ' · ' + detail,
     share: true
   });
+  /* Verbrauch nur bei Erfolg: Die Frage hängt am neuen Ergebnis, kommt also danach (Ja/Nein in der App, verbucht mit der Antwort) */
+  if (refund && x.res)
+    ynLater(
+      'SL: War der verbesserte Wurf (' + total + ') erfolgreich? Nur bei Erfolg wird die Ressource verbraucht.',
+      (ok) => {
+        if (ok && validResUsed(P, x.res, rr.max) === used) P.res[x.res] = used + 1;
+        if (!ok)
+          pushLog({
+            label: r.label + ' (nachgebessert)',
+            total: '↺',
+            detail: 'Verbesserter Wurf nicht erfolgreich · Ressource nicht verbraucht'
+          });
+        commit(false);
+      }
+    );
   if (where === 'atk' && S.dp) {
     S.dp.total = total;
     if (x.how !== 'add') {

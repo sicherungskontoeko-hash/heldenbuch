@@ -138,13 +138,19 @@ function hxFastInit(ch, c) {
   if (c.lv('hxblight') < 15) return;
   const id = onlineFight() ? S.combat.id : 'local';
   if (ch.play.hxFast?.id === id) return;
-  ch.play.hxFast = {
-    id,
-    ready: onlineFight()
-      ? !hxBlightOwn().length
-      : window.confirm('SL: Keine Kreatur ist von dir befallen? Schneller Befall aktivieren.')
-  };
+  if (onlineFight()) {
+    ch.play.hxFast = { id, ready: !hxBlightOwn().length };
+    commitChar(ch, false);
+    return;
+  }
+  /* Ohne Online-Kampf weiss nur die SL, ob schon etwas befallen ist; der Initiativewurf ist dann schon gemacht (Ja/Nein mit Fortsetzung) */
+  ch.play.hxFast = { id, ready: false };
   commitChar(ch, false);
+  ynLater('SL: Keine Kreatur ist von dir befallen? Schneller Befall aktivieren.', (ok) => {
+    if (ch.play.hxFast?.id !== id) return;
+    ch.play.hxFast.ready = !!ok;
+    commitChar(ch, false);
+  });
 }
 function hxFastOK(ch, c, a, d) {
   return !!(

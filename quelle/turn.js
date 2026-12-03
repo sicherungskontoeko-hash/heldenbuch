@@ -1589,13 +1589,30 @@ const STD_ACTIONS = [
   ]
 ];
 /* Optional resource attached to an actual triggering action. No separate action or resource spending on rejection. */
-function hxOptional(ch, c, key, message) {
+/* Vorab-Antworten (Ja/Nein in der App, PO 3.12.): Fragen, die erst nach dem Verbrauch der Aktion kämen, stellt turnRun
+   schon davor (f.pre); run liest hier die Antwort, statt zu spät zu fragen. */
+let hxPre = null;
+function hxAsk(key, message) {
+  return hxPre && Object.prototype.hasOwnProperty.call(hxPre, key) ? hxPre[key] : window.confirm(message);
+}
+function hxOptionalOK(ch, c, key) {
   const r = c.res.find((x) => x.k === key),
     u = r ? validResUsed(ch.play, key, r.max) : null;
-  if (!r || u === null || u >= r.max || canAct(ch) || !window.confirm(message)) return false;
-  ch.play.res[key] = u + 1;
+  return !!r && u !== null && u < r.max && !canAct(ch);
+}
+function hxPreAsk(list) {
+  const out = {};
+  for (const [k, m] of list || []) out[k] = window.confirm(m);
+  return out;
+}
+function hxOptional(ch, c, key, message) {
+  if (!hxOptionalOK(ch, c, key) || !hxAsk(key, message)) return false;
+  ch.play.res[key] = validResUsed(ch.play, key, c.res.find((x) => x.k === key).max) + 1;
   return true;
 }
+const HX_GUEST_Q = 'Gastrecht: Gültigen Empfänger zusätzlich mit 1W6 + ÜB temporären TP unterstützen?';
+const HX_TRUG_Q = 'Trugwechsel: Optische Verwandlung und Rückzug ohne weitere Aktion bis Zugende nutzen?';
+const HX_SPREAD_Q = 'Wandernde Seuche: Ein zweites unterschiedliches, gültiges Ziel in Reichweite befallen?';
 /* «Angeschlagen» kennt nur die SL; ab Stufe 7 nennt sie es dem Vollstrecker dank Kampfblick ohne Aktion (Rückmeldung 1.12.) */
 /* PO 3.12.: Für den Vollstrecker heisst angeschlagen «in diesem Kampf schon selbst mit einem Waffenangriff getroffen» */
 function hxBloodyHint(c) {
@@ -1638,14 +1655,7 @@ function stdRun(ch, c, id) {
   else if (id === 'ready') readyAsk(ch);
   else if (id === 'help') {
     tLog('Helfen', 'SL: Verbündeten bei einer Probe oder einem Angriff unterstützen.');
-    if (
-      hxOptional(
-        ch,
-        c,
-        'hxs_guest',
-        'Gastrecht: Gültigen Empfänger zusätzlich mit 1W6 + ÜB temporären TP unterstützen?'
-      )
-    ) {
+    if (hxOptional(ch, c, 'hxs_guest', HX_GUEST_Q)) {
       tRoll('1W6+' + c.pb, 'Gastrecht – temporäre TP für den unterstützten Verbündeten (SL, nicht stapeln)');
     }
   } else {
@@ -2008,6 +2018,7 @@ function turnRun(ch, id) {
       pushLog({ label: f.n, total: '✗', detail: chk });
       return;
     }
+    const pre = typeof f.pre === 'function' ? hxPreAsk(f.pre(ch, c)) : null;
     const cost = ['maBonus', 'flurry'].includes(f.id) ? 'b' : f.id === 'loh' ? 'f' : f.cost;
     if (cost === 'f' && f.active) {
       const why = canAct(ch);
@@ -2030,7 +2041,12 @@ function turnRun(ch, id) {
     }
     if (r) P.res[f.res] = used + need;
     if (er) P.res[er.k] = eu + en;
-    f.run(ch, c);
+    hxPre = pre;
+    try {
+      f.run(ch, c);
+    } finally {
+      hxPre = null;
+    }
     commit();
     return;
   }
@@ -2108,8 +2124,14 @@ function turnRun(ch, id) {
   if (kind === 'std') {
     const s = STD_ACTIONS.find((x) => x[0] === a1);
     if (!s) return;
+    const pre = a1 === 'help' && hxOptionalOK(ch, c, 'hxs_guest') ? hxPreAsk([['hxs_guest', HX_GUEST_Q]]) : null;
     if (!tSpend(ch, s[2], s[1])) return;
-    stdRun(ch, c, a1);
+    hxPre = pre;
+    try {
+      stdRun(ch, c, a1);
+    } finally {
+      hxPre = null;
+    }
     commit();
   }
 }
@@ -3187,15 +3209,14 @@ function hxPulseTail(c, cid) {
             !epic &&
             c.lv('hxform') >= 14 &&
             c.subOf('hxform') === 'mimic' &&
-            hxOptional(
-              ch,
-              c,
-              'hxf_trug',
-              'Trugwechsel: Optische Verwandlung und Rückzug ohne weitere Aktion bis Zugende nutzen?'
-            )
+            hxOptional(ch, c, 'hxf_trug', HX_TRUG_Q)
           )
             stdRun(ch, c, 'disengage');
-        }
+        },
+        pre: (ch, c) =>
+          !epic && c.lv('hxform') >= 14 && c.subOf('hxform') === 'mimic' && hxOptionalOK(ch, c, 'hxf_trug')
+            ? [['hxf_trug', HX_TRUG_Q]]
+            : []
       });
     }
   }
@@ -3522,15 +3543,9 @@ function hxPulseTail(c, cid) {
       !window.confirm('SL: Lebendes, sichtbares Befallsziel in 18 m und gültige neue Ziele?')
         ? 'Ziel nicht bestätigt.'
         : null,
+    pre: (ch, c) => (c.lv('hxblight') < 20 && hxOptionalOK(ch, c, 'hxb_spread') ? [['hxb_spread', HX_SPREAD_Q]] : []),
     run: (ch, c) => {
-      const second =
-        c.lv('hxblight') >= 20 ||
-        hxOptional(
-          ch,
-          c,
-          'hxb_spread',
-          'Wandernde Seuche: Ein zweites unterschiedliches, gültiges Ziel in Reichweite befallen?'
-        );
+      const second = c.lv('hxblight') >= 20 || hxOptional(ch, c, 'hxb_spread', HX_SPREAD_Q);
       tLog(
         'Übertragung',
         'Befall auf ' +
@@ -3752,12 +3767,24 @@ function hxPulseTail(c, cid) {
           return 'Konzentrationswechsel abgebrochen.';
         return null;
       },
+      pre: (ch, c) =>
+        key === 'hxm_read'
+          ? [
+              [
+                'hxm_read_save',
+                'SL: WEI-Rettungswurf SG ' +
+                  (8 + c.pb + c.mod.int) +
+                  ' misslungen? OK = misslungen, Abbrechen = geschafft.'
+              ]
+            ]
+          : [],
       run: (ch, c) => {
         const P = ch.play;
         if (P.conc) endConc(P);
         if (
           key === 'hxm_read' &&
-          !window.confirm(
+          !hxAsk(
+            'hxm_read_save',
             'SL: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.int) + ' misslungen? OK = misslungen, Abbrechen = geschafft.'
           )
         ) {

@@ -1989,9 +1989,11 @@ function saStartNext(o) {
   if (!['hx_thread', 'hx_thread_force'].includes(o.sid)) return saAttack();
   const ch = cur(),
     c = derive(ch, S.hb);
-  o.origin = 'self';
   if (!hxThreadLive(ch, c)) {
-    if (!window.confirm('SL: Sichtbares Ziel innerhalb 9 m vom Helden, ohne vollständige Deckung?')) {
+    /* erst fragen, dann den Angriffszustand ändern (Ja/Nein-Rückfrage ohne Nebenwirkung) */
+    const ok = window.confirm('SL: Sichtbares Ziel innerhalb 9 m vom Helden, ohne vollständige Deckung?');
+    o.origin = 'self';
+    if (!ok) {
       o.phase = 'origin';
       orbPrompt(
         '<div class="pr resolution-card hx-cell"><b>' +
@@ -2003,6 +2005,7 @@ function saStartNext(o) {
     }
     return saAttack();
   }
+  o.origin = 'self';
   o.phase = 'origin';
   const rr = c.res.find((r) => r.k === 'hxt_snare'),
     u = rr ? validResUsed(ch.play, rr.k, rr.max) : null;
@@ -2078,9 +2081,8 @@ function saAttack() {
     saCancel();
     return false;
   }
-  o.phase = 'rolling';
-  o.tgt = o.sid === 'witch-bolt' && o.concRef?.bolt ? o.concRef.bolt.tgt : S.tgt || '';
-  S.lastAttack = null;
+  /* Erst fragen, dann den Angriff in Gang setzen: so kann die Ja/Nein-Rückfrage den Klick ohne Nebenwirkung wiederholen */
+  const tgt = o.sid === 'witch-bolt' && o.concRef?.bolt ? o.concRef.bolt.tgt : S.tgt || '';
   const lbl =
     o.name +
     (o.count > 1 ? ' · ' + o.k + '/' + o.count : '') +
@@ -2089,13 +2091,16 @@ function saAttack() {
   const focus =
     ['hx_mind', 'hx_mind_force'].includes(o.sid) &&
     o.k > 1 &&
-    o.hxPulseTargets?.some((t) => t === o.tgt) &&
+    o.hxPulseTargets?.some((t) => t === tgt) &&
     hxOptional(
       ch,
       c,
       'hxm_focus',
       'Fokussierter Schlag: Richtest du diesen Impuls gegen dasselbe Ziel wie mindestens einen früheren Impuls dieser Aktion und möchtest du Vorteil nutzen?'
     );
+  o.phase = 'rolling';
+  o.tgt = tgt;
+  S.lastAttack = null;
   const total = d20(o.atk ?? c.spell.atk, lbl, {
     kind: o.kind || 'attack:spell',
     crit: 20,
@@ -11127,23 +11132,22 @@ function noHeroView() {
 }
 
 /* TP ändern (Schaden mit Temp-TP, 0 TP, Todesrettung, Massiver Schaden, Konzentration; Heilung; Temp-TP) */
-function eternityRescue(ch, c) {
+const ETERNITY_Q = 'Ewigkeitsrune aktivieren? Statt auf 0 TP zu fallen, bleibst du bei 1 TP und erhältst temporäre TP.';
+function eternityReady(ch, c) {
   const P = ch.play,
     r = c.res.find((x) => x.k === 'rkewig');
-  if (
-    P.dead ||
-    P.hp !== 0 ||
-    !r ||
-    (+P.res.rkewig || 0) >= r.max ||
-    !c.optSets.some((o) => o.key === 'runes' && o.active.includes('ewig'))
-  )
-    return false;
-  if (
-    !window.confirm(
-      'Ewigkeitsrune aktivieren? Statt auf 0 TP zu fallen, bleibst du bei 1 TP und erhältst temporäre TP.'
-    )
-  )
-    return false;
+  return (
+    !P.dead &&
+    !!r &&
+    (+P.res.rkewig || 0) < r.max &&
+    c.optSets.some((o) => o.key === 'runes' && o.active.includes('ewig'))
+  );
+}
+/* pre: vorab gegebene Antwort (hpChange fragt, bevor der Schaden abgezogen wird – Ja/Nein in der App) */
+function eternityRescue(ch, c, pre) {
+  const P = ch.play;
+  if (P.hp !== 0 || !eternityReady(ch, c)) return false;
+  if (!(pre === undefined ? window.confirm(ETERNITY_Q) : pre)) return false;
   const roll = rollExpr('2' + RW_DIE(c.lv('rk')) + sgn(c.mod.int));
   if (roll.invalid) return false;
   P.res.rkewig = (+P.res.rkewig || 0) + 1;
@@ -11174,6 +11178,12 @@ function hpChange(ch, arg, n, crit, source) {
   const P = ch.play;
   if (P.hp == null) P.hp = c.hpMax;
   if (arg === 'dmg') {
+    /* Würde der Schaden dich auf 0 TP bringen und ist die Ewigkeitsrune bereit: vor jeder Änderung fragen */
+    const left = n - Math.min(+P.temp || 0, n);
+    const eterPre =
+      P.hp > 0 && left >= P.hp && left - P.hp < c.hpMax && eternityReady(ch, c)
+        ? window.confirm(ETERNITY_Q)
+        : undefined;
     let d = n;
     const ab = Math.min(P.temp, d);
     P.temp -= ab;
@@ -11271,12 +11281,12 @@ function hpChange(ch, arg, n, crit, source) {
               sides: 20,
               nat: rr
             });
-            if (eternityRescue(ch, c) || phoenixRescue(ch, c)) {
+            if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
               if (P.conc) concCheck(ch, n);
             } else knockOut(P);
           }
         } else {
-          if (eternityRescue(ch, c) || phoenixRescue(ch, c)) {
+          if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
             if (P.conc) concCheck(ch, n);
           } else knockOut(P);
         }
@@ -12179,12 +12189,13 @@ document.addEventListener('click', (ev) => {
     ev.preventDefault();
     return;
   }
+  /* Rückfragen erscheinen als Ja/Nein-Dialog; der Klick wird danach mit der Antwort wiederholt (ux.js, ynRun) */
   if (A[act]) {
     ev.preventDefault();
-    A[act]();
+    ynRun(() => A[act]());
   } else if (XA[act]) {
     ev.preventDefault();
-    XA[act](t, arg, path, ch);
+    ynRun(() => XA[act](t.isConnected ? t : ynTwin(t) || t, arg, path, ch));
   }
 });
 function onBind(ev) {
