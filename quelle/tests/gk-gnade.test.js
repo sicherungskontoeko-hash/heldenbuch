@@ -9,7 +9,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   for (const [w, h] of [[390, 844], [1280, 900]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-    await p.goto('file://' + target); await p.waitForTimeout(700);
+    await p.goto('file://' + target); await p.waitForTimeout(700); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate(() => {
       window.__subs = {}; window.__writes = [];
       const ref = (pth) => ({ onSnapshot: (fn) => { __subs[pth] = fn; return () => {}; }, set: async (v) => { __writes.push({ p: pth, v: JSON.parse(JSON.stringify(v)) }); }, delete: async () => {}, get: async () => ({ exists: false }), ping: async () => {} });

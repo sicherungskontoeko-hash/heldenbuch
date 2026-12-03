@@ -27,7 +27,7 @@ const Q = path.resolve(__dirname, '..');
     const ctx = await b.newContext(); const p = await ctx.newPage(); const ext = []; p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
     p.on('request', (r) => { const u = r.url(); if (!/^(file:|data:|blob:|about:)/.test(u)) ext.push(u); });
     await p.addInitScript(() => { localStorage.setItem('hb_dice_fx', 'aus'); });
-    await p.goto('file://' + path.join(copy, 'app', file)); await p.waitForTimeout(1500);
+    await p.goto('file://' + path.join(copy, 'app', file)); await p.waitForTimeout(1500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate(() => { const out = { isApp: isApp(), hbnet: typeof HBNET !== 'undefined', fontFaces: [...document.styleSheets].reduce((n, s) => { try { return n + [...s.cssRules].filter((x) => x.type === 5).length; } catch (e) { return n; } }, 0) };
       const ch = cur() || (() => { const c = sampleChar(); S.chars[c.id] = c; S.cur = c.id; return c; })(); const bad = [];
       for (const [v, g] of [['heroes'], ['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['sheet', 'gear'], ['build'], ['help']]) { try { S.view = v; if (g) S.mg = g; render(); } catch (e) { bad.push(v + ':' + e.message); } }

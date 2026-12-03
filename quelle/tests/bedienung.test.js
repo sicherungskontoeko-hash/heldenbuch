@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
 (async () => {
   const b = await chromium.launch(); const errs = [];
   { const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(600);
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     for (const [v, g] of [['sheet', 'kampf'], ['sheet', 'werte'], ['heroes'], ['spells'], ['camp']]) {
       await (p.evaluate(([v, g]) => { const ch = sampleChar(); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = v; if (g) S.mg = g; S.camp = ''; S.combat = null; render(); window.scrollTo(0, 0); }, [v, g]));
       await p.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -27,7 +27,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
     await p.close(); }
   for (const [w, h] of [[844, 390], [740, 360], [667, 375]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const bad = [];
     for (const [v, g] of [['heroes'], ['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['sheet', 'gear'], ['sheet', 'alle'], ['build'], ['spells'], ['mobs'], ['camp'], ['adv'], ['help'], ['hb']]) {
       const o = await p.evaluate(([v, g]) => { const ch = sampleChar(); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = v; if (g) S.mg = g; S.camp = ''; S.combat = null; render(); const d = document.documentElement; return { sw: d.scrollWidth, vw: innerWidth }; }, [v, g]);

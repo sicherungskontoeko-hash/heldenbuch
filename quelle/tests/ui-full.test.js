@@ -8,7 +8,7 @@ async function run(b, label, opt) {
   p.on('pageerror', (e) => errs.push(e.message));
   const ok = (name, cond) => { n++; if (!cond) fails.push(name); };
   const noScroll = async (where) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok('kein Querscrollen: ' + where, sw <= (opt.viewport.width + 1)); };
-  await p.goto(URL); await p.waitForTimeout(400);
+  await p.goto(URL); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   /* Erweiterte Auswahl an: der Test klickt sich durch alle Klassen und Völker, auch die eigenen */
   await p.evaluate(() => { localStorage.setItem('hb_rules', JSON.stringify({ homeview: true })); S.rules = null; render(); });
   await p.locator('button[data-act=newChar]').first().click(); await p.waitForTimeout(150);
@@ -31,7 +31,7 @@ async function run(b, label, opt) {
   /* Export → Import in frischer Umgebung */
   const exported = await p.evaluate(() => { openModal('export', exportData(Object.values(S.chars))); const t = document.getElementById('exText'); const v = t ? t.value : ''; document.getElementById('modal').hidden = true; S.modal = null; return v; });
   ok('Export liefert Heldentext', exported.length > 100);
-  const ctx2 = await b.newContext(opt); const p2 = await ctx2.newPage(); p2.on('pageerror', (e) => errs.push('Import-Seite: ' + e.message)); await p2.goto(URL); await p2.waitForTimeout(300);
+  const ctx2 = await b.newContext(opt); const p2 = await ctx2.newPage(); p2.on('pageerror', (e) => errs.push('Import-Seite: ' + e.message)); await p2.goto(URL); await p2.waitForTimeout(300); await p2.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const imported = await p2.evaluate((txt) => { try { importJson(txt); return Object.values(S.chars).some((c) => c.species && c.cls); } catch (e) { return 'Fehler: ' + e.message; } }, exported);
   ok('Import in neuer Umgebung', imported === true); await ctx2.close();
   /* Neustart ohne Netz */

@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const setup = () => p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'me1'; const ch = normChar(newChar({ name: 'Mira', cls: 'fig', level: 3 })); S.chars[ch.id] = ch; S.cur = ch.id;
     window.saveCombat = (c) => { S.combat = c; paintCamp(); }; window.saveMeta = (o) => { Object.assign(S.meta, o); };
     S.camp = 'raum'; S.meta = { dm: 'me1', mercy: {} }; S.table = { me1: { char: 'Mira', ac: 16, level: 3 }, u2: { char: 'Lyra', ac: 13, level: 3 }, u3: { char: 'Tor', ac: 17, level: 3 } };

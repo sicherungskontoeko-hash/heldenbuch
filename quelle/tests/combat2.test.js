@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 860 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const n = newChar({ name: 'Brakk', cls: 'fig', level: 3 }); S.chars[n.id] = n; S.cur = n.id;
     window.saveCombat = (c) => { S.combat = c; }; /* ohne Server */
     S.camp = 'raum'; S.table = { [UID]: { char: 'Brakk', init: null, ac: 16 }, u2: { char: 'Lyra', init: null, ac: 13 } }; S.meta = { dm: UID, mercy: {} };

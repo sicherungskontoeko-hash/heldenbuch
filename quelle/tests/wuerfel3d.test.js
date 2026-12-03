@@ -15,7 +15,7 @@ const blank = () => { const c = document.querySelector('#toast .die canvas'); if
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const errs = [];
   const page = async (opts, pre) => { const ctx = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts || {})); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(BASE); await p.addInitScript(ROLLX_INIT); if (pre) await p.addInitScript(pre); await p.goto('file://' + target); await p.waitForTimeout(500); return { p, ctx }; };
+    await p.addInitScript(BASE); await p.addInitScript(ROLLX_INIT); if (pre) await p.addInitScript(pre); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); return { p, ctx }; };
   { const { p, ctx } = await page(); await p.evaluate(SETUP, 'weltenhain');
     T('Kein Schalter «Darstellung» mehr (Artefakt ist Standard)', await p.evaluate(() => vfxLoad().dice3d === undefined && (diceModal(), !/Darstellung/.test(document.querySelector('#modal').textContent))));
     await p.evaluate(() => { document.querySelector('#modal').hidden = true; S.modal = null; });

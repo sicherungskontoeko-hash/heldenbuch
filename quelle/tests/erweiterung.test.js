@@ -10,7 +10,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('heldenbuch_player', 'Erweiterungstest'); localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); });
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
 
   /* ---------- Daten ---------- */
   const data = await p.evaluate(([hxc, hxs]) => ({ cls: hxc.filter((k) => CLASSES[k] && CLASSES[k].home && CLASSES[k].subs.length === 3), sp: hxs.filter((k) => SPECIES[k] && SPECIES[k].home), golem: Object.keys((SPECIES.hxgolem.choice || {}).opts || {}) }), [HXC, HXS]);
@@ -188,7 +188,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Golem-Bauarten nur mit deutschen Namen', !/\/|Clayborn|Forged/.test(gt.golem), gt.golem);
   { const q = await b.newPage({ viewport: { width: 320, height: 700 } }); q.on('pageerror', (e) => errs.push(e.message));
     await q.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_rules', JSON.stringify({ homeview: true })); });
-    await q.goto('file://' + target); await q.waitForTimeout(400);
+    await q.goto('file://' + target); await q.waitForTimeout(400); await q.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const sw = await q.evaluate(() => [[{ cls: 'pal', level: 3 }, 'zauber'], [{ cls: 'ran', level: 3 }, 'zauber'], [{ cls: 'hxthread', level: 16, sub: 'marionette', species: 'hxgolem', speciesChoice: 'forged', multi: [{ cls: 'hxguard', level: 2 }] }, 'faehig']].map(([o, g]) => { const ch = normChar(newChar(Object.assign({ name: 'X' }, o))); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = g; render(); return document.documentElement.scrollWidth; }));
     T('320 px: Zauberkarten mit zwei Knöpfen und lange Merkmale ohne Querscrollen', sw.every((w) => w <= 320), sw); await q.close(); }
   T('Keine Skriptfehler', errs.length === 0, errs.slice(0, 3));

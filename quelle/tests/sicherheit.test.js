@@ -10,7 +10,7 @@ const X = '"><img src=x class=xssmark onerror="window.__xss=(window.__xss||0)+1"
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => { errs.push('Dialog: ' + d.message()); d.dismiss(); });
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-  await p.goto('file://' + target); await p.waitForTimeout(600);
+  await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate((X) => {
     const ch = sampleChar(); Object.assign(ch, { name: 'Held' + X, inventory: X, notes: X, appearance: X, alignment: X, languages: X });
     ch.items = [{ uid: 'i1', id: 'wand-fireballs', label: X, att: true, eq: true, qty: 1, w: '' }, { uid: 'i2', custom: true, name: X, text: X, qty: 1, eq: true }];

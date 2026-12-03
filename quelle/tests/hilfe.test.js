@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   const page = async (vp, mobile, init) => {
     const ctx = await b.newContext({ viewport: vp, isMobile: !!mobile, hasTouch: !!mobile }); if (init) await ctx.addInitScript(init);
-    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto('file://' + target); await p.waitForTimeout(450); return [ctx, p];
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); return [ctx, p];
   };
   const hero = (p, lvl) => p.evaluate((l) => { if (l) hlSetLevel(l); const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; S.view = 'sheet'; S.mg = 'kampf'; render(); }, lvl);
   const vis = (p, sel) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed' && !e.hidden).length, sel);

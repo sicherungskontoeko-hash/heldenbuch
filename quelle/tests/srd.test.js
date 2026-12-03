@@ -22,7 +22,7 @@ const M = { 5: '1,5', 10: '3', 15: '4,5', 20: '6', 25: '7,5', 30: '9', 35: '10,5
 const ft = (s) => { const m = /^(\d+) f/.exec(s || ''); return m ? +m[1] : null; };
 const crS = (v) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }[v] || String(v));
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(500);
+  const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const app = await p.evaluate(() => ({ spells: SPELLS, data: SPELL_DATA, mobs: BESTIARY, meteor: { types: MIXED_SPELL_TYPES['meteor-swarm'], expr: spellDice(getSpell('meteor-swarm', S.hb), 9, null, 0) } })); await b.close();
   const bad = []; let nS = 0, nM = 0;
   for (const [id, s] of Object.entries(app.spells)) {

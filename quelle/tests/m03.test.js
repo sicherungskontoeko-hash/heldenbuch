@@ -22,7 +22,7 @@ const lage = () => { const y = (s) => { const e = document.querySelector(s); ret
   for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [1280, 900], [1440, 900]]) {
     const k = w + 'x' + h; const mob = w <= 820;
     const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob, deviceScaleFactor: mob ? 2 : 1 }); p.on('pageerror', (e) => errs.push(k + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(START); await p.waitForTimeout(150);
     const m = await p.evaluate(lage); mess[k] = m;
     if (fotos && [320, 390, 1280].includes(w)) await p.screenshot({ path: path.join(fotos, 'm03-' + w + '.png') });
@@ -52,7 +52,7 @@ const lage = () => { const y = (s) => { const e = document.querySelector(s); ret
     await p.close();
   }
   // Einsteiger: Einleitung zum Sortieren steht am Handy im Abschnitt (statt im Banner)
-  { const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await p.goto('file://' + target); await p.waitForTimeout(400);
+  { const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const e = await p.evaluate(() => { hlSetLevel('neu'); S.view = 'mobs'; render(); const m = document.querySelector('.mobsec .mintro'); const r = !!m && !!m.offsetParent && /vier Helden/.test(m.textContent); hlSetLevel('std'); return r; });
     T('390x844 Einsteiger: Erklärung zur Sortierung sichtbar', e); await p.close(); }
   await b.close();

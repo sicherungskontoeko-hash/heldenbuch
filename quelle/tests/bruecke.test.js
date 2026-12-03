@@ -26,7 +26,7 @@ const post = (port, headers, body) => new Promise((res) => { const rq = http.req
   const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got }); const errs = [];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hbbr-')); const infoFile = path.join(tmp, 'claude', 'bruecke.json');
   const b = await chromium.launch(); const page = await (await b.newContext()).newPage(); page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto('file://' + target); await page.waitForTimeout(450);
+  await page.goto('file://' + target); await page.waitForTimeout(450); await page.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await page.evaluate(() => { localStorage.setItem('hb_name', 'SL'); if (S.modal === 'welcome') { S.modal = null; $('#modal').hidden = true; } const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); XA.advOpen(null, 'krug'); S.view = 'sheet'; render(); });
   const exec = (name, args) => page.evaluate(async ([n, a]) => { try { return { ok: true, text: await hbTool(n, a) }; } catch (e) { return { ok: false, text: String(e.message || e) }; } }, [name, args]);
   const srv = await desk.startToolServer({ exec, infoFile });

@@ -9,7 +9,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const fresh = () => p.evaluate(() => { const ch = normChar(newChar({ name: 'Wurf', cls: 'fig', level: 5 })); ch.abilities = { str: 16, dex: 14, con: 14, int: 10, wis: 12, cha: 8 }; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'alle'; S.camp = ''; S.combat = null; S.mode = 'normal'; S.echtV = ''; hlSetLevel('std'); render(); });
   await fresh();
 

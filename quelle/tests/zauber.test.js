@@ -9,7 +9,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept().catch(() => {}));
-  await p.goto('file://' + target); await p.waitForTimeout(600);
+  await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const r = await p.evaluate(async () => {
     localStorage.setItem('hb_dice_fx', 'aus'); window.print = () => {};
     const wait = (t) => new Promise((x) => setTimeout(x, t)); const befunde = []; let gewirkt = 0;

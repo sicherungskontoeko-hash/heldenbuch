@@ -21,7 +21,7 @@ const SETUP = () => {
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage(); p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-  await p.goto('file://' + target); await p.waitForTimeout(700);
+  await p.goto('file://' + target); await p.waitForTimeout(700); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(SETUP);
   await p.evaluate(() => { const a = sampleChar(); a.name = 'Aldric'; const c = sampleChar(); c.id = 'zweitheld'; c.name = 'Cora'; S.chars = { [a.id]: a, [c.id]: c }; S.cur = a.id; window.__ch1 = a.id; });
 
@@ -92,7 +92,7 @@ const SETUP = () => {
     const web = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
     await new Promise((res) => web.listen(8899, res));
     const b2 = await chromium.launch(); const e2 = [];
-    const mk = async (name) => { const c = await b2.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8898'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => e2.push(name + ': ' + e.message)); await pg.goto('http://localhost:8899/'); await pg.waitForTimeout(700); return pg; };
+    const mk = async (name) => { const c = await b2.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8898'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => e2.push(name + ': ' + e.message)); await pg.goto('http://localhost:8899/'); await pg.waitForTimeout(700); await pg.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); return pg; };
     const A = await mk('A'), B = await mk('B'); const code = 'gk02-' + Math.random().toString(36).slice(2, 10);
     await A.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Aldric'; commit(false); S.share = false; S.secret = false; joinCamp(c); }, code);
     await B.evaluate((c) => { if (!cur()) { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); } /* seit PO 29.11. kein automatischer Beispielheld mehr */ cur().name = 'Bryn'; commit(false); joinCamp(c); }, code);

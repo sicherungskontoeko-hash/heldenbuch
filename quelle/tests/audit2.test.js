@@ -5,7 +5,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const res = await p.evaluate(async () => {
     const out = []; const T = (id, name, got, want) => out.push({ id, name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

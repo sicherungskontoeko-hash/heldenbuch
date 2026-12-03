@@ -17,7 +17,7 @@ const setTheme = (p, k) => p.evaluate((k) => { localStorage.setItem('hb_theme', 
 const rate = async (p, ms) => { await p.evaluate(() => { window.__draws = 0; }); await p.waitForTimeout(ms); return p.evaluate((ms) => Math.round(window.__draws * 1000 / ms * 10) / 10, ms); };
 async function cpu(b, file, w, touch, keys) {
   const ctx = await b.newContext({ viewport: { width: w, height: touch ? 844 : 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
-  const p = await ctx.newPage(); await p.addInitScript(START); await p.goto('file://' + file); await p.waitForTimeout(800);
+  const p = await ctx.newPage(); await p.addInitScript(START); await p.goto('file://' + file); await p.waitForTimeout(800); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const cdp = await ctx.newCDPSession(p); await cdp.send('Performance.enable'); const out = {};
   const td = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
   for (const k of keys) { await setTheme(p, k); await p.waitForTimeout(600); const a = await td(); await p.waitForTimeout(4000); out[k] = Math.round((await td() - a) / 4 * 1000); }
@@ -29,7 +29,7 @@ async function cpu(b, file, w, touch, keys) {
     const tag = touch ? 'Handy' : 'PC';
     const ctx = await b.newContext({ viewport: { width: w, height: touch ? 844 : 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(tag + ': ' + e.message));
-    await p.addInitScript(ZAEHLER); await p.addInitScript(START); await p.goto('file://' + target); await p.waitForTimeout(800);
+    await p.addInitScript(ZAEHLER); await p.addInitScript(START); await p.goto('file://' + target); await p.waitForTimeout(800); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const keys = await p.evaluate(() => Object.keys(THEMES));
     for (let i = 0; i < 20; i++) { await setTheme(p, keys[i % keys.length]); await p.waitForTimeout(60); }
     await setTheme(p, 'kalt'); await p.waitForTimeout(500);
@@ -60,7 +60,7 @@ async function cpu(b, file, w, touch, keys) {
     await ctx.close();
     const rm = await b.newContext({ viewport: { width: w, height: 844 }, reducedMotion: 'reduce' });
     const q = await rm.newPage(); q.on('pageerror', (e) => errs.push(tag + ' reduziert: ' + e.message));
-    await q.addInitScript(ZAEHLER); await q.addInitScript(START); await q.goto('file://' + target); await q.waitForTimeout(800);
+    await q.addInitScript(ZAEHLER); await q.addInitScript(START); await q.goto('file://' + target); await q.waitForTimeout(800); await q.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     T(tag + ': reduzierte Bewegung: keine Zeichnungen', (await rate(q, 1500)) === 0);
     T(tag + ': reduzierte Bewegung: kein Lichtschein', await q.evaluate(() => getComputedStyle(document.querySelector('#scene .hb-ambient-light')).display === 'none'));
     await rm.close();

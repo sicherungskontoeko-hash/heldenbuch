@@ -11,7 +11,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   let backup = '';
   for (const dev of [{ n: 'Handy', vp: { width: 360, height: 740 }, m: true }, { n: 'PC', vp: { width: 1366, height: 768 } }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(450); const d = dev.n + ': ';
+    await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); const d = dev.n + ': ';
     await p.evaluate(() => { localStorage.setItem('hb_name', 'SL'); if (S.modal === 'welcome') { S.modal = null; $('#modal').hidden = true; } const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); S.view = 'sheet'; render(); });
     await p.evaluate(() => XA.chrOpen());
     T(d + 'Chronik-Fenster mit Reitern Chronik, Personen, Orte, Aufträge', await p.evaluate(() => S.modal === 'chronik' && ['chr', 'p', 'o', 'a'].every((k) => !!document.querySelector('.kbtabs [data-arg="' + k + '"]')) && document.querySelector('.kbtabs .on').dataset.arg === 'chr'));
@@ -74,7 +74,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('«Alles sichern» enthält Chronik, Kampagnenbuch und Spielstand', /"kb":/.test(backup) && /Brannok Hornhand/.test(backup) && /"chr":/.test(backup) && /"stand":/.test(backup) && /Erster Abend/.test(backup));
   {
     const ctx = await b.newContext(); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('Wiederherstellen: ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const done = await p.evaluate((txt) => { const x = JSON.parse(txt); return restoreExtras(x.extra); }, backup);
     T('Wiederherstellen bringt Chronik, Buch und Spielstand zurück', await p.evaluate(() => kbList('frei').some((x) => x.n === 'Brannok Hornhand' && /Golden Scale/.test(x.g)) && chrList('frei').length >= 4 && Object.values(standDb()).some((v) => (v.abende || []).some((a) => a.titel === 'Erster Abend'))), done);
     const cnt = () => kbList('frei').length + '/' + chrList('frei').length + '/' + Object.values(standDb()).reduce((n, v) => n + (v.abende || []).length, 0);

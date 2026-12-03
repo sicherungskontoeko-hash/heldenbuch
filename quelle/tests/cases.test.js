@@ -8,7 +8,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   p.on('pageerror', (e) => errs.push(e.message));
   /* Alter v1-Spielstand im Speicher, bevor die App startet */
   await p.addInitScript(() => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('heldenbuch', JSON.stringify({ chars: { alt1: { id: 'alt1', name: 'Altheld', cls: 'cle', level: 5, play: { hp: 20, res: {}, slots: {}, cond: [] } } }, hb: {}, cur: 'alt1' })); } } catch (e) {} });
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const res = await p.evaluate(async () => {
     const out = []; const T = (id, name, got, want) => out.push({ id, name, ok: JSON.stringify(got) === JSON.stringify(want), got, want });
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

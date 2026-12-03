@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + target); await p.waitForTimeout(450);
+  await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; d20(3, 'Stärke-Wurf', { kind: 'check:str' }); const d = advDb(); d.last = 'krug'; advSave(d); advSetSt('krug', (st) => { st.tab = 'ch'; st.ch = 'a2'; st.flags = { zwick: 'gut' }; return st; }); S.adv = 'krug'; S.view = 'adv'; render(); });
   const L = await p.evaluate(() => slLage('Wie reagiert der Elch?'));
   T('Lage: Rolle und Sprache für Claude', /Co-Spielleiter/.test(L) && /Schweizer Rechtschreibung/.test(L));

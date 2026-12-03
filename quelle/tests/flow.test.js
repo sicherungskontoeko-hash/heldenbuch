@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n)); console.log('ABBRUCH', e.message); process.exit(1); });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'u2'; window.__q = []; Math.random = () => (window.__q.length ? window.__q.shift() : 0.5);
     window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg) => {
       const root = act === 'undo' ? document : $('#prompt');

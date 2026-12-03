@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   T('Rettungswürfe für die meisten Monster (Troll: STÄ +4, KON +5)', await p.evaluate(() => Object.keys(MOB_SAVES).length >= 160 && MOB_SAVES.troll[0] === 4 && MOB_SAVES.troll[2] === 5));
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); S.view = 'mobs'; render(); });
   await p.evaluate(() => {document.querySelector('details.mob').open=true;}); await p.waitForFunction(()=>!!document.querySelector('details.mob[open] .mobdetail'));

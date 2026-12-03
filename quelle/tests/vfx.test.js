@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const page = async (pre, opts, arg) => { const ctx = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts || {})); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(BASE); await p.addInitScript(ZAEHLER); if (pre) await p.addInitScript(pre, arg); await p.goto('file://' + target); await p.waitForTimeout(500); return { p, ctx }; };
+    await p.addInitScript(BASE); await p.addInitScript(ZAEHLER); if (pre) await p.addInitScript(pre, arg); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); return { p, ctx }; };
 
   /* A: Grundwerte und Übernahme */
   { const { p, ctx } = await page();

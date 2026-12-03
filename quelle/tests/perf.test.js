@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   /* Themenbilder: beim Start nur das aktive Thema, alle erst mit offener Themenauswahl */
   T('Start: nur das Bild des aktiven Themas ist geladen', await p.evaluate(() => Object.keys(SCENE_ON).join(',') === themeNow()), await p.evaluate(() => Object.keys(SCENE_ON)));
   T('Hintergrundbild des aktiven Themas sichtbar', await p.evaluate(() => /^url\(/.test(getComputedStyle(document.documentElement).getPropertyValue('--scene-image').trim())));

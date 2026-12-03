@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const out = []; const errs = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   for (const dev of [{ n: 'desktop', vp: { width: 1280, height: 860 } }, { n: 'handy', vp: { width: 390, height: 844 }, m: true }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { const n = newChar({ name: 'Brakk', cls: 'fig', level: 3 }); S.chars[n.id] = n; S.cur = n.id; S.view = 'sheet'; render(); });
     if (dev.n === 'desktop') {
       T('Körper: alle Flächen, Zahlen 1–n genau einmal', await p.evaluate(() => [4, 6, 8, 10, 12, 20].every((s) => { const g = d3geo(s); const v = g.F.map((f) => f.val).sort((a, b) => a - b); return g.F.length === s && v.every((x, i) => x === i + 1); })));

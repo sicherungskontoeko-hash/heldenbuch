@@ -50,7 +50,7 @@ const PRUEFE = () => {
     p.on('pageerror', (e) => errs.push(tag + ': ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/favicon|net::ERR|WebSocket|ERR_NAME|mqtt/i.test(m.text())) errs.push(tag + ' Konsole: ' + m.text().slice(0, 200)); });
     p.on('dialog', (d) => d.dismiss().catch(() => {}));
-    await p.goto('file://' + target); await p.waitForTimeout(600);
+    await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_sample_done', '1'); window.print = () => {}; if (typeof hlSetLevel === 'function') hlSetLevel('std'); });
     const pruefe = async (wo) => { n++; await p.waitForTimeout(40); const r = await p.evaluate(PRUEFE); r.forEach(([art, was]) => merke(tag + ' ' + wo, art, was)); };
     const go = (fn, a) => p.evaluate(fn, a);

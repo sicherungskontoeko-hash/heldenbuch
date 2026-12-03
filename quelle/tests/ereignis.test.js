@@ -12,7 +12,7 @@ const SETUP = () => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); co
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 390, height: 1900 }, deviceScaleFactor: 1 }); /* hoch, damit alle Ziele im Bild sind */ const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500); await p.evaluate(SETUP);
+  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); await p.evaluate(SETUP);
   const ev = (fn, a) => p.evaluate(fn, a); const W = (ms) => p.waitForTimeout(ms);
   const clear = () => ev(() => { document.querySelectorAll('#vfxl > *, .d3stage').forEach((x) => x.remove()); window.__vib = []; });
   /* Schaden und Heilung */
@@ -112,7 +112,7 @@ const SETUP = () => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); co
   await ctx.close();
   /* reduzierte Bewegung */
   { const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message));
-    await q.addInitScript(BASE); await q.goto('file://' + target); await q.waitForTimeout(500); await q.evaluate(SETUP);
+    await q.addInitScript(BASE); await q.goto('file://' + target); await q.waitForTimeout(500); await q.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); await q.evaluate(SETUP);
     await q.evaluate(() => { hpChange(cur(), 'dmg', 2); doRest(cur(), 'short', true, true); luCelebrate(4); }); await q.waitForTimeout(60);
     T('Reduzierte Bewegung: keine Ereignis-Effekte', await q.evaluate(() => document.querySelectorAll('#vfxl > *, .lucel').length === 0)); await c2.close(); }
   T('Keine Skriptfehler', errs.length === 0, errs.slice(0, 3));

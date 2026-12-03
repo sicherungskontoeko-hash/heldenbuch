@@ -14,7 +14,7 @@ const page0 = path.resolve(__dirname, '..', '..', 'www', 'download.html');
   const names = { apk: 'Fablecrown.apk', setup: pkg.nsis.artifactName.replace('${ext}', 'exe'), port: pkg.portable.artifactName.replace('${ext}', 'exe'), dmg: pkg.dmg.artifactName.replace('${ext}', 'dmg'), app: pkg.linux.artifactName.replace('${ext}', 'AppImage') };
   for (const [nm, dev, os] of [['Android', devices['Pixel 7'], 'android'], ['iPhone', devices['iPhone 13'], 'ios'], ['Windows', { viewport: { width: 1366, height: 768 }, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36' }, 'windows'], ['Mac', { viewport: { width: 1440, height: 900 }, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15' }, 'mac']]) {
     const ctx = await b.newContext(dev); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto('http://127.0.0.1:8897/download.html'); await p.waitForTimeout(300);
+    await p.goto('http://127.0.0.1:8897/download.html'); await p.waitForTimeout(300); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate(() => ({ first: document.querySelector('#list .card').dataset.os, mine: !!document.querySelector('.card.mine .tag'), hs: document.documentElement.scrollWidth > innerWidth + 1, links: [...document.querySelectorAll('a.btn')].map((a) => a.getAttribute('href')), ver: document.getElementById('ver').textContent }));
     T(nm + ': eigenes Gerät steht zuerst und ist markiert', r.first === os && r.mine, r);
     T(nm + ': kein Querscrollen', !r.hs);

@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(500);
+  await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const res = await p.evaluate(() => {
     const out = [];
     for (const k of Object.keys(THEMES)) {

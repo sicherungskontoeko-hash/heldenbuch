@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got)))); console.log('ABBRUCH', e.message); process.exit(1); });
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 860 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.removeItem('hb_mobs'); UID = 'me1'; const n = newChar({ name: 'Brakk', cls: 'fig', level: 3 }); S.chars[n.id] = n; S.cur = n.id;
     window.saveCombat = (c) => { S.combat = c; paintCamp(); };
     S.camp = 'raum'; S.table = { [UID]: { char: 'Mira', init: null, ac: 12, level: 3, dm: true }, u2: { char: 'Lyra', init: null, ac: 13, level: 3 }, u3: { char: 'Tor', init: null, ac: 16, level: 3 }, u4: { char: 'Ka', init: null, ac: 15, level: 3 } }; S.meta = { dm: UID, mercy: {} }; S.combat = null; });

@@ -8,7 +8,7 @@ const BASE = () => { localStorage.setItem('hb_sample_done', '1'); localStorage.s
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500); const ev = (fn, a) => p.evaluate(fn, a); const W = (ms) => p.waitForTimeout(ms);
+  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); const ev = (fn, a) => p.evaluate(fn, a); const W = (ms) => p.waitForTimeout(ms);
   await ev(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const a = sampleChar(); S.chars[a.id] = a; const c = normChar(newChar({ name: 'Zweite', cls: 'fig', level: 2 })); S.chars[c.id] = c; S.cur = a.id; S.view = 'sheet'; S.mg = 'kampf'; render(); window.__ids = [a.id, c.id]; });
   T('Grundwert an: html[data-anim=an]', await ev(() => vfxLoad().menu === true && document.documentElement.getAttribute('data-anim') === 'an'));
   const btn = await ev(() => { const s = getComputedStyle(document.querySelector('#view .btn, #view .chip')); return { prop: s.transitionProperty, dur: s.transitionDuration }; });
@@ -39,7 +39,7 @@ const BASE = () => { localStorage.setItem('hb_sample_done', '1'); localStorage.s
   const off = await ev(() => { const s0 = getComputedStyle(document.querySelector('#view .btn, #view .chip')); const s = { transitionDuration: s0.transitionDuration, transitionProperty: s0.transitionProperty }; document.querySelector('#view [data-act="mg"][data-arg="kampf"]') && document.querySelector('#view [data-act="mg"][data-arg="kampf"]').click(); return { attr: document.documentElement.getAttribute('data-anim'), dur: s.transitionDuration, prop: s.transitionProperty, sec: !!document.querySelector('#view .vfx-sec') }; });
   T('Schalter aus: keine Bedien-Animationen', off.attr === 'aus' && (off.dur === '0s' || off.prop === 'all' || off.prop === 'none') && !off.sec, off);
   await ctx.close();
-  { const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message)); await q.addInitScript(BASE); await q.goto('file://' + target); await q.waitForTimeout(500);
+  { const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message)); await q.addInitScript(BASE); await q.goto('file://' + target); await q.waitForTimeout(500); await q.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     T('Reduzierte Bewegung: aus', await q.evaluate(() => document.documentElement.getAttribute('data-anim') === 'aus')); await c2.close(); }
   T('Keine Skriptfehler', errs.length === 0, errs.slice(0, 3));
   await b.close(); console.log(pass + ' / ' + (pass + fail) + ' bestanden'); process.exit(fail ? 1 : 0);

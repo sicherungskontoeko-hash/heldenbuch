@@ -48,7 +48,7 @@ async function teil1() {
   p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => { errs.push('Dialog: ' + d.message()); d.dismiss(); });
   p.on('request', (r) => { const u = r.url(); if (!/^(file:|data:|blob:|about:)/.test(u)) reqs.push(u); });
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-  await p.goto('file://' + target); await p.waitForTimeout(700);
+  await p.goto('file://' + target); await p.waitForTimeout(700); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   /* Schriften lädt die Artefakt-Fassung immer von Google Fonts; alles andere wäre eine unerwartete Anfrage */
   const extReq = () => reqs.filter((u) => !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));
   await p.evaluate(SETUP);
@@ -286,7 +286,7 @@ async function teil2() {
     const web = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
     await new Promise((r) => web.listen(8897, r));
     const b2 = await chromium.launch(); const e2 = [];
-    const mk = async (name) => { const c = await b2.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8896'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => e2.push(name + ': ' + e.message)); pg.on('dialog', (d) => { e2.push(name + ' Dialog'); d.dismiss(); }); await pg.goto('http://localhost:8897/'); await pg.waitForTimeout(700); await pg.evaluate(() => { window.__act = (act, arg) => { const b = document.createElement('button'); b.dataset.act = act; if (arg != null) b.dataset.arg = arg; document.body.appendChild(b); b.click(); b.remove(); }; }); return pg; };
+    const mk = async (name) => { const c = await b2.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8896'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => e2.push(name + ': ' + e.message)); pg.on('dialog', (d) => { e2.push(name + ' Dialog'); d.dismiss(); }); await pg.goto('http://localhost:8897/'); await pg.waitForTimeout(700); await pg.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); await pg.evaluate(() => { window.__act = (act, arg) => { const b = document.createElement('button'); b.dataset.act = act; if (arg != null) b.dataset.arg = arg; document.body.appendChild(b); b.click(); b.remove(); }; }); return pg; };
     const A = await mk('SL'), B = await mk('Spieler'), M = await mk('Schaddaten');
     const code = 'gk07-' + Math.random().toString(36).slice(2, 10);
     const wait = (ms) => A.waitForTimeout(ms);

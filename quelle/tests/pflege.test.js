@@ -11,7 +11,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await ctx.addInitScript(() => { window.__hbBkTest = true; });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('Sicherung: ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(700);
+    await p.goto('file://' + target); await p.waitForTimeout(700); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     T('Ohne Würfe: keine Rückfrage', await p.evaluate(() => !$('#pfBk')));
     await p.evaluate(() => { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); for (let i = 0; i < 12; i++) histAdd({ label: 'Wurf ' + i, total: 10 + i, detail: 'W20' }); histAdd({ label: 'Lyra', total: 5 }, 'Lyra', true); });
     await p.reload(); await p.waitForTimeout(900);
@@ -64,7 +64,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   }
   {
     const ctx = await b.newContext(); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('ohne Test-Schalter: ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(300);
+    await p.goto('file://' + target); await p.waitForTimeout(300); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { const s = sampleChar(); S.chars[s.id] = s; persist('c', s.id); for (let i = 0; i < 15; i++) histAdd({ label: 'W ' + i, total: 1 }); });
     await p.reload(); await p.waitForTimeout(800);
     T('In fremden automatischen Tests stört die Rückfrage nicht', await p.evaluate(() => !$('#pfBk')));
@@ -74,7 +74,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* 2. Stolpersteine */
   for (const dev of [{ n: 'Handy', vp: { width: 390, height: 844 }, m: true }, { n: 'PC', vp: { width: 1280, height: 900 } }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(450); const d = dev.n + ': ';
+    await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); const d = dev.n + ': ';
     await p.evaluate(() => { const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id); S.view = 'sheet'; S.mg = 'werte'; render(); });
     T(d + 'Menüeintrag «Stolperstein melden» vorhanden', await p.evaluate(() => !!document.querySelector('.smore [data-act="stOpen"]')));
     await p.evaluate(() => { document.querySelector('.smore').open = true; });
@@ -102,7 +102,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   {
     const ctx = await b.newContext(); await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { localStorage.setItem('hb_server', 'mosquitto'); sessionStorage.setItem('x', '1'); } } catch (e) {} });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('Server: ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     if (await p.evaluate(() => isApp())) {
       T('App: Mosquitto nicht mehr in der Auswahl', await p.evaluate(() => !HB_BROKERS.mosquitto && Object.keys(HB_BROKERS).join() === 'hivemq,emqx'));
       T('App: alte Wahl «Mosquitto» wird zu HiveMQ', await p.evaluate(() => localStorage.getItem('hb_server') === 'hivemq' && /hivemq/.test(hbServer())));
@@ -115,7 +115,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     const ctx = await b.newContext(); await ctx.addInitScript(() => { window.__hbUpdTest = true; window.hbDesk = { onTool() {}, reply() {}, connect: async () => ({}) }; });
     let asked = 0; await ctx.route(/sicherungskontoeko-hash\.github\.io\/heldenbuch\/version\.json/, (r) => { asked++; r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ version: '1.9.99', build: 4102444800 }) }); });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('Update: ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(900);
+    await p.goto('file://' + target); await p.waitForTimeout(900); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     if (await p.evaluate(() => !!window.HB_BUILD)) {
       T('PC-App: neue Version wird gemeldet, mit Link zur Download-Seite', asked > 0 && await p.evaluate(() => !!$('#pfUpd') && /Neue Version 1\.9\.99/.test($('#pfUpd').textContent) && /download\.html$/.test($('#pfUpd a').href)));
       await p.click('#pfUpd [data-pfupd="4102444800"]');

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs=[]; const p = await b.newPage({viewport:{width:1200,height:900}});
   p.on('pageerror', e=>errs.push(e.message));
-  await p.goto('file://' + require('path').resolve(__dirname, '..', 'index.html')); await p.waitForTimeout(300);
+  await p.goto('file://' + require('path').resolve(__dirname, '..', 'index.html')); await p.waitForTimeout(300); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const r = await p.evaluate(async (LIST) => { const bad = []; let n = 0; window.setTimeout0 = setTimeout;
     for (const [cid, C] of Object.entries(CLASSES).filter(([k]) => LIST.includes(k))) for (const sub of (C.subs ? C.subs.map((s) => s.id) : [C.sub.id])) for (const sp of ['goliath', 'mykori']) {
       const ch = normChar({ name: 'T', cls: cid, level: 20, sub, species: sp, speciesChoice: sp === 'goliath' ? 'stone' : '', opts: C.options ? Object.keys(C.options.list) : [], weapons: [{ w: 'shortsword' }, { w: 'dagger' }, { w: 'longbow' }],

@@ -12,7 +12,7 @@ const BASE = () => { localStorage.setItem('hb_sample_done', '1'); localStorage.s
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.addInitScript(BASE); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const ev = (fn, a) => p.evaluate(fn, a);
   await ev(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const c = sampleChar(); S.chars[c.id] = c; S.cur = c.id; S.view = 'sheet'; S.mg = 'kampf'; render(); commit(); });
   T('Grundwerte: Spiel- und Hintergrundgeräusche aus', await ev(() => !vfxLoad().eventSound && !vfxLoad().ambience));

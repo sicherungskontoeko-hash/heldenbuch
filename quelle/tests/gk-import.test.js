@@ -26,7 +26,7 @@ const TABS = [['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['she
   /* Über einen lokalen Webserver statt file://: dort verliert Chromium den localStorage beim Neuladen nicht (GK-N04) */
   const srv = require('http').createServer((rq, rs) => { const f = path.join(path.dirname(target), decodeURIComponent(rq.url.split('?')[0])); if (!f.startsWith(path.dirname(target)) || !require('fs').existsSync(f) || require('fs').statSync(f).isDirectory()) { rs.writeHead(404); return rs.end(); } rs.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream' }); require('fs').createReadStream(f).pipe(rs); });
   await new Promise((r) => srv.listen(8905, '127.0.0.1', r));
-  await p.goto('http://127.0.0.1:8905/' + path.basename(target)); await p.waitForTimeout(700);
+  await p.goto('http://127.0.0.1:8905/' + path.basename(target)); await p.waitForTimeout(700); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => {
     const a = sampleChar(); a.name = 'Aldric'; S.chars = { [a.id]: a }; S.cur = a.id; persist('c', a.id);
     window.__snap = () => JSON.stringify({ c: S.chars, h: S.hb, ls: Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]) });

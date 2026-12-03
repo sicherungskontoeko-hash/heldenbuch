@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { window.ADV_IDS = new Set([ADV_MACHTADER, ADV_KRUG].flatMap((A) => A.mobs.map((o) => 'u-' + o.id))); });
   T('Jeder Bestiarium-Eintrag hat ein Bild, keine Bilder ohne Eintrag', await p.evaluate(() => Object.keys(BESTIARY).every((k) => MOB_PIC[k]) && Object.keys(MOB_PIC).every((k) => BESTIARY[k] || ADV_IDS.has(k))), await p.evaluate(() => Object.keys(MOB_PIC).filter((k) => !BESTIARY[k] && !ADV_IDS.has(k))));
   T('Alle Kreaturen der eingebauten Abenteuer haben ein Bild', await p.evaluate(() => [ADV_MACHTADER, ADV_KRUG].every((A) => A.mobs.every((o) => MOB_PIC['u-' + o.id]))), await p.evaluate(() => [ADV_MACHTADER, ADV_KRUG].flatMap((A) => A.mobs.filter((o) => !MOB_PIC['u-' + o.id]).map((o) => o.id))));
