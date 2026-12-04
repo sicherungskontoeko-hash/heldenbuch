@@ -1674,14 +1674,18 @@ body{margin:0}
 /* ==== Schriftprofil «Royal» (Designauftrag 4.12.): Cinzel-Titel, Inter für Bedienung und Zahlen, ruhige Flächen ohne Dauerleuchten.
    «Original» lässt alles wie bisher. Gilt für alle Stimmungen; [data-theme] im Selektor schlägt die Sonderregeln einzelner Stimmungen. ==== */
 html[data-fp="royal"][data-theme]{--f-display:"Cinzel","Trajan Pro","Palatino Linotype",Georgia,serif;--f-body:"Inter","Segoe UI",system-ui,sans-serif;--glow:0 0 0 1px var(--border)}
-html[data-fp="royal"] body{font-size:15.5px;font-variant-numeric:tabular-nums;background:var(--bg)}
-html[data-fp="royal"] h1{font-weight:600;color:var(--ink);letter-spacing:.04em}
-html[data-fp="royal"] h2,html[data-fp="royal"] h3{font-weight:500;color:var(--ink);letter-spacing:.04em}
+html[data-fp="royal"] body{font-variant-numeric:tabular-nums;background:var(--bg)}
+html[data-fp="royal"] h1{font-weight:600;color:var(--ink)}
+html[data-fp="royal"] h2,html[data-fp="royal"] h3{font-weight:500;color:var(--ink)}
+html[data-fp="royal"] :is(h3,h4) small{font-size:.7rem}
+html[data-fp="royal"] h2 small,html[data-fp="royal"] .sheet[data-mg] .cols .blk[data-grp~="kampf"]>h2 small{font-size:.66rem;letter-spacing:-.01em}
 html[data-fp="royal"] h4{font-family:var(--f-body);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.1em}
-html[data-fp="royal"] #top{background:rgba(var(--bg-rgb),.95);border-bottom-color:var(--border)}
+html[data-fp="royal"] #top{border-bottom-color:var(--border)}
 html[data-fp="royal"] .brand{color:var(--gold-t,var(--gold))}
 html[data-fp="royal"] .vb{background:var(--surface);border-color:var(--border);border-radius:10px}
-html[data-fp="royal"] .vb b{font-family:var(--f-body);font-weight:700;color:var(--ink)}
+html[data-fp="royal"] .vb b{font-family:var(--f-body);font-weight:700;color:var(--ink);line-height:1.05}
+html[data-fp="royal"] .vb b small{line-height:1}
+html[data-fp="royal"] .hpb{padding-bottom:10px}html[data-fp="royal"] .hpb .hpbar{bottom:3px}
 html[data-fp="royal"] .vb b em{color:var(--arcane)}
 html[data-fp="royal"] .mnav button{background:none;border-color:transparent;border-radius:0;font-weight:600}
 html[data-fp="royal"][data-theme] .mnav button.on{background:none;color:var(--gold-t,var(--gold));border-color:transparent;box-shadow:inset 0 -2px 0 var(--gold)}
@@ -1700,7 +1704,7 @@ html[data-fp="royal"] .vt span{font-weight:600;letter-spacing:.06em}
 html[data-fp="royal"] .vt b,html[data-fp="royal"] .abm b,html[data-fp="royal"] .skills b,html[data-fp="royal"] .rb{font-family:var(--f-body);font-weight:700;color:var(--ink)}
 html[data-fp="royal"] .vt.roll:hover,html[data-fp="royal"] .abm:hover,html[data-fp="royal"] .sv:hover,html[data-fp="royal"] .skills button:hover,html[data-fp="royal"] .rb:hover{box-shadow:none}
 html[data-fp="royal"] .abm{background:var(--sunk);border-color:var(--border)}
-html[data-fp="royal"] .hpbar{background:var(--raised);border:0;height:6px}
+html[data-fp="royal"] .hpbar{background:var(--raised)}
 html[data-fp="royal"] .hpbar i{background:var(--wine)}
 html[data-fp="royal"] .pp.p1{box-shadow:none}
 html[data-fp="royal"] .pp.p2{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--gold)}
@@ -1711,7 +1715,8 @@ html[data-fp="royal"] .tpill.used i{background:none;border-color:var(--faint);co
 html[data-fp="royal"] .tpill b{text-transform:none;letter-spacing:0;font-weight:500}
 html[data-fp="royal"] .tmove,html[data-fp="royal"] .tm{background:var(--surface);border-color:var(--border)}
 /* Angriffe: Trefferwurf als gefüllter Akzentknopf, Schaden neutral */
-html[data-fp="royal"] .atk{border-bottom-color:var(--border)}
+html[data-fp="royal"] .atk{border-bottom-color:var(--border);align-items:flex-start}
+html[data-fp="royal"] .atk .an small{font-size:.76rem}
 html[data-fp="royal"] .rb{background:var(--raised);border-color:var(--border);border-radius:8px}
 html[data-fp="royal"] .atk .rb:not(.dmgb){background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
 html[data-fp="royal"] .atk .rb:not(.dmgb) small{color:inherit}
