@@ -213,8 +213,8 @@ function applyBoost(ch, k, where, token, rev) {
   if (!boostOptionOK(r, x, where === 'atk' && S.dp.fumble)) return false;
   const needsFail = ['tmind', 'peerless', 'indom', 'dsurv', 'stroke', 'hxscreen', 'hxfore'].includes(k),
     refund = ['tmind', 'peerless'].includes(k);
-  if (needsFail && !window.confirm('SL: Ist der ursprüngliche Wurf misslungen?')) return false;
-  if (x.ext && where !== 'atk' && !window.confirm('SL: Ist dieser zusätzliche Würfel für den Wurf zulässig?'))
+  if (needsFail && !window.confirm('SL: Ist der Wurf misslungen?')) return false;
+  if (x.ext && where !== 'atk' && !window.confirm('SL: Darf dieser zusätzliche Würfel zu diesem Wurf dazu?'))
     return false;
   const rr = x.res && c.res.find((y) => y.k === x.res),
     used = x.res ? (rr ? validResUsed(P, x.res, rr.max) : null) : 0;
@@ -258,21 +258,31 @@ function applyBoost(ch, k, where, token, rev) {
   }
   const was = r.total;
   r.total = total;
-  const consume =
-    !refund ||
-    window.confirm(
-      'SL: War der verbesserte Wurf (' + total + ') erfolgreich? Nur bei Erfolg wird die Ressource verbraucht.'
-    );
-  if (x.res && consume) P.res[x.res] = used + 1;
+  if (x.res && !refund) P.res[x.res] = used + 1;
   if (k === 'insp') P.insp = false;
   if (!x.ext) r.boostUsed = Object.assign({}, r.boostUsed, { [k]: true });
   r.boostRev = (r.boostRev || 0) + 1;
   pushLog({
     label: r.label + ' (nachgebessert)',
     total,
-    detail: was + ' → ' + total + ' · ' + detail + (refund && !consume ? ' · Ressource nicht verbraucht' : ''),
+    detail: was + ' → ' + total + ' · ' + detail,
     share: true
   });
+  /* Verbrauch nur bei Erfolg: Die Frage hängt am neuen Ergebnis, kommt also danach (Ja/Nein in der App, verbucht mit der Antwort) */
+  if (refund && x.res)
+    ynLater(
+      'SL: War der verbesserte Wurf (' + total + ') erfolgreich? Nur bei Erfolg wird die Ressource verbraucht.',
+      (ok) => {
+        if (ok && validResUsed(P, x.res, rr.max) === used) P.res[x.res] = used + 1;
+        if (!ok)
+          pushLog({
+            label: r.label + ' (nachgebessert)',
+            total: '↺',
+            detail: 'Verbesserter Wurf nicht erfolgreich · Ressource nicht verbraucht'
+          });
+        commit(false);
+      }
+    );
   if (where === 'atk' && S.dp) {
     S.dp.total = total;
     if (x.how !== 'add') {
@@ -386,11 +396,7 @@ function fcAttackItemApply(ch, token, kind, delta) {
     actual,
     artificial = false;
   if (kind === 'needle') {
-    if (
-      !window.confirm(
-        'SL: Ist dieser Angriff tatsächlich misslungen? Die Nadel würfelt den verwendeten W20 digital neu; das neue Ergebnis ist verbindlich.'
-      )
-    )
+    if (!window.confirm('SL: Hat der Angriff verfehlt?\nDie Nadel würfelt den W20 neu; das neue Ergebnis gilt.'))
       return false;
     next = 1 + Math.floor(rnd() * 20);
     actual = next;
@@ -496,7 +502,7 @@ function fcCheckItemApply(ch, key, kind, delta) {
     actual,
     artificial = false;
   if (kind === 'needle') {
-    if (!window.confirm('SL: Ist dieser noch offene Wurf misslungen? Das neue Würfelergebnis ist verbindlich.'))
+    if (!window.confirm('SL: Ist der Wurf misslungen?\nDie Nadel würfelt den W20 neu; das neue Ergebnis gilt.'))
       return false;
     n = 1 + Math.floor(rnd() * 20);
     actual = n;
@@ -513,7 +519,12 @@ function fcCheckItemApply(ch, key, kind, delta) {
       r.nat + delta > 20
     )
       return false;
-    if (!window.confirm('SL: Ist dieser Wurf noch offen, ohne bereits angewendete Auswirkungen?')) return false;
+    if (
+      !window.confirm(
+        'SL: Ist dieser Wurf noch nicht ausgewertet?\nDie Folgen des Wurfs dürfen noch nicht angewendet sein.'
+      )
+    )
+      return false;
     n = r.nat + delta;
     actual = r.actualNat;
     artificial = true;

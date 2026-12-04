@@ -35,7 +35,7 @@ jobs:
           if ! git diff --quiet -I 'var BUILD = ' -- www/index.html Heldenbuch.html; then
             echo "::warning::www/ im Repo war nicht aktuell. Veröffentlicht wird der frische Build aus quelle/."
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: web-build
           path: |
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: web-build
           path: .
@@ -79,7 +79,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
       - name: APK umbenennen
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Fablecrown.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Heldenbuch-Android
           path: Fablecrown.apk
@@ -94,7 +94,7 @@ jobs:
         os: [windows-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: web-build
           path: .
@@ -111,7 +111,7 @@ jobs:
         run: npx electron-builder --publish never -c.extraMetadata.version=$HB_VERSION
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Heldenbuch-${{ runner.os }}
           path: |
@@ -128,25 +128,25 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: web-build
           path: .
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: www
       - name: Kurz warten (GitHub braucht einen Moment, bis die Dateien abrufbar sind)
         run: sleep 20
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
       - name: Zweiter Versuch nach einer Störung bei GitHub
         if: steps.deploy.outcome == 'failure'
         run: sleep 60
       - id: deploy2
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   release:
     name: Download-Seite (Release)
@@ -166,7 +166,7 @@ jobs:
           V=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
           echo "tag=v$V.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "name=Fablecrown $V.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: dl
           pattern: Heldenbuch-*
@@ -175,7 +175,7 @@ jobs:
         run: |
           for f in $(find dl -type f -name 'Fablecrown*'); do cp "$f" "$(dirname "$f")/$(basename "$f" | sed 's/^Fablecrown/Heldenbuch/')"; done
           find dl -type f | sort
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: ${{ steps.ver.outputs.name }}
@@ -206,7 +206,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: web-build
           path: .

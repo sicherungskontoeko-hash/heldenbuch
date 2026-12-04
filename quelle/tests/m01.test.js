@@ -28,7 +28,7 @@ const lage = () => { const nav = document.querySelector('#bnav'); const navH = n
   for (const [w, h] of [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [1280, 900], [1440, 900]]) {
     const k = w + 'x' + h; const mob = w <= 820;
     const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob, deviceScaleFactor: mob ? 2 : 1 }); p.on('pageerror', (e) => errs.push(k + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(HELD); await p.waitForTimeout(150);
     const m = await p.evaluate(lage); mess[k] = { ohne_warnung: m };
     if (fotos && [320, 390, 1280].includes(w)) await p.screenshot({ path: path.join(fotos, 'm01-' + w + '-ruhig.png') });

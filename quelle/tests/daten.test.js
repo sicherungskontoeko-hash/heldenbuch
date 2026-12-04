@@ -16,7 +16,7 @@ const WERTE = () => { const r = {}; Object.values(S.chars).forEach((ch) => { con
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
   p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  await p.goto('file://' + target); await p.waitForTimeout(600);
+  await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   // 1. Viele Helden mit Spielstand, Hausregel, eigenes Monster, Begegnung, Abenteuer-Fortschritt
   const n = await p.evaluate(() => {
     localStorage.setItem('hb_dice_fx', 'aus'); Object.keys(S.chars).forEach((k) => delete S.chars[k]);

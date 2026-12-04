@@ -179,13 +179,13 @@ const HB_CLASSES = {
     [6,'Bannkreis','Dein markiertes Ziel kann sich nicht teleportieren oder die Ebene wechseln, ausser es schafft einen CHA-Rettungswurf.'],
     [10,'Urteil','Reaktion, wenn dein markiertes Ziel einen Zauber wirkt, 1× pro kurzer Rast: CHA-Rettungswurf, bei Misserfolg scheitert der Zauber.'],
     [14,'Bindendes Urteil','Rettungswürfe gegen deine Flüche haben Nachteil, wenn das Ziel in diesem Zug schon von dir getroffen wurde.'],
-    [18,'Letztes Urteil','Aktion, 1× pro langer Rast: Hat dein markiertes Ziel höchstens 50 TP, macht es einen CHA-Rettungswurf oder fällt auf 0 TP; bei Erfolg 6 Fluchwürfel psychischer Schaden.']]},
+    [18,'Letztes Urteil','Aktion, 1× pro langer Rast: Dein markiertes Ziel macht einen CHA-Rettungswurf. Hat es höchstens 50 TP, fällt es bei Misserfolg auf 0 TP und erleidet bei Erfolg 6 Fluchwürfel psychischen Schaden. Hat es mehr als 50 TP, erleidet es 6 Fluchwürfel psychischen Schaden, bei Erfolg die Hälfte. Die SL wertet aus; du musst die TP nicht kennen.']]},
    { id:'shadow', name:'Pfad des Schattenjägers', res:(l,c)=>[{k:'fkstep',n:'Schattenschritt',max:c.pb,reset:'long'}].concat(l>=14?[{k:'fkinvis',n:'Unsichtbarer Jäger',max:1,reset:'short'}]:[]), feats:[
     [3,'Schattenschritt','Dunkelsicht 18 m (oder +9 m). Bonusaktion, ÜB-mal pro langer Rast: Teleport bis 9 m an einen Ort im Dämmerlicht oder Dunkel.'],
     [6,'Fährte','Entfernt sich dein markiertes Ziel von dir, sinkt seine Bewegungsrate um 3 m. Du kannst Spurt als Bonusaktion nutzen, wenn du dich auf das markierte Ziel zubewegst.'],
     [10,'Aus dem Schatten','Dein erster Angriff in einem Zug, in dem du dich teleportiert hast, hat Vorteil.'],
     [14,'Unsichtbarer Jäger','Bonusaktion, 1× pro kurzer Rast: Du bist bis zum Ende deines nächsten Zuges unsichtbar.'],
-    [18,'Jagdende','Triffst du dein markiertes Ziel, während es höchstens die Hälfte seiner TP hat, verursachst du einmal pro Zug +3 Fluchwürfel Schaden.']]}
+    [18,'Jagdende','Triffst du dein markiertes Ziel und hast es in diesem Kampf schon vorher selbst getroffen, verursachst du einmal pro Zug +2 Fluchwürfel Schaden. Treffer von Verbündeten zählen nicht; die SL bestätigt.']]}
   ]},
  ma:{ name:'Maschinist', hd:8, prim:['int'], saves:['con','int'], skillN:2, skills:['arc','his','inv','slt','prc','sur'], armor:['light','medium','shield'], weapons:'simple', home:true,
   extraWeapons:['hcrossbow','hvcrossbow','pistol','musket'], asi:[4,8,12,16],
@@ -418,23 +418,23 @@ const HX_CLASSES = {
  flavor:'✦ Du beobachtest den Atem, die Haltung und jede Bewegung deines Gegners. Sobald seine Deckung nachlässt, findest du die Lücke. Dein Urteil entfaltet seine besondere Kraft gegen Feinde, die der Kampf bereits gezeichnet hat.',
  table:l=>[['Urteilswürfel','W'+HX_DIE(l)],['Angriffe',l>=5?2:1],['Urteil',l>=11?'1 Würfel; angeschlagen +2 Würfel':'1 Würfel; angeschlagen +1 Würfel']],
  feats:[
- [1,'Urteil','Einmal in deinem eigenen Zug, wenn du eine feindliche, nicht bewusstlose Kreatur mit einem Waffenangriff triffst: zusätzlich 1 Urteilswürfel in der Schadensart der Waffe. Hat sie unmittelbar vor diesem Treffer höchstens die Hälfte ihrer maximalen TP (angeschlagen), würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Temporäre TP zählen nicht. Bei kritischem Treffer werden auch diese Würfel verdoppelt. Keine Marke, keine Ressource; kein Zusatz bei bewusstlosen Zielen.'],
+ [1,'Urteil','Einmal in deinem eigenen Zug, wenn du eine feindliche, nicht bewusstlose Kreatur mit einem Waffenangriff triffst: zusätzlich 1 Urteilswürfel in der Schadensart der Waffe. Hast du sie in diesem Kampf schon vorher selbst mit einem Waffenangriff getroffen, ist sie für dich angeschlagen (Treffer von Verbündeten zählen nicht; die SL bestätigt): Würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Bei kritischem Treffer werden auch diese Würfel verdoppelt. Keine Marke, keine Ressource; kein Zusatz bei bewusstlosen Zielen.'],
  [1,'Waffenmeisterschaft','Zwei Waffenmeisterschaften; ab Stufe 11 drei.'],[2,'Kampfstil','Du erhältst ein Kampfstil-Talent.'],
  [3,'Vollstreckerpfad','Wähle eine Unterklasse.'],[5,'Zusätzlicher Angriff','Mit der Angriffsaktion greifst du zweimal an.'],
- [7,'Kampfblick','Ohne Aktion erkennst du bei sichtbaren Kreaturen in 18 m, ob sie angeschlagen sind. Die SL nennt keine exakten TP.'],
+ [7,'Kampfblick','Du hast Vorteil auf Initiativewürfe.'],
  [9,'Entschlossenheit','Vorteil auf Rettungswürfe gegen Verängstigt.'],
  [11,'Vertieftes Urteil','Angeschlagene Ziele erleiden durch Urteil insgesamt drei statt zwei Urteilswürfel.'],
  [13,'Sauberer Abschluss','Wenn du eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst, kannst du dich unmittelbar bis 1,5 m bewegen, ohne Gelegenheitsangriffe von dieser Kreatur auszulösen. Einmal in deinem Zug.'],
  [15,'Letzter Widerstand','Deine Urteilswürfel gegen angeschlagene Ziele behandeln eine gewürfelte 1 als 2. Keine weiteren Neuwürfe aus diesem Merkmal.'],
  [17,'Meisterhaftes Urteil','Urteilswürfel W10.'],
- [20,'Endurteil','Wenn ein angeschlagenes Ziel unmittelbar vor deinem Urteil höchstens ein Viertel seiner maximalen TP hat, verursachst du insgesamt vier statt drei Urteilswürfel. Kein automatisches Töten.']],
+ [20,'Endurteil','Hast du ein Ziel in diesem Kampf vor deinem Urteil schon mindestens dreimal selbst mit einem Waffenangriff getroffen, verursachst du insgesamt vier statt drei Urteilswürfel. Kein automatisches Töten.']],
  subs:[
  HX_S('headsman','Pfad des Scharfrichters','Headsman','Du wartest auf den Moment, in dem dein Gegner seine Schwäche zeigt. Gegen bereits angeschlagene Feinde eröffnet dir dein Urteil besondere Möglichkeiten, um mit präzisen Schnitten den entscheidenden Treffer zu setzen.',[
- [3,'Präziser Schnitt','Bei einem eigenen Waffenangriff gegen ein angeschlagenes Ziel kannst du einmal pro kurzer Rast vor dem Wurf Vorteil wählen.'],
+ [3,'Henkersschlag','Einmal pro kurzer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).'],
  [6,'Unnachgiebig','Bei einem Treffer mit Urteil erhältst du temporäre TP in Höhe deines ÜB, falls das Ziel vor dem Treffer angeschlagen war. 1× pro Runde; sie stapeln nicht.'],
  [10,'Scharfe Kante','Einmal pro eigener Angriffsaktion darfst du bei einem verfehlten Waffenangriff gegen ein angeschlagenes Ziel den Würfel um 1 erhöhen, nachdem du das Ergebnis kennst. Keine Änderung der natürlichen Zahl oder Kritschwelle.'],
  [14,'Kritischer Abschluss','Waffenangriffe gegen angeschlagene Ziele sind bei einer natürlichen 19 oder 20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).'],
- [18,'Präzision der Meister','Präziser Schnitt ist zweimal pro kurzer Rast verfügbar.']],l=>[HX_R('hxe_precise','Präziser Schnitt',l>=18?2:1,'short')]),
+ [18,'Präzision der Meister','Henkersschlag ist zweimal pro kurzer Rast verfügbar.']],l=>[HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'short')]),
  HX_S('reaper','Pfad des Schnitters','Reaper','Du nutzt die Lücken, die fallende Gegner hinterlassen. Deine Techniken ermöglichen Folgeangriffe und übertragen die Wucht deines Urteils auf weitere Gegner in der Nähe.',[
  [3,'Nachsetzen','Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst, darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Urteil weiterhin nur einmal.'],
  [6,'Offener Weg','Wenn du Nachsetzen nutzt, darfst du dich davor bis 3 m bewegen. Normale Gelegenheitsangriffe bleiben.'],

@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   for (const dev of [{ n: 'Handy', vp: { width: 390, height: 844 }, m: true }, { n: 'PC', vp: { width: 1280, height: 900 } }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(450);
+    await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => {
       const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id;
       const w = normChar(newChar({ name: 'Lyra', cls: 'wiz', level: 5 })); const i = derive(w, S.hb).spell.classes[0]; w.cantrips = ['fire-bolt'].concat(i.list.filter((x) => x.lvl === 0 && x.id !== 'fire-bolt').slice(0, i.cantripN - 1).map((x) => x.id)); S.chars[w.id] = w; window.__w = w.id;

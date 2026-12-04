@@ -19,7 +19,8 @@ await t('Initiative nach anderem Wurf ungültig',()=>{let h=h24({cls:'hxform',le
 await t('Gefestigte Form bleibt bei Kampfende',()=>{let h=h24({cls:'hxform',level:7});h.play.hxForms=['Sehne'];XA.tFight(null,'',null,h);return !h.play.localFight&&h.play.hxForms.join()==='Sehne'});
 await t('Form vor Stufe 7 endet bei Kampfende',()=>{let h=h24({cls:'hxform',level:6});h.play.hxForms=['Sehne'];XA.tFight(null,'',null,h);return !h.play.localFight&&!h.play.hxForms});
 await t('Form endet bei Rast auch auf Stufe 20',()=>{let h=h24({cls:'hxform',level:20});h.play.hxForms=['Klinge','Panzer','Flügel'];h.play.localFight=false;doRest(h,'short',true,true);return !h.play.hxForms});
-await t('Wandelpanzer: abgelehnter Treffer kostet keine Reaktion',()=>{let h=h24({cls:'hxform',level:13});h.play.hxForms=['Panzer'];no24(()=>turnRun(h,'f:hx_form_panzer'));return !turnSt(h).r});
+/* PO 3.12.: Rückfrage «Treffer gegen dich?» entfernt */
+await t('Wandelpanzer: ohne Rückfrage, kostet die Reaktion',()=>{let h=h24({cls:'hxform',level:13});h.play.hxForms=['Panzer'];no24(()=>turnRun(h,'f:hx_form_panzer'));return turnSt(h).r===1});
 await t('Abfangen: abgelehnter Treffer kostet keine Reaktion',()=>{let h=h24({cls:'hxguard',level:13});no24(()=>turnRun(h,'f:hx_intercept'));return !turnSt(h).r});
 await t('Abfangen: Reichweite 4,5 m für Lebenswacht',()=>{let h=h24({cls:'hxguard',level:18,sub:'protector'});return turnOpts(derive(h,S.hb)).find(x=>x.id==='f:hx_intercept').sub.includes('4,5 m')});
 await t('Befall: abgelehnte Übertragung kostet keine Bonusaktion',()=>{let h=h24({cls:'hxblight',level:20});no24(()=>turnRun(h,'f:hx_blight_spread'));return !turnSt(h).b});

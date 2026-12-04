@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   const c1 = await b.newContext(); const p = await c1.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const data = await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const ch = normChar(newChar({ name: 'Brakk', cls: 'fig', level: 3 })); S.chars[ch.id] = ch; S.cur = ch.id; persist('c', ch.id);
     ownMobsStore([{ id: 'm1', name: 'Moorhexe', cr: '3', ac: 15, hp: 60, atks: [['Klauen', 5, '2W8+3', 'Hieb']], hab: ['sumpf'] }]); ownMobsLoad();
     encStore([{ id: 'e1', name: 'Hinterhalt am Pass', mobs: [{ mid: 'goblin', n: 4 }], t: Date.now() }]);
@@ -16,7 +16,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Sicherung enthält Helden, eigene Monster, Begegnungen, SL-Notizen', d.chars.length >= 1 && d.extra.mobs[0].name === 'Moorhexe' && d.extra.enc[0].name === 'Hinterhalt am Pass' && d.extra.dmNotes.valdris === 'Der Baron ist der Verräter.');
   T('Einzelner Held: ohne SL-Daten (klein)', await p.evaluate(() => !JSON.parse(exportData([cur()])).extra));
   /* neues Gerät */
-  const c2 = await b.newContext(); const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message)); await q.goto('file://' + target); await q.waitForTimeout(400);
+  const c2 = await b.newContext(); const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message)); await q.goto('file://' + target); await q.waitForTimeout(400); await q.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await q.evaluate((t) => { localStorage.setItem('hb_sample_done', '1'); importJson(t); }, data);
   T('Neues Gerät: Held geladen', await q.evaluate(() => Object.values(S.chars).some((c) => c.name === 'Brakk')));
   T('… eigene Monster wieder im Bestiarium', await q.evaluate(() => ownMobs().length === 1 && Object.values(BESTIARY).some((m) => m[0] === 'Moorhexe')));

@@ -76,7 +76,7 @@ const NACHHER = (vor) => { const res = {}; res.helden = Object.keys(S.chars).len
     for (const sz of szenen) {
       const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob });
       let err = []; p.on('pageerror', (e) => err.push(e.message)); p.on('dialog', (d) => d.dismiss().catch(() => {})); p.on('popup', (x) => x.close().catch(() => {}));
-      await p.goto('file://' + target); await p.waitForTimeout(500);
+      await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
       try { await p.evaluate(BASIS, sz); } catch (e) { befunde.push(tag + sz.n + ': Ausgangszustand – ' + e.message); await p.close(); continue; }
       const sigs = await p.evaluate(SIGNATUREN);
       for (const s of sigs) {

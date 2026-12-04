@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const all = await p.evaluate(() => { const miss = []; let n = 0; const seen = new Set(); const mk = (o) => normChar(newChar(Object.assign({ name: 'T' }, o)));
     const check = (ch) => { let c; try { c = derive(ch, S.hb); } catch (e) { return; } c.res.forEach((r) => { if (seen.has(r.k)) return; seen.add(r.k); n++; const i = resInfo(c, r); if (!i || !i.t || i.t.length < 20) miss.push(r.k + ' ' + r.n); }); };
     for (const id of Object.keys(CLASSES)) { const subs = (CLASSES[id].subs || []).map((s) => s.id); for (const sub of subs.length ? subs : ['']) for (const lv of [2, 5, 10, 14, 18, 20]) check(mk({ cls: id, level: lv, sub })); }

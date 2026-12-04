@@ -4,7 +4,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const n = newChar({ name: 'Brakk', cls: 'fig', level: 3 }); S.chars[n.id] = n; S.cur = n.id; S.combat = { id: 'k', active: true, round: 1, npcs: [{ id: 'A', mid: 'wolf', name: 'Wolf A', hp: 11, hpMax: 11, ac: 12, cond: [] }] }; window.__q = []; Math.random = () => (window.__q.length ? window.__q.shift() : 0.5); });
   const atk = (nat) => p.evaluate((nat) => { window.__q = [(nat - 0.5) / 20, (nat - 0.5) / 20]; const n0 = S.log.length; const bt = document.createElement('button'); bt.dataset.act = 'npcAtk'; bt.dataset.arg = 'A'; bt.dataset.j = '0'; document.body.appendChild(bt); bt.click(); bt.remove(); return n0; }, nat);
   const n0 = await atk(15); await p.waitForTimeout(300);

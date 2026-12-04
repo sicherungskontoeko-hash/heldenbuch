@@ -12,7 +12,7 @@ const SETUP = (turnMine) => { Object.keys(S.chars).forEach((k) => delete S.chars
   const b = await chromium.launch(); const errs = [];
   for (const [n, opts] of [['handy', { viewport: { width: 390, height: 844 } }], ['reduziert', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }]]) {
     const ctx = await b.newContext(opts); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(SETUP, false);
     const other = await p.evaluate(() => ({ bar: document.querySelector('#turnbar').textContent, pill: !!document.querySelector('#turnpill'), call: !!document.querySelector('.turncall'), fight: inFight(cur()) }));
     T(n + ': andere dran: «danach du», kein Knopf, keine Ansage, Kampfregeln gelten', /Am Zug: Lyra/.test(other.bar) && /danach du/.test(other.bar) && !other.pill && !other.call && other.fight, other);
@@ -32,7 +32,7 @@ const SETUP = (turnMine) => { Object.keys(S.chars).forEach((k) => delete S.chars
     await ctx.close(); }
   /* Ohne Online-Tisch: Initiative würfeln schaltet den Kampfmodus ein */
   { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const c = sampleChar(); S.chars[c.id] = c; S.cur = c.id; S.view = 'sheet'; S.mg = 'kampf'; S.camp = ''; S.combat = null; hlSetLevel('std'); render(); });
     await p.click('[data-act="d20"][data-kind="init"]'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => ({ lf: cur().play.localFight, chip: (document.querySelector('[data-act="tFight"]') || {}).textContent || '', banner: /Kampfmodus an/.test(document.querySelector('#mini').textContent) }));
@@ -45,7 +45,7 @@ const SETUP = (turnMine) => { Object.keys(S.chars).forEach((k) => delete S.chars
   { /* Grosstest Befund 1: ausserhalb des eigenen Zugs nur Reaktionen */
     const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); });
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate(`(${SETUP.toString()})(false); (() => { const ch = cur(); turnReset(ch); const a = tSpend(ch, 'a', 'Test'), bb = tSpend(ch, 'b', 'Test'), rr = tSpend(ch, 'r', 'Test'); const t = turnSt(ch); return { a, bb, rr, ta: t.a, tb: t.b, tr: t.r }; })()`);
     T('Strenge Regeln am Tisch: im fremden Zug keine Aktion und Bonusaktion, Reaktion erlaubt', r.a === false && r.bb === false && r.rr === true && r.ta === 0 && r.tb === 0 && r.tr === 1, r);
     const r2 = await p.evaluate(`(${SETUP.toString()})(true); (() => { const ch = cur(); turnReset(ch); return tSpend(ch, 'a', 'Test') && tSpend(ch, 'b', 'Test'); })()`);

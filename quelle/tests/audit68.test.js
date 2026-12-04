@@ -32,7 +32,7 @@ function diceBoundsOK(f) {
   await new Promise((r) => web.listen(8907, '127.0.0.1', r)); const URL = 'http://127.0.0.1:8907/' + path.basename(target);
   const b = await chromium.launch(); const ctx = await b.newContext(); const errs = [];
   await ctx.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); window.__hbWelcomeTest = true; });
-  const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(URL); await p.waitForTimeout(800); await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; }); return p; };
+  const tab = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(URL); await p.waitForTimeout(800); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; }); return p; };
   const A = await tab();
   const id = await A.evaluate(() => { const a = sampleChar(); a.name = 'Ilva'; a.notes = ''; S.chars = { [a.id]: a }; S.cur = a.id; persist('c', a.id); return a.id; });
   const B = await tab(); await B.waitForTimeout(300);

@@ -17,7 +17,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   let b; try { b = await pw[BR].launch(); } catch (e) { console.log('✘ GK08-T07 Browser ' + BR + ' hier nicht verfügbar: ' + e.message.split('\n')[0]); process.exit(2); }
   console.log('Browser: ' + BR + ' ' + b.version());
   const errs = [];
-  const mk = async (name) => { const c = await b.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8900'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await pg.goto('http://localhost:8901/'); await pg.waitForTimeout(700); return pg; };
+  const mk = async (name) => { const c = await b.newContext(); await c.addInitScript(() => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:8900'); localStorage.setItem('hb_dice_fx', 'aus'); }); const pg = await c.newPage(); pg.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await pg.goto('http://localhost:8901/'); await pg.waitForTimeout(700); await pg.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); return pg; };
   const A = await mk('A');
 
   /* ---------- Teil A ---------- */

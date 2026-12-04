@@ -597,7 +597,12 @@ XA.hitSilhouette = (t) => {
   const ch = cur(),
     c = derive(ch, S.hb),
     x = silhouetteItem(ch, c, h);
-  if (!x || !window.confirm('SL: Trifft der Angriff, und ist ein freier sichtbarer Ort innerhalb von 3 m erreichbar?'))
+  if (
+    !x ||
+    !window.confirm(
+      'SL: Gibt es einen freien Ort höchstens 3 m von dir, den du siehst?\nDort tauchst du auf; der Treffer geht ins Leere.'
+    )
+  )
     return false;
   if (!tSpend(ch, 'r', 'Mantel der letzten Silhouette')) return false;
   const k = 'hb_it_' + x.uid;

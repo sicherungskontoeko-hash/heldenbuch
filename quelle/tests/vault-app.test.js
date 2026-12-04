@@ -12,7 +12,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   const URL = 'http://127.0.0.1:8906/' + path.basename(target); const b = await chromium.launch(); const errs = []; const reqs = [];
   const dev = async (name, vault) => { const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } }); await ctx.addInitScript((v) => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); window.__hbWelcomeTest = true; if (v) localStorage.setItem('hb_vault_dev', 'http://127.0.0.1:8921'); }, vault);
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); p.on('request', (r) => { if (r.url().includes(':8921')) reqs.push({ name, url: r.url(), auth: r.headers().authorization || '', body: r.postData() || '' }); });
-    await p.goto(URL); await p.waitForTimeout(900); await p.evaluate(() => { if (S.modal) { S.modal = null; $('#modal').hidden = true; } S.view = 'heroes'; render(); }); return p; };
+    await p.goto(URL); await p.waitForTimeout(900); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); await p.evaluate(() => { if (S.modal) { S.modal = null; $('#modal').hidden = true; } S.view = 'heroes'; render(); }); return p; };
   /* V-01 Ohne Dienst: kein Knopf, kein Netzverkehr, App läuft */
   const C = await dev('Ohne', false); const c0 = M.calls;
   const r01 = await C.evaluate(() => { const a = sampleChar(); a.name = 'Lokal'; S.chars[a.id] = a; persist('c', a.id); render(); return { btn: !!document.querySelector('[data-act="vOpen"]'), n: Object.keys(S.chars).length, ls: localStorage.getItem('hb_vault') }; });

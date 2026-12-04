@@ -16,7 +16,7 @@ const NETZ = /WebSocket|net::|ERR_|mqtt|Failed to load resource|wss?:\/\//i;
   p.on('dialog', (d) => { steps.push('Dialog: ' + d.message().slice(0, 60)); (R() < 0.5 ? d.accept() : d.dismiss()).catch(() => {}); });
   p.on('download', (d) => d.cancel().catch(() => {}));
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); window.print = () => {}; window.open = () => null; });
-  await p.goto('file://' + target); await p.waitForTimeout(600);
+  await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const fresh = () => p.evaluate(() => { if (!Object.keys(S.chars).length || !cur()) { const ch = sampleChar(); S.chars[ch.id] = ch; S.cur = ch.id; } if (S.camp) { try { leaveCamp && leaveCamp(); } catch (e) {} S.camp = ''; } render(); });
   await fresh();
   const end = Date.now() + MIN * 60000;

@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const out = []; const errs = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   for (const dev of [{ n: 'desktop', vp: { width: 1280, height: 860 } }, { n: 'handy', vp: { width: 390, height: 844 }, m: true }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const tap = async (sel) => { const el = p.locator(sel).first(); if (dev.m) await el.tap(); else await el.click(); await p.waitForTimeout(150); };
     await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'ruhig'); const n = newChar({ name: 'Brakk', cls: 'fig', level: 2 }); n.styles = ['defense']; S.chars[n.id] = n; S.cur = n.id; S.view = 'sheet'; S.mg = 'werte'; render(); });
     await tap('[data-act="lvlUp"]');

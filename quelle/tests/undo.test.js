@@ -6,7 +6,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   for (const dev of [{ n: 'Handy', vp: { width: 390, height: 844 }, m: true }, { n: 'PC', vp: { width: 1280, height: 900 } }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.m, hasTouch: !!dev.m }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(450); const d = dev.n + ': ';
+    await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 }); const d = dev.n + ': ';
     const click = async (sel) => { if (dev.m) await p.tap(sel); else await p.click(sel); await p.waitForTimeout(80); };
     await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; S.view = 'sheet'; S.mg = 'kampf'; S.undo = []; S.redo = []; render(); });
     T(d + 'Nichts zu tun: kein ↶ in der Reiterleiste (mehr Platz für die Reiter)', await p.evaluate(() => !document.querySelector('.mnav .udo')));

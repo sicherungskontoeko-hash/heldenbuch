@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const out = []; const errs = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   for (const [w, h] of [[1280, 900], [320, 568]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     if (w > 400) T('Jedes Bild gehört zu einer Unterklasse', await p.evaluate(() => SUB_PIC.length > 0 && SUB_PIC.every((k) => { const [c, s] = k.split('-'); return CLASSES[c] && (CLASSES[c].subs || []).some((x) => x.id === s); })), await p.evaluate(() => SUB_PIC));
     /* Die Erweiterung (hx…) liefert keine Unterklassenbilder: dort zeigt die Karte das Bild der Klasse */
     if (w > 400) T('Alle Unterklassen aller Klassen haben ein Bild (eigenes, bei der Erweiterung das der Klasse)', await p.evaluate(() => Object.entries(CLASSES).every(([c, C]) => (C.subs || []).every((x) => SUB_PIC.includes(c + '-' + x.id) || (c.startsWith('hx') && HAS_PIC.cls.includes(c))))), await p.evaluate(() => Object.entries(CLASSES).flatMap(([c, C]) => (C.subs || []).filter((x) => !SUB_PIC.includes(c + '-' + x.id) && !(c.startsWith('hx') && HAS_PIC.cls.includes(c))).map((x) => c + '-' + x.id))));

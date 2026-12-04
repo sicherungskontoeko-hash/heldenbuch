@@ -29,7 +29,7 @@ const MODALS = [['Würfelverlauf', 'histOpen'], ['Hilfe-Einstellungen', 'hlOpen'
   for (const [w, h] of VPS) {
     const m = w < 700; const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: m, hasTouch: m });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(w + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(450);
+    await p.goto('file://' + target); await p.waitForTimeout(450); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => {
       localStorage.setItem('hb_name', 'Test'); localStorage.setItem('hb_dice_fx', 'ruhig');
       if (S.modal === 'welcome') { S.modal = null; $('#modal').hidden = true; }

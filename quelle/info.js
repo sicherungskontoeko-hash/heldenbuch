@@ -19,6 +19,23 @@ const SKILL_DESC = {
   per: 'Andere mit Argumenten und Charme gewinnen: verhandeln, bitten, beruhigen.',
   prc: 'Bemerken, was um dich herum geschieht: ein Geräusch, einen Hinterhalt, eine versteckte Tür.'
 };
+/* Attribute und Rettungswürfe (Rückmeldung 3.12.: ⓘ auch bei Würfen) – eigene Worte nach SRD 5.2.1 */
+const AB_DESC = {
+  str: 'Rohe Körperkraft. Ein Stärkewurf kommt, wenn du etwas Schweres hebst, schiebst oder zerbrichst, eine Tür aufstemmst oder dich irgendwo festhältst. Nahkampfangriffe mit den meisten Waffen nutzen Stärke.',
+  dex: 'Gewandtheit, Reflexe und Gleichgewicht. Geschicklichkeit zählt für Fernkampf- und Finesse-Waffen, für die Initiative und für deine Rüstungsklasse in leichter oder ohne Rüstung.',
+  con: 'Gesundheit und Ausdauer. Konstitution erhöht deine Trefferpunkte. Ein Konstitutionswurf kommt, wenn du lange durchhalten musst: Gewaltmarsch, Atem anhalten, ohne Schlaf weitermachen.',
+  int: 'Gedächtnis, Wissen und logisches Denken. Ein Intelligenzwurf kommt, wenn du dich an etwas erinnerst, ein Rätsel löst oder etwas genau untersuchst. Zauberattribut des Magiers.',
+  wis: 'Wahrnehmung, Gespür und Lebenserfahrung. Ein Weisheitswurf kommt, wenn du etwas bemerkst, Absichten durchschaust oder dich in der Wildnis zurechtfindest. Zauberattribut von Kleriker, Druide und Waldläufer.',
+  cha: 'Ausstrahlung, Selbstvertrauen und Überzeugungskraft. Ein Charismawurf kommt, wenn du andere überzeugst, täuschst, einschüchterst oder unterhältst. Zauberattribut von Barde, Hexenmeister, Paladin und Zauberer.'
+};
+const SAVE_DESC = {
+  str: 'gegen Wegstossen, Festhalten oder Umwerfen',
+  dex: 'um Explosionen, Feuerbällen oder Fallen auszuweichen',
+  con: 'gegen Gift und Krankheit und um deine Konzentration auf einen Zauber zu halten',
+  int: 'gegen Illusionen und Angriffe auf deinen Verstand',
+  wis: 'gegen Bezauberung, Furcht und Gedankenkontrolle',
+  cha: 'gegen Verbannung, Besessenheit und Flüche, die dein Wesen verändern'
+};
 /* Die neun Gesinnungen (SRD 5.2.1, in eigenen Worten). Gespeichert wird der deutsche Name. Reihenfolge = Raster 3×3:
    Zeilen gut / neutral / böse, Spalten rechtschaffen / neutral / chaotisch. */
 const ALIGN = {
@@ -332,6 +349,48 @@ function infoContent(kind, key) {
       flav: (sb.desc || '').replace(/^✦ /, ''),
       dl: '',
       more: '<h4>Merkmale</h4>' + infoFeats(sb.feats || [])
+    };
+  }
+  if (kind === 'ft') {
+    /* Klassenmerkmal nach Namen (Klassen-Tabelle im Heldenbau) */
+    const f = c && (c.features || []).find((x) => x.n === key || key.startsWith(x.n));
+    if (!f) return null;
+    return {
+      t: f.n,
+      sub: 'Merkmal' + (f.src ? ' · ' + f.src : ''),
+      flav: '',
+      dl: '',
+      more: '<p class="itx">' + esc(f.t) + '</p>'
+    };
+  }
+  if (kind === 'ab') {
+    if (!AB_DESC[key]) return null;
+    const skills = ALL_SKILLS.filter((s) => SKILLS[s][1] === key).map((s) => SKILLS[s][0]);
+    const sv = c && c.saves[key];
+    return {
+      t: AB_DE[key],
+      sub: 'Attribut · Attributswurf und Rettungswurf',
+      flav: '',
+      dl: '',
+      more:
+        '<p class="itx">' +
+        esc(AB_DESC[key]) +
+        '</p>' +
+        (skills.length
+          ? '<h4>Fertigkeiten mit ' + esc(AB_DE[key]) + '</h4><p class="itx">' + esc(skills.join(', ')) + '</p>'
+          : '<p class="itx">Zu diesem Attribut gehört keine Fertigkeit.</p>') +
+        '<h4>Rettungswurf (RW)</h4><p class="itx">Ein Rettungswurf ist deine Abwehr gegen eine Gefahr, etwa ' +
+        esc(SAVE_DESC[key]) +
+        '. Die SL nennt den Schwierigkeitsgrad (SG); würfelst du gleich viel oder mehr, hast du es geschafft. Hervorgehoben heisst geübt: Dann zählt dein Übungsbonus dazu.</p>' +
+        (c
+          ? '<p class="ifor">Für dich: Attributswurf <b>' +
+            sgn(c.checkVal[key]) +
+            '</b> · Rettungswurf <b>' +
+            sgn(sv.val) +
+            '</b>' +
+            (sv.prof ? ' · geübt' : '') +
+            '</p>'
+          : '')
     };
   }
   if (kind === 'sk') {

@@ -868,6 +868,422 @@ function itemWpn(ch, i, c) {
   }
   return b;
 }
+/* ---------- Startausrüstung (Rückmeldung 1.12.) ----------
+   SRD 5.2.1 (Klassen und Hintergründe), Erweiterungsklassen wie HX_START. Je Klasse Pakete A, B … und zuletzt die Goldalternative.
+   Waffen [id, Anzahl]; Gegenstände [Name oder Anfang eines Katalogeintrags, Anzahl, kg falls nicht im Katalog]. */
+const START_KITS = {
+  bar: [
+    {
+      w: [
+        ['greataxe', 1],
+        ['handaxe', 4]
+      ],
+      it: [['Entdeckerpaket', 1]],
+      gm: 15
+    },
+    { gm: 75 }
+  ],
+  brd: [
+    {
+      arm: 'leather',
+      w: [['dagger', 2]],
+      it: [
+        ['Musikinstrument deiner Wahl', 1, 1],
+        ['Unterhalterpaket', 1]
+      ],
+      gm: 19
+    },
+    { gm: 90 }
+  ],
+  cle: [
+    {
+      arm: 'chainshirt',
+      sh: 1,
+      w: [['mace', 1]],
+      it: [
+        ['Heiliges Symbol', 1],
+        ['Priesterpaket', 1]
+      ],
+      gm: 7
+    },
+    { gm: 110 }
+  ],
+  dru: [
+    {
+      arm: 'leather',
+      sh: 1,
+      w: [
+        ['sickle', 1],
+        ['quarterstaff', 1]
+      ],
+      it: [
+        ['Kräuterkundeausrüstung', 1],
+        ['Entdeckerpaket', 1]
+      ],
+      gm: 9,
+      note: 'Der Kampfstab dient als Druidischer Fokus.'
+    },
+    { gm: 50 }
+  ],
+  fig: [
+    {
+      arm: 'chainmail',
+      w: [
+        ['greatsword', 1],
+        ['flail', 1],
+        ['javelin', 8]
+      ],
+      it: [['Dungeonpaket', 1]],
+      gm: 4
+    },
+    {
+      arm: 'studded',
+      w: [
+        ['scimitar', 1],
+        ['shortsword', 1],
+        ['longbow', 1]
+      ],
+      it: [
+        ['Pfeile (20)', 1],
+        ['Köcher', 1],
+        ['Dungeonpaket', 1]
+      ],
+      gm: 11
+    },
+    { gm: 155 }
+  ],
+  mon: [
+    {
+      w: [
+        ['spear', 1],
+        ['dagger', 5]
+      ],
+      it: [
+        ['Handwerkszeug oder Musikinstrument (wie deine Werkzeugübung)', 1, 2.5],
+        ['Entdeckerpaket', 1]
+      ],
+      gm: 11
+    },
+    { gm: 50 }
+  ],
+  pal: [
+    {
+      arm: 'chainmail',
+      sh: 1,
+      w: [
+        ['longsword', 1],
+        ['javelin', 6]
+      ],
+      it: [
+        ['Heiliges Symbol', 1],
+        ['Priesterpaket', 1]
+      ],
+      gm: 9
+    },
+    { gm: 150 }
+  ],
+  ran: [
+    {
+      arm: 'studded',
+      w: [
+        ['scimitar', 1],
+        ['shortsword', 1],
+        ['longbow', 1]
+      ],
+      it: [
+        ['Pfeile (20)', 1],
+        ['Köcher', 1],
+        ['Druidischer Fokus', 1],
+        ['Entdeckerpaket', 1]
+      ],
+      gm: 7
+    },
+    { gm: 150 }
+  ],
+  rog: [
+    {
+      arm: 'leather',
+      w: [
+        ['dagger', 2],
+        ['shortsword', 1],
+        ['shortbow', 1]
+      ],
+      it: [
+        ['Pfeile (20)', 1],
+        ['Köcher', 1],
+        ['Diebeswerkzeug', 1],
+        ['Einbrecherpaket', 1]
+      ],
+      gm: 8
+    },
+    { gm: 100 }
+  ],
+  sor: [
+    {
+      w: [
+        ['spear', 1],
+        ['dagger', 2]
+      ],
+      it: [
+        ['Arkaner Fokus', 1],
+        ['Dungeonpaket', 1]
+      ],
+      gm: 28
+    },
+    { gm: 50 }
+  ],
+  wlk: [
+    {
+      arm: 'leather',
+      w: [
+        ['sickle', 1],
+        ['dagger', 2]
+      ],
+      it: [
+        ['Arkaner Fokus', 1],
+        ['Buch (okkultes Wissen)', 1, 2.5],
+        ['Gelehrtenpaket', 1]
+      ],
+      gm: 15
+    },
+    { gm: 100 }
+  ],
+  wiz: [
+    {
+      w: [
+        ['dagger', 2],
+        ['quarterstaff', 1]
+      ],
+      it: [
+        ['Robe', 1],
+        ['Zauberbuch (mit deinen Zaubern)', 1, 1.5],
+        ['Gelehrtenpaket', 1]
+      ],
+      gm: 5,
+      note: 'Der Kampfstab dient als Arkaner Fokus.'
+    },
+    { gm: 55 }
+  ],
+  hxform: [
+    {
+      arm: 'scale',
+      sh: 1,
+      w: [
+        ['longsword', 1],
+        ['javelin', 2]
+      ],
+      it: [['Entdeckerpaket', 1]]
+    },
+    { gm: 120 }
+  ],
+  hxmind: [
+    {
+      arm: 'leather',
+      w: [
+        ['dagger', 1],
+        ['quarterstaff', 1]
+      ],
+      it: [['Gelehrtenpaket', 1]]
+    },
+    { gm: 75 }
+  ],
+  hxguard: [
+    {
+      arm: 'chainmail',
+      sh: 1,
+      w: [
+        ['longsword', 1],
+        ['javelin', 2]
+      ],
+      it: [['Entdeckerpaket', 1]]
+    },
+    { gm: 150 }
+  ],
+  hxthread: [
+    {
+      arm: 'leather',
+      w: [
+        ['dagger', 1],
+        ['shortbow', 1]
+      ],
+      it: [
+        ['Pfeile (20)', 1],
+        ['Entdeckerpaket', 1]
+      ]
+    },
+    { gm: 75 }
+  ],
+  hxexec: [
+    {
+      arm: 'scale',
+      w: [
+        ['longsword', 1],
+        ['shortbow', 1]
+      ],
+      it: [
+        ['Pfeile (20)', 1],
+        ['Entdeckerpaket', 1]
+      ]
+    },
+    { gm: 120 }
+  ],
+  hxblight: [
+    {
+      arm: 'scale',
+      sh: 1,
+      w: [
+        ['longsword', 1],
+        ['javelin', 2]
+      ],
+      it: [['Entdeckerpaket', 1]]
+    },
+    { gm: 120 }
+  ]
+};
+const START_BG = {
+  acolyte: {
+    it: [
+      ['Kalligrafenwerkzeug', 1],
+      ['Buch (Gebete)', 1, 2.5],
+      ['Heiliges Symbol', 1],
+      ['Pergament (Blatt)', 10],
+      ['Robe', 1]
+    ],
+    gm: 8
+  },
+  criminal: {
+    w: [['dagger', 2]],
+    it: [
+      ['Diebeswerkzeug', 1],
+      ['Brecheisen', 1],
+      ['Beutel', 2],
+      ['Reisekleidung', 1]
+    ],
+    gm: 16
+  },
+  sage: {
+    w: [['quarterstaff', 1]],
+    it: [
+      ['Kalligrafenwerkzeug', 1],
+      ['Buch (Geschichte)', 1, 2.5],
+      ['Pergament (Blatt)', 8],
+      ['Robe', 1]
+    ],
+    gm: 8
+  },
+  soldier: {
+    w: [
+      ['spear', 1],
+      ['shortbow', 1]
+    ],
+    it: [
+      ['Pfeile (20)', 1],
+      ['Spielset (wie deine Werkzeugübung)', 1, 0],
+      ['Heilerausrüstung', 1],
+      ['Köcher', 1],
+      ['Reisekleidung', 1]
+    ],
+    gm: 14
+  }
+};
+const KIT_WKG = { dagger: 0.5, handaxe: 1, javelin: 1 };
+function kitOptions(ch, src) {
+  if (src === 'cls') return START_KITS[ch.cls] || null;
+  return Object.prototype.hasOwnProperty.call(START_BG, ch.bg) ? [START_BG[ch.bg], { gm: 50 }] : [{ gm: 50 }];
+}
+function kitGoldOnly(k) {
+  return !k.arm && !k.sh && !(k.w || []).length && !(k.it || []).length;
+}
+function kitText(k) {
+  const p = [];
+  if (k.arm && ARMOR[k.arm]) p.push(ARMOR[k.arm].name);
+  if (k.sh) p.push('Schild');
+  for (const [id, n] of k.w || []) if (WEAPONS[id]) p.push((n > 1 ? n + '× ' : '') + WEAPONS[id][0]);
+  for (const [n, q] of k.it || []) p.push((q > 1 ? q + '× ' : '') + n);
+  if (k.gm) p.push(k.gm + ' GM');
+  return p.join(', ');
+}
+function kitInv(ch, n, q, kg) {
+  ch.inv = ch.inv || [];
+  const ex = ch.inv.find((x) => x.n === n);
+  if (ex) ex.qty = (+ex.qty || 0) + q;
+  else ch.inv.push({ n, qty: q, kg: kg || 0 });
+}
+function kitApply(ch, k) {
+  if (k.arm && ARMOR[k.arm]) ch.armor = k.arm;
+  if (k.sh) ch.shield = true;
+  ch.weapons = ch.weapons || [];
+  for (const [id, n] of k.w || []) {
+    if (!WEAPONS[id]) continue;
+    if (!ch.weapons.some((x) => x.w === id)) ch.weapons.push({ w: id, bonus: 0, mastery: false, ab: 'auto' });
+    if (n > 1) kitInv(ch, WEAPONS[id][0], n, KIT_WKG[id]);
+  }
+  for (const [n, q, kg] of k.it || []) {
+    const g = GEAR.find((x) => x[0] === n || x[0].startsWith(n + ' ') || x[0].startsWith(n + ','));
+    kitInv(ch, g ? g[0] : n, q, g ? g[1] : kg);
+  }
+  if (k.gm) {
+    const co = coinsOf(ch);
+    co.gm = (+co.gm || 0) + k.gm;
+  }
+}
+/* Übernommen wird je Quelle einmal; gemerkt als «Klasse:Index» bzw. «Hintergrund:Index», ein Wechsel gibt die Wahl wieder frei */
+function kitTaken(ch, src) {
+  const d = ch.startKit && typeof ch.startKit === 'object' ? ch.startKit[src] : '';
+  const own = src === 'cls' ? ch.cls : ch.bg;
+  return typeof d === 'string' && d.startsWith(own + ':') ? d.slice(own.length + 1) : null;
+}
+function kitBlock(ch, c) {
+  const part = (src, title) => {
+    const list = kitOptions(ch, src);
+    if (!list)
+      return (
+        '<h3>' +
+        esc(title) +
+        '</h3><p class="empty">Für diese Klasse ist keine Startausrüstung hinterlegt. Sprich sie mit der SL ab.</p>'
+      );
+    const taken = kitTaken(ch, src);
+    return (
+      '<h3>' +
+      esc(title) +
+      '</h3><div class="kits">' +
+      list
+        .map((k, i) => {
+          const on = taken === String(i);
+          return (
+            '<div class="kitopt' +
+            (on ? ' on' : '') +
+            '"><span>' +
+            esc(
+              kitGoldOnly(k)
+                ? 'Stattdessen ' + k.gm + ' GM'
+                : (list.length > 2 || src === 'cls' ? 'Paket ' + 'ABC'[i] : 'Paket') + ': ' + kitText(k)
+            ) +
+            (k.note ? '<small>' + esc(k.note) + '</small>' : '') +
+            '</span>' +
+            (taken !== null
+              ? on
+                ? '<b class="okc">Übernommen</b>'
+                : ''
+              : '<button class="btn sm" data-act="kitTake" data-arg="' + esc(src + ':' + i) + '">Übernehmen</button>') +
+            '</div>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
+  };
+  const bgName = (BACKGROUNDS[ch.bg] && BACKGROUNDS[ch.bg].name) || 'eigener';
+  return (
+    '<h2 id="a-start">Startausrüstung</h2><p class="hint">Wähle für Klasse und Hintergrund je ein Paket oder stattdessen Gold. Die App trägt Rüstung, Waffen, Ausrüstung und Gold unten ein; danach kannst du alles von Hand ändern.' +
+    (+ch.level > 1 || (ch.multi || []).length
+      ? ' Startest du auf höherer Stufe, legt die SL zusätzliches Gold oder Gegenstände fest.'
+      : '') +
+    '</p>' +
+    part('cls', 'Klasse: ' + c.cls.name) +
+    part('bg', 'Hintergrund: ' + bgName)
+  );
+}
 function itemWeight(ch) {
   let kg = 0;
   for (const g of ch.inv || []) kg += (+g.kg || 0) * (+g.qty || 0);
@@ -3396,8 +3812,8 @@ function doRest(ch, kind, silent, fromDialog) {
       $('#modal').hidden = true;
     }
   }
-  delete P.hxForms; /* Wandelgestalt (Erweiterung) endet mit jeder Rast */
-  delete P.runeUse; /* Runenaktivierungen je Rune (MA68-09) */
+  delete P.hxForms;
+  /* Wandelgestalt (Erweiterung) endet mit jeder Rast */ delete P.runeUse; /* Runenaktivierungen je Rune (MA68-09) */
   const ro = c.optSets.find((o) => o.key === 'runes');
   if (ro) {
     const old = ro.active,
@@ -3719,27 +4135,8 @@ function optUse(ch, key, k, paid) {
     P = ch.play;
   if (!i.available || i.empty) return no('Keine verfügbare Aktivierung.');
   if (i.act === 'f' && canAct(ch) && !ruleGate(ch, it.name + ': ' + canAct(ch), null, true)) return false;
-  if (
-    key === 'curses' &&
-    !window.confirm(
-      k === 'vergeltung'
-        ? 'SL: Hat dich das markierte Ziel gerade getroffen?'
-        : 'SL: Hast du gerade das markierte Ziel mit einer Waffe getroffen und noch keinen Fluchmarken-Effekt in diesem Zug genutzt?'
-    )
-  )
-    return false;
-  if (
-    key === 'modules' &&
-    ['daempfer', 'schild', 'phase', 'schock', 'optik'].includes(k) &&
-    !window.confirm(
-      k === 'optik'
-        ? 'SL: Steht der Fernkampfangriff unmittelbar bevor?'
-        : k === 'schock'
-          ? 'SL: Hast du gerade mit dem Schockhandschuh getroffen?'
-          : 'SL: Ist der im Regeltext genannte Auslöser eingetreten?'
-    )
-  )
-    return false;
+  /* PO 3.12.: Auslöser-Rückfragen bei Flüchen und Modulen entfallen – wer antippt, meldet den Auslöser. «Ein Fluchmarken-Effekt
+     pro Zug» zählt die App selbst, statt danach zu fragen. */
   if (!paid && !tSpend(ch, i.act, it.name)) return false;
   if (i.r && i.cost) P.res[i.rk] = i.used + i.cost;
   if (key === 'runes' && i.cost) {
@@ -3830,6 +4227,18 @@ function printSheet() {
 
 /* ---------- Zusatzaktionen ---------- */
 const XA = {
+  kitTake: (t, a, p, ch) => {
+    ch = ch || cur();
+    const [src, i] = String(a).split(':');
+    if (!ch || !['cls', 'bg'].includes(src) || kitTaken(ch, src) !== null) return;
+    const k = (kitOptions(ch, src) || [])[+i];
+    if (!k) return;
+    kitApply(ch, k);
+    ch.startKit = Object.assign({}, ch.startKit && typeof ch.startKit === 'object' ? ch.startKit : {}, {
+      [src]: (src === 'cls' ? ch.cls : ch.bg) + ':' + i
+    });
+    commit();
+  },
   itAtt: (t, a, p, ch) => {
     const x = itemList(ch).find((i) => i.uid === a);
     if (!x || !itemDef(x).att) return;
@@ -3846,7 +4255,7 @@ const XA = {
       x.att &&
       itemDef(x).curse &&
       c.attuneState.valid.has(x) &&
-      !window.confirm('Wurde der Fluch gebrochen oder hat die Spielleitung die Einstimmung ausdrücklich aufgehoben?')
+      !window.confirm('Ist der Fluch gebrochen?\nOder hat die Spielleitung die Einstimmung ausdrücklich aufgehoben?')
     )
       return;
     x.att = !x.att;
@@ -3859,7 +4268,7 @@ const XA = {
       itemDef(x).curse &&
       x.att &&
       itemAttuned(x, ch) &&
-      !window.confirm('Fluch gebrochen oder Entfernung von der Spielleitung erlaubt?')
+      !window.confirm('Ist der Fluch gebrochen?\nOder erlaubt die Spielleitung, den Gegenstand abzulegen?')
     )
       return;
     ch.items = (ch.items || []).filter((i) => i.uid !== a);
@@ -3956,7 +4365,7 @@ const XA = {
     if (
       !used ||
       !window.confirm(
-        'SL: Ist ein neues Morgengrauen vergangen, das für diesen Gegenstand noch nicht ausgewertet wurde?'
+        'SL: Ist seit der letzten Auffrischung ein neuer Morgen angebrochen?\nDann lädt sich der Gegenstand wieder auf.'
       )
     )
       return false;
@@ -4763,8 +5172,12 @@ function transferHtml() {
 XA.roomNew = () => {
   const code = newRoomCode(($('#roomName') || {}).value);
   joinCamp(code);
+  /* FC-003: nur im selben, noch nicht verlassenen oder neu betretenen Raum SL werden */
+  const room = S.camp,
+    at = campJoinedAt;
+  if (!room) return;
   setTimeout(() => {
-    if (!S.meta.dm) saveMeta({ dm: UID });
+    if (S.camp === room && campJoinedAt === at && !S.meta.dm) saveMeta({ dm: UID });
   }, 1800);
 };
 XA.srv = (t, a) => {
@@ -4799,9 +5212,30 @@ XA.txRecv = () => {
     $('#txCode').focus();
     return;
   }
+  /* FC-005: nur ein Empfang gleichzeitig, mit Zeitlimit */
+  if (txRecvStop) txRecvStop();
   const d = HBDB.doc('transfer/' + c);
-  let done = false;
-  const off = d.onSnapshot((snap) => {
+  let done = false,
+    off = null;
+  const stop = () => {
+    if (txRecvStop === stop) txRecvStop = null;
+    done = true;
+    clearTimeout(limit);
+    const o = off;
+    off = null;
+    if (o) setTimeout(o, 100);
+  };
+  const limit = setTimeout(() => {
+    if (done) return;
+    stop();
+    pushLog({
+      label: 'Übertragung',
+      total: '✗',
+      detail: 'Nichts empfangen. Code prüfen, auf dem anderen Gerät erneut senden und dann nochmals „Empfangen“ tippen.'
+    });
+  }, TX_RECV_MS);
+  txRecvStop = stop;
+  off = d.onSnapshot((snap) => {
     if (done) return;
     if (!snap.exists) {
       pushLog({
@@ -4811,31 +5245,68 @@ XA.txRecv = () => {
       });
       return;
     }
-    done = true;
+    stop();
+    let st;
     try {
-      importJson(JSON.stringify(snap.data()));
-      d.delete();
-      S.txCode = '';
+      st = importJson(JSON.stringify(snap.data()));
     } catch (e) {
       pushLog({
         label: 'Übertragung',
         total: '✗',
         detail: 'Die Daten waren beschädigt' + (e && e.message ? ': ' + e.message : '.')
       });
+      return;
     }
-    setTimeout(off, 100);
+    txSettle(d, st);
   });
+  if (done && off) stop();
 };
+let txRecvStop = null;
+const TX_RECV_MS = 120000;
+/* FC-002: Übertragung erst löschen, wenn die lokale Speicherung bestätigt ist; sonst bleibt der Code gültig */
+function txSettle(d, st, t0 = Date.now()) {
+  if (st !== 'failed') {
+    /* auch nach früherem Speicherfehler: auf das Ergebnis dieses Schreibvorgangs warten */
+    if (atomicRequired && atomicBusy && Date.now() - t0 < 60000) {
+      setTimeout(() => txSettle(d, st, t0), 200);
+      return;
+    }
+    st = atomicBusy || S.saveErr ? 'unsaved' : 'ok';
+  }
+  if (st === 'ok') {
+    d.delete();
+    S.txCode = '';
+    return;
+  }
+  pushLog({
+    label: 'Übertragung',
+    total: '⚠',
+    detail:
+      'Nicht sicher gespeichert – der Code bleibt gültig. Den Helden jetzt exportieren oder Speicher freigeben und erneut empfangen.'
+  });
+}
 function appAutoJoin() {
   const m = /raum=([^&]+)/.exec(location.hash || '');
   if (!m) return;
+  /* FC-008: kaputter Link (z. B. %ZZ) ohne Fehler und ohne Ansichtswechsel verwerfen */
+  let code = '';
+  try {
+    code = decodeURIComponent(m[1]);
+  } catch (e) {}
   const sv = /srv=([a-z]+)/.exec(location.hash);
-  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
   try {
     history.replaceState(null, '', location.pathname);
   } catch (e) {}
+  if (!code || !campSlug(code)) {
+    setTimeout(
+      () => bannerToast('Raumlink ungültig', 'Bitte den Raumcode von deiner Spielleitung von Hand eingeben.'),
+      300
+    );
+    return;
+  }
+  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
   S.view = 'camp';
-  setTimeout(() => joinCamp(decodeURIComponent(m[1])), 300);
+  setTimeout(() => joinCamp(code), 300);
 }
 
 /* ---------- Banner und Porträts ---------- */

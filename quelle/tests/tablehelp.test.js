@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'me1'; const n = normChar(newChar({ name: 'Mira', cls: 'rog', level: 3 })); S.chars[n.id] = n; S.cur = n.id;
     window.saveCombat = (c) => { S.combat = c; paintCamp(); }; window.saveMeta = (o) => { Object.assign(S.meta, o); paintCamp(); };
     S.camp = 'raum'; S.meta = { dm: 'me1', mercy: {} }; S.table = { me1: meDoc(), u2: { char: 'Lyra', ac: 13, hp: 20, hpMax: 20, level: 3, pas: [15, 12, 11] }, u3: { char: 'Tor', ac: 17, hp: 30, hpMax: 30, level: 3, pas: [10, 10, 9] } }; S.combat = null; S.view = 'camp'; render(); });

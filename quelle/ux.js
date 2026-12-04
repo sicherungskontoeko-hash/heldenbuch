@@ -1,4 +1,142 @@
 /* ==== Bedienkomfort: Rückgängig (P04), Bestätigungen, automatisches Seitenlayout ==== */
+/* ---------- Ja/Nein in der App (Rückmeldung Manu, PO 3.12.) ----------
+   Die Rückfragen der App (window.confirm) zeigen eigene Knöpfe «Ja» und «Nein» statt der Browser-Abfrage «OK/Abbrechen».
+   Ablauf: Der Klick läuft zuerst ohne Antwort. Erreicht er eine Rückfrage, bevor sich irgendetwas verändert hat (Helden,
+   Hausregeln, Verlauf, Kampf, Tisch-Sendungen gleich wie vor dem Klick), bricht er dort ab; die App zeigt die Frage und
+   löst denselben Klick mit der Antwort erneut aus. Hat sich vor der Frage schon etwas verändert, wäre eine Wiederholung
+   doppelt – dann fragt die App wie bisher über den Browser, mit dem Hinweis «OK = Ja · Abbrechen = Nein». */
+class YnAsk extends Error {}
+const YN = {
+  ans: [],
+  ctx: null,
+  native: typeof window.confirm === 'function' ? window.confirm.bind(window) : () => false
+};
+/* Fingerabdruck des ganzen App-Zustands S, ohne reine Anzeige-Schalter und ohne die Rückgängig-Stapel (die sich nur zusammen
+   mit den Helden ändern). Zu streng ist unschädlich (dann Browser-Abfrage), zu locker nicht – im Zweifel gehört ein Schlüssel hinein. */
+const YN_UI = new Set(
+  'view step modal more mg open logOpen logFilter warnOpen sumOpen hpOpen tInfo turnPickK sf srchLast kbTab kbOpenId kbpOpen kbKey kbKey0 brOpen chkOpen dmOpen sreqOpen stNewOpen vfxMore vfxMoreDice saving store hl hlFine histF histN undo redo'.split(
+    ' '
+  )
+);
+function ynSig() {
+  try {
+    return JSON.stringify([S, typeof HBNET !== 'undefined' && HBNET ? HBNET.sent || 0 : 0], function (k, v) {
+      return this === S && YN_UI.has(k) ? undefined : v;
+    });
+  } catch (e) {
+    return 'x' + Math.random(); /* nicht vergleichbar: lieber über den Browser fragen */
+  }
+}
+function ynConfirm(m) {
+  const s = String(m ?? '');
+  const i = YN.ans.findIndex((x) => x.m === s);
+  if (i >= 0) return YN.ans.splice(i, 1)[0].a;
+  const x = YN.ctx;
+  if (x && !x.asked && !document.getElementById('ynDlg')?.childElementCount && ynSig() === x.sig) {
+    x.asked = s;
+    throw new YnAsk(s);
+  }
+  return YN.native(/OK\s*=/.test(s) ? s : s + '\n\nOK = Ja · Abbrechen = Nein');
+}
+window.confirm = ynConfirm;
+/* Führt einen Klick aus; bei offener Rückfrage Dialog zeigen und mit der Antwort wiederholen */
+function ynRun(run, ans) {
+  const prev = YN.ctx,
+    prevAns = YN.ans;
+  const x = (YN.ctx = { sig: ynSig(), asked: null, ans: ans || [] });
+  YN.ans = x.ans.slice();
+  let thrown = false;
+  try {
+    run();
+  } catch (e) {
+    if (!(e instanceof YnAsk)) throw e;
+    thrown = true;
+  } finally {
+    YN.ctx = prev;
+    YN.ans = prevAns;
+  }
+  if (!x.asked) return;
+  /* Rückfrage unterwegs abgefangen und danach weitergearbeitet: nicht wiederholen, sonst würde etwas doppelt geschehen */
+  if (!thrown && ynSig() !== x.sig) return console.warn('Rückfrage übersprungen:', x.asked);
+  ynShow(x.asked, (a) => ynRun(run, x.ans.concat({ m: x.asked, a })));
+}
+/* Frage, deren Antwort erst nach einer bereits geschehenen Wirkung gebraucht wird (z. B. «War der neue Wurf erfolgreich?»):
+   kein Wiederholen, sondern Dialog zeigen und mit der Antwort fortfahren. Ist window.confirm ersetzt (Einbettung, Tests),
+   wird wie bisher synchron gefragt. */
+function ynLater(m, cont) {
+  if (window.confirm !== ynConfirm || document.getElementById('ynDlg')?.childElementCount)
+    return cont(
+      window.confirm === ynConfirm ? YN.native(String(m) + '\n\nOK = Ja · Abbrechen = Nein') : window.confirm(m)
+    );
+  ynShow(m, (a) => ynRun(() => cont(a)));
+}
+/* Nach einem Neuaufbau der Ansicht: derselbe Knopf (gleiche Aktion, gleiches Argument, gleicher Pfad) im aktuellen DOM */
+function ynTwin(t) {
+  const d = t && t.dataset;
+  if (!d || !d.act) return null;
+  return (
+    [...document.querySelectorAll('[data-act]')].find(
+      (x) => x.dataset.act === d.act && x.dataset.arg === d.arg && x.dataset.path === d.path
+    ) || null
+  );
+}
+function ynShow(m, done) {
+  let d = document.getElementById('ynDlg');
+  if (!d) {
+    d = document.createElement('div');
+    d.id = 'ynDlg';
+    document.body.appendChild(d);
+  }
+  const back = document.activeElement;
+  let q = String(m),
+    yes = 'Ja',
+    no = 'Nein';
+  const sl = /^SL:\s*/.test(q);
+  q = q.replace(/^SL:\s*/, '');
+  /* Eigene Zuordnung in der Frage («OK = misslungen, Abbrechen = geschafft») wird zur Beschriftung der Knöpfe */
+  const map = /\s*OK = ([^,.]+), Abbrechen = ([^,.]+)\.?\s*$/.exec(q);
+  if (map) {
+    yes = map[1].trim();
+    no = map[2].trim();
+    q = q.slice(0, map.index);
+  }
+  d.innerHTML =
+    '<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ynQ">' +
+    (sl ? '<p class="ynsl">Frag die Spielleitung</p>' : '') +
+    '<p id="ynQ"></p><p class="ynhint" hidden></p><div class="chips end"><button class="btn ghost" data-yn="0"></button><button class="btn" data-yn="1"></button></div></div>';
+  /* Erste Zeile = die eine Frage, weitere Zeilen = kleiner Hinweis (Bedingungen, Folgen) */
+  const [head, ...rest] = q.split('\n').filter((x) => x.trim());
+  d.querySelector('#ynQ').textContent = head || q;
+  if (rest.length) {
+    const h = d.querySelector('.ynhint');
+    h.textContent = rest.join(' ');
+    h.hidden = false;
+  }
+  d.querySelector('[data-yn="0"]').textContent = no;
+  d.querySelector('[data-yn="1"]').textContent = yes;
+  d.hidden = false;
+  const close = (a) => {
+    document.removeEventListener('keydown', key, true);
+    d.hidden = true;
+    d.replaceChildren();
+    if (back && back.isConnected && typeof back.focus === 'function') back.focus();
+    done(a);
+  };
+  const key = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(false);
+    }
+  };
+  d.onclick = (e) => {
+    const b = e.target.closest('[data-yn]');
+    e.stopPropagation();
+    if (b) close(b.dataset.yn === '1');
+  };
+  document.addEventListener('keydown', key, true);
+  d.querySelector('[data-yn="1"]').focus();
+}
 const UNDO_MAX = 25;
 const UNDO_LABEL = {
   hp: 'TP-Änderung',

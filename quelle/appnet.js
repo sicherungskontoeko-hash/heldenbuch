@@ -477,6 +477,7 @@ function hbDoc(path) {
     id: path.split('/').pop(),
     path,
     set: async (d, opts) => {
+      HBNET.sent = (HBNET.sent || 0) + 1; /* synchron gezählt: Ja/Nein-Rückfragen erkennen, dass schon gesendet wurde */
       const value = JSON.parse(JSON.stringify(d));
       if (opts?.cache !== false) HB_CACHE.set(path, value);
       return hbRetainedWrite(path, async () => {
@@ -486,10 +487,12 @@ function hbDoc(path) {
     },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */
     ping: async (d) => {
+      HBNET.sent = (HBNET.sent || 0) + 1;
       const t = await hbTopic(path);
       HBNET.publish(t.topic, await hbSeal(t.key, d, hbHpContext(path, t.topic)), false);
     },
     delete: async () => {
+      HBNET.sent = (HBNET.sent || 0) + 1;
       HB_CACHE.delete(path);
       return hbRetainedWrite(path, async () => {
         const t = await hbTopic(path);
@@ -514,6 +517,7 @@ function hbDoc(path) {
           q = q
             .then(async () => {
               const v = await hbOpen(t.key, msg, hbHpContext(path, tp));
+              if (dead) return; /* FC-020: nach dem Abmelden keine verspätete Meldung */
               if (msg && v == null) return;
               if (v == null) HB_CACHE.delete(path);
               else HB_CACHE.set(path, v);

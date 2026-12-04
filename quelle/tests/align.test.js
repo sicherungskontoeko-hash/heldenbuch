@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); const ch = normChar(newChar({ name: 'Ilva', cls: 'wiz', level: 3 })); S.chars[ch.id] = ch; S.cur = ch.id; S.view = 'build'; S.step = 6; render(); });
   T('Abschluss: neun Gesinnungen im Raster, kein freies Textfeld mehr', await p.evaluate(() => document.querySelectorAll('.algrid [data-act="setAlign"]').length === 9 && !document.querySelector('[data-bind="alignment"]')));
   T('Reihenfolge: gut – neutral – böse, je rechtschaffen – neutral – chaotisch', await p.evaluate(() => [...document.querySelectorAll('.algrid .chip')].map((c) => c.textContent.replace(/­/g, '')).join('|') === 'Rechtschaffen gut|Neutral gut|Chaotisch gut|Rechtschaffen neutral|Neutral|Chaotisch neutral|Rechtschaffen böse|Neutral böse|Chaotisch böse'));

@@ -6,7 +6,7 @@ const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html')); await p.waitForTimeout(400);
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html')); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const res = await p.evaluate(async () => {
     const out = []; const T = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); out.push({ name, ok, got, want }); };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

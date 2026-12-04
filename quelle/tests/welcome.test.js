@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   const b = await chromium.launch(); const errs = []; const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctx.addInitScript(() => { window.__hbWelcomeTest = true; });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   T('Erster Start: Willkommensdialog mit Namensfeld', await p.evaluate(() => !$('#modal').hidden && S.modal === 'welcome' && !!$('#wName')));
   T('App: optionales Raumcode-Feld, Browser: keines', await p.evaluate(() => isApp() ? !!$('#wRoom') : !$('#wRoom')));
   await p.mouse.click(5, 5); await p.keyboard.press('Escape');

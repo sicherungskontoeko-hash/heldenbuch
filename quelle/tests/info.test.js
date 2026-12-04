@@ -9,7 +9,7 @@ const shots = process.argv[3];
   for (const dev of [{ n: 'desktop', vp: { width: 1280, height: 860 } }, { n: 'handy', vp: { width: 390, height: 844 }, mobile: true }]) {
     const ctx = await b.newContext({ viewport: dev.vp, isMobile: !!dev.mobile, hasTouch: !!dev.mobile });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(dev.n + ': ' + e.message));
-    await p.goto('file://' + target); await p.waitForTimeout(400);
+    await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { const n = newChar({ name: 'Test' }); S.chars[n.id] = n; S.cur = n.id; S.view = 'build'; S.step = 0; render(); });
     const open = () => p.evaluate(() => !$('#modal').hidden && !!$('#modal .infodlg'));
     const tap = async (sel) => { const el = p.locator(sel).first(); await el.scrollIntoViewIfNeeded(); if (dev.mobile) await el.tap(); else await el.click(); await p.waitForTimeout(120); };

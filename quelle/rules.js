@@ -714,6 +714,8 @@ function charShapeErrors(o) {
     listOf(b, 'abil', 'bgCustom.', (v) => typeof v === 'string', 'Text');
     listOf(b, 'skills', 'bgCustom.', (v) => typeof v === 'string', 'Text');
   }
+  listOf(o, 'rolled', '', isNum, 'eine Zahl');
+  recOf(o, 'startKit', '', (v) => typeof v === 'string', 'Text');
   recOf(o, 'coins', '', isNumS, 'eine Zahl');
   recOf(o, 'bgPlus', '', isNumS, 'eine Zahl');
   recOf(o, 'misc', '', isNumS, 'eine Zahl');
@@ -2258,14 +2260,13 @@ XA.wsGo = (t, a, p, ch) => {
     bannerToast('Tiergestalt', 'Diese Form ist auf deiner Stufe nicht erlaubt.');
     return false;
   }
-  if (
-    a === 'custom' &&
-    !window.confirm(
-      'SL: Ist diese bekannte Tierform auf deiner Druidenstufe zulässig? Werte der Form manuell anwenden.'
-    )
-  )
-    return false;
   if (!tSpend(ch, 'b', 'Tiergestalt')) return false;
+  /* PO 3.12.: statt Rückfrage ein Hinweis – die SL prüft eigene Formen ohnehin am Tisch */
+  if (a === 'custom')
+    bannerToast(
+      'Eigene Tierform',
+      'Die SL prüft, ob die Form auf deiner Stufe erlaubt ist. Werte der Form von Hand anwenden.'
+    );
   resolutionDiscard('wsPend', 'wsGo');
   P.res.ws = used + 1;
   P.ws = a;
@@ -3281,7 +3282,7 @@ for (const [id, f] of Object.entries(FOLLOW)) {
           return 'Ursprüngliches Ziel nicht mehr verfügbar.';
         if (
           !window.confirm(
-            'SL bestätigt: dasselbe Ziel wie beim Wirken, innerhalb 18 m und keine vollständige Deckung seit dem Wirken.'
+            'SL: Ist es noch dasselbe Ziel, höchstens 18 m entfernt?\nSeit dem Wirken nicht hinter vollständiger Deckung.'
           )
         )
           return 'Zielbindung nicht bestätigt.';

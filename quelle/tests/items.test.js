@@ -5,7 +5,7 @@ const path = require('path');
 const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   T('Über 230 magische Gegenstände', await p.evaluate(() => Object.keys(MAGIC_ITEMS).length >= 230), await p.evaluate(() => Object.keys(MAGIC_ITEMS).length));
   T('Jeder hat Name, gültige Seltenheit und Text', await p.evaluate(() => Object.values(MAGIC_ITEMS).every((d) => d.name && ITEM_RAR.includes(d.r) && d.text && d.text.length > 10)), await p.evaluate(() => Object.entries(MAGIC_ITEMS).filter(([, d]) => !(d.name && ITEM_RAR.includes(d.r) && d.text)).map(([k]) => k)));
   T('Alle Stufen vertreten: gewöhnlich bis Artefakt', await p.evaluate(() => ['gewöhnlich', 'ungewöhnlich', 'selten', 'sehr selten', 'legendär', 'Artefakt'].every((r) => Object.values(MAGIC_ITEMS).some((d) => d.r === r))));

@@ -10,7 +10,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const mode of ['svg', 'webgl']) {
     const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript((m) => { localStorage.setItem('hb_sample_done', '1'); if (m === 'svg') localStorage.setItem('hb_w3d', '0'); }, mode);
-    await p.goto('file://' + target); await p.waitForTimeout(500);
+    await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { const ch = normChar(newChar({ name: 'W', cls: 'fig', level: 3 })); S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; render(); });
     const one = (v) => `pushLog({ label: 'W20', total: ${v}, sides: 20, nat: ${v}, detail: 'W20 [${v}]', groups: [{ sides: 20, rolls: [${v}], sign: 1 }] })`;
     const two = (a, c) => `pushLog({ label: '2W6', total: ${a + c}, detail: '2W6 [${a}, ${c}]', groups: [{ sides: 6, rolls: [${a}, ${c}], sign: 1 }] })`;
@@ -31,7 +31,7 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_w3d', '0'); localStorage.setItem('hb_rules', JSON.stringify({ homeview: true })); });
-  await p.goto('file://' + target); await p.waitForTimeout(500);
+  await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const sh = await p.evaluate(() => { const mk = (shield) => { const ch = normChar(newChar({ name: 'S', cls: 'fig', level: 5, weapons: [{ w: 'longsword' }] })); ch.shield = shield; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'kampf'; render(); return [...document.querySelectorAll('button[data-act=dmg]')].some((x) => /2H/.test(x.textContent)); }; return { mit: mk(true), ohne: mk(false) }; });
   T('Vielseitige Waffe: Schnellschaden «2H» nur ohne Schild', !sh.mit && sh.ohne, sh);
   // Freigegebene Regel (cea5665): «bis zu drei» verschiedene Anpassungen, nicht mindestens zwei.

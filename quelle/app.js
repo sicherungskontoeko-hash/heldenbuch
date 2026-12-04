@@ -509,6 +509,65 @@ function hxFormsClean(c) {
   if (f.length) c.play.hxForms = f;
   else delete c.play.hxForms;
 }
+/* Sprachen (Rückmeldung 1.12.): Auswahl als Knöpfe; gespeichert bleibt die bisherige Textliste «Gemeinsprache, Elfisch» */
+const LANGS_STD = [
+  'Gemeinsprache',
+  'Gemeinsame Zeichensprache',
+  'Drakonisch',
+  'Elfisch',
+  'Gnomisch',
+  'Goblinisch',
+  'Halblingisch',
+  'Orkisch',
+  'Riesisch',
+  'Zwergisch'
+];
+const LANGS_RARE = [
+  'Abyssisch',
+  'Diebessprache',
+  'Druidisch',
+  'Himmlisch',
+  'Infernalisch',
+  'Sylvanisch',
+  'Tiefensprache',
+  'Unterreichsprache',
+  'Urtümlich'
+];
+function langList(ch) {
+  return String(ch.languages || '')
+    .split(/\s*[,;]\s*/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+function langPicker(ch) {
+  const have = langList(ch);
+  const row = (l) => l.map((n) => chip(have.includes(n), n, 'data-act="langT" data-arg="' + esc(n) + '"')).join('');
+  const extra = have.filter((n) => n !== 'Gemeinsprache').length;
+  return (
+    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und zwei weitere Sprachen deiner Wahl. Manche Merkmale geben mehr; Schurken kennen zusätzlich die Diebessprache, Druiden Druidisch. ' +
+    (extra < 2 ? 'Noch <b>' + (2 - extra) + '</b> frei.' : 'Zwei weitere gewählt.') +
+    '</p><div class="chips">' +
+    row(LANGS_STD) +
+    '</div><details class="langrare"><summary>Seltene Sprachen</summary><div class="chips">' +
+    row(LANGS_RARE) +
+    '</div></details>'
+  );
+}
+/* 4W6-Attribute: gültig sind genau sechs ganze Zahlen 3–18 */
+function abilRolled(ch) {
+  const r = ch && ch.rolled;
+  return Array.isArray(r) && r.length === 6 && r.every((v) => Number.isSafeInteger(v) && v >= 3 && v <= 18)
+    ? r.slice()
+    : null;
+}
+/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann in der üblichen Reihenfolge */
+function abilAssign(ch, vals) {
+  const prim = (CLASSES[ch.cls] && CLASSES[ch.cls].prim) || [];
+  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const sorted = vals.slice().sort((x, y) => y - x);
+  ch.base = {};
+  order.forEach((a, i) => (ch.base[a] = sorted[i]));
+}
 function normChar(c) {
   if (c && typeof migrateChar === 'function') migrateChar(c);
   const d = newChar();
@@ -523,6 +582,17 @@ function normChar(c) {
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
   /* Wandelgestalt ist nur ein Zug-Zustand */ hxFormsClean(c);
+  if (c.rolled !== undefined && !abilRolled(c)) delete c.rolled;
+  if (
+    c.startKit !== undefined &&
+    !(
+      c.startKit &&
+      typeof c.startKit === 'object' &&
+      !Array.isArray(c.startKit) &&
+      Object.entries(c.startKit).every(([k, v]) => ['cls', 'bg'].includes(k) && typeof v === 'string')
+    )
+  )
+    delete c.startKit;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
@@ -1038,29 +1108,18 @@ function weaponAttack(ch, i, o = {}) {
   const fx = ch.play.fx || {};
   const holy = fx.sacred && a.melee && a.idx !== undefined ? Math.max(1, c.mod.cha) : 0;
   const tg = typeof tgtEntry === 'function' ? tgtEntry() : null;
-  const hxAdv =
-    a.idx !== undefined &&
-    !a.ws &&
-    !canAct(ch) &&
-    hxOptional(
-      ch,
-      c,
-      'hxe_precise',
-      'Präziser Schnitt: Ist das Ziel dieses Waffenangriffs angeschlagen (höchstens 50 % TP), und möchtest du Vorteil nutzen?'
-    )
-      ? 'Präziser Schnitt'
-      : null;
+  const hxStrike = a.idx !== undefined && !a.ws && hxStrikeUse(ch, c);
   const total = d20(
     a.atk + holy,
     a.name +
       ': Angriff' +
       (o.cleave ? ' (Durchspalten)' : '') +
       (holy ? ' (Heilige Waffe +' + holy + ')' : '') +
+      (hxStrike ? ' (Henkersschlag, kritisch ab 18)' : '') +
       (tg ? ' gegen ' + tg.name : ''),
     {
       kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''),
-      crit: c.critRange,
-      hxAdv,
+      crit: hxStrike ? Math.min(c.critRange, 18) : c.critRange,
       parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : [])
     }
   );
@@ -1227,7 +1286,9 @@ function hxEdgeApply(ch, token) {
     return false;
   if (
     !window.confirm(
-      'SL: Dieser Waffenangriff hat ein angeschlagenes Ziel verfehlt? Scharfe Kante erhöht das Ergebnis um 1, nicht die natürliche Zahl.'
+      'Scharfe Kante: Ist das verfehlte Ziel angeschlagen?\n' +
+        hxBloodyHint(derive(ch, S.hb)) +
+        ' Dein Ergebnis steigt dann um 1.'
     )
   )
     return false;
@@ -1386,7 +1447,7 @@ function renderDmgPrompt() {
     !d.crit0 &&
     d.nat === 19
   )
-    opts.push(chip(d.crit, 'Scharfrichter: Ziel angeschlagen (kritisch)', 'data-act="dpT" data-arg="crit"'));
+    opts.push(chip(d.crit, 'Scharfrichter: Ziel schon von dir getroffen (kritisch)', 'data-act="dpT" data-arg="crit"'));
   const bo =
     !late && typeof boostOpts === 'function'
       ? boostOpts(c, 'attack').filter((x) => boostOptionOK(d.attackRoll, x, d.fumble))
@@ -1574,7 +1635,9 @@ function dmgRoll(ch) {
   if (
     blightMode &&
     (!hxBlightModes(ch, c, a, d).some((x) => x[0] === blightMode) ||
-      !window.confirm('SL: Bereits von dir befallenes, lebendes Ziel – Folgefähigkeit anwenden?'))
+      !window.confirm(
+        'SL: Ist das Ziel schon von dir befallen?\nDie Folgefähigkeit wirkt nur auf ein lebendes, befallenes Ziel.'
+      ))
   )
     return;
   const blight =
@@ -1582,7 +1645,7 @@ function dmgRoll(ch) {
     !['decay', 'sticky', 'weak_move', 'weak_react', 'weak_both'].includes(blightMode) &&
     (!!$('#hxBlightHit')?.checked || !!fast) &&
     hxBlightHitOK(ch, c, a, d) &&
-    window.confirm('SL: Feindlicher, lebender Gegner – Befall nach diesem Treffer anwenden, sofern das Ziel überlebt?');
+    window.confirm('SL: Befall auf das Ziel legen?\nNur bei einem lebenden Feind, der den Treffer überlebt.');
   const judgment = late ? '' : $('#hxJudgment')?.value || '';
   if (judgment && !hxJudgmentChoices(ch, c, a, d).some((x) => x[0] === judgment)) {
     bannerToast('Urteil', 'Folgeeffekt nicht mehr verfügbar.');
@@ -1592,16 +1655,20 @@ function dmgRoll(ch) {
   if (
     judgment === 'swing' &&
     !window.confirm(
-      'SL: Zweite, andere feindliche Kreatur innerhalb ' +
+      'Schwung: Steht eine zweite feindliche Kreatur höchstens ' +
         (c.lv('hxexec') >= 14 ? '3' : '1,5') +
-        ' m des angeschlagenen Ziels bestätigt?'
+        ' m vom Ziel entfernt?\nSie bekommt den Schwung-Schaden; die SL bestätigt.'
     )
   )
     return;
   if (
     judgment &&
     judgment !== 'swing' &&
-    !window.confirm('SL: Urteil gegen ein angeschlagenes, nicht bewusstloses feindliches Ziel bestätigt?')
+    !window.confirm(
+      'Urteil mit Folgeeffekt: Ist das Ziel angeschlagen?\n' +
+        hxBloodyHint(c) +
+        ' Es muss ein Feind bei Bewusstsein sein.'
+    )
   )
     return;
   const parts = [];
@@ -1927,9 +1994,13 @@ function saStartNext(o) {
   if (!['hx_thread', 'hx_thread_force'].includes(o.sid)) return saAttack();
   const ch = cur(),
     c = derive(ch, S.hb);
-  o.origin = 'self';
   if (!hxThreadLive(ch, c)) {
-    if (!window.confirm('SL: Sichtbares Ziel innerhalb 9 m vom Helden, ohne vollständige Deckung?')) {
+    /* erst fragen, dann den Angriffszustand ändern (Ja/Nein-Rückfrage ohne Nebenwirkung) */
+    const ok = window.confirm(
+      'SL: Siehst du das Ziel, und ist es höchstens 9 m von dir entfernt?\nZiele hinter vollständiger Deckung gehen nicht.'
+    );
+    o.origin = 'self';
+    if (!ok) {
       o.phase = 'origin';
       orbPrompt(
         '<div class="pr resolution-card hx-cell"><b>' +
@@ -1941,6 +2012,7 @@ function saStartNext(o) {
     }
     return saAttack();
   }
+  o.origin = 'self';
   o.phase = 'origin';
   const rr = c.res.find((r) => r.k === 'hxt_snare'),
     u = rr ? validResUsed(ch.play, rr.k, rr.max) : null;
@@ -1980,7 +2052,7 @@ function saOrigin(t, arg) {
       u === null ||
       u >= r.max ||
       !window.confirm(
-        'SL: Sichtbares Ziel höchstens gross innerhalb 3 m vom Träger? Dieser Fadenschlag wird ersetzt, ohne Angriff oder Schaden.'
+        'SL: Ist das Ziel höchstens gross und höchstens 3 m vom Träger entfernt?\nDie Fadenschlinge ersetzt diesen Fadenschlag: kein Angriff, kein Schaden.'
       )
     )
       return false;
@@ -2000,7 +2072,11 @@ function saOrigin(t, arg) {
     saAdvance(o);
     return true;
   }
-  if (!window.confirm('SL: Gültiges sichtbares Ziel in 9 m vom gewählten Ursprung, ohne vollständige Deckung?'))
+  if (
+    !window.confirm(
+      'SL: Siehst du das Ziel, und ist es höchstens 9 m vom gewählten Ausgangspunkt entfernt?\nZiele hinter vollständiger Deckung gehen nicht.'
+    )
+  )
     return false;
   o.origin = arg;
   o.phase = 'next';
@@ -2016,9 +2092,8 @@ function saAttack() {
     saCancel();
     return false;
   }
-  o.phase = 'rolling';
-  o.tgt = o.sid === 'witch-bolt' && o.concRef?.bolt ? o.concRef.bolt.tgt : S.tgt || '';
-  S.lastAttack = null;
+  /* Erst fragen, dann den Angriff in Gang setzen: so kann die Ja/Nein-Rückfrage den Klick ohne Nebenwirkung wiederholen */
+  const tgt = o.sid === 'witch-bolt' && o.concRef?.bolt ? o.concRef.bolt.tgt : S.tgt || '';
   const lbl =
     o.name +
     (o.count > 1 ? ' · ' + o.k + '/' + o.count : '') +
@@ -2027,13 +2102,16 @@ function saAttack() {
   const focus =
     ['hx_mind', 'hx_mind_force'].includes(o.sid) &&
     o.k > 1 &&
-    o.hxPulseTargets?.some((t) => t === o.tgt) &&
+    o.hxPulseTargets?.some((t) => t === tgt) &&
     hxOptional(
       ch,
       c,
       'hxm_focus',
       'Fokussierter Schlag: Richtest du diesen Impuls gegen dasselbe Ziel wie mindestens einen früheren Impuls dieser Aktion und möchtest du Vorteil nutzen?'
     );
+  o.phase = 'rolling';
+  o.tgt = tgt;
+  S.lastAttack = null;
   const total = d20(o.atk ?? c.spell.atk, lbl, {
     kind: o.kind || 'attack:spell',
     crit: 20,
@@ -2194,11 +2272,7 @@ function hxMindApplyHit(ch, o, ids) {
     bannerToast('Effekt nicht möglich', 'Wähle zulässige Treffer-Effekte und höchstens eine Psionikenergie-Fähigkeit.');
     return false;
   }
-  if (
-    !window.confirm(
-      'SL: ' + xs.map((x) => x.n + ' – ' + x.text).join('\n') + '\nZulässige Ziele und Auslöser bestätigt?'
-    )
-  )
+  if (!window.confirm('SL: Gelten diese Wirkungen für dein Ziel?\n' + xs.map((x) => x.n + ' – ' + x.text).join(' · ')))
     return false;
   for (const x of xs) {
     const id = x.id;
@@ -4131,15 +4205,16 @@ function importJson(text) {
       detail:
         'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; Speicheranzeige prüfen.'
     });
-    return;
+    return 'failed';
   }
+  /* Rückgabe (FC-002): 'ok' | 'pending' (Speicherung läuft) | 'unsaved' | 'failed' – die Übertragung löscht erst nach Bestätigung */
   if (atomicRequired && atomicBusy && !S.saveErr) {
     pushLog({
       label: 'Geladen – Speicherung läuft',
       total: '…',
       detail: 'Die lokale Speicherung ist noch nicht bestätigt. Bitte warte auf die Speicheranzeige.'
     });
-    return;
+    return 'pending';
   }
   if (S.saveErr) {
     pushLog({
@@ -4148,7 +4223,7 @@ function importJson(text) {
       detail:
         'Der Browserspeicher ist voll oder gesperrt. Die Helden sind nur bis zum Schliessen geöffnet – jetzt über „Exportieren“ sichern.'
     });
-    return;
+    return 'unsaved';
   }
   pushLog({
     label: 'Geladen',
@@ -4158,6 +4233,7 @@ function importJson(text) {
       : (list.length === 1 ? '„' + list[0].name + '“ ist jetzt in deinen Helden' : list.length + ' Helden importiert') +
         (ex.length ? ' · dazu ' + ex.join(', ') : '')
   });
+  return 'ok';
 }
 function openModal(kind, data) {
   S.modal = kind;
@@ -4222,11 +4298,51 @@ function flavBox(n, t, kind, k) {
 function slimBanner(k, t, p) {
   return '<div class="hero-intro banner slim" style="' + bannerStyle(k) + '"><h1>' + t + '</h1><p>' + p + '</p></div>';
 }
+/* Offene Auswahl beim Erschaffen (Rückmeldung 3.12.): Warnungen plus weiche Punkte, die keine Warnung sind (Meisterschaften) */
+function buildOpen(c) {
+  const ch = c.char;
+  const out = c.warn.map((w) => ({ t: w, st: warnTarget(c, w)[0] }));
+  const ws = ch.weapons || [];
+  const can = Math.min(c.masteryN || 0, new Set(ws.map((w) => w.w)).size);
+  const used = ws.filter((w) => w.mastery).length;
+  if (c.masteryN && used < can)
+    out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
+  return out;
+}
+function buildOpenHtml(c, list) {
+  return list
+    .map(
+      (o) =>
+        '<li><button class="btn ghost sm" data-act="goopen" data-arg="' +
+        esc(o.t) +
+        '">' +
+        esc(o.t) +
+        ' →</button></li>'
+    )
+    .join('');
+}
+/* Hintergrund, der die Hauptattribute der Klasse steigern kann; bei Gleichstand der mit passendem Herkunftstalent */
+function bgSuggest(c) {
+  const prim = c.cls.prim || [];
+  return Object.entries(BACKGROUNDS)
+    .filter(([, b]) => b.abil)
+    .map(([k, b]) => [
+      k,
+      b.abil.filter((a) => prim.includes(a)).length * 10 +
+        (b.abil.includes(prim[0]) ? 5 : 0) +
+        (b.abil.includes('con') ? 1 : 0) +
+        (b.feat === 'mi-' + c.char.cls ? 3 : 0)
+    ])
+    .sort((x, y) => y[1] - x[1])[0]?.[0];
+}
 function renderBuild(c) {
   const ch = c.char,
     hb = S.hb;
   let body = '';
   const st = S.step;
+  const openHere = buildOpen(c).filter((o) => o.st === st);
+  if (openHere.length && st !== 6)
+    body += '<div class="stepopen"><b>Hier noch offen:</b><ul>' + buildOpenHtml(c, openHere) + '</ul></div>';
   if (st === 0) {
     body +=
       '<div class="class-pickers"><div class="row hname">' +
@@ -4331,7 +4447,15 @@ function renderBuild(c) {
       '</h3><div class="tbl"><table><tbody>' +
       c.cls
         .table(ch.level)
-        .map(([a, b]) => '<tr><th>' + a + '</th><td>' + b + '</td></tr>')
+        .map(
+          ([a, b]) =>
+            '<tr><th>' +
+            a +
+            (c.features.some((x) => x.n === a || String(a).startsWith(x.n)) ? ii('ft', a, a) : '') +
+            '</th><td>' +
+            b +
+            '</td></tr>'
+        )
         .join('') +
       (c.hasSub
         ? '<tr><th>Unterklasse</th><td>' +
@@ -4463,6 +4587,24 @@ function renderBuild(c) {
     body += featList(c.features.filter((f) => f.src === sp.name));
     body +=
       '<h2>Hintergrund</h2>' +
+      (() => {
+        const best = bgSuggest(c);
+        return best && best !== ch.bg && ch.bg !== 'custom'
+          ? '<p class="hint bgsug">Für ' +
+              esc(c.cls.name) +
+              ' passt meist <b>' +
+              esc(BACKGROUNDS[best].name) +
+              '</b>: Es kann ' +
+              BACKGROUNDS[best].abil.map((a) => AB_DE[a]).join(', ') +
+              ' steigern. Gewählt ist ' +
+              esc(bgOf(ch).name) +
+              '. <button class="btn ghost sm" data-act="setBg" data-arg="' +
+              esc(best) +
+              '">' +
+              esc(BACKGROUNDS[best].name) +
+              ' wählen</button></p>'
+          : '';
+      })() +
       buildFilterHtml('buildBgQ', 'Hintergründe durchsuchen') +
       '<div class="cards pics sp bgs">' +
       Object.entries(BACKGROUNDS)
@@ -4592,7 +4734,8 @@ function renderBuild(c) {
       [
         ['standard', 'Standardwerte'],
         ['pointbuy', 'Punktekauf (27)'],
-        ['manual', 'Gewürfelt / frei']
+        ['roll', '4W6 würfeln'],
+        ['manual', 'Frei eingeben']
       ]
         .map(([k, l]) => chip(ch.method === k, l, 'data-act="method" data-arg="' + esc(k) + '"'))
         .join('') +
@@ -4607,6 +4750,23 @@ function renderBuild(c) {
         ' zuerst ' +
         c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
         '.</p>';
+    /* Rückmeldung 1.12.: 4W6 würfeln, tiefsten Würfel streichen, die sechs Werte frei verteilen */
+    const rolled = abilRolled(ch);
+    if (ch.method === 'roll')
+      body += rolled
+        ? '<p class="hint">Gewürfelt: <b>' +
+          rolled
+            .slice()
+            .sort((x, y) => y - x)
+            .join(', ') +
+          '</b>. Verteile jeden Wert genau einmal; für ' +
+          c.cls.name +
+          ' zuerst ' +
+          c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
+          '.</p><div class="chips"><button class="btn ghost sm" data-act="rollAbil" data-confirm="Neu würfeln? Die bisherigen sechs Werte gehen verloren. Würfle nur neu, wenn die SL einverstanden ist.">Neu würfeln</button></div>'
+        : '<p class="hint">Die App würfelt sechsmal 4W6 und streicht jedes Mal den tiefsten Würfel. Die sechs Werte verteilst du danach auf die Attribute; die App setzt die höchsten zuerst auf die wichtigsten Attribute deiner Klasse.</p><div class="chips"><button class="btn" data-act="rollAbil">Sechs Werte würfeln</button></div>';
+    if (ch.method === 'manual')
+      body += '<p class="hint">Trage Werte von 3 bis 20 ein, zum Beispiel mit echten Würfeln gewürfelte.</p>';
     body +=
       '<div class="abgrid" id="a-abil">' +
       AB.map((a) => {
@@ -4618,6 +4778,15 @@ function renderBuild(c) {
             [15, 14, 13, 12, 10, 8].map((v) => [v, v]),
             'data-type="num" aria-label="' + AB_DE[a] + '"'
           );
+        else if (ch.method === 'roll')
+          inp = rolled
+            ? sel(
+                'base.' + a,
+                ch.base[a],
+                [...new Set(rolled)].sort((x, y) => y - x).map((v) => [v, v]),
+                'data-type="num" aria-label="' + AB_DE[a] + '"'
+              )
+            : '<b>–</b>';
         else if (ch.method === 'pointbuy')
           inp =
             '<div class="stepper"><button data-act="pb" data-path="' +
@@ -4632,7 +4801,11 @@ function renderBuild(c) {
           '<div class="abbox' +
           (c.cls.prim.includes(a) ? ' prim' : '') +
           '"><span class="abn">' +
-          AB_DE[a] +
+          AB_DE[a].replace(
+            'Geschicklichkeit',
+            'Geschick­lichkeit'
+          ) /* weicher Trennstrich: «GESCHICK-LICHKEIT» statt Bruch mitten im Wort */ +
+          ii('ab', a, AB_DE[a]) +
           '</span>' +
           inp +
           '<div class="abres"><b>' +
@@ -4761,9 +4934,13 @@ function renderBuild(c) {
       body +=
         '<h3 id="a-extra">Zusätzliche Fertigkeiten (' +
         c.extraN +
-        ')</h3><p class="hint">' +
+        ')</h3><p class="hint">Wähle ' +
+        c.extraN +
+        ' Fertigkeit' +
+        (c.extraN > 1 ? 'en' : '') +
+        ', in denen du zusätzlich geübt bist (Übungsbonus auf diese Würfe). Grund: ' +
         c.extraSrc.join(', ') +
-        '</p><div class="chips">' +
+        '.</p><div class="chips">' +
         ALL_SKILLS.map((s) =>
           chipI(
             ch.extraSkills.includes(s),
@@ -4949,7 +5126,7 @@ function renderBuild(c) {
         (sc.classes.length > 1
           ? '<br>Mit Multiclassing werden die Zauberplätze gemeinsam berechnet; vorbereiten kannst du pro Klasse nur Zauber bis zu dem Grad, den die Klasse allein erreichen würde.'
           : '') +
-        '</p>';
+        '</p><p class="hint spleg">So liest du die Liste: <b>Zaubertricks</b> wirkst du beliebig oft, ohne Zauberplatz. <b>Vorbereitete Zauber</b> kosten einen Zauberplatz; nach einer langen Rast darfst du deine Auswahl ändern. <b>K</b> = Konzentration (nur ein solcher Zauber gleichzeitig), <b>R</b> = als Ritual ohne Zauberplatz möglich (10 Minuten länger). <b>Zauber-SG</b> = Schwierigkeitsgrad, den Gegner mit ihrem Rettungswurf schaffen müssen. Immer vorbereitete Zauber zählen nicht mit.</p>';
       sc.classes.forEach((info, ix) => {
         const chosenC = getP(ch, info.path + 'cantrips') || [];
         const chosenP = getP(ch, info.path + 'spells') || [];
@@ -5068,6 +5245,7 @@ function renderBuild(c) {
       a.name +
         (a.ac ? ' (RK ' + a.ac + (a.type === 'light' ? ' + GES' : a.type === 'medium' ? ' + GES max 2' : '') + ')' : '')
     ]);
+    body += kitBlock(ch, c);
     body +=
       '<h2 id="a-armor">Rüstung</h2><div class="row">' +
       field('Rüstung', sel('armor', ch.armor, armorOpts)) +
@@ -5156,6 +5334,11 @@ function renderBuild(c) {
         })
         .join('') +
       '</div>';
+    /* Rückmeldung 3.12.: Katalog, Hausregeln und Zusatzboni eingeklappt – für den ersten Helden genügen Paket, Rüstung, Waffen */
+    body +=
+      '<details class="dmd moregear" data-k="moregear"' +
+      (S.dmOpen?.moregear ? ' open' : '') +
+      '><summary>Weitere Ausrüstung, magische Gegenstände und Boni <small>(optional)</small></summary>';
     body += '<h2>Hausregeln und Gegenstände</h2>';
     const hbs = Object.values(S.hb).filter((h) => h.kind !== 'spell');
     body += hbs.length
@@ -5191,7 +5374,7 @@ function renderBuild(c) {
         .map(([k, l]) => field(l, num('misc.' + k, ch.misc[k] || 0)))
         .join('') +
       '</div>';
-    body += gearBlock(c, true);
+    body += gearBlock(c, true) + '</details>';
   }
   if (st === 6) {
     body +=
@@ -5205,6 +5388,7 @@ function renderBuild(c) {
       portraitPicker(ch) +
       (typeof diceRow === 'function' ? '<h3>Würfel-Set</h3>' + diceRow(ch) : '') +
       alignPicker(ch) +
+      langPicker(ch) +
       '<div class="row">' +
       field('Sprachen', txt('languages', ch.languages)) +
       '</div>' +
@@ -5215,9 +5399,11 @@ function renderBuild(c) {
       (c.warn.length ? 'Fast geschafft' : 'Dein Held ist bereit') +
       '</h3><p class="hint" style="margin:0">' +
       (c.warn.length
-        ? 'Es sind noch ' + c.warn.length + ' Auswahl(en) offen (⚠ antippen). Du kannst trotzdem schon sichern.'
+        ? 'Noch offen – antippen führt direkt hin. Du kannst trotzdem schon sichern.'
         : 'Sichere ihn als Datei, damit du ihn jederzeit wieder laden oder weitergeben kannst.') +
-      '</p><div class="chips"><button class="btn big" data-act="exportOne" data-arg="' +
+      '</p>' +
+      (buildOpen(c).length ? '<ul class="openlist">' + buildOpenHtml(c, buildOpen(c)) + '</ul>' : '') +
+      '<div class="chips"><button class="btn big" data-act="exportOne" data-arg="' +
       esc(ch.id) +
       '">Helden exportieren</button><button class="btn big ghost" data-act="view" data-arg="sheet">Zum Charakterbogen</button></div></div>';
   }
@@ -5918,6 +6104,11 @@ function renderSheet(c) {
         '">RW ' +
         sgn(c.saves[a].val) +
         '</button>' +
+        '<button type="button" class="ii abii" data-act="info" data-arg="ab:' +
+        a +
+        '" aria-label="Erklärung zu ' +
+        AB_DE[a] +
+        '" title="Wofür?">i</button>' +
         xpl(c.breakdown[a]) +
         xpl(c.saves[a].parts) +
         '</div>'
@@ -5951,7 +6142,11 @@ function renderSheet(c) {
         xpl(c.skills[s].parts) +
         '</span><b>' +
         sgn(c.skills[s].val) +
-        '</b></button></li>'
+        '</b></button><button type="button" class="ii" data-act="info" data-arg="sk:' +
+        s +
+        '" aria-label="Erklärung zu ' +
+        SKILLS[s][0] +
+        '" title="Wofür?">i</button></li>'
     ).join('') +
     '</ul></section>';
   h +=
@@ -5985,6 +6180,10 @@ function renderSheet(c) {
       'Erst den Angriffsbonus antippen. Sagt die Spielleitung «Treffer», würfelst du im Fenster den Schaden.',
       'p'
     ) +
+    /* Rückmeldung 3.12.: ohne Waffe und Rüstung sieht der Bogen sonst «fertig» aus */
+    (!(ch.weapons || []).length && (!ch.armor || ch.armor === 'none') && !ch.shield
+      ? '<p class="hint">Noch keine Waffe und keine Rüstung eingetragen. <button class="btn ghost sm" data-act="gostep" data-arg="5">Ausrüstung wählen</button></p>'
+      : '') +
     '<div class="atks">' +
     order
       .map((ai) => {
@@ -10788,7 +10987,7 @@ function warnTarget(c, w) {
   if (/^Kampfstil/.test(w)) return [3, 'a-style'];
   if (/^Einstimmung/.test(w)) return [5, 'a-items'];
   if (/^Hintergrund-Boni/.test(w)) return [1, 'a-bgplus'];
-  if (/^(Punktekauf|Standardwerte)/.test(w)) return [2, 'a-abil'];
+  if (/^(Punktekauf|Standardwerte|4W6 würfeln|Basiswerte)/.test(w)) return [2, 'a-abil'];
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
   if (/^Anrufungen/.test(w)) return [3, 'a-inv'];
@@ -10815,6 +11014,8 @@ function goWarn(c, w) {
   render();
   const el = id && document.getElementById(id);
   if (el) {
+    const det = el.closest('details');
+    if (det && !det.open) det.open = true; /* Ziel in einem eingeklappten Bereich */
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     el.classList.remove('flash');
     void el.offsetWidth;
@@ -11036,23 +11237,22 @@ function noHeroView() {
 }
 
 /* TP ändern (Schaden mit Temp-TP, 0 TP, Todesrettung, Massiver Schaden, Konzentration; Heilung; Temp-TP) */
-function eternityRescue(ch, c) {
+const ETERNITY_Q = 'Ewigkeitsrune aktivieren? Statt auf 0 TP zu fallen, bleibst du bei 1 TP und erhältst temporäre TP.';
+function eternityReady(ch, c) {
   const P = ch.play,
     r = c.res.find((x) => x.k === 'rkewig');
-  if (
-    P.dead ||
-    P.hp !== 0 ||
-    !r ||
-    (+P.res.rkewig || 0) >= r.max ||
-    !c.optSets.some((o) => o.key === 'runes' && o.active.includes('ewig'))
-  )
-    return false;
-  if (
-    !window.confirm(
-      'Ewigkeitsrune aktivieren? Statt auf 0 TP zu fallen, bleibst du bei 1 TP und erhältst temporäre TP.'
-    )
-  )
-    return false;
+  return (
+    !P.dead &&
+    !!r &&
+    (+P.res.rkewig || 0) < r.max &&
+    c.optSets.some((o) => o.key === 'runes' && o.active.includes('ewig'))
+  );
+}
+/* pre: vorab gegebene Antwort (hpChange fragt, bevor der Schaden abgezogen wird – Ja/Nein in der App) */
+function eternityRescue(ch, c, pre) {
+  const P = ch.play;
+  if (P.hp !== 0 || !eternityReady(ch, c)) return false;
+  if (!(pre === undefined ? window.confirm(ETERNITY_Q) : pre)) return false;
   const roll = rollExpr('2' + RW_DIE(c.lv('rk')) + sgn(c.mod.int));
   if (roll.invalid) return false;
   P.res.rkewig = (+P.res.rkewig || 0) + 1;
@@ -11083,6 +11283,12 @@ function hpChange(ch, arg, n, crit, source) {
   const P = ch.play;
   if (P.hp == null) P.hp = c.hpMax;
   if (arg === 'dmg') {
+    /* Würde der Schaden dich auf 0 TP bringen und ist die Ewigkeitsrune bereit: vor jeder Änderung fragen */
+    const left = n - Math.min(+P.temp || 0, n);
+    const eterPre =
+      P.hp > 0 && left >= P.hp && left - P.hp < c.hpMax && eternityReady(ch, c)
+        ? window.confirm(ETERNITY_Q)
+        : undefined;
     let d = n;
     const ab = Math.min(P.temp, d);
     P.temp -= ab;
@@ -11180,12 +11386,12 @@ function hpChange(ch, arg, n, crit, source) {
               sides: 20,
               nat: rr
             });
-            if (eternityRescue(ch, c) || phoenixRescue(ch, c)) {
+            if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
               if (P.conc) concCheck(ch, n);
             } else knockOut(P);
           }
         } else {
-          if (eternityRescue(ch, c) || phoenixRescue(ch, c)) {
+          if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
             if (P.conc) concCheck(ch, n);
           } else knockOut(P);
         }
@@ -11436,6 +11642,30 @@ document.addEventListener('click', (ev) => {
       ch.method = arg;
       if (arg === 'standard') ch.base = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
       if (arg === 'pointbuy') ch.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
+      commit();
+    },
+    goopen: () => goWarn(derive(ch, S.hb), arg),
+    langT: () => {
+      const l = langList(ch);
+      const i = l.indexOf(arg);
+      if (i >= 0) l.splice(i, 1);
+      else l.push(arg);
+      ch.languages = l.join(', ');
+      commit();
+    },
+    rollAbil: () => {
+      const vals = [],
+        det = [];
+      for (let i = 0; i < 6; i++) {
+        const d = [0, 0, 0, 0].map(() => 1 + Math.floor(rnd() * 6)).sort((x, y) => y - x);
+        vals.push(d[0] + d[1] + d[2]);
+        det.push(d[0] + d[1] + d[2] + ' (' + d.slice(0, 3).join('+') + ', ' + d[3] + ' gestrichen)');
+      }
+      ch.method = 'roll';
+      ch.rolled = vals;
+      abilAssign(ch, vals);
+      pushLog({ label: 'Attributswerte (4W6, tiefsten streichen)', total: Math.max(...vals), detail: det.join(' · ') });
       commit();
     },
     pb: () => {
@@ -12065,12 +12295,13 @@ document.addEventListener('click', (ev) => {
     ev.preventDefault();
     return;
   }
+  /* Rückfragen erscheinen als Ja/Nein-Dialog; der Klick wird danach mit der Antwort wiederholt (ux.js, ynRun) */
   if (A[act]) {
     ev.preventDefault();
-    A[act]();
+    ynRun(() => A[act]());
   } else if (XA[act]) {
     ev.preventDefault();
-    XA[act](t, arg, path, ch);
+    ynRun(() => XA[act](t.isConnected ? t : ynTwin(t) || t, arg, path, ch));
   }
 });
 function onBind(ev) {

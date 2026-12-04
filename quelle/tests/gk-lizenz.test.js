@@ -18,7 +18,7 @@ const norm = (s) => s.replace(/\s+/g, ' ').trim();
   const LINKS = ['https://www.dndbeyond.com/srd', 'https://creativecommons.org/licenses/by/4.0/legalcode'];
   for (const [name, file] of files) {
     const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); const ext = []; p.on('request', (r) => { const u = r.url(); if (!/^(file:|data:|blob:|about:)/.test(u) && !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)) ext.push(u); });
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); }); await p.goto('file://' + file); await p.waitForTimeout(900);
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); }); await p.goto('file://' + file); await p.waitForTimeout(900); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate((LINKS) => { S.view = 'help'; render(); const el = document.querySelector('.hint.srdattr'); const foot = document.querySelector('.foot.srdattr');
       const links = (e) => [...e.querySelectorAll('a')].map((a) => [a.getAttribute('href'), a.textContent, a.getAttribute('rel')]);
       return { help: el && el.textContent.replace(/\s+/g, ' ').trim(), hl: el && links(el), fl: foot && links(foot), foot: foot && foot.querySelector('[lang="en"]') && foot.querySelector('[lang="en"]').textContent.replace(/\s+/g, ' ').trim(), de: /Mit ✦ markierte Inhalte sind eigene Erfindungen/.test(document.getElementById('view').textContent), deFoot: [...document.querySelectorAll('.foot')].some((f) => /Deutsche Kurzfassungen in eigenen Worten/.test(f.textContent)), mark: SRC_DE.eigen,

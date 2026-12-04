@@ -16,7 +16,7 @@ const befunde = [];
   for (const [seed, w, h] of [[11, 390, 844], [23, 1280, 900], [37, 360, 740]]) {
     const mob = w <= 820; const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: mob, isMobile: mob });
     const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.accept().catch(() => {})); p.on('popup', (x) => x.close().catch(() => {}));
-    await p.goto('file://' + target); await p.waitForTimeout(600);
+    await p.goto('file://' + target); await p.waitForTimeout(600); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); window.print = () => {}; window.open = () => null; hlSetLevel('std');
       const a = normChar(newChar({ name: 'Ilsa', cls: 'wiz', level: 5, sub: 'evoker', species: 'elf', bg: 'sage', cantrips: ['fire-bolt', 'light', 'mage-hand'], spells: ['magic-missile', 'shield', 'fireball', 'misty-step', 'sleep'], weapons: [{ w: 'quarterstaff' }] })); S.chars[a.id] = a;
       const f = normChar(newChar({ name: 'Mira', cls: 'fig', level: 5, sub: 'champion', species: 'human', bg: 'soldier', armor: 'chainmail', shield: true, weapons: [{ w: 'longsword' }, { w: 'longbow' }] })); S.chars[f.id] = f;

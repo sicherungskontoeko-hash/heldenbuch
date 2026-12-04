@@ -7,7 +7,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); const out = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
   process.on('unhandledRejection', (e) => { out.forEach((r) => console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got)))); console.log('ABBRUCH', e.message); process.exit(1); });
-  await p.goto('file://' + target); await p.waitForTimeout(400);
+  await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); UID = 'me1'; window.__q = []; Math.random = () => (window.__q.length ? window.__q.shift() : 0.5);
     window.saveCombat = (c) => { S.combat = c; }; window.click = (act, arg, ds) => { const real = Array.from(document.querySelectorAll('#prompt [data-act]')).find(b => b.dataset.act === act && (arg === undefined || b.dataset.arg === String(arg)) && Object.entries(ds || {}).every(([k,v]) => b.dataset[k] === String(v))); if (real) { real.click(); return; } const t = document.createElement('button'); t.dataset.act = act; if (arg !== undefined) t.dataset.arg = arg; Object.assign(t.dataset, ds || {}); document.body.appendChild(t); t.click(); t.remove(); };
     window.mk = (o) => { const ch = normChar(newChar(Object.assign({ name: 'T' }, o))); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.hp = derive(ch, S.hb).hpMax; return ch; };
