@@ -96,4 +96,4 @@ Die PC-App muss dabei offen sein. In Claude Desktop lässt sich pro Werkzeug ein
 - Die frühere Claude-Version (Artifact) wird nicht mehr weiterentwickelt. Helden von dort holst du mit **Exportieren** (in der alten Version) und **Laden** (in der App) herüber.
 - Regeln nach dem SRD 5.2.1 in eigener deutscher Zusammenfassung. Mit ✦ markierte Inhalte sind eigene Erfindungen.
 - This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
-- Schriften: Cinzel und Alegreya Sans (SIL Open Font License).
+- Schriften: Cinzel, Alegreya Sans und Inter (SIL Open Font License). Inter steckt als variable Schrift lokal in der App (Schriftprofil «Royal»), Lizenz in `quelle/fonts/OFL-Inter.txt`.

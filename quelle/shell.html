@@ -4,7 +4,7 @@
 <title>Fablecrown</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel+Decorative:wght@700&family=IM+Fell+English+SC&family=Cormorant+Garamond:wght@600;700&family=Fredoka:wght@600&family=Pirata+One&family=Marcellus+SC&family=Almendra:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel+Decorative:wght@700&family=IM+Fell+English+SC&family=Cormorant+Garamond:wght@600;700&family=Fredoka:wght@600&family=Pirata+One&family=Marcellus+SC&family=Almendra:wght@700&family=Inter:wght@400..700&display=swap">
 <style>
 /* Layout: Kerzenlicht-Archiv – eine dunkle, warme Bühne; oben schlichte Navigation, darunter Heldenkarten, Builder-Kapitel und Spielbogen als leuchtende Tafeln. Bewusst nur ein (dunkles) Erscheinungsbild. */
 :root{
@@ -14,6 +14,7 @@
   --gold:#E2AE52; --gold-hi:#F6D58E; --gold-ink:#1B1209; --ember:#E0763A; --wine:#B9474A; --moss:#86B07A; --arcane:#B28DE0;
   --glow:0 0 0 1px var(--line2), 0 0 24px rgba(var(--gold-rgb),.12);
   --gold-rgb:226,174,82; --gold-hi-rgb:246,213,142; --wine-rgb:185,71,74; --arcane-rgb:178,141,224; --ember-rgb:224,118,58; --bg-rgb:19,14,10; --line-rgb:222,176,104; --deep-rgb:10,6,4;
+  --res:#B8ADA0; --res-t:#B8ADA0; --border:rgba(var(--line-rgb),.24); --on-wine:#fff;
   --card-a:#2E2219; --card-b:#1C1510; --gold-lo:#8a5d1e; --glow1-rgb:224,118,58; --glow2-rgb:178,141,224; --glow3-rgb:226,174,82;
   --f-display:"Cinzel","Trajan Pro","Palatino Linotype",Georgia,serif; --f-body:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
   --r:12px;
@@ -86,8 +87,8 @@ textarea{resize:vertical;line-height:1.45}
 .btn.ghost:hover{border-color:var(--gold);background:rgba(var(--gold-rgb),.06)}
 .btn.sm{padding:5px 12px;font-size:.88rem;border-radius:8px}
 .btn.big{padding:13px 24px;font-size:1.05rem}
-.btn.danger{background:var(--wine);border-color:var(--wine);color:#fff;box-shadow:none}
-.btn.dmg{background:var(--wine);border-color:var(--wine);color:#fff;box-shadow:none}
+.btn.danger{background:var(--wine);border-color:var(--wine);color:var(--on-wine,#fff);box-shadow:none}
+.btn.dmg{background:var(--wine);border-color:var(--wine);color:var(--on-wine,#fff);box-shadow:none}
 .btn.heal{background:var(--moss);border-color:var(--moss);color:#14200F;box-shadow:none}
 .link{border:0;background:none;color:var(--gold-t,var(--gold));text-decoration:underline;text-underline-offset:3px;padding:0;font-weight:500}
 #view{padding-block:22px 60px}
@@ -1670,6 +1671,63 @@ body{margin:0}
   #view .sheet .tnew,#view .sheet .tback{min-height:40px}
 }
 
+/* ==== Schriftprofil «Royal» (Designauftrag 4.12.): Cinzel-Titel, Inter für Bedienung und Zahlen, ruhige Flächen ohne Dauerleuchten.
+   «Original» lässt alles wie bisher. Gilt für alle Stimmungen; [data-theme] im Selektor schlägt die Sonderregeln einzelner Stimmungen. ==== */
+html[data-fp="royal"][data-theme]{--f-display:"Cinzel","Trajan Pro","Palatino Linotype",Georgia,serif;--f-body:"Inter","Segoe UI",system-ui,sans-serif;--glow:0 0 0 1px var(--border)}
+html[data-fp="royal"] body{font-size:15.5px;font-variant-numeric:tabular-nums;background:var(--bg)}
+html[data-fp="royal"] h1{font-weight:600;color:var(--ink);letter-spacing:.04em}
+html[data-fp="royal"] h2,html[data-fp="royal"] h3{font-weight:500;color:var(--ink);letter-spacing:.04em}
+html[data-fp="royal"] h4{font-family:var(--f-body);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.1em}
+html[data-fp="royal"] #top{background:rgba(var(--bg-rgb),.95);border-bottom-color:var(--border)}
+html[data-fp="royal"] .brand{color:var(--gold-t,var(--gold))}
+html[data-fp="royal"] .vb{background:var(--surface);border-color:var(--border);border-radius:10px}
+html[data-fp="royal"] .vb b{font-family:var(--f-body);font-weight:700;color:var(--ink)}
+html[data-fp="royal"] .vb b em{color:var(--arcane)}
+html[data-fp="royal"] .mnav button{background:none;border-color:transparent;border-radius:0;font-weight:600}
+html[data-fp="royal"][data-theme] .mnav button.on{background:none;color:var(--gold-t,var(--gold));border-color:transparent;box-shadow:inset 0 -2px 0 var(--gold)}
+html[data-fp="royal"] .tabs button{border-radius:0;font-weight:600}
+html[data-fp="royal"][data-theme] .tabs button.on{background:none;color:var(--gold-t,var(--gold));box-shadow:inset 0 -2px 0 var(--gold)}
+html[data-fp="royal"] .btn{border-radius:8px;font-weight:600;letter-spacing:0}
+html[data-fp="royal"][data-theme] .btn:not(.ghost):not(.danger):not(.dmg):not(.heal):not(.wa):not(.warn){background:var(--gold);border-color:var(--gold);color:var(--gold-ink);box-shadow:none}
+html[data-fp="royal"] .btn.ghost{border-color:var(--border)}
+html[data-fp="royal"] .seg{background:var(--surface);border-color:var(--border)}
+html[data-fp="royal"][data-theme] .seg button.on{background:var(--gold);color:var(--gold-ink)}
+html[data-fp="royal"] .chip{border-color:var(--border)}
+html[data-fp="royal"] .panel,html[data-fp="royal"] .blk{background:var(--surface);border-color:var(--border);border-radius:12px;box-shadow:none}
+html[data-fp="royal"] .vt{background:var(--surface);border-color:var(--border);border-radius:10px}
+html[data-fp="royal"] .vt.ac{background:var(--surface);border-radius:10px 10px 26px 26px}
+html[data-fp="royal"] .vt span{font-weight:600;letter-spacing:.06em}
+html[data-fp="royal"] .vt b,html[data-fp="royal"] .abm b,html[data-fp="royal"] .skills b,html[data-fp="royal"] .rb{font-family:var(--f-body);font-weight:700;color:var(--ink)}
+html[data-fp="royal"] .vt.roll:hover,html[data-fp="royal"] .abm:hover,html[data-fp="royal"] .sv:hover,html[data-fp="royal"] .skills button:hover,html[data-fp="royal"] .rb:hover{box-shadow:none}
+html[data-fp="royal"] .abm{background:var(--sunk);border-color:var(--border)}
+html[data-fp="royal"] .hpbar{background:var(--raised);border:0;height:6px}
+html[data-fp="royal"] .hpbar i{background:var(--wine)}
+html[data-fp="royal"] .pp.p1{box-shadow:none}
+html[data-fp="royal"] .pp.p2{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--gold)}
+/* Zug: Aktion/Bonusaktion/Reaktion als ruhige Karten, Verfügbarkeit als Ring (frei) bzw. grauer Ring (verbraucht) */
+html[data-fp="royal"] .tpill{background:var(--surface);border-color:var(--border);border-radius:10px}
+html[data-fp="royal"] .tpill i{background:none;border:1.5px solid var(--gold);color:var(--gold-t,var(--gold));font-family:var(--f-body)}
+html[data-fp="royal"] .tpill.used i{background:none;border-color:var(--faint);color:var(--faint)}
+html[data-fp="royal"] .tpill b{text-transform:none;letter-spacing:0;font-weight:500}
+html[data-fp="royal"] .tmove,html[data-fp="royal"] .tm{background:var(--surface);border-color:var(--border)}
+/* Angriffe: Trefferwurf als gefüllter Akzentknopf, Schaden neutral */
+html[data-fp="royal"] .atk{border-bottom-color:var(--border)}
+html[data-fp="royal"] .rb{background:var(--raised);border-color:var(--border);border-radius:8px}
+html[data-fp="royal"] .atk .rb:not(.dmgb){background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+html[data-fp="royal"] .atk .rb:not(.dmgb) small{color:inherit}
+/* Ressourcen: gefüllte Kästchen = verfügbar, leerer Rahmen = verbraucht; Zauberplätze im Magieton, Klassenressourcen im Ressourcenton */
+html[data-fp="royal"] .pip{border-radius:5px;border-color:var(--pc,var(--res));background:var(--pc,var(--res));box-shadow:none}
+html[data-fp="royal"] .pip.used{background:transparent;border-color:var(--border)}
+html[data-fp="royal"] .slots,html[data-fp="royal"] .slot{--pc:var(--arcane)}
+html[data-fp="royal"] .rs{border-bottom-color:var(--border)}
+@media (max-width:820px){
+  html[data-fp="royal"] #bnav{background:var(--surface);border-top-color:var(--border)}
+  html[data-fp="royal"] .bn button{font-weight:600}
+  html[data-fp="royal"] .bn button.on{color:var(--gold-t,var(--gold))}
+  html[data-fp="royal"] .bn button.on svg{filter:none}
+  html[data-fp="royal"] .bn .dot{background:var(--wine);box-shadow:none}
+}
+.fpsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:14px 0 4px}.fpsel>span{font-size:.8rem;font-weight:700;color:var(--muted)}.fpsel small{color:var(--muted);font-size:.8rem}
 </style>
 <div id="scene" aria-hidden="true"></div>
 <canvas id="embers" aria-hidden="true"></canvas>

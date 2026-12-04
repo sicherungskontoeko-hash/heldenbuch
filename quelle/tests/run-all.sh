@@ -225,6 +225,7 @@ run "Lange Zufallssitzung (affe.test.js)" node tests/affe.test.js --schritte=500
 run "Befunde B-01–B-20 des Grosstests v1.9.40 (befunde.test.js)" node tests/befunde.test.js
 run "Lesbarkeit: Kontrast in allen Stimmungen (kontrast.test.js)" node tests/kontrast.test.js
 run "Stimmungen: Wechsel, Zeichenrate, Aus und reduzierte Bewegung (stimmung.test.js)" node tests/stimmung.test.js
+run "Design 4.12.: Obsidian-Standard, Schriftprofile, Ressourcentöne (design-obsidian.test.js)" node tests/design-obsidian.test.js
 run "Effekte: Einstellungen, alte Schalter, Leistung, Vibration (vfx.test.js)" node tests/vfx.test.js
 run "Effekte: Schaden, Heilung, Rast, Stufe, Zustände, lokale Krits (ereignis.test.js)" node tests/ereignis.test.js
 run "Artefaktwürfel v5 (Prototyp): Schalter, WebGL, Rückfall (wuerfel3d.test.js)" node tests/wuerfel3d.test.js
