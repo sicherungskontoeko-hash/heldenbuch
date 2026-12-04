@@ -4205,15 +4205,16 @@ function importJson(text) {
       detail:
         'Nicht übernommen: ' + [...new Set(ex.failed)].join(', ') + '. Originaldatei behalten; Speicheranzeige prüfen.'
     });
-    return;
+    return 'failed';
   }
+  /* Rückgabe (FC-002): 'ok' | 'pending' (Speicherung läuft) | 'unsaved' | 'failed' – die Übertragung löscht erst nach Bestätigung */
   if (atomicRequired && atomicBusy && !S.saveErr) {
     pushLog({
       label: 'Geladen – Speicherung läuft',
       total: '…',
       detail: 'Die lokale Speicherung ist noch nicht bestätigt. Bitte warte auf die Speicheranzeige.'
     });
-    return;
+    return 'pending';
   }
   if (S.saveErr) {
     pushLog({
@@ -4222,7 +4223,7 @@ function importJson(text) {
       detail:
         'Der Browserspeicher ist voll oder gesperrt. Die Helden sind nur bis zum Schliessen geöffnet – jetzt über „Exportieren“ sichern.'
     });
-    return;
+    return 'unsaved';
   }
   pushLog({
     label: 'Geladen',
@@ -4232,6 +4233,7 @@ function importJson(text) {
       : (list.length === 1 ? '„' + list[0].name + '“ ist jetzt in deinen Helden' : list.length + ' Helden importiert') +
         (ex.length ? ' · dazu ' + ex.join(', ') : '')
   });
+  return 'ok';
 }
 function openModal(kind, data) {
   S.modal = kind;

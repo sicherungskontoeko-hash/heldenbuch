@@ -517,6 +517,7 @@ function hbDoc(path) {
           q = q
             .then(async () => {
               const v = await hbOpen(t.key, msg, hbHpContext(path, tp));
+              if (dead) return; /* FC-020: nach dem Abmelden keine verspätete Meldung */
               if (msg && v == null) return;
               if (v == null) HB_CACHE.delete(path);
               else HB_CACHE.set(path, v);

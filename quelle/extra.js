@@ -5172,8 +5172,12 @@ function transferHtml() {
 XA.roomNew = () => {
   const code = newRoomCode(($('#roomName') || {}).value);
   joinCamp(code);
+  /* FC-003: nur im selben, noch nicht verlassenen oder neu betretenen Raum SL werden */
+  const room = S.camp,
+    at = campJoinedAt;
+  if (!room) return;
   setTimeout(() => {
-    if (!S.meta.dm) saveMeta({ dm: UID });
+    if (S.camp === room && campJoinedAt === at && !S.meta.dm) saveMeta({ dm: UID });
   }, 1800);
 };
 XA.srv = (t, a) => {
@@ -5208,9 +5212,30 @@ XA.txRecv = () => {
     $('#txCode').focus();
     return;
   }
+  /* FC-005: nur ein Empfang gleichzeitig, mit Zeitlimit */
+  if (txRecvStop) txRecvStop();
   const d = HBDB.doc('transfer/' + c);
-  let done = false;
-  const off = d.onSnapshot((snap) => {
+  let done = false,
+    off = null;
+  const stop = () => {
+    if (txRecvStop === stop) txRecvStop = null;
+    done = true;
+    clearTimeout(limit);
+    const o = off;
+    off = null;
+    if (o) setTimeout(o, 100);
+  };
+  const limit = setTimeout(() => {
+    if (done) return;
+    stop();
+    pushLog({
+      label: 'Übertragung',
+      total: '✗',
+      detail: 'Nichts empfangen. Code prüfen, auf dem anderen Gerät erneut senden und dann nochmals „Empfangen“ tippen.'
+    });
+  }, TX_RECV_MS);
+  txRecvStop = stop;
+  off = d.onSnapshot((snap) => {
     if (done) return;
     if (!snap.exists) {
       pushLog({
@@ -5220,31 +5245,68 @@ XA.txRecv = () => {
       });
       return;
     }
-    done = true;
+    stop();
+    let st;
     try {
-      importJson(JSON.stringify(snap.data()));
-      d.delete();
-      S.txCode = '';
+      st = importJson(JSON.stringify(snap.data()));
     } catch (e) {
       pushLog({
         label: 'Übertragung',
         total: '✗',
         detail: 'Die Daten waren beschädigt' + (e && e.message ? ': ' + e.message : '.')
       });
+      return;
     }
-    setTimeout(off, 100);
+    txSettle(d, st);
   });
+  if (done && off) stop();
 };
+let txRecvStop = null;
+const TX_RECV_MS = 120000;
+/* FC-002: Übertragung erst löschen, wenn die lokale Speicherung bestätigt ist; sonst bleibt der Code gültig */
+function txSettle(d, st, t0 = Date.now()) {
+  if (st !== 'failed') {
+    /* auch nach früherem Speicherfehler: auf das Ergebnis dieses Schreibvorgangs warten */
+    if (atomicRequired && atomicBusy && Date.now() - t0 < 60000) {
+      setTimeout(() => txSettle(d, st, t0), 200);
+      return;
+    }
+    st = atomicBusy || S.saveErr ? 'unsaved' : 'ok';
+  }
+  if (st === 'ok') {
+    d.delete();
+    S.txCode = '';
+    return;
+  }
+  pushLog({
+    label: 'Übertragung',
+    total: '⚠',
+    detail:
+      'Nicht sicher gespeichert – der Code bleibt gültig. Den Helden jetzt exportieren oder Speicher freigeben und erneut empfangen.'
+  });
+}
 function appAutoJoin() {
   const m = /raum=([^&]+)/.exec(location.hash || '');
   if (!m) return;
+  /* FC-008: kaputter Link (z. B. %ZZ) ohne Fehler und ohne Ansichtswechsel verwerfen */
+  let code = '';
+  try {
+    code = decodeURIComponent(m[1]);
+  } catch (e) {}
   const sv = /srv=([a-z]+)/.exec(location.hash);
-  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
   try {
     history.replaceState(null, '', location.pathname);
   } catch (e) {}
+  if (!code || !campSlug(code)) {
+    setTimeout(
+      () => bannerToast('Raumlink ungültig', 'Bitte den Raumcode von deiner Spielleitung von Hand eingeben.'),
+      300
+    );
+    return;
+  }
+  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
   S.view = 'camp';
-  setTimeout(() => joinCamp(decodeURIComponent(m[1])), 300);
+  setTimeout(() => joinCamp(code), 300);
 }
 
 /* ---------- Banner und Porträts ---------- */
