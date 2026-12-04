@@ -11,7 +11,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   };
   const hero = (p, lvl) => p.evaluate((l) => { if (l) hlSetLevel(l); const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; S.view = 'sheet'; S.mg = 'kampf'; render(); }, lvl);
   const vis = (p, sel) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed' && !e.hidden).length, sel);
-  const check = async (p) => { await p.evaluate(() => { XA.boostX(); $('#toast').hidden = true; d20(3, 'Stärke-Wurf', { kind: 'check:str' }); }); await p.waitForTimeout(1500); };
+  const check = async (p) => { await p.evaluate(() => { XA.boostX(); $('#toast').hidden = true; d20(3, 'Stärke-Wurf', { kind: 'check:str' }); }); await p.waitForTimeout(600 + (await p.evaluate(() => Math.max(900, rollHoldMs())))); };
   const boostShown = (p) => p.evaluate(() => { const e = document.getElementById('boostBar'); return !!(e && !e.hidden); });
 
   let [ctx, p] = await page({ width: 1280, height: 900 });
