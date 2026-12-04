@@ -832,6 +832,7 @@ function derive(ch, hb) {
     if (lv('mon') && !ch.shield) opts.push([10 + c.mod.dex + c.mod.wis, 'Ungerüstete Verteidigung 10 + GES + WEI']);
     if (lv('sor') >= 3 && subOf('sor') === 'draconic')
       opts.push([10 + c.mod.dex + c.mod.cha, 'Drachische Widerstandskraft 10 + GES + CHA']);
+    if (lv('sor') >= 3 && subOf('sor') === 'moon') opts.push([10 + c.mod.dex + c.mod.cha, 'Silberhaut 10 + GES + CHA']);
     if (ch.mageArmor) opts.push([13 + c.mod.dex, 'Magierrüstung 13 + GES']);
     if (sp.natAc) opts.push([sp.natAc + c.mod.dex, sp.name + ': Steinhaut ' + sp.natAc + ' + GES']);
   } else {
@@ -1568,7 +1569,13 @@ function derive(ch, hb) {
   if (lv('brd') >= 3 && subOf('brd') === 'klingentakt')
     xd.push({ k: 'takt', label: 'Rhythmuswechsel (1 Taktpunkt)', n: 1, s: 6, res: 'takt' });
   if (lv('fig') >= 3 && subOf('fig') === 'feldkunst')
-    xd.push({ k: 'taktik', label: 'Schwachstelle (1 Taktikpunkt)', n: 1, s: 8, res: 'taktik' });
+    xd.push({
+      k: 'taktik',
+      label: 'Schwachstelle (1 Taktikpunkt)',
+      n: 1,
+      s: lv('fig') >= 18 ? 12 : lv('fig') >= 10 ? 10 : 8,
+      res: 'taktik'
+    });
   if (lv('fig') >= 3 && subOf('fig') === 'arkanklinge')
     xd.push({ k: 'arkan', label: 'Zeichen der Schneide', n: 1, s: 6, note: 'Energie' });
   if (lv('pal') >= 3 && subOf('pal') === 'unnachgiebig')
@@ -1580,8 +1587,8 @@ function derive(ch, hb) {
   if (lv('ran') >= 3 && subOf('ran') === 'wildbund') xd.push({ k: 'zusammen', label: 'Zusammenspiel', n: 1, s: 6 });
   if (lv('cle') >= 3 && subOf('cle') === 'esse') xd.push({ k: 'glut', label: 'Glutsegen', n: 1, s: 4, note: 'Feuer' });
   if (lv('rog') >= 17 && subOf('rog') === 'duellant')
-    xd.push({ k: 'hafen', label: 'Klinge des Hafens (herausgefordert)', n: 3, s: 6 });
-  if (lv('rog') >= 17 && subOf('rog') === 'trugbild') xd.push({ k: 'trugm', label: 'Meister des Trugs', n: 4, s: 6 });
+    xd.push({ k: 'hafen', label: 'Klinge des Hafens (herausgefordert)', n: 2, s: 6 });
+  if (lv('rog') >= 17 && subOf('rog') === 'trugbild') xd.push({ k: 'trugm', label: 'Meister des Trugs', n: 2, s: 6 });
   if (lv('ran') >= 3 && subOf('ran') === 'hunter')
     xd.push({ k: 'colossus', label: 'Kolossjäger (verletztes Ziel)', n: 1, s: 8 });
   if (lv('ran') >= 3 && subOf('ran') === 'stormh')
@@ -1607,7 +1614,13 @@ function derive(ch, hb) {
   if ((ch.invocations || []).includes('lifedrinker') && lv('wlk') >= 9)
     xd.push({ k: 'lifedr', label: 'Lebenstrinker (Paktwaffe)', n: 1, s: 6 });
   if (lv('hxform') && (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).includes('Klinge'))
-    xd.push({ k: 'hx_form_blade', hxGroup: 'hxform', label: 'Wandelklinge (aktiv)', n: 1, s: HX_DIE(lv('hxform')) });
+    xd.push({
+      k: 'hx_form_blade',
+      hxGroup: 'hxform',
+      label: 'Wandelklinge (aktiv)',
+      n: lv('hxform') >= 11 ? 2 : 1,
+      s: HX_DIE(lv('hxform'))
+    });
   if (lv('hxguard') >= 3 && subOf('hxguard') === 'defier')
     xd.push({
       k: 'hx_guard_defier',

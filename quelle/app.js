@@ -1115,11 +1115,12 @@ function weaponAttack(ch, i, o = {}) {
       ': Angriff' +
       (o.cleave ? ' (Durchspalten)' : '') +
       (holy ? ' (Heilige Waffe +' + holy + ')' : '') +
-      (hxStrike ? ' (Henkersschlag, kritisch ab 18)' : '') +
+      (hxStrike ? ' (Henkersschlag: Vorteil, kritisch ab 18)' : '') +
       (tg ? ' gegen ' + tg.name : ''),
     {
       kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''),
       crit: hxStrike ? Math.min(c.critRange, 18) : c.critRange,
+      ...(hxStrike ? { hxAdv: 'Henkersschlag' } : {}),
       parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : [])
     }
   );

@@ -13,7 +13,7 @@ const MORE_SUBS = {
    [3,'Schwere Faust','Deine waffenlosen Schläge verursachen 1W6 + STÄ-Mod Wuchtschaden.'],
    [6,'Felswurf','Bonusaktion im Kampfrausch: Wirf einen Brocken (18 m) – Fernkampfangriff mit STÄ, 2W8 Wucht + Kampfrausch-Bonus; das Ziel macht einen STÄ-Rettungswurf (SG 8 + STÄ + ÜB) oder liegt. KON-Mod-mal pro langer Rast.'],
    [10,'Bebenstoss','Bonusaktion im Kampfrausch, 1× pro Zug: Du stampfst auf – Kreaturen deiner Wahl in 3 m machen einen GES-Rettungswurf oder erleiden 2W6 Wucht und liegen.'],
-   [14,'Unverrückbarer Koloss','Im Kampfrausch kannst du nicht gegen deinen Willen verschoben oder umgeworfen werden, und Angriffe gegen Verbündete in 1,5 m von dir haben Nachteil.']],
+   [14,'Unverrückbarer Koloss','Im Kampfrausch kannst du nicht gegen deinen Willen verschoben oder umgeworfen werden, und du kannst mit deiner Reaktion einem Angriff gegen einen Verbündeten in 1,5 m von dir Nachteil geben.']],
    res:(l,c)=> l>=6?[{k:'felswurf',n:'Felswurf',max:Math.max(1,c.mod.con),reset:'long'}]:[] } ],
  brd:[
   { id:'masken', name:'✦ Gilde der Hofmasken', desc:'Am Hof gewinnt, wer die richtige Maske trägt. Du nutzt drei Masken für unterschiedliche Wirkungen: Mut, Ablenkung und Autorität. Mit wachsender Erfahrung wird die Bühne zum Schauplatz deiner Magie.', feats:[
@@ -60,12 +60,12 @@ const MORE_SUBS = {
  fig:[
   { id:'feldkunst', name:'✦ Meister der Feldkunst', desc:'Du analysierst das Gelände, die Formation und die Möglichkeiten deiner Gefährten. Mit einem Schlachtplan und taktischen Entscheidungen stärkst du das Zusammenspiel der Gruppe.', feats:[
    [3,'Schlachtplan','Würfelst du Initiative, wähle einen Plan für die erste Runde: Angriff (Verbündete in 9 m +1 auf Angriffe), Verteidigung (+1 RK) oder Beweglichkeit (+3 m Bewegung).'],
-   [3,'Taktikpunkte','ÜB Taktikpunkte pro kurzer Rast. Lagewechsel (nach einem Treffer): ein Verbündeter in 9 m bewegt sich bis 3 m ohne Gelegenheitsangriffe. Schwachstelle (bei einem Treffer): +1W8 Schaden, und der nächste Angriff eines Verbündeten gegen das Ziel erhält +2.'],
+   [3,'Taktikpunkte','ÜB + 2 Taktikpunkte pro kurzer Rast. Lagewechsel (nach einem Treffer): ein Verbündeter in 9 m bewegt sich bis 3 m ohne Gelegenheitsangriffe. Schwachstelle (bei einem Treffer): +1W8 Schaden (ab Stufe 10 1W10, ab 18 1W12), und der nächste Angriff eines Verbündeten gegen das Ziel erhält +2.'],
    [7,'Lageblick','Bonusaktion: Du erfährst von einer Kreatur in 18 m, ob ihre RK und ihre aktuellen TP höher oder niedriger als deine sind.'],
    [10,'Eingespieltes Team','Dein Schlachtplan gilt für die ganze Begegnung.'],
    [15,'Gegenzug','Reaktion, 1 Taktikpunkt: Verfehlt ein Angriff einen Verbündeten in 1,5 m von dir, greifst du den Angreifer an.'],
    [18,'Feldherr','Würfelst du Initiative und hast weniger als 2 Taktikpunkte, erhältst du 2 zurück.']],
-   res:(l,c)=>[{k:'taktik',n:'Taktikpunkte',max:c.pb,reset:'short'}] },
+   res:(l,c)=>[{k:'taktik',n:'Taktikpunkte',max:c.pb+2,reset:'short'}] },
   { id:'arkanklinge', name:'✦ Orden der Arkanklinge', desc:'Du hast gelernt, Zeichen der Macht in Stahl zu schreiben. Deine Arkanladungen stärken die Schneide, schützen dich im entscheidenden Augenblick oder versetzen dich über kurze Strecken.', feats:[
    [3,'Klingenzeichen','Arkanladungen = INT-Mod + 1 (mindestens 2) pro kurzer Rast. Zeichen der Schneide (Bonusaktion, 1 Minute): Waffe +1W6 Energieschaden. Schildzeichen (Reaktion): +4 RK gegen einen Angriff. Sprungzeichen (Bonusaktion): Teleport bis 6 m.'],
    [7,'Gebundene Waffe','Nach einer kurzen Rast bindest du eine Waffe an dich: Du kannst sie nicht entwaffnet bekommen und rufst sie als Bonusaktion aus bis zu 30 m in die Hand.'],
@@ -82,7 +82,7 @@ const MORE_SUBS = {
    [17,'Herr der Stille','Aktion, 3 Fokuspunkte: 1 Minute lang umgibt dich eine 6-m-Zone der Stille, die mit dir wandert. Darin kann niemand Zauber mit verbaler Komponente wirken, und du hast Vorteil auf Angriffe gegen Kreaturen darin.']] },
   { id:'waage', name:'✦ Hüter der Lebenswaage', desc:'Leben und Schmerz sind zwei Schalen derselben Waage. Mit ruhigem Atem und einem Griff an die richtige Stelle hältst du sie im Gleichgewicht.', feats:[
    [3,'Ruhiger Atem','Übung in Heilkunde. Bonusaktion, 1 Fokuspunkt: Eine Kreatur in 9 m erhält temporäre TP in Höhe eines Kampfkunstwürfels + WEI-Mod.'],
-   [3,'Druckpunkte','Triffst du eine Kreatur, 1 Fokuspunkt: Sie hat bis zum Ende deines nächsten Zuges Nachteil auf Angriffe.'],
+   [3,'Druckpunkte','Triffst du eine Kreatur, 1 Fokuspunkt: Sie macht einen KON-Rettungswurf gegen deinen Fokus-SG und hat bei Misserfolg bis zum Ende deines nächsten Zuges Nachteil auf Angriffe.'],
    [6,'Waage halten','Verbündete in 3 m von dir haben Vorteil auf Todesrettungswürfe. Heilst du jemanden, erhält er zusätzlich TP in Höhe der halben Mönchsstufe.'],
    [11,'Lebensfaden','Reaktion, 2 Fokuspunkte: Fällt ein Verbündeter in 9 m auf 0 TP, hat er stattdessen 1 TP + einen Kampfkunstwürfel.'],
    [17,'Gleichgewicht der Welt','Aktion, 1× pro langer Rast: Verbündete in 9 m heilen 4 Kampfkunstwürfel; Feinde in 9 m machen einen KON-Rettungswurf oder erleiden 4 Kampfkunstwürfel nekrotischen Schaden.']],
@@ -123,14 +123,14 @@ const MORE_SUBS = {
    [3,'Herausforderung','Bonusaktion: Fordere eine Kreatur in 9 m für 1 Minute heraus. Solange keine andere Kreatur in 1,5 m von dir steht, darfst du gegen sie Hinterhältigen Angriff auch ohne Vorteil einsetzen; du hast Vorteil auf Akrobatik.'],
    [9,'Riposte','Reaktion: Verfehlt dich ein Nahkampfangriff, greifst du den Angreifer an (Hinterhältiger Angriff möglich, wenn du ihn in diesem Zug noch nicht genutzt hast).'],
    [13,'Seemannsglück','Nach einem verfehlten Angriff oder misslungenen Rettungswurf: +1W8 auf das Ergebnis. ÜB-mal pro langer Rast.'],
-   [17,'Klinge des Hafens','Gegen eine herausgeforderte Kreatur erzielst du bei 19–20 kritische Treffer, und dein Hinterhältiger Angriff verursacht +3W6.']],
+   [17,'Klinge des Hafens','Gegen eine herausgeforderte Kreatur erzielst du bei 19–20 kritische Treffer, und dein Hinterhältiger Angriff verursacht +2W6.']],
    res:(l,c)=> l>=13?[{k:'seeglueck',n:'Seemannsglück',max:c.pb,reset:'long'}]:[] },
   { id:'trugbild', name:'✦ Trugbilddieb', desc:'Mit Spiegelbildern und Täuschungen lenkst du die Aufmerksamkeit von dir ab. Deine Trugbilder eröffnen dir Gelegenheiten für Angriffe, Rückzug und unerwartete Bewegungen.', feats:[
    [3,'Täuschungsbild','Trugladungen = INT-Mod + 1 (mindestens 2) pro kurzer Rast. Bonusaktion, 1 Ladung: Ein Trugbild von dir erscheint in 9 m (1 Minute). Kreaturen, die dich angreifen und das Bild sehen, haben Nachteil, bis sie es mit einer Aktion durchschauen (INT-Probe gegen 8 + ÜB + INT).'],
    [3,'Fingerspiel','Du lernst den Zaubertrick Kleine Illusion (INT ist dein Zauberattribut).'],
    [9,'Doppelgängerschritt','Reaktion, 1 Ladung, wenn ein Angriff dich trifft: Du tauschst den Platz mit deinem Trugbild – der Angriff verfehlt.'],
    [13,'Gestohlenes Gesicht','Selbstverkleidung beliebig oft ohne Zauberplatz; Vorteil auf Täuschen, solange du verkleidet bist.'],
-   [17,'Meister des Trugs','Dein Hinterhältiger Angriff gegen eine Kreatur, die dein Trugbild in diesem Kampf angegriffen hat, verursacht +4W6, und sie ist bis zum Ende ihres nächsten Zuges benommen (keine Reaktionen).']],
+   [17,'Meister des Trugs','Dein Hinterhältiger Angriff gegen eine Kreatur, die dein Trugbild in diesem Kampf angegriffen hat, verursacht +2W6, und sie kann bis zum Ende ihres nächsten Zuges keine Reaktionen nutzen.']],
    spells:{3:['minor-illusion']}, res:(l,c)=>[{k:'trug',n:'Trugladungen',max:Math.max(2,c.mod.int+1),reset:'short'}] } ],
  sor:[
   { id:'chaos', name:'✦ Chaosgeborener', desc:'Deine Magie trägt den Funken des Chaos. Unberechenbarkeit ist Teil deiner Kunst: Du lernst, ihre überraschenden Wirkungen zu nutzen, statt dich vor ihnen zu fürchten.', spells:{3:['color-spray','magic-missile','blur','enlarge-reduce'],5:['blink','haste'],7:['confusion','polymorph'],9:['animate-objects','seeming']}, feats:[
@@ -177,10 +177,10 @@ const MORE_SUBS = {
   { id:'spiegel', name:'✦ Schule des Spiegelwerks', desc:'Jeder Spiegel fängt Licht und Magie. Deine Trugbilder glänzen wie poliertes Glas, ihre Scherben können Angreifer schneiden, und mit der Zeit wirfst du sogar fremde Magie zurück.', feats:[
    [3,'Spiegelscherbe','Spiegelbilder ist für dich immer vorbereitet und erzeugt ein zusätzliches Bild.'],
    [3,'Glanzlicht','Du lernst Kleine Illusion; deine Illusionen können helles Licht in 3 m ausstrahlen.'],
-   [6,'Spiegelsplitter','Wird eines deiner Spiegelbilder zerstört, erleidet der Angreifer 2W6 Hiebschaden durch Scherben.'],
-   [10,'Gespiegelte Magie','Reaktion, 1× pro langer Rast, wenn du Ziel eines Zaubers bis Grad 3 bist: Du machst den Rettungswurf mit Vorteil; gelingt er, trifft der Zauber stattdessen den Wirker.'],
+   [6,'Spiegelsplitter','Wird eines deiner Spiegelbilder zerstört, erleidet der Angreifer 2W6 + INT-Mod Hiebschaden durch Scherben.'],
+   [10,'Gespiegelte Magie','Reaktion, INT-Mod-mal (mindestens 1) pro langer Rast, wenn du Ziel eines Zaubers bis Grad 5 bist: Du machst den Rettungswurf mit Vorteil; gelingt er, trifft der Zauber stattdessen den Wirker.'],
    [14,'Spiegelsaal','Aktion, 1× pro langer Rast, 1 Minute (Konzentration): Ein 9-m-Würfel aus Spiegeln. Kreaturen deiner Wahl darin machen einen WEI-Rettungswurf oder sind verwirrt (Nachteil auf Angriffe, halbe Bewegung); Fernkampf- und Zauberangriffe in den Würfel haben Nachteil.']],
-   spells:{3:['mirror-image','minor-illusion']}, res:(l)=>(l>=10?[{k:'gespiegelt',n:'Gespiegelte Magie',max:1,reset:'long'}]:[]).concat(l>=14?[{k:'spsaal',n:'Spiegelsaal',max:1,reset:'long'}]:[]) } ]
+   spells:{3:['mirror-image','minor-illusion']}, res:(l,c)=>(l>=10?[{k:'gespiegelt',n:'Gespiegelte Magie',max:Math.max(1,c.mod.int),reset:'long'}]:[]).concat(l>=14?[{k:'spsaal',n:'Spiegelsaal',max:1,reset:'long'}]:[]) } ]
 };
 /* Unterklassen der eigenen Heldenbuch-Klassen */
 const MORE_HB_SUBS = {
