@@ -227,6 +227,7 @@ run "Lesbarkeit: Kontrast in allen Stimmungen (kontrast.test.js)" node tests/kon
 run "Stimmungen: Wechsel, Zeichenrate, Aus und reduzierte Bewegung (stimmung.test.js)" node tests/stimmung.test.js
 run "Design 4.12.: Obsidian-Standard, Schriftprofile, Ressourcentöne (design-obsidian.test.js)" node tests/design-obsidian.test.js
 run "Effekte: Einstellungen, alte Schalter, Leistung, Vibration (vfx.test.js)" node tests/vfx.test.js
+run "Würfelergebnis bleibt 1 s stehen, dann Schadensfenster (wuerfel-pause.test.js)" node tests/wuerfel-pause.test.js
 run "Effekte: Schaden, Heilung, Rast, Stufe, Zustände, lokale Krits (ereignis.test.js)" node tests/ereignis.test.js
 run "Artefaktwürfel v5 (Prototyp): Schalter, WebGL, Rückfall (wuerfel3d.test.js)" node tests/wuerfel3d.test.js
 run "Effekte: Ton, Hintergrundgeräusche, Vibration (ton.test.js)" node tests/ton.test.js

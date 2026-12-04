@@ -935,9 +935,12 @@ function d20(mod, label, opts = {}) {
   else if (ch === cur() && ch && !S.lastRoll.noBoost && !opts.preview && typeof showBoost === 'function' && c) {
     const roll = S.lastRoll;
     if (typeof boostAuto !== 'function' || boostAuto(c, k.type))
-      setTimeout(() => {
-        if (cur()?.id === roll.cid && S.lastRoll === roll) showBoost(c, roll);
-      }, 900);
+      setTimeout(
+        () => {
+          if (cur()?.id === roll.cid && S.lastRoll === roll) showBoost(c, roll);
+        },
+        Math.max(900, rollHoldMs())
+      );
     else boost = 1;
   }
   pushLog({
@@ -1179,7 +1182,7 @@ function weaponAttack(ch, i, o = {}) {
     if (S.dp === pending && damagePendingOK(pending, ch)) {
       if (pending.ui === undefined) renderDmgPrompt();
     }
-  }, 650);
+  }, rollHoldMs());
 }
 /* Waffenangriffe besitzen wie Strahlen eigene UI-Identität. Veraltete oder verdrängte Dialoge
    dürfen weder eine neue Aktion blockieren noch einen anderen Dialog schliessen. */
@@ -2133,7 +2136,7 @@ function saAttack() {
   const k = o.k;
   setTimeout(() => {
     if (S.sa === o && o.k === k && o.phase === 'result' && !saStale()) renderSaResult(o);
-  }, 650);
+  }, rollHoldMs());
 }
 const ORB_TYPES = ['Säure', 'Kälte', 'Feuer', 'Blitz', 'Gift', 'Schall'];
 const BURST_TYPES = [...ORB_TYPES, 'psychisch'];
