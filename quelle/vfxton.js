@@ -24,6 +24,7 @@ function tonEvent(kind, o) {
 }
 /* ---- Hintergrundgeräusche je Stimmung ---- */
 const TON_AMB = {
+  obsidian: { lp: 420, gust: 0.12, lfo: 0.06, level: 0.45 },
   warm: { lp: 650, gust: 0.15, lfo: 0.12, crackle: true },
   episch: { lp: 900, gust: 0.45, lfo: 0.07 },
   gruselig: { lp: 360, gust: 0.6, lfo: 0.05 },

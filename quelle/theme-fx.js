@@ -1,7 +1,8 @@
 /* ==== Stimmungen: kräftige Verzierungen, Licht-Ebenen und Reaktionen auf kritische Würfe ==== */
 const CARDS = '.panel,.blk,.hero,.comp,.mob,.dlg,.summary,.themep';
 (function themeFxCss() {
-  const T = (k) => 'html[data-theme="' + esc(k) + '"]:not([data-fx="dezent"])';
+  /* Verzierungen der Stimmungen nur im Schriftprofil «Original»; «Royal» bleibt bewusst ruhig (Designauftrag 4.12.) */
+  const T = (k) => 'html[data-theme="' + esc(k) + '"]:not([data-fx="dezent"]):not([data-fp="royal"])';
   const all = (k, sel) =>
     sel
       .split(',')
@@ -9,6 +10,8 @@ const CARDS = '.panel,.blk,.hero,.comp,.mob,.dlg,.summary,.themep';
       .join(',');
   let c = '';
   c += '#scene::before{transition:filter .45s ease,opacity .45s ease}';
+  c += 'html[data-theme="obsidian"] #scene::before{filter:grayscale(1) contrast(1.1) brightness(.62)}';
+  c += '.tsw[data-arg="obsidian"]::before{filter:grayscale(1) brightness(.7)}';
   c += 'html[data-theme="warm"] #scene::before{filter:saturate(1.08) contrast(1.04) brightness(.88)}';
   c += 'html[data-theme="episch"] #scene::before{filter:saturate(1.06) contrast(1.05) brightness(.86)}';
   c += 'html[data-theme="gruselig"] #scene::before{filter:saturate(.92) contrast(1.08) brightness(.74)}';

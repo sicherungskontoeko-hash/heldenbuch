@@ -15,5 +15,8 @@ if command -v node >/dev/null; then node --check "$TMP" || { echo "Build abgebro
 ASSETS=(scenes.js pics.js subpics.js assets.js mobpics.js)
 CODE="$TMPD/code.js"; for f in "${FILES[@]}"; do case " ${ASSETS[*]} " in *" $f "*) ;; *) cat "$f" >> "$CODE";; esac; done
 if command -v node >/dev/null; then node --check "$CODE" || { echo "Build abgebrochen: Syntaxfehler im Programmcode" >&2; exit 1; }; fi
-{ cat shell.html; for f in "${ASSETS[@]}"; do echo '<script>'; cat "$f"; echo '</script>'; done; echo '<script>'; cat "$CODE"; echo '</script>'; } > index.html
+# Inter (Schriftprofil «Royal») steckt auch in der Browserfassung lokal: Bedienung und Zahlen sehen überall gleich aus,
+# ohne Netz und ohne Ersatzschrift (Designauftrag 4.12.: keine externen Schriftabhängigkeiten für die Grundschrift).
+INTER="$(base64 < fonts/inter/files/inter-latin-wght-normal.woff2 | tr -d '\n\r')"
+{ cat shell.html; echo "<style>@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,$INTER) format('woff2')}</style>"; for f in "${ASSETS[@]}"; do echo '<script>'; cat "$f"; echo '</script>'; done; echo '<script>'; cat "$CODE"; echo '</script>'; } > index.html
 wc -c index.html

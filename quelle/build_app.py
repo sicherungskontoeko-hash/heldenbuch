@@ -26,6 +26,9 @@ for fam, folder, specs in [('Cinzel', 'cinzel', [(500, 'normal'), (600, 'normal'
     for w, st in specs:
         fp = os.path.join(FONTS, folder, 'files', f'{folder}-latin-{w}-{st}.woff2')
         faces.append("@font-face{font-family:'%s';font-style:%s;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}" % (fam, st, w, b64(fp)))
+# Inter als variable Schrift (ein File für alle Stärken 100–900), Bedienung und Zahlen im Profil «Royal»
+faces.append("@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}"
+             % b64(os.path.join(FONTS, 'inter', 'files', 'inter-latin-wght-normal.woff2')))
 font_css = '<style>' + ''.join(faces) + '</style>'
 
 shell = rd('shell.html')

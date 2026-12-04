@@ -1,197 +1,248 @@
 /* ==== Stimmungen: ändern nur das Aussehen (Farben, Schrift, Hintergrund-Effekt), nie die Funktion ==== */
 const THEMES = {
-  warm: {
-    name: 'Warm',
-    desc: 'Kerzenlicht und Glut',
+  obsidian: {
+    name: 'Obsidian und Messing',
+    desc: 'Schwarzer Stein, gebürstetes Messing',
     font: '"Cinzel"',
     c: {
-      bg: '#130E0A',
-      bg2: '#1A130E',
-      surface: '#211812',
-      raised: '#2B2018',
-      sunk: '#0F0B08',
-      ink: '#F1E6D0',
-      muted: '#B9A587',
-      faint: '#8A7863',
-      gold: '#E2AE52',
-      'gold-hi': '#F6D58E',
-      'gold-ink': '#1B1209',
-      ember: '#E0763A',
-      wine: '#B9474A',
-      moss: '#86B07A',
-      arcane: '#B28DE0',
-      'card-a': '#2E2219',
-      'card-b': '#1C1510',
-      'gold-lo': '#8a5d1e'
+      bg: '#161819',
+      bg2: '#1B1E1F',
+      surface: '#202324',
+      raised: '#292D2E',
+      sunk: '#0F1112',
+      ink: '#EEEAE2',
+      muted: '#A9AEAD',
+      faint: '#7D8181',
+      gold: '#C6A46C',
+      'gold-hi': '#D4BD95',
+      'gold-ink': '#19160F',
+      ember: '#858C89',
+      wine: '#C37578',
+      moss: '#84A68C',
+      arcane: '#91A9B9',
+      'card-a': '#292D2E',
+      'card-b': '#202324',
+      'gold-lo': '#776547',
+      res: '#A6AEAA',
+      border: '#393D3D'
     },
     rgb: {
-      gold: '226,174,82',
-      'gold-hi': '246,213,142',
-      wine: '185,71,74',
-      arcane: '178,141,224',
-      ember: '224,118,58',
-      bg: '19,14,10',
-      line: '222,176,104',
-      deep: '10,6,4',
-      glow1: '224,118,58',
-      glow2: '178,141,224',
-      glow3: '226,174,82'
+      gold: '198,164,108',
+      'gold-hi': '212,189,149',
+      wine: '195,117,120',
+      arcane: '145,169,185',
+      ember: '133,140,137',
+      bg: '22,24,25',
+      line: '169,174,173',
+      deep: '10,11,11',
+      glow1: '198,164,108',
+      glow2: '133,140,137',
+      glow3: '212,189,149'
+    },
+    fx: { mode: 'rise', colors: ['198,164,108', '166,174,170', '220,200,160'], n: 18, big: 1 }
+  },
+  warm: {
+    name: 'Warm',
+    desc: 'Räuchereiche, Kupfer, Kerzenlicht',
+    font: '"Cinzel"',
+    c: {
+      bg: '#201613',
+      bg2: '#251A16',
+      surface: '#2A1E19',
+      raised: '#362720',
+      sunk: '#160F0D',
+      ink: '#F4E5D4',
+      muted: '#C4AC98',
+      faint: '#937F70',
+      gold: '#D59B70',
+      'gold-hi': '#E0B593',
+      'gold-ink': '#21140F',
+      ember: '#AB7D59',
+      wine: '#D47E72',
+      moss: '#9CAB83',
+      arcane: '#8CA9AD',
+      'card-a': '#362720',
+      'card-b': '#2A1E19',
+      'gold-lo': '#845F46',
+      res: '#B8ADA0',
+      border: '#4B382E'
+    },
+    rgb: {
+      gold: '213,155,112',
+      'gold-hi': '224,181,147',
+      wine: '212,126,114',
+      arcane: '140,169,173',
+      ember: '171,125,89',
+      bg: '32,22,19',
+      line: '196,172,152',
+      deep: '14,10,9',
+      glow1: '213,155,112',
+      glow2: '171,125,89',
+      glow3: '224,181,147'
     },
     fx: { mode: 'rise', colors: ['255,214,140', '226,130,60', '255,170,80'], n: 48, big: 1.25 }
   },
   episch: {
     name: 'Episch',
-    desc: 'Gold, Sternennacht, Heldenmut',
+    desc: 'Nachtsamt und Königsgold',
     font: '"Cinzel Decorative","Cinzel"',
     c: {
-      bg: '#0A0F1E',
-      bg2: '#0F1528',
-      surface: '#151C33',
-      raised: '#1C2542',
-      sunk: '#070B16',
-      ink: '#EEF1FB',
-      muted: '#A9B1CF',
-      faint: '#78809F',
-      gold: '#F0C14B',
-      'gold-hi': '#FFE38F',
-      'gold-ink': '#1A1404',
-      ember: '#F0963A',
-      wine: '#C94B55',
-      moss: '#8CC27F',
-      arcane: '#9FB4FF',
-      'card-a': '#1C2542',
-      'card-b': '#111830',
-      'gold-lo': '#9A7314'
+      bg: '#101825',
+      bg2: '#151E2F',
+      surface: '#192439',
+      raised: '#222F46',
+      sunk: '#0B111A',
+      ink: '#F0EDE7',
+      muted: '#ADB9CA',
+      faint: '#7E8999',
+      gold: '#E0C17B',
+      'gold-hi': '#E6D0A1',
+      'gold-ink': '#1C180F',
+      ember: '#758BA8',
+      wine: '#DB8790',
+      moss: '#9CBBA2',
+      arcane: '#9EBBE0',
+      'card-a': '#222F46',
+      'card-b': '#192439',
+      'gold-lo': '#827554',
+      res: '#B6BFC8',
+      border: '#35445C'
     },
     rgb: {
-      gold: '240,193,75',
-      'gold-hi': '255,227,143',
-      wine: '201,75,85',
-      arcane: '159,180,255',
-      ember: '240,150,58',
-      bg: '10,15,30',
-      line: '240,193,75',
-      deep: '4,6,14',
-      glow1: '240,193,75',
-      glow2: '90,120,255',
-      glow3: '255,227,143'
+      gold: '224,193,123',
+      'gold-hi': '230,208,161',
+      wine: '219,135,144',
+      arcane: '158,187,224',
+      ember: '117,139,168',
+      bg: '16,24,37',
+      line: '173,185,202',
+      deep: '7,11,17',
+      glow1: '224,193,123',
+      glow2: '117,139,168',
+      glow3: '230,208,161'
     },
     fx: { mode: 'spark', colors: ['255,231,150', '255,190,90', '255,255,230'], n: 70, big: 1.35 }
   },
   gruselig: {
     name: 'Gruselig',
-    desc: 'Nebel, Moder, fahles Licht',
+    desc: 'Moor, Asche, fahles Silber',
     font: '"IM Fell English SC","Cinzel"',
     c: {
-      bg: '#0A0E0B',
-      bg2: '#0F1510',
-      surface: '#141B16',
-      raised: '#1B241D',
-      sunk: '#060907',
-      ink: '#DCE3D5',
-      muted: '#96A28F',
-      faint: '#67715F',
-      gold: '#A6CF8C',
-      'gold-hi': '#D6F2BE',
-      'gold-ink': '#0C1408',
-      ember: '#7E9C68',
-      wine: '#9A3341',
-      moss: '#8FBF6F',
-      arcane: '#9FA8C9',
-      'card-a': '#1B241D',
-      'card-b': '#101611',
-      'gold-lo': '#4E6B3A'
+      bg: '#141916',
+      bg2: '#1A201C',
+      surface: '#202722',
+      raised: '#2A332C',
+      sunk: '#0E120F',
+      ink: '#E2E8DD',
+      muted: '#AAB7AA',
+      faint: '#7D887E',
+      gold: '#B2C4A1',
+      'gold-hi': '#C3D1B6',
+      'gold-ink': '#162018',
+      ember: '#758475',
+      wine: '#CE8084',
+      moss: '#9BB18A',
+      arcane: '#8FB0B1',
+      'card-a': '#2A332C',
+      'card-b': '#202722',
+      'gold-lo': '#6B7762',
+      res: '#A7ADA4',
+      border: '#3B473D'
     },
     rgb: {
-      gold: '166,207,140',
-      'gold-hi': '214,242,190',
-      wine: '154,51,65',
-      arcane: '159,168,201',
-      ember: '126,156,104',
-      bg: '10,14,11',
-      line: '166,207,140',
-      deep: '3,5,4',
-      glow1: '90,130,90',
-      glow2: '120,120,150',
-      glow3: '166,207,140'
+      gold: '178,196,161',
+      'gold-hi': '195,209,182',
+      wine: '206,128,132',
+      arcane: '143,176,177',
+      ember: '117,132,117',
+      bg: '20,25,22',
+      line: '170,183,170',
+      deep: '9,11,10',
+      glow1: '178,196,161',
+      glow2: '117,132,117',
+      glow3: '195,209,182'
     },
     fx: { mode: 'fog', colors: ['170,200,170', '140,170,150', '190,210,190'], n: 14, big: 1.4 }
   },
   romantisch: {
     name: 'Romantisch',
-    desc: 'Rosé, Kerzen, Blütenblätter',
+    desc: 'Pflaumensamt, Perlmutt, Rosenmetall',
     font: '"Cormorant Garamond","Cinzel"',
     c: {
-      bg: '#1A0E13',
-      bg2: '#21121A',
-      surface: '#2A1720',
-      raised: '#351E29',
-      sunk: '#12090D',
-      ink: '#F8E9EE',
-      muted: '#C9A7B2',
-      faint: '#96737E',
-      gold: '#EBB4A2',
-      'gold-hi': '#FADBD0',
-      'gold-ink': '#2A0F17',
-      ember: '#DD7690',
-      wine: '#C24A61',
-      moss: '#9CC59A',
-      arcane: '#CFA4E2',
-      'card-a': '#351E29',
-      'card-b': '#22121A',
-      'gold-lo': '#A26F60'
+      bg: '#25191F',
+      bg2: '#2B1E25',
+      surface: '#31232B',
+      raised: '#402D36',
+      sunk: '#1A1216',
+      ink: '#F5E8E8',
+      muted: '#C8AFBA',
+      faint: '#97828C',
+      gold: '#DFB6A6',
+      'gold-hi': '#E7C8BD',
+      'gold-ink': '#27191C',
+      ember: '#AF889B',
+      wine: '#E18C99',
+      moss: '#9EB9A1',
+      arcane: '#A3B5CB',
+      'card-a': '#402D36',
+      'card-b': '#31232B',
+      'gold-lo': '#8B6F69',
+      res: '#BEB2B1',
+      border: '#59404C'
     },
     rgb: {
-      gold: '235,180,162',
-      'gold-hi': '250,219,208',
-      wine: '194,74,97',
-      arcane: '207,164,226',
-      ember: '221,118,144',
-      bg: '26,14,19',
-      line: '235,180,162',
-      deep: '12,5,8',
-      glow1: '221,118,144',
-      glow2: '207,164,226',
-      glow3: '235,180,162'
+      gold: '223,182,166',
+      'gold-hi': '231,200,189',
+      wine: '225,140,153',
+      arcane: '163,181,203',
+      ember: '175,136,155',
+      bg: '37,25,31',
+      line: '200,175,186',
+      deep: '17,11,14',
+      glow1: '223,182,166',
+      glow2: '175,136,155',
+      glow3: '231,200,189'
     },
     fx: { mode: 'petal', colors: ['244,160,180', '250,200,210', '230,120,150'], n: 32, big: 1.15, hearts: 0 }
   },
   lustig: {
     name: 'Lustig',
-    desc: 'Bunt, verspielt, Konfetti',
+    desc: 'Tintenpetrol, Honig, Konfetti',
     font: '"Fredoka","Cinzel"',
     c: {
-      bg: '#17123B',
-      bg2: '#1E1849',
-      surface: '#262058',
-      raised: '#312A6B',
-      sunk: '#100C2C',
-      ink: '#FFF8F0',
-      muted: '#CBC4F2',
-      faint: '#958DC4',
-      gold: '#FFD23F',
-      'gold-hi': '#FFE98A',
-      'gold-ink': '#2A1E00',
-      ember: '#FF6B9A',
-      wine: '#FF5E5B',
-      moss: '#7BE07B',
-      arcane: '#4FD1C5',
-      'card-a': '#312A6B',
-      'card-b': '#211B52',
-      'gold-lo': '#B8901A'
+      bg: '#15282B',
+      bg2: '#1B3033',
+      surface: '#20373A',
+      raised: '#2B4445',
+      sunk: '#0F1C1E',
+      ink: '#F7F0DE',
+      muted: '#B4C7C0',
+      faint: '#849793',
+      gold: '#F0CB77',
+      'gold-hi': '#F2D89B',
+      'gold-ink': '#262010',
+      ember: '#C59572',
+      wine: '#EE9590',
+      moss: '#A9C592',
+      arcane: '#A1CADB',
+      'card-a': '#2B4445',
+      'card-b': '#20373A',
+      'gold-lo': '#8D8255',
+      res: '#B3C0B9',
+      border: '#405D5D'
     },
     rgb: {
-      gold: '255,210,63',
-      'gold-hi': '255,233,138',
-      wine: '255,94,91',
-      arcane: '79,209,197',
-      ember: '255,107,154',
-      bg: '23,18,59',
-      line: '255,210,63',
-      deep: '10,8,30',
-      glow1: '255,107,154',
-      glow2: '79,209,197',
-      glow3: '255,210,63'
+      gold: '240,203,119',
+      'gold-hi': '242,216,155',
+      wine: '238,149,144',
+      arcane: '161,202,219',
+      ember: '197,149,114',
+      bg: '21,40,43',
+      line: '180,199,192',
+      deep: '9,18,19',
+      glow1: '240,203,119',
+      glow2: '197,149,114',
+      glow3: '242,216,155'
     },
     fx: {
       mode: 'confetti',
@@ -202,118 +253,124 @@ const THEMES = {
   },
   kalt: {
     name: 'Kalt',
-    desc: 'Eis, Schnee, Nordwind',
+    desc: 'Gletscherschiefer, Zinn, Eislicht',
     font: '"Marcellus SC","Cinzel"',
     c: {
-      bg: '#09121A',
-      bg2: '#0D1822',
-      surface: '#122030',
-      raised: '#18293B',
-      sunk: '#060D13',
-      ink: '#EAF4F9',
-      muted: '#9EB5C2',
-      faint: '#6D8695',
-      gold: '#A6DCF2',
-      'gold-hi': '#E4F7FF',
-      'gold-ink': '#06202C',
-      ember: '#73B9E2',
-      wine: '#D46A7C',
-      moss: '#8FD0B6',
-      arcane: '#B9C6FF',
-      'card-a': '#18293B',
-      'card-b': '#0F1C29',
-      'gold-lo': '#4F8AA6'
+      bg: '#15212B',
+      bg2: '#1A2834',
+      surface: '#1E2F3D',
+      raised: '#2A3C4C',
+      sunk: '#0F171E',
+      ink: '#EDF4F6',
+      muted: '#ACBFCC',
+      faint: '#7F909C',
+      gold: '#C0D7E1',
+      'gold-hi': '#D0E1E8',
+      'gold-ink': '#17252E',
+      ember: '#789BB1',
+      wine: '#D98B9C',
+      moss: '#91BCAE',
+      arcane: '#8DBED9',
+      'card-a': '#2A3C4C',
+      'card-b': '#1E2F3D',
+      'gold-lo': '#73858F',
+      res: '#B4B9BF',
+      border: '#405564'
     },
     rgb: {
-      gold: '166,220,242',
-      'gold-hi': '228,247,255',
-      wine: '212,106,124',
-      arcane: '185,198,255',
-      ember: '115,185,226',
-      bg: '9,18,26',
-      line: '166,220,242',
-      deep: '3,8,12',
-      glow1: '115,185,226',
-      glow2: '185,198,255',
-      glow3: '228,247,255'
+      gold: '192,215,225',
+      'gold-hi': '208,225,232',
+      wine: '217,139,156',
+      arcane: '141,190,217',
+      ember: '120,155,177',
+      bg: '21,33,43',
+      line: '172,191,204',
+      deep: '9,15,19',
+      glow1: '192,215,225',
+      glow2: '120,155,177',
+      glow3: '208,225,232'
     },
     fx: { mode: 'snow', colors: ['255,255,255', '220,240,255'], n: 95, big: 1.15, gust: true }
   },
   blutig: {
     name: 'Blutig',
-    desc: 'Tiefrot, Schatten, Gefahr',
+    desc: 'Geschwärztes Eisen, Ochsenblut, Stahl',
     font: '"Pirata One","Cinzel"',
     c: {
-      bg: '#0D0505',
-      bg2: '#140808',
-      surface: '#1C0B0B',
-      raised: '#260F0F',
-      sunk: '#080303',
-      ink: '#F3E5E5',
-      muted: '#BC9C9C',
-      faint: '#846464',
-      gold: '#D42A39',
-      'gold-hi': '#FF7B7B',
-      'gold-ink': '#FFF2F2',
-      ember: '#B5161C',
-      wine: '#FF4D4F',
-      moss: '#9AB57F',
-      arcane: '#C58FB0',
-      'card-a': '#260F0F',
-      'card-b': '#170808',
-      'gold-lo': '#7A0F18'
+      bg: '#1B1114',
+      bg2: '#23161A',
+      surface: '#2A1B20',
+      raised: '#39242A',
+      sunk: '#130C0E',
+      ink: '#F5E7E5',
+      muted: '#C8AEB0',
+      faint: '#947F81',
+      gold: '#CEB8AA',
+      'gold-hi': '#DCC8BF',
+      'gold-ink': '#241718',
+      ember: '#A55B60',
+      wine: '#F18B90',
+      moss: '#A5B798',
+      arcane: '#A4B2C4',
+      'card-a': '#39242A',
+      'card-b': '#2A1B20',
+      'gold-lo': '#7D6D67',
+      res: '#B9AEA9',
+      border: '#56353D'
     },
     rgb: {
-      gold: '224,48,63',
-      'gold-hi': '255,123,123',
-      wine: '255,77,79',
-      arcane: '197,143,176',
-      ember: '181,22,28',
-      bg: '13,5,5',
-      line: '224,48,63',
-      deep: '5,1,1',
-      glow1: '181,22,28',
-      glow2: '90,10,20',
-      glow3: '224,48,63'
+      gold: '206,184,170',
+      'gold-hi': '220,200,191',
+      wine: '241,139,144',
+      arcane: '164,178,196',
+      ember: '165,91,96',
+      bg: '27,17,20',
+      line: '200,174,176',
+      deep: '12,8,9',
+      glow1: '206,184,170',
+      glow2: '165,91,96',
+      glow3: '220,200,191'
     },
     fx: { mode: 'spark', colors: ['255,80,50', '220,40,40', '255,150,80', '140,20,20'], n: 65, big: 1.25 }
   },
   mystisch: {
     name: 'Mystisch',
-    desc: 'Violett, Sternenstaub, Geheimnis',
+    desc: 'Amethystglas, Opal, Sternenlicht',
     font: '"Cinzel Decorative","Cinzel"',
     c: {
-      bg: '#0E0A1B',
-      bg2: '#140F26',
-      surface: '#1B1433',
-      raised: '#241B42',
-      sunk: '#090613',
-      ink: '#F0EAFF',
-      muted: '#AFA4D2',
-      faint: '#7B70A2',
-      gold: '#CBA9FF',
-      'gold-hi': '#ECDFFF',
-      'gold-ink': '#1A0D33',
-      ember: '#7FD8EA',
-      wine: '#E06A9A',
-      moss: '#8FD6B0',
-      arcane: '#F3A8E8',
-      'card-a': '#241B42',
-      'card-b': '#161029',
-      'gold-lo': '#7652B8'
+      bg: '#1C1629',
+      bg2: '#241D32',
+      surface: '#2B233A',
+      raised: '#382D49',
+      sunk: '#140F1D',
+      ink: '#F1EAF8',
+      muted: '#C4B7D5',
+      faint: '#9287A1',
+      gold: '#CDB9E8',
+      'gold-hi': '#DACAEE',
+      'gold-ink': '#241A34',
+      ember: '#8CB7B9',
+      wine: '#DF8FA9',
+      moss: '#9CBEB1',
+      arcane: '#9CCBCF',
+      'card-a': '#382D49',
+      'card-b': '#2B233A',
+      'gold-lo': '#7D7092',
+      res: '#B6B2BF',
+      border: '#514362'
     },
     rgb: {
-      gold: '203,169,255',
-      'gold-hi': '236,223,255',
-      wine: '224,106,154',
-      arcane: '243,168,232',
-      ember: '127,216,234',
-      bg: '14,10,27',
-      line: '203,169,255',
-      deep: '5,3,12',
-      glow1: '127,216,234',
-      glow2: '243,168,232',
-      glow3: '203,169,255'
+      gold: '205,185,232',
+      'gold-hi': '218,202,238',
+      wine: '223,143,169',
+      arcane: '156,203,207',
+      ember: '140,183,185',
+      bg: '28,22,41',
+      line: '196,183,213',
+      deep: '13,10,18',
+      glow1: '205,185,232',
+      glow2: '140,183,185',
+      glow3: '218,202,238'
     },
     fx: { mode: 'stars', colors: ['236,223,255', '127,216,234', '243,168,232'], n: 85, big: 1.15 }
   },
@@ -339,7 +396,9 @@ const THEMES = {
       arcane: '#D7A9C9',
       'card-a': '#352616',
       'card-b': '#21170C',
-      'gold-lo': '#9A6E2E'
+      'gold-lo': '#9A6E2E',
+      res: '#BCB09F',
+      border: '#4E3B25'
     },
     rgb: {
       gold: '235,186,116',
@@ -392,6 +451,9 @@ function textTone(hex, grounds) {
   }
   return dark ? '#ffffff' : '#000000';
 }
+/* Obsidian nutzt kein eigenes Bild: die Gletscherszene, entsättigt und gedämpft (siehe theme-fx.js), wirkt wie dunkler Stein */
+if (typeof THEME_SCENES !== 'undefined' && !THEME_SCENES.obsidian && THEME_SCENES.kalt)
+  THEME_SCENES.obsidian = { img: THEME_SCENES.kalt.img, pos: THEME_SCENES.kalt.pos, op: '.2' };
 (function themeCss() {
   let css = '';
   for (const [k, t] of Object.entries(THEMES)) {
@@ -401,8 +463,16 @@ function textTone(hex, grounds) {
       .concat(Object.entries(t.rgb).map(([n, x]) => '--' + n + '-rgb:' + x));
     /* Textfassungen der Akzentfarben: so weit aufgehellt, dass sie auf allen Flächen 4,5:1 erreichen (WCAG AA).
        Flächen (Knöpfe, Rahmen) behalten die Originalfarbe. */
-    for (const f of ['gold', 'wine'])
+    for (const f of ['gold', 'wine', 'res'])
       if (t.c[f]) v.push('--' + f + '-t:' + textTone(t.c[f], [t.c.bg, t.c.surface, t.c.raised].filter(Boolean)));
+    /* Schrift auf gefüllten Warnflächen: hell oder dunkel, je nachdem was auf dem Rotton besser lesbar ist */
+    if (t.c.wine)
+      v.push(
+        '--on-wine:' +
+          ['#ffffff', t.c['gold-ink'], '#100A08'].reduce((a, x) =>
+            contrast(x, t.c.wine) > contrast(a, t.c.wine) ? x : a
+          )
+      );
     v.push(
       '--line:rgba(' + t.rgb.line + ',.16)',
       '--line2:rgba(' + t.rgb.line + ',.32)',
@@ -447,12 +517,52 @@ function sceneVars(keys) {
     )
   );
 }
+/* Neue Installationen starten mit Obsidian. Wer die App schon nutzt (es liegen Daten vor) und nie selbst eine
+   Stimmung gewählt hat, behält das bisherige «Warm» – die Wahl wird beim ersten Start einmal festgehalten. */
+/* Momentaufnahme beim Laden dieses Skripts, bevor der Start selbst etwas speichert */
+const THEME_OLD_INSTALL = (() => {
+  try {
+    /* Speicherschlüssel der App (technische Kennungen, nie umbenennen): Hauptstand, Lager, eigene Einstellungen */
+    const own = ['heldenbuch', 'heldenbuch_camp', 'heldenbuch_myinit', 'heldenbuch_mg', 'heldenbuch_backup_v1'];
+    return Object.keys(localStorage).some(
+      (k) => own.includes(k) || (/^(hb_|hbdb:)/.test(k) && k !== 'hb_theme' && k !== 'hb_fp')
+    );
+  } catch (e) {
+    return false;
+  }
+})();
+function themeDefault() {
+  try {
+    const t = THEME_OLD_INSTALL ? 'warm' : 'obsidian';
+    localStorage.setItem('hb_theme', t);
+    return t;
+  } catch (e) {
+    return 'obsidian';
+  }
+}
 function themeOwn() {
   try {
-    return localStorage.getItem('hb_theme') || 'warm';
+    return localStorage.getItem('hb_theme') || themeDefault();
   } catch (e) {
-    return 'warm';
+    return 'obsidian';
   }
+}
+/* Schriftprofil, unabhängig von der Stimmung: «royal» (Cinzel-Titel, Inter für Bedienung und Zahlen, ruhige Flächen)
+   oder «original» (Schrift und Verzierungen der jeweiligen Stimmung wie bis 1.9.71) */
+const FONT_PROFILES = { royal: 'Royal', original: 'Original' };
+function fpNow() {
+  try {
+    const v = localStorage.getItem('hb_fp');
+    return FONT_PROFILES[v] ? v : 'royal';
+  } catch (e) {
+    return 'royal';
+  }
+}
+function setFp(v) {
+  try {
+    localStorage.setItem('hb_fp', v);
+  } catch (e) {}
+  document.documentElement.setAttribute('data-fp', fpNow());
 }
 function themeFollow() {
   try {
@@ -465,7 +575,7 @@ function themeNow() {
   const m = typeof S !== 'undefined' && S.camp && S.meta && S.meta.theme;
   if (m && THEMES[m] && themeFollow()) return m;
   const o = themeOwn();
-  return THEMES[o] ? o : 'warm';
+  return THEMES[o] ? o : 'obsidian';
 }
 function ensureScene() {
   let el = document.getElementById('scene');
@@ -481,6 +591,7 @@ function ensureScene() {
 function applyTheme() {
   const t = themeNow();
   const html = document.documentElement;
+  if (html.getAttribute('data-fp') !== fpNow()) html.setAttribute('data-fp', fpNow());
   sceneVars([t]);
   const scene = ensureScene();
   if (!scene.querySelector('.hb-ambient-light')) {
@@ -865,6 +976,26 @@ function themeBlock() {
   return (
     '<section class="panel themep"><div class="tph"><h2>Stimmung</h2><span class="hint" style="margin:0">Ändert nur das Aussehen – alle Funktionen bleiben gleich.</span></div>' +
     themeSwatches() +
+    '<div class="fpsel"><span>Schrift und Flächen</span><div class="seg" role="group" aria-label="Schriftprofil">' +
+    Object.entries(FONT_PROFILES)
+      .map(
+        ([k, n]) =>
+          '<button data-act="fontProf" data-arg="' +
+          k +
+          '" aria-pressed="' +
+          (fpNow() === k) +
+          '"' +
+          (fpNow() === k ? ' class="on"' : '') +
+          '>' +
+          n +
+          '</button>'
+      )
+      .join('') +
+    '</div><small>' +
+    (fpNow() === 'royal'
+      ? 'Klare Titel, gut lesbare Zahlen, ruhige Flächen.'
+      : 'Schrift und Verzierungen der jeweiligen Stimmung.') +
+    '</small></div>' +
     (typeof vfxBlock === 'function' ? vfxBlock() : '') +
     (typeof isDM === 'function' && isDM()
       ? '<label class="chk tfollow"><input type="checkbox" id="themeAll"' +
@@ -904,6 +1035,11 @@ XA.theme = (t, a) => {
   if (S.modal === 'theme') openThemeModal();
   else render();
 };
+XA.fontProf = (t, a) => {
+  setFp(a);
+  if (S.modal === 'theme') openThemeModal();
+  else render();
+};
 XA.themeOpen = () => {
   S.more = false;
   navPaint($('#bnav'), bnavHtml());
@@ -924,4 +1060,5 @@ document.addEventListener('change', (ev) => {
   }
 });
 
+document.documentElement.setAttribute('data-fp', fpNow());
 ensureScene();
