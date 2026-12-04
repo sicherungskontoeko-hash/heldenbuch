@@ -2,6 +2,161 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Kolossgeborener 14: Nachteil per Reaktion",
+      "alt": ", und Angriffe gegen Verbündete in 1,5 m von dir haben Nachteil.\"]",
+      "neu": ", und du kannst mit deiner Reaktion einem Angriff gegen einen Verbündeten in 1,5 m von dir Nachteil geben.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Sternlieder 6: Sternenmantel 1W4 auf alle Rettungswürfe",
+      "alt": ", 1 Bardische Inspiration: 1 Minute lang strahlt von dir in 6 m gedämpftes Sternenlicht. Verbündete darin addieren 1W4 zu Rettungswürfen gegen Zauber.\"]",
+      "neu": ", 1 Bardische Inspiration: 1 Minute lang strahlt von dir in 6 m gedämpftes Sternenlicht. Verbündete darin addieren 1W4 zu allen Rettungswürfen.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Feldkunst: ÜB + 2 Taktikpunkte, Schwachstelle W10 ab 10, W12 ab 18; Feldkunst: Schwachstelle W10 ab 10, W12 ab 18",
+      "alt": ",\"ÜB Taktikpunkte pro kurzer Rast. Lagewechsel (nach einem Treffer): ein Verbündeter in 9 m bewegt sich bis 3 m ohne Gelegenheitsangriffe. Schwachstelle (bei einem Treffer): +1W8 Schaden,",
+      "neu": ",\"ÜB + 2 Taktikpunkte pro kurzer Rast. Lagewechsel (nach einem Treffer): ein Verbündeter in 9 m bewegt sich bis 3 m ohne Gelegenheitsangriffe. Schwachstelle (bei einem Treffer): +1W8 Schaden (ab Stufe 10 1W10, ab 18 1W12),"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Feldkunst: ÜB + 2 Taktikpunkte, Schwachstelle W10 ab 10, W12 ab 18",
+      "alt": "n:'Taktikpunkte',max:c.pb,reset:'short'",
+      "neu": "n:'Taktikpunkte',max:c.pb+2,reset:'short'"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Fliessendes Wasser 6: Gegenströmung ohne Fokuspunkt, 2W10 + WEI",
+      "alt": ", wenn du von einem Nahkampfangriff getroffen wirst, 1 Fokuspunkt: Der Schaden sinkt um 1W10 + WEI-Mod,",
+      "neu": ", wenn du von einem Nahkampfangriff getroffen wirst: Der Schaden sinkt um 2W10 + WEI-Mod,"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Lebenswaage: Druckpunkte mit KON-Rettungswurf",
+      "alt": ", 1 Fokuspunkt: Sie hat bis zum Ende deines nächsten Zuges Nachteil auf Angriffe.\"]",
+      "neu": ", 1 Fokuspunkt: Sie macht einen KON-Rettungswurf gegen deinen Fokus-SG und hat bei Misserfolg bis zum Ende deines nächsten Zuges Nachteil auf Angriffe.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Duellant 17: +2W6 statt +3W6",
+      "alt": ", und dein Hinterhältiger Angriff verursacht +3W6.\"]",
+      "neu": ", und dein Hinterhältiger Angriff verursacht +2W6.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Trugbilddieb 17: +2W6 statt +4W6",
+      "alt": ", verursacht +4W6, und sie ist bis zum Ende ihres nächsten Zuges benommen (keine Reaktionen).\"]",
+      "neu": ", verursacht +2W6, und sie kann bis zum Ende ihres nächsten Zuges keine Reaktionen nutzen.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Mondblut 3: Silberhaut (RK 10 + GES + CHA ohne Rüstung)",
+      "alt": "},\"feats\":[[3,\"Mondphasen\"",
+      "neu": "},\"feats\":[[3,\"Silberhaut\",\"Ohne Rüstung beträgt deine RK 10 + GES-Mod + CHA-Mod. Mondlicht liegt wie ein kühler Schleier auf deiner Haut und lenkt Klingen ab.\"],[3,\"Mondphasen\""
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Spiegelwerk 10: Gespiegelte Magie bis Grad 5, INT-Mod-mal pro langer Rast",
+      "alt": ", erleidet der Angreifer 2W6 Hiebschaden durch Scherben.\"],[10,\"Gespiegelte Magie\",\"Reaktion, 1× pro langer Rast, wenn du Ziel eines Zaubers bis Grad 3 bist: Du machst den Rettungswurf mit Vorteil; gelingt er,",
+      "neu": ", erleidet der Angreifer 2W6 + INT-Mod Hiebschaden durch Scherben.\"],[10,\"Gespiegelte Magie\",\"Reaktion, INT-Mod-mal (mindestens 1) pro langer Rast, wenn du Ziel eines Zaubers bis Grad 5 bist: Du machst den Rettungswurf mit Vorteil; gelingt er,"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Spiegelwerk 10: Gespiegelte Magie bis Grad 5, INT-Mod-mal pro langer Rast",
+      "alt": ",\"res\":\"(l)=>(l>=10?[{k:'gespiegelt',n:'Gespiegelte Magie',max:1,",
+      "neu": ",\"res\":\"(l,c)=>(l>=10?[{k:'gespiegelt',n:'Gespiegelte Magie',max:Math.max(1,c.mod.int),"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Schlachtblut 10: temporäre TP = geopferte TP",
+      "alt": ",\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe deiner Stufe.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP, hast du stattdessen die Hälfte deiner maximalen TP. 1× pro langer Rast.\"]],",
+      "neu": ",\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe der geopferten TP.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP, hast du stattdessen die Hälfte deiner maximalen TP. 1× pro langer Rast.\"]],"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Schlachtblut 10: temporäre TP = geopferte TP",
+      "alt": ",\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe deiner Stufe.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP, hast du stattdessen die Hälfte deiner maximalen TP. 1× pro langer Rast.\"]]}",
+      "neu": ",\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe der geopferten TP.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP, hast du stattdessen die Hälfte deiner maximalen TP. 1× pro langer Rast.\"]]}"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Dämpfer Fluchklinge 15: Verfluchte Haut als Reaktion",
+      "alt": ",\"Resistenz gegen den Schaden deines markierten Ziels.\"]",
+      "neu": ",\"Reaktion, wenn dich dein markiertes Ziel trifft: Du hast Resistenz gegen den Schaden dieses Treffers.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Feldtechniker: Fallenschaden 2W10 + Stufe",
+      "alt": ", macht einen GES-Rettungswurf gegen 2W10 Schaden und ist festgesetzt; bei Erfolg halber Schaden. Expertise in Nachforschungen.\"]",
+      "neu": ", macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Schaden und ist festgesetzt; bei Erfolg halber Schaden. Expertise in Nachforschungen.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Formwandler 11: Klinge 2 Wandelwürfel",
+      "alt": "['Gleichzeitige Anpassungen'",
+      "neu": "['Klinge',(l>=11?'2':'1')+' Wandelwürfel'],['Gleichzeitige Anpassungen'"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Formwandler 11: Klinge 2 Wandelwürfel",
+      "alt": ",\"Mit derselben Bonusaktion wählst du zwei verschiedene Anpassungen statt einer; beide bleiben wie bei «Gefestigte Form» beschrieben aktiv. Klinge wirkt weiterhin nur einmal im eigenen Zug.\"]",
+      "neu": ",\"Mit derselben Bonusaktion wählst du zwei verschiedene Anpassungen statt einer; beide bleiben wie bei «Gefestigte Form» beschrieben aktiv. Klinge verursacht ab jetzt 2 Wandelwürfel statt 1, wirkt aber weiterhin nur einmal im eigenen Zug.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Fadenlenker 13: Fadenschlag 1W10",
+      "alt": "'Fadenschaden','1W8 + INT-Mod'],",
+      "neu": "'Fadenschaden',(l>=13?'1W10':'1W8')+' + INT-Mod'],"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Fadenlenker 13: Fadenschlag 1W10",
+      "alt": ", die du sehen kannst; vollständige Deckung gegen den Ursprung verhindert den Angriff. Treffer: 1W8 + INT-Mod Hiebschaden durch Magie. Ab Stufe 5 zwei,",
+      "neu": ", die du sehen kannst; vollständige Deckung gegen den Ursprung verhindert den Angriff. Treffer: 1W8 + INT-Mod Hiebschaden durch Magie (ab Stufe 13 1W10). Ab Stufe 5 zwei,"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Fadenlenker 15: Fadensturm (1× pro kurzer Rast zwei zusätzliche Fadenschläge)",
+      "alt": ",\"Du hast Vorteil auf Rettungswürfe gegen Gepackt und Festgesetzt. Keine Immunität, kein automatisches Entkommen.\"],[15,\"Kunst der freien Hand\",\"Du kannst den Träger einmal in jedem deiner Züge ohne Aktion bis zu 6 m bewegen; zusätzlich bleibt die Bonusaktion verfügbar.\"]",
+      "neu": ",\"Deine Fadenschläge verursachen 1W10 statt 1W8 Schaden. Du hast Vorteil auf Rettungswürfe gegen Gepackt und Festgesetzt. Keine Immunität, kein automatisches Entkommen.\"],[15,\"Kunst der freien Hand\",\"Du kannst den Träger einmal in jedem deiner Züge ohne Aktion bis zu 6 m bewegen; zusätzlich bleibt die Bonusaktion verfügbar.\"],[15,\"Fadensturm\",\"Einmal pro kurzer Rast führst du bei einer Fadenschlag-Magieaktion zwei zusätzliche getrennte Fadenschläge aus.\"]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Scharfrichter: Henkersschlag ÜB-mal pro langer Rast, mit Vorteil; ab 18 Rückkehr nach kurzer Rast",
+      "alt": "\"subFeats\":[[3,\"Henkersschlag\",\"Einmal pro kurzer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"],[6,\"Unnachgiebig\",",
+      "neu": "\"subFeats\":[[3,\"Henkersschlag\",\"ÜB-mal pro langer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff hat Vorteil und ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"],[6,\"Unnachgiebig\","
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Scharfrichter: Henkersschlag ÜB-mal pro langer Rast, mit Vorteil; ab 18 Rückkehr nach kurzer Rast; Scharfrichter 18: Henkersschlag kehrt nach kurzer Rast zurück",
+      "alt": "],[18,\"Präzision der Meister\",\"Henkersschlag ist zweimal pro kurzer Rast verfügbar.\"]],\"res\":\"(l,c)=>{",
+      "neu": "],[18,\"Präzision der Meister\",\"Deine Nutzungen von Henkersschlag kehren nach jeder kurzen oder langen Rast zurück.\"]],\"res\":\"(l,c)=>{"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Scharfrichter: Henkersschlag ÜB-mal pro langer Rast, mit Vorteil; ab 18 Rückkehr nach kurzer Rast",
+      "alt": "\"feats\":[[3,\"Henkersschlag\",\"Einmal pro kurzer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"],[6,\"Unnachgiebig\",",
+      "neu": "\"feats\":[[3,\"Henkersschlag\",\"ÜB-mal pro langer Rast sagst du vor einem eigenen Waffenangriff den Henkersschlag an: Dieser Angriff hat Vorteil und ist bei einer natürlichen 18–20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).\"],[6,\"Unnachgiebig\","
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Scharfrichter: Henkersschlag ÜB-mal pro langer Rast, mit Vorteil; ab 18 Rückkehr nach kurzer Rast",
+      "alt": ",\"Henkersschlag ist zweimal pro kurzer Rast verfügbar.\"]],\"res\":\"l=>[HX_R('hxe_strike','Henkersschlag',l>=18?2:1,'short')]",
+      "neu": ",\"Deine Nutzungen von Henkersschlag kehren nach jeder kurzen oder langen Rast zurück.\"]],\"res\":\"(l,c)=>[HX_R('hxe_strike','Henkersschlag',c.pb,l>=18?'short':'long')]"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Brachar: Vierarmige Parade",
+      "alt": " hast du Vorteil auf die dafür erforderliche STÄ (Athletik)- oder GES (Akrobatik)-Probe.\\\"]]\"",
+      "neu": " hast du Vorteil auf die dafür erforderliche STÄ (Athletik)- oder GES (Akrobatik)-Probe.\\\"], [\\\"Vierarmige Parade\\\", \\\"Reaktion, ÜB-mal pro langer Rast, wenn dich ein Angriff treffen würde und du nicht kampfunfähig bist: Deine zusätzlichen Arme fangen den Schlag ab, du erhältst +3 RK gegen diesen Angriff. Das kann den Treffer in einen Fehlschlag verwandeln.\\\"]]\",\"res\":\"c=>[HX_R('hxs_parry','Vierarmige Parade',c.pb)]\""
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Golem Kintsari: ÜB-mal pro langer Rast; Golem Geschmiedet: ÜB-mal pro langer Rast; Golem Lehm: Vorteil gegen Gepackt",
+      "alt": ", die für eine Kreatur eine Grössenkategorie kleiner ausreichen; Ausrüstung muss durchpassen. Du darfst nicht in einem zu kleinen Raum enden.'],ceramic:['Goldene Naht','Bonusaktion, 1× pro langer Rast: Heile 1W6 + ÜB Trefferpunkte (auf Maximum begrenzt). Goldene Bruchlinien bleiben als Erinnerungen sichtbar.'],forged:['Stabiles Gefüge','Wenn ein Angriff gegen dich trifft, kannst du 1× pro langer Rast als Reaktion den Schaden um 1W6 + ÜB verringern. Keine feste oder integrierte Rüstung,",
+      "neu": ", die für eine Kreatur eine Grössenkategorie kleiner ausreichen; Ausrüstung muss durchpassen. Du darfst nicht in einem zu kleinen Raum enden. Zudem hast du Vorteil auf Proben, um den Zustand Gepackt zu beenden.'],ceramic:['Goldene Naht','Bonusaktion, ÜB-mal pro langer Rast: Heile 1W6 + ÜB Trefferpunkte (auf Maximum begrenzt). Goldene Bruchlinien bleiben als Erinnerungen sichtbar.'],forged:['Stabiles Gefüge','Wenn ein Angriff gegen dich trifft, kannst du ÜB-mal pro langer Rast als Reaktion den Schaden um 1W6 + ÜB verringern. Keine feste oder integrierte Rüstung,"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Golem Lehm: Vorteil gegen Gepackt",
+      "alt": "'Einmal pro kurzer Rast kannst du dich als Bonusaktion bis zum Ende deines Zuges durch Öffnungen bewegen, die für eine Kreatur eine Grössenkategorie kleiner ausreichen; Ausrüstung muss durchpassen. Du darfst nicht in einem zu kleinen Raum enden.'];return common.concat(",
+      "neu": "'Einmal pro kurzer Rast kannst du dich als Bonusaktion bis zum Ende deines Zuges durch Öffnungen bewegen, die für eine Kreatur eine Grössenkategorie kleiner ausreichen; Ausrüstung muss durchpassen. Du darfst nicht in einem zu kleinen Raum enden. Zudem hast du Vorteil auf Proben, um den Zustand Gepackt zu beenden.'];return common.concat("
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Golem Kintsari: ÜB-mal pro langer Rast; Golem Geschmiedet: ÜB-mal pro langer Rast",
+      "alt": ",'Goldene Naht'):c.char.speciesChoice==='forged'?HX_R('hxsp_gefu','Stabiles Gefüge'):HX_R('hxsp_ton',",
+      "neu": ",'Goldene Naht',c.pb):c.char.speciesChoice==='forged'?HX_R('hxsp_gefu','Stabiles Gefüge',c.pb):HX_R('hxsp_ton',"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Höhlenwanderer: Echogespür",
+      "alt": "]]\",\"skills\":[\"sur\"]}",
+      "neu": "],['Echogespür','Bonusaktion, ÜB-mal pro langer Rast: Du lauschst auf das Echo deiner Schritte und deines Atems. 1 Minute lang hast du Blindsicht 9 m, solange du nicht taub bist.']]\",\"skills\":[\"sur\"],\"res\":\"c=>[HX_R('hxs_echo','Echogespür',c.pb)]\"}"
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Trilaner: Schwanzfeger",
+      "alt": " kannst du dies verhindern; alternativ reduzierst du eine erzwungene Verschiebung um bis zu 3 m. Keine Wirkung gegen Teleportation.']]\"",
+      "neu": " kannst du dies verhindern; alternativ reduzierst du eine erzwungene Verschiebung um bis zu 3 m. Keine Wirkung gegen Teleportation.'],['Schwanzfeger','Bonusaktion, ÜB-mal pro langer Rast: Dein Schwanz fegt einer Kreatur in 1,5 m die Beine weg. Sie macht einen GES-Rettungswurf (SG '+(8+c.pb+Math.max(c.mod.str,c.mod.dex))+') und liegt bei Misserfolg. Wirkt nur gegen Kreaturen, die höchstens eine Grössenkategorie grösser sind als du.']]\""
+    },
+    {
+      "grund": "PO 4.12. (Manu: schwache eigene Klassen und Völker stärken, Überstarkes dämpfen): Trilaner: Schwanzfeger",
+      "alt": ",1,'short')]\"}}",
+      "neu": ",1,'short'),HX_R('hxs_sweep','Schwanzfeger',c.pb)]\"}}"
+    },
+    {
       "grund": "PO 3.12.: Vollstrecker – angeschlagen heisst «in diesem Kampf schon selbst mit einem Waffenangriff getroffen», nicht mehr «höchstens halbe TP» (Rückmeldung Manu: verdecktes Wissen)",
       "alt": "Hat sie unmittelbar vor diesem Treffer höchstens die Hälfte ihrer maximalen TP (angeschlagen), würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Temporäre TP zählen nicht. Bei kritischem Treffer",
       "neu": "Hast du sie in diesem Kampf schon vorher selbst mit einem Waffenangriff getroffen, ist sie für dich angeschlagen (Treffer von Verbündeten zählen nicht; die SL bestätigt): Würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem. Bei kritischem Treffer"

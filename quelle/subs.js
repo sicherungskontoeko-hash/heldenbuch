@@ -9,7 +9,7 @@ const NEW_SUBS = {
  brd:{ id:'stars', name:'✦ Schule der Sternlieder', spells:{3:['starry-wisp']}, feats:[
   [3,'Leitstern','Gibst du Bardische Inspiration, darf das Ziel den Würfel auch als Reaktion zu seiner RK gegen einen Angriff addieren. Du lernst Sternenfunke als zusätzlichen Zaubertrick.'],
   [3,'Himmelskunde','Übung in Arkane Kunde und Naturkunde; nachts weisst du immer, wo Norden ist und wie spät es ist.'],
-  [6,'Sternenmantel','Bonusaktion, 1 Bardische Inspiration: 1 Minute lang strahlt von dir in 6 m gedämpftes Sternenlicht. Verbündete darin addieren 1W4 zu Rettungswürfen gegen Zauber.'],
+  [6,'Sternenmantel','Bonusaktion, 1 Bardische Inspiration: 1 Minute lang strahlt von dir in 6 m gedämpftes Sternenlicht. Verbündete darin addieren 1W4 zu allen Rettungswürfen.'],
   [14,'Sternenfall','Würfelst du Bardische Inspiration, kannst du einmal pro Zug zusätzlich einer Kreatur in 18 m gleissenden Schaden in Höhe des Würfels zufügen (GES-Rettungswurf gegen deinen Zauber-SG verhindert).']] },
  cle:{ id:'tide', name:'✦ Domäne der Gezeiten', spells:{3:['create-or-destroy-water','fog-cloud','gust-of-wind','misty-step'],5:['water-walk','sleet-storm'],7:['control-water','ice-storm'],9:['cone-of-cold','commune']}, feats:[
   [3,'Gezeitenschub','Göttliche Macht fokussieren: Kreaturen deiner Wahl in 9 m machen einen STÄ-Rettungswurf; bei Misserfolg erleiden sie 2W8 + Klerikerstufe Wuchtschaden und werden 3 m verschoben, bei Erfolg die Hälfte.'],
@@ -32,7 +32,7 @@ const NEW_SUBS = {
   res:(l,c)=>[{k:'wach',n:'Wachsame Haltung',max:l>=18?0:c.pb,reset:'long'}].filter((r)=>r.max) },
  mon:{ id:'water', name:'✦ Weg des fliessenden Wassers', feats:[
   [3,'Wasserpeitsche','1 Fokuspunkt, als Teil der Angriffsaktion: Ein waffenloser Schlag reicht 9 m weit; trifft er, kannst du das Ziel 3 m zu dir ziehen oder umwerfen (STÄ-Rettungswurf).'],
-  [6,'Gegenströmung','Reaktion, wenn du von einem Nahkampfangriff getroffen wirst, 1 Fokuspunkt: Der Schaden sinkt um 1W10 + WEI-Mod, und du bewegst dich 3 m, ohne Gelegenheitsangriffe auszulösen.'],
+  [6,'Gegenströmung','Reaktion, wenn du von einem Nahkampfangriff getroffen wirst: Der Schaden sinkt um 2W10 + WEI-Mod, und du bewegst dich 3 m, ohne Gelegenheitsangriffe auszulösen.'],
   [11,'Strudel','2 Fokuspunkte, Aktion: Kreaturen in 3 m machen einen STÄ-Rettungswurf gegen 4W10 Wuchtschaden und sind bis zum Ende deines nächsten Zuges festgesetzt; bei Erfolg die Hälfte.'],
   [17,'Ozeanseele','Du kannst unter Wasser atmen, hast Schwimmbewegung gleich deiner Bewegungsrate und Resistenz gegen Kälte- und Wuchtschaden.']] },
  pal:{ id:'dawn', name:'✦ Eid der Morgenröte', spells:{3:['guiding-bolt','sanctuary'],5:['see-invisibility','continual-flame'],9:['daylight','protection-from-energy'],13:['fire-shield','death-ward'],17:['flame-strike','greater-restoration']}, feats:[
@@ -56,6 +56,7 @@ const NEW_SUBS = {
   [17,'Meistermischer','Deine Gifte ignorieren Immunität gegen Gift, und du stellst doppelt so viele Dosen her.']],
   res:(l,c)=>[{k:'gift',n:'Giftdosen',max:c.pb*(l>=17?2:1),reset:'long'}] },
  sor:{ id:'moon', name:'✦ Mondblut-Zauberei', spells:{3:['faerie-fire','silence','sleep','moonbeam'],5:['blink','dispel-magic'],7:['greater-invisibility','polymorph'],9:['mislead','dream']}, feats:[
+  [3,'Silberhaut','Ohne Rüstung beträgt deine RK 10 + GES-Mod + CHA-Mod. Mondlicht liegt wie ein kühler Schleier auf deiner Haut und lenkt Klingen ab.'],
   [3,'Mondphasen','Nach einer langen Rast wählst du eine Phase: Vollmond (+ÜB auf Heilung durch deine Zauber), Neumond (Vorteil auf Heimlichkeit, Dunkelsicht 18 m) oder Sichel (+1 auf Zauber-SG für Bezauberungen).'],
   [6,'Silberschleier','Bonusaktion, 2 Zaubereipunkte: Du teleportierst dich bis zu 9 m und hinterlässt ein Trugbild, das Angreifern Nachteil gibt, bis zum Beginn deines nächsten Zuges.'],
   [14,'Mondfinsternis','Reaktion, wenn dich ein Angriff trifft, 3 Zaubereipunkte: Du wirst bis zum Ende deines nächsten Zuges unsichtbar und erleidest nur die Hälfte des Schadens.'],

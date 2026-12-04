@@ -3158,6 +3158,10 @@ function hxThreadLive(ch, c = derive(ch, S.hb)) {
 }
 /* HX actions: use existing turn tracking, rolls and resource counters. Target-specific conditions remain SL-confirmed. */
 /* Hinweis unter dem ersten Impuls: Zusatznutzen und Unterklasse mit den aktuellen Werten (am Tisch anwenden) */
+/* Fadenlenker 13 (PO 4.12.): Fadenschläge 1W10 statt 1W8; Gedankenimpuls bleibt 1W8 */
+function hxPulseDie(c, cid) {
+  return cid === 'hxthread' && c.lv(cid) >= 13 ? '1W10' : '1W8';
+}
 function hxPulseTail(c, cid) {
   const l = c.lv(cid),
     sub = l >= 3 ? c.subOf(cid) : null,
@@ -3331,7 +3335,9 @@ function hxPulseTail(c, cid) {
       check: () => (S.sa || S.dp ? 'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.' : null),
       sub: (c) =>
         HX_PULSE(c.lv(cid)) +
-        ' Angriffe · 1W8 ' +
+        ' Angriffe · ' +
+        hxPulseDie(c, cid) +
+        ' ' +
         sgn(c.mod.int) +
         ' · ' +
         dmg +
@@ -3343,7 +3349,7 @@ function hxPulseTail(c, cid) {
           ch,
           { name: n, id },
           HX_PULSE(c.lv(cid)),
-          '1W8' + sgn(c.mod.int).replace('−', '-'),
+          hxPulseDie(c, cid) + sgn(c.mod.int).replace('−', '-'),
           cid === 'hxmind' ? '' : hxPulseTail(c, cid),
           dmg,
           c.pb + c.mod.int + (+ch.misc.atk || 0),
@@ -3352,6 +3358,39 @@ function hxPulseTail(c, cid) {
       }
     });
   }
+  /* Fadensturm (Fadenlenker 15, PO 4.12.): 1× pro kurzer Rast zwei zusätzliche Fadenschläge in derselben Magieaktion */
+  add({
+    id: 'hx_thread_storm',
+    n: 'Fadensturm',
+    cost: 'a',
+    magic: true,
+    res: 'hxt_storm',
+    when: (c) => c.lv('hxthread') >= 15 && c.res.some((x) => x.k === 'hxt_storm'),
+    check: () => (S.sa || S.dp ? 'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.' : null),
+    sub: (c) =>
+      HX_PULSE(c.lv('hxthread')) +
+      2 +
+      ' Angriffe · ' +
+      hxPulseDie(c, 'hxthread') +
+      ' ' +
+      sgn(c.mod.int) +
+      ' · ' +
+      (c.lv('hxthread') >= 20 ? 'Hieb oder Energie' : 'Hieb') +
+      ' · 9 m vom Ursprung',
+    run: (ch, c) => {
+      turnSt(ch).atk = 0;
+      spellAttack(
+        ch,
+        { name: 'Fadensturm', id: 'hx_thread_storm' },
+        HX_PULSE(c.lv('hxthread')) + 2,
+        hxPulseDie(c, 'hxthread') + sgn(c.mod.int).replace('−', '-'),
+        hxPulseTail(c, 'hxthread'),
+        'Hieb',
+        c.pb + c.mod.int + (+ch.misc.atk || 0),
+        { kind: 'attack:spell:ranged', dtype: 'Hieb' }
+      );
+    }
+  });
   note(
     'hx_hand',
     'Telekinetische Hand',
@@ -3885,7 +3924,12 @@ function hxPulseTail(c, cid) {
       !canAct(c.char) &&
       !turnSt(c.char).hxStrikeArmed &&
       hxStrikeLeft(c.char, c) > 0,
-    sub: (c) => 'Nächster Waffenangriff kritisch ab 18 · noch ' + hxStrikeLeft(c.char, c) + '× bis zur kurzen Rast',
+    sub: (c) =>
+      'Nächster Waffenangriff mit Vorteil, kritisch ab 18 · noch ' +
+      hxStrikeLeft(c.char, c) +
+      '× bis zur ' +
+      (c.lv('hxexec') >= 18 ? 'kurzen' : 'langen') +
+      ' Rast',
     check: (ch, c) =>
       offTurn()
         ? 'Nur im eigenen Zug möglich.'
@@ -3898,7 +3942,7 @@ function hxPulseTail(c, cid) {
       turnSt(ch).hxStrikeArmed = true;
       tLog(
         'Henkersschlag',
-        'Angesagt: Dein nächster Waffenangriff in diesem Zug ist bei 18–20 kritisch. Verbraucht wird die Nutzung erst beim Angriffswurf.'
+        'Angesagt: Dein nächster Waffenangriff in diesem Zug hat Vorteil und ist bei 18–20 kritisch. Verbraucht wird die Nutzung erst beim Angriffswurf.'
       );
     }
   });
@@ -3913,7 +3957,11 @@ function hxPulseTail(c, cid) {
     hxt_block: 'r',
     hxt_break: 'r',
     hxs_flap: 'b',
-    hxb_wave: 'a'
+    hxb_wave: 'a',
+    /* PO 4.12.: neue Volksmerkmale (Brachar, Trilaner, Höhlenwanderer) */
+    hxs_parry: 'r',
+    hxs_sweep: 'b',
+    hxs_echo: 'b'
   };
   for (const [key, cost] of Object.entries(remaining)) {
     const title = {
@@ -3942,7 +3990,10 @@ function hxPulseTail(c, cid) {
       hxb_wave: 'Ausbreitungswelle',
       hxb_sticky: 'Zäher Befall',
       hxb_heal: 'Versengte Erholung',
-      hxs_guest: 'Gastrecht'
+      hxs_guest: 'Gastrecht',
+      hxs_parry: 'Vierarmige Parade',
+      hxs_sweep: 'Schwanzfeger',
+      hxs_echo: 'Echogespür'
     }[key];
     add({
       id: 'hx_use_' + key,
