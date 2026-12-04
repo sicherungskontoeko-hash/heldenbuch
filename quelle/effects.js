@@ -1193,11 +1193,14 @@ Object.assign(XA, {
         noBoost: true
       });
     const ok = typeof total === 'number' && total >= r.dc;
-    setTimeout(() => {
-      remPending.delete(key);
-      if (remResolve(camp, cid, a, ok))
-        bannerToast(ok ? 'Geschafft!' : 'Misslungen', r.name + (ok ? ' endet.' : ' wirkt weiter.'));
-    }, Math.max(900, rollHoldMs()));
+    setTimeout(
+      () => {
+        remPending.delete(key);
+        if (remResolve(camp, cid, a, ok))
+          bannerToast(ok ? 'Geschafft!' : 'Misslungen', r.name + (ok ? ' endet.' : ' wirkt weiter.'));
+      },
+      Math.max(900, rollHoldMs())
+    );
   },
   remNpcRoll: (t, a) => {
     const r = remList().find((x) => x.id === a);

@@ -935,9 +935,12 @@ function d20(mod, label, opts = {}) {
   else if (ch === cur() && ch && !S.lastRoll.noBoost && !opts.preview && typeof showBoost === 'function' && c) {
     const roll = S.lastRoll;
     if (typeof boostAuto !== 'function' || boostAuto(c, k.type))
-      setTimeout(() => {
-        if (cur()?.id === roll.cid && S.lastRoll === roll) showBoost(c, roll);
-      }, Math.max(900, rollHoldMs()));
+      setTimeout(
+        () => {
+          if (cur()?.id === roll.cid && S.lastRoll === roll) showBoost(c, roll);
+        },
+        Math.max(900, rollHoldMs())
+      );
     else boost = 1;
   }
   pushLog({
