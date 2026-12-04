@@ -1197,7 +1197,7 @@ Object.assign(XA, {
       remPending.delete(key);
       if (remResolve(camp, cid, a, ok))
         bannerToast(ok ? 'Geschafft!' : 'Misslungen', r.name + (ok ? ' endet.' : ' wirkt weiter.'));
-    }, 900);
+    }, Math.max(900, rollHoldMs()));
   },
   remNpcRoll: (t, a) => {
     const r = remList().find((x) => x.id === a);

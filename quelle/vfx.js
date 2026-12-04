@@ -180,6 +180,13 @@ function vfxRollMs() {
   if (vfxReduce() || s.roll === 'aus') return 0;
   return s.roll === 'kurz' || vfxTier() === 'eco' ? 300 : 850;
 }
+/* Wartezeit, bis nach einem Angriffswurf das Folgefenster (Schaden, Treffer/Verfehlt) aufgeht: der Würfel rollt aus,
+   das Ergebnis bleibt eine Sekunde allein stehen (PO 4.12.). Ohne Würfelanimation wie bisher 650 ms. */
+const ROLL_HOLD = 1000;
+function rollHoldMs() {
+  const ms = vfxRollMs();
+  return ms ? ms + ROLL_HOLD : 650;
+}
 /* Zeichenabstand des Hintergrunds in ms */
 function vfxBgDt(mobile) {
   return vfxTier() === 'max' ? (mobile ? 33 : 16) : mobile ? 48 : 31;

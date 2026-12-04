@@ -226,6 +226,7 @@ run "Befunde B-01–B-20 des Grosstests v1.9.40 (befunde.test.js)" node tests/be
 run "Lesbarkeit: Kontrast in allen Stimmungen (kontrast.test.js)" node tests/kontrast.test.js
 run "Stimmungen: Wechsel, Zeichenrate, Aus und reduzierte Bewegung (stimmung.test.js)" node tests/stimmung.test.js
 run "Effekte: Einstellungen, alte Schalter, Leistung, Vibration (vfx.test.js)" node tests/vfx.test.js
+run "Würfelergebnis bleibt 1 s stehen, dann Schadensfenster (wuerfel-pause.test.js)" node tests/wuerfel-pause.test.js
 run "Effekte: Schaden, Heilung, Rast, Stufe, Zustände, lokale Krits (ereignis.test.js)" node tests/ereignis.test.js
 run "Artefaktwürfel v5 (Prototyp): Schalter, WebGL, Rückfall (wuerfel3d.test.js)" node tests/wuerfel3d.test.js
 run "Effekte: Ton, Hintergrundgeräusche, Vibration (ton.test.js)" node tests/ton.test.js
