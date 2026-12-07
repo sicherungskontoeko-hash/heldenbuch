@@ -105,7 +105,9 @@ function tSpend(ch, k, label, force) {
     if ((k === 'a' || k === 'b') && !offTurnGate(label)) return false;
     if (tLeft(ch, k) <= 0) {
       const ttl = COST_DE[k] + ' schon verbraucht';
-      const msg = label + ' ist in diesem Zug nicht mehr möglich. Neuer Zug: „Neuer Zug“ oder Zugwechsel am Tisch.';
+      const msg =
+        label +
+        ' ist in diesem Zug nicht mehr möglich. Ein neuer Zug beginnt mit «Neuer Zug» oder beim Zugwechsel am Tisch.';
       if (inFight(ch) && rule('strict')) {
         if (!strictPass(ch, ttl, msg)) {
           bannerToast(ttl, msg);

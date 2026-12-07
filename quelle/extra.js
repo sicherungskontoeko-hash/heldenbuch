@@ -1233,6 +1233,59 @@ function kitTaken(ch, src) {
   const own = src === 'cls' ? ch.cls : ch.bg;
   return typeof d === 'string' && d.startsWith(own + ':') ? d.slice(own.length + 1) : null;
 }
+/* PL-03 (Audit 7.12.): Das gemerkte Paket («Klasse:Index») sagt genau, was eingetragen wurde. Beim Wechsel von Klasse oder
+   Hintergrund nimmt die App das wieder heraus, damit z. B. kein Kettenhemd ohne Übung zurückbleibt. Kein neues Speicherformat. */
+function kitOf(ch, src) {
+  const d = ch.startKit && typeof ch.startKit === 'object' ? ch.startKit[src] : '';
+  if (typeof d !== 'string' || !d.includes(':')) return null;
+  const j = d.lastIndexOf(':'),
+    own = d.slice(0, j),
+    i = +d.slice(j + 1);
+  const list =
+    src === 'cls'
+      ? Object.prototype.hasOwnProperty.call(START_KITS, own)
+        ? START_KITS[own]
+        : null
+      : Object.prototype.hasOwnProperty.call(START_BG, own)
+        ? [START_BG[own], { gm: 50 }]
+        : [{ gm: 50 }];
+  return (list && list[i]) || null;
+}
+/* Paket gehört zu einer anderen Klasse bzw. einem anderen Hintergrund als jetzt (Altbestand vor PL-03) */
+function kitStale(ch, src) {
+  const d = ch.startKit && typeof ch.startKit === 'object' ? ch.startKit[src] : '';
+  return typeof d === 'string' && d.includes(':') && kitTaken(ch, src) === null;
+}
+function kitInvTake(ch, n, q) {
+  const ex = (ch.inv || []).find((x) => x.n === n);
+  if (!ex) return;
+  ex.qty = (+ex.qty || 0) - q;
+  if (ex.qty <= 0) ch.inv.splice(ch.inv.indexOf(ex), 1);
+}
+function kitUndo(ch, src) {
+  const k = kitOf(ch, src);
+  if (k) {
+    /* Was das andere Paket ebenfalls bringt, bleibt (kitApply trägt Rüstung und Waffen nur einmal ein) */
+    const o = kitOf(ch, src === 'cls' ? 'bg' : 'cls') || {};
+    if (k.arm && ch.armor === k.arm && o.arm !== k.arm) ch.armor = 'none';
+    if (k.sh && ch.shield && !o.sh) ch.shield = false;
+    for (const [id, n] of k.w || []) {
+      if (!WEAPONS[id]) continue;
+      const ix = (ch.weapons || []).findIndex((x) => x.w === id);
+      if (ix >= 0 && !(o.w || []).some(([w]) => w === id)) ch.weapons.splice(ix, 1);
+      if (n > 1) kitInvTake(ch, WEAPONS[id][0], n);
+    }
+    for (const [n, q] of k.it || []) {
+      const g = GEAR.find((x) => x[0] === n || x[0].startsWith(n + ' ') || x[0].startsWith(n + ','));
+      kitInvTake(ch, g ? g[0] : n, q);
+    }
+    if (k.gm) {
+      const co = coinsOf(ch);
+      co.gm = Math.max(0, (+co.gm || 0) - k.gm);
+    }
+  }
+  if (ch.startKit && typeof ch.startKit === 'object') delete ch.startKit[src];
+}
 function kitBlock(ch, c) {
   const part = (src, title) => {
     const list = kitOptions(ch, src);
@@ -1243,10 +1296,19 @@ function kitBlock(ch, c) {
         '</h3><p class="empty">Für diese Klasse ist keine Startausrüstung hinterlegt. Sprich sie mit der SL ab.</p>'
       );
     const taken = kitTaken(ch, src);
+    const stale = kitStale(ch, src) && kitOf(ch, src);
     return (
       '<h3>' +
       esc(title) +
-      '</h3><div class="kits">' +
+      '</h3>' +
+      (stale
+        ? '<p class="hint warnc">Noch eingetragen aus einem früheren Paket: ' +
+          esc(kitText(stale)) +
+          ' <button class="btn sm ghost" data-act="kitUndo" data-arg="' +
+          src +
+          '">Altes Paket entfernen</button></p>'
+        : '') +
+      '<div class="kits">' +
       list
         .map((k, i) => {
           const on = taken === String(i);
@@ -4233,10 +4295,17 @@ const XA = {
     if (!ch || !['cls', 'bg'].includes(src) || kitTaken(ch, src) !== null) return;
     const k = (kitOptions(ch, src) || [])[+i];
     if (!k) return;
+    if (kitStale(ch, src)) kitUndo(ch, src); /* PL-03: altes Paket zuerst heraus, keine Verdoppelung */
     kitApply(ch, k);
     ch.startKit = Object.assign({}, ch.startKit && typeof ch.startKit === 'object' ? ch.startKit : {}, {
       [src]: (src === 'cls' ? ch.cls : ch.bg) + ':' + i
     });
+    commit();
+  },
+  kitUndo: (t, a, p, ch) => {
+    ch = ch || cur();
+    if (!ch || !['cls', 'bg'].includes(a) || !kitStale(ch, a)) return;
+    kitUndo(ch, a);
     commit();
   },
   itAtt: (t, a, p, ch) => {
@@ -4552,8 +4621,18 @@ const XA = {
     const c = S.combat,
       x = c.npcs.find((y) => y.id === a),
       mode = t?.dataset?.d,
-      n = encInt(document.getElementById('nh_' + a)?.value, 1, 1e6);
-    if (!npcKnownHp(x) || !['dmg', 'heal'].includes(mode) || n === null) return false;
+      inp = document.getElementById('nh_' + a),
+      n = encInt(inp?.value, 1, 1e6);
+    if (!npcKnownHp(x) || !['dmg', 'heal'].includes(mode)) return false;
+    if (n === null) {
+      /* F2 (Probelauf 7.12.): leeres Feld nicht still übergehen */
+      bannerToast(
+        'Betrag fehlt',
+        'Gib zuerst ein, wie viele TP ' + (mode === 'dmg' ? 'abgezogen' : 'geheilt') + ' werden.'
+      );
+      if (inp && typeof inp.focus === 'function') inp.focus();
+      return false;
+    }
     const y = npcHpDelta(x, n, mode),
       dead = y.hp === 0 && x.hp > 0;
     const npcs = c.npcs.map((z) => (z.id === a ? y : z));

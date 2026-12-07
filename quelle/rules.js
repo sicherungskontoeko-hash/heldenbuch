@@ -156,8 +156,18 @@ function ruleNote(ch, title, msg, sl) {
     if (RULE_NOTE.k === k && Date.now() - RULE_NOTE.t < 2000) return;
     RULE_NOTE.k = k;
     RULE_NOTE.t = Date.now();
+    /* F7 (Probelauf 7.12.): Der Grund gehört in die Zeile, die die SL kurz sieht, nicht nur ins Detail */
+    const what = String(title).replace(/ nicht möglich$/, ''),
+      why = String(msg)
+        .replace(/\s*\(D&D 2024\)/g, '')
+        .split(/\.\s+/)
+        .map((x) => x.replace(/\.$/, '').trim())
+        .filter((x) => x && !/^(Zaubertricks und Gratiswirkungen|Ein neuer Zug beginnt|Jetzt höchstens)/.test(x))
+        .slice(0, 2)
+        .join('; ')
+        .slice(0, 140);
     pushLog({
-      label: '⚠ ' + (sl ? 'SL-Ausnahme' : 'Regel locker') + ': ' + title,
+      label: '⚠ ' + (sl ? 'SL-Ausnahme' : 'Regel locker') + ': ' + what + (why && why !== what ? ' – ' + why : ''),
       detail: msg,
       total: '⚠',
       share: true,
@@ -2662,11 +2672,20 @@ XA.srDone = (t, a, p, ch) => {
     });
   doRest(ch, 'short', false, true);
 };
+const RULE_REST = { id: '', t: 0 };
 function restGate(ch, kind) {
   if (!ch || S.chars[ch.id] !== ch || ch.play.dead || !['short', 'long'].includes(kind)) return false;
   if (rule('restcombat') && inFight(ch)) {
-    bannerToast('Keine Rast im Kampf', 'Beende zuerst den Kampf (oder schalte die Regeloption aus).');
-    return false;
+    /* F4 (Probelauf 7.12.): auch hier ein Ausweg, falls die SL «Kampf beenden» vergessen hat */
+    const msg = 'Der Kampf läuft noch. Beende ihn zuerst, oder die SL erlaubt die Rast trotzdem.';
+    /* Rastdialog prüft beim Öffnen und beim Bestätigen: ein «Trotzdem» gilt 2 Minuten für diesen Helden */
+    const ok = RULE_REST.id === ch.id && Date.now() - RULE_REST.t < 120000;
+    if (!ok && !strictPass(ch, 'Keine Rast im Kampf', msg)) {
+      bannerToast('Keine Rast im Kampf', msg);
+      return false;
+    }
+    RULE_REST.id = ch.id;
+    RULE_REST.t = Date.now();
   }
   if (kind === 'long' && rule('restzero') && ch.play.hp != null && +ch.play.hp <= 0 && !ch.play.dead) {
     bannerToast(
@@ -2848,6 +2867,19 @@ function healPrompt(ch, amount, name, multi, options = {}) {
   const h = S.healPend;
   const tg = onlineFight() ? order().filter((x) => x.key !== 'p:' + UID && x.npc) : [];
   const pl = S.camp ? players().filter(([u]) => u !== UID) : [];
+  const dm = typeof isDM === 'function' && isDM();
+  const tgBtns = (l) =>
+    l
+      .map(
+        (x) =>
+          '<button class="btn sm ghost" data-act="healGo" data-arg="' +
+          esc(x.key) +
+          '">' +
+          esc(x.name) +
+          (x.hpMax && (x.ally || dm) ? ' (' + esc(x.hp) + '/' + esc(x.hpMax) + ')' : x.ally ? '' : ' (Gegner)') +
+          '</button>'
+      )
+      .join('');
   orbPrompt(
     '<div class="pr resolution-card"><b>' +
       esc(name) +
@@ -2879,17 +2911,8 @@ function healPrompt(ch, amount, name, multi, options = {}) {
           (h.prayer && ch.play.res.hb_prayer_received ? 'Auf mich – bereits erhalten' : 'Auf mich') +
           '</button>'
         : '<p>Nur andere Kreaturen. Ohne digitales Ziel: Heilung am Tisch eintragen.</p>') +
-      tg
-        .map(
-          (x) =>
-            '<button class="btn sm ghost" data-act="healGo" data-arg="' +
-            esc(x.key) +
-            '">' +
-            esc(x.name) +
-            (x.hpMax ? ' (' + esc(x.hp) + '/' + esc(x.hpMax) + ')' : '') +
-            '</button>'
-        )
-        .join('') +
+      /* F8 (Probelauf 7.12.): Begleiter, dann Mitspieler, Gegner zuletzt; Gegner-TP sind verdecktes Wissen und nur für die SL */
+      tgBtns(tg.filter((x) => x.ally)) +
       pl
         .map(
           ([u, p]) =>
@@ -2900,6 +2923,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
             ' (meldet die Heilung)</button>'
         )
         .join('') +
+      tgBtns(tg.filter((x) => !x.ally)) +
       '<button class="btn sm ghost" data-act="healGo" data-arg="x">' +
       (multi ? 'Fertig' : 'Nur gewürfelt') +
       '</button></div></div>'

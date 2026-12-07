@@ -49,6 +49,14 @@ function ynRun(run, ans) {
   try {
     run();
   } catch (e) {
+    /* PL-01: ungültige Würfeleingabe vor jeder Veränderung – Klick abbrechen, Eingabe bleibt stehen */
+    if (typeof EchtBad !== 'undefined' && e instanceof EchtBad) {
+      const [t, ...m] = String(e.message).split('\n');
+      if (typeof bannerToast === 'function') bannerToast(t, m.join(' '));
+      const el = document.getElementById('echtIn');
+      if (el && typeof el.focus === 'function') el.focus();
+      return;
+    }
     if (!(e instanceof YnAsk)) throw e;
     thrown = true;
   } finally {
