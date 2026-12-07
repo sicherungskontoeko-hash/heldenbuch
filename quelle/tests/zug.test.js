@@ -44,7 +44,8 @@ const SETUP = (turnMine) => { Object.keys(S.chars).forEach((k) => delete S.chars
     await ctx.close(); }
   { /* Grosstest Befund 1: ausserhalb des eigenen Zugs nur Reaktionen */
     const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); });
+    /* PO 7.12.: «streng» ist nicht mehr Standard – dieser Fall prüft ausdrücklich den strengen Modus */
+    await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_w3d', '0'); localStorage.setItem('hb_rules', JSON.stringify({ strict: true })); });
     await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const r = await p.evaluate(`(${SETUP.toString()})(false); (() => { const ch = cur(); turnReset(ch); const a = tSpend(ch, 'a', 'Test'), bb = tSpend(ch, 'b', 'Test'), rr = tSpend(ch, 'r', 'Test'); const t = turnSt(ch); return { a, bb, rr, ta: t.a, tb: t.b, tr: t.r }; })()`);
     T('Strenge Regeln am Tisch: im fremden Zug keine Aktion und Bonusaktion, Reaktion erlaubt', r.a === false && r.bb === false && r.rr === true && r.ta === 0 && r.tb === 0 && r.tr === 1, r);

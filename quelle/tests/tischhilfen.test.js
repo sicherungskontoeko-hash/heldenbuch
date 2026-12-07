@@ -77,7 +77,8 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ---- F20 Regeln der Runde ---- */
   await fresh();
-  await p.evaluate(() => { localStorage.removeItem('hb_rules'); S.rules = null; try { sessionStorage.clear(); } catch (e) {} const ch = cur(); S.camp = 'raum'; S.table = { [UID]: { char: ch.name } }; ch.play.camps = { raum: 1 };
+  /* PO 7.12.: «streng» ist nicht mehr Standard – der Spieler hat es hier selbst eingeschaltet, die SL nicht */
+  await p.evaluate(() => { localStorage.setItem('hb_rules', JSON.stringify({ strict: true })); S.rules = null; try { sessionStorage.clear(); } catch (e) {} const ch = cur(); S.camp = 'raum'; S.table = { [UID]: { char: ch.name } }; ch.play.camps = { raum: 1 };
     S.meta = { dm: 'u3', mercy: {}, rules: Object.assign(Object.fromEntries(Object.keys(RULE_OPTS).map((k) => [k, rule(k)])), { strict: false, restcombat: false }), rulesAt: 1234 }; S.view = 'camp'; render(); paintCamp(); applyMeta(); });
   await W(200);
   { const r = await p.evaluate(() => { const s = document.querySelector('.trules'); return { s: s ? s.textContent : '', ban: document.querySelector('#mini').textContent }; });
@@ -106,8 +107,10 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   T('F04: Zugende behält die Vorbereitung', await p.evaluate(() => !!cur().play.ready));
   await p.click('[data-act="readyFire"]'); await W(100);
   { const r = await p.evaluate(() => ({ rd: cur().play.ready, r: turnSt(cur()).r, log: S.log[0].label })); T('F04: Auslösen verbraucht die Reaktion', !r.rd && r.r === 1 && /ausgelöst/.test(r.log), r); }
-  await p.evaluate(() => { const ch = cur(); ch.play.ready = { trig: 'x', what: '', t: 1 }; render(); });
+  await p.evaluate(() => { rule('strict'); S.rules.strict = true; const ch = cur(); ch.play.ready = { trig: 'x', what: '', t: 1 }; render(); });
   await p.click('[data-act="readyFire"]'); await W(100);
+  /* PO 7.12.: streng hält an und bietet «Trotzdem (SL erlaubt)» – hier abgelehnt */
+  if (await p.evaluate(() => !!document.querySelector('#ynDlg [data-yn="0"]'))) { await p.click('#ynDlg [data-yn="0"]'); await W(100); }
   T('F04: Reaktion schon verbraucht (streng) → nicht ausgelöst', await p.evaluate(() => !!cur().play.ready));
   await p.evaluate(() => { turnReset(cur()); render(); });
   T('F04: Beginn des nächsten eigenen Zugs: Vorbereitung verfällt', await p.evaluate(() => !cur().play.ready && !document.querySelector('[data-act="readyFire"]')));

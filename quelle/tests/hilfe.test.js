@@ -33,7 +33,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { cur().play.insp = true; }); await check(p);
   T('Standard: mit Heldeninspiration erscheint die Leiste von selbst', await boostShown(p));
   await p.evaluate(() => { cur().play.insp = false; });
-  /* Regelprüfung im Kampfmodus */
+  /* Regelprüfung im Kampfmodus – PO 7.12.: «streng» ist nicht mehr Standard, die Sperre wird hier ausdrücklich eingeschaltet */
+  await p.evaluate(() => { rule('strict'); S.rules.strict = true; });
   const twoAtk = () => p.evaluate(() => { const ch = cur(); ch.play.localFight = true; turnReset(ch); S.dp = null; const n0 = S.log.length; weaponAttack(ch, 1, { dist: 'melee' }); orbPrompt(''); S.dp = null; const n1 = S.log.length; weaponAttack(ch, 1, { dist: 'melee' }); orbPrompt(''); S.dp = null; return [n1 - n0, S.log.length - n1]; });
   const r1 = await twoAtk();
   T('Standard: zweiter Angriff ohne Extraangriff wird gesperrt', r1[0] === 1 && r1[1] === 0, r1);
