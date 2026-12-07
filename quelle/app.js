@@ -1909,18 +1909,26 @@ function bloodLance(ch, single) {
   if (single) {
     if (c.lv('bw') < 6 || c.subOf('bw') !== 'battle') return false;
     if (t.atk > 0 && t.atk < c.attacksPer && t.bloodSub && inFight(ch) && turnTrack() && rule('strict')) {
-      bannerToast('Blutlanze', 'Nur ein Strahl darf einen Angriff derselben Angriffsaktion ersetzen.');
-      return false;
+      const msg = 'Nur ein Strahl darf einen Angriff derselben Angriffsaktion ersetzen.';
+      if (!strictPass(ch, 'Blutlanze', msg)) {
+        bannerToast('Blutlanze', msg);
+        return false;
+      }
     }
     if (!tCountAttack(ch, c, '', 'Blutlanze')) return false;
     t.bloodSub = true;
   } else {
     if (!tMagicOk(ch) && inFight(ch)) {
+      const msg = 'Blutlanze benötigt eine freie normale Aktion (nicht Tatendrang).';
       if (rule('strict') && turnTrack()) {
-        bannerToast('Keine Magieaktion', 'Blutlanze benötigt eine freie normale Aktion (nicht Tatendrang).');
-        return false;
+        if (!strictPass(ch, 'Keine Magieaktion', msg)) {
+          bannerToast('Keine Magieaktion', msg);
+          return false;
+        }
+      } else {
+        bannerToast('Keine Magieaktion', 'Blutlanze trotzdem ausgeführt (Regeln locker).');
+        ruleNote(ch, 'Keine Magieaktion', msg, false);
       }
-      bannerToast('Keine Magieaktion', 'Blutlanze trotzdem ausgeführt (Regeln locker).');
     }
     if (!tSpend(ch, 'a', 'Blutlanze')) return false;
     t.atk = 0;
@@ -2582,7 +2590,7 @@ function pushLog(e) {
   /* nur ohne 3D-Würfel; themeBurst prüft selbst die Einstellung */ S.log.unshift(e);
   S.log = S.log.slice(0, 30);
   if (typeof histAdd === 'function') histAdd(e, e.cid && owner ? owner.name : undefined);
-  showToast(e);
+  if (!e.quiet) showToast(e); /* quiet: Hinweis für die SL (ruleNote), der Spieler sah schon die Meldung */
   const l = $('#log');
   if (l) l.innerHTML = logHtml();
   if ((e.sides || e.share) && !e.preview) shareRoll(e);

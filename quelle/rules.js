@@ -3,8 +3,8 @@
 const RULE_OPTS = {
   strict: {
     n: 'Regeln streng durchsetzen',
-    t: 'Im Kampf werden ungültige Aktionen blockiert: zweite Bonusaktion, verbrauchte Reaktion, zweiter Zauberplatz im selben Zug, Handeln trotz Kampfunfähigkeit, Zauber in Rüstung ohne Übung. Aus: Die App warnt nur, die Spielleitung entscheidet.',
-    d: true
+    t: 'Im Kampf hält die App ungültige Aktionen an: zweite Bonusaktion, verbrauchte Reaktion, zweiter Zauberplatz im selben Zug, Handeln trotz Kampfunfähigkeit, Zauber in Rüstung ohne Übung. Mit «Trotzdem (SL erlaubt)» geht es weiter; die Spielleitung sieht die Ausnahme. Aus: Die App warnt nur, die Spielleitung entscheidet.',
+    d: false /* PO 7.12.: Standard «nur warnen» (vorher an) */
   },
   lvlcap: {
     n: 'Stufe 20 als Obergrenze',
@@ -116,14 +116,67 @@ function canAct(ch) {
     return (COND[bad[0]] || {}).name + ': Du kannst keine Aktionen, Bonusaktionen oder Reaktionen ausführen.';
   return null;
 }
-/* Prüft eine Regel; im strengen Modus und im Kampf blockiert sie, sonst warnt sie. Rückgabe: true = erlaubt. */
+/* PO 7.12.: Sperre mit Ausweg. Im strengen Modus fragt die App während eines Klicks «Trotzdem (SL erlaubt)?» (Dialog aus ux.js,
+   derselbe Klick läuft mit der Antwort erneut). Ja: Die Handlung läuft, und die Spielleitung erhält einen Hinweis.
+   Ausserhalb eines Klicks oder wenn sich schon etwas verändert hat, bleibt es bei der Sperre. Rückgabe true = trotzdem ausführen. */
+const SL_OK = 'Trotzdem (SL erlaubt)';
+function strictPass(ch, title, msg) {
+  if (typeof YN === 'undefined' || typeof YnAsk === 'undefined' || typeof ynSig !== 'function') return false;
+  const x = YN.ctx;
+  /* Einmal «Trotzdem» gilt für den ganzen Klick (z. B. Aktion und Zauberplatz zugleich) */
+  if (x && x.slPass) {
+    ruleNote(ch, title, msg, true);
+    return true;
+  }
+  const q = 'SL:' + title + '\n' + msg + '\nOK = ' + SL_OK + ', Abbrechen = Nicht ausführen';
+  const i = YN.ans.findIndex((y) => y.m === q);
+  if (i >= 0) {
+    const a = !!YN.ans.splice(i, 1)[0].a;
+    if (a) {
+      if (x) x.slPass = true;
+      ruleNote(ch, title, msg, true);
+    }
+    return a;
+  }
+  if (x && !x.asked && !document.getElementById('ynDlg')?.childElementCount && ynSig() === x.sig) {
+    x.asked = q;
+    throw new YnAsk(q);
+  }
+  return false;
+}
+/* Hinweis an die Spielleitung, wenn im Kampf eine Zugregel nicht eingehalten wird (Ausnahme oder lockerer Modus):
+   verdeckter Eintrag im Verlauf, am Tisch sieht ihn nur die SL (wie ein verdeckter Wurf). */
+/* Erst nach dem Klick schreiben: Eine spätere Rückfrage im selben Klick soll den App-Zustand noch unverändert sehen (ux.js);
+   wiederholt sich der Klick mit der Antwort, entsteht derselbe Hinweis nur einmal. */
+const RULE_NOTE = { k: '', t: 0 };
+function ruleNote(ch, title, msg, sl) {
+  if (!ch || !inFight(ch) || typeof pushLog !== 'function') return;
+  const k = ch.id + '|' + !!sl + '|' + title + '|' + msg;
+  setTimeout(() => {
+    if (RULE_NOTE.k === k && Date.now() - RULE_NOTE.t < 2000) return;
+    RULE_NOTE.k = k;
+    RULE_NOTE.t = Date.now();
+    pushLog({
+      label: '⚠ ' + (sl ? 'SL-Ausnahme' : 'Regel locker') + ': ' + title,
+      detail: msg,
+      total: '⚠',
+      share: true,
+      secret: true,
+      quiet: true,
+      cid: ch.id
+    });
+  }, 0);
+}
+/* Prüft eine Regel; im strengen Modus und im Kampf hält sie an (mit Ausweg «Trotzdem»), sonst warnt sie. Rückgabe: true = erlaubt. */
 function ruleGate(ch, msg, title, always) {
   if (!msg) return true;
   if (rule('strict') && (always || inFight(ch))) {
+    if (strictPass(ch, title || 'Nicht möglich', msg)) return true;
     bannerToast(title || 'Nicht möglich', msg);
     return false;
   }
   bannerToast('Achtung', msg + (inFight(ch) ? ' (Regeln locker – trotzdem ausgeführt)' : ''));
+  ruleNote(ch, title || 'Regel', msg, false);
   return true;
 }
 
@@ -577,17 +630,18 @@ function spellGate(ch, c, s, lvl, mode) {
     pushLog({ label: s ? s.name : 'Zauber', total: '✗', detail: r.block });
     return false;
   }
-  if (r.fatal.length && rule('strict')) {
-    pushLog({ label: s.name, total: '✗', detail: r.fatal.join(' ') });
-    bannerToast(s.name + ' nicht möglich', r.fatal.join(' '));
+  /* Streng: Regelverstösse immer, Zugregeln nur im Kampf – eine gemeinsame Frage «Trotzdem (SL erlaubt)?» */
+  const stop = rule('strict') ? r.fatal.concat(inFight(ch) ? r.turn : []) : [];
+  if (stop.length) {
+    if (strictPass(ch, s.name + ' nicht möglich', stop.join(' '))) return true;
+    pushLog({ label: s.name, total: '✗', detail: stop.join(' ') });
+    bannerToast(s.name + ' nicht möglich', stop.join(' '));
     return false;
   }
-  if (r.turn.length && rule('strict') && inFight(ch)) {
-    pushLog({ label: s.name, total: '✗', detail: r.turn.join(' ') });
-    bannerToast(s.name + ' nicht möglich', r.turn.join(' '));
-    return false;
+  if (r.warn.length) {
+    bannerToast('Achtung (Regeln locker)', r.warn.join(' '));
+    if (r.turn.length) ruleNote(ch, s.name, r.turn.join(' '), false);
   }
-  if (r.warn.length) bannerToast('Achtung (Regeln locker)', r.warn.join(' '));
   return true;
 }
 

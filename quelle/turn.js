@@ -86,14 +86,14 @@ const tLeft = (ch, k) => {
    weitere Teilangriffe sind im strengen Modus gesperrt, im lockeren Modus mit Hinweis erlaubt (GK-04/05). Rückgabe true = erlaubt. */
 function offTurnGate(label) {
   if (typeof offTurn !== 'function' || !offTurn()) return true;
+  const msg = label + ': Aktion und Bonusaktion gehen nur im eigenen Zug. Jetzt höchstens eine Reaktion.';
   if (rule('strict')) {
-    bannerToast(
-      'Nicht dein Zug',
-      label + ': Aktion und Bonusaktion gehen nur im eigenen Zug. Jetzt höchstens eine Reaktion.'
-    );
+    if (strictPass(cur(), 'Nicht dein Zug', msg)) return true;
+    bannerToast('Nicht dein Zug', msg);
     return false;
   }
   bannerToast('Nicht dein Zug', label + ' wurde trotzdem ausgeführt (Regeln locker).');
+  ruleNote(cur(), 'Nicht dein Zug', msg, false);
   return true;
 }
 /* Verbucht Aktion/Bonusaktion/Reaktion. Rückgabe false = blockiert (strenger Modus im Kampf), dann wurde nichts verändert. */
@@ -104,15 +104,17 @@ function tSpend(ch, k, label, force) {
     if (why && !ruleGate(ch, label + ': ' + why, label + ' nicht möglich', true)) return false;
     if ((k === 'a' || k === 'b') && !offTurnGate(label)) return false;
     if (tLeft(ch, k) <= 0) {
+      const ttl = COST_DE[k] + ' schon verbraucht';
+      const msg = label + ' ist in diesem Zug nicht mehr möglich. Neuer Zug: „Neuer Zug“ oder Zugwechsel am Tisch.';
       if (inFight(ch) && rule('strict')) {
-        bannerToast(
-          COST_DE[k] + ' schon verbraucht',
-          label + ' ist in diesem Zug nicht mehr möglich. Neuer Zug: „Neuer Zug“ oder Zugwechsel am Tisch.'
-        );
-        return false;
+        if (!strictPass(ch, ttl, msg)) {
+          bannerToast(ttl, msg);
+          return false;
+        }
+      } else if (inFight(ch)) {
+        bannerToast(ttl, label + ' wurde trotzdem ausgeführt (Regeln locker).');
+        ruleNote(ch, ttl, label + ' trotz verbrauchter ' + COST_DE[k] + '.', false);
       }
-      if (inFight(ch))
-        bannerToast(COST_DE[k] + ' schon verbraucht', label + ' wurde trotzdem ausgeführt (Regeln locker).');
     }
   }
   const t = turnSt(ch);
@@ -2023,11 +2025,16 @@ function turnRun(ch, id) {
       if (why && !ruleGate(ch, f.n + ': ' + why, f.n + ' nicht möglich', true)) return;
     } /* aktive freie Fähigkeiten nicht handlungsunfähig */
     if (f.magic && cost === 'a' && turnTrack() && !tMagicOk(ch) && inFight(ch)) {
+      const msg = f.n + ': Die Zusatzaktion aus Tatendrang darf keine Magieaktion sein.';
       if (rule('strict')) {
-        bannerToast('Keine Magieaktion', f.n + ': Die Zusatzaktion aus Tatendrang darf keine Magieaktion sein.');
-        return;
+        if (!strictPass(ch, 'Keine Magieaktion', msg)) {
+          bannerToast('Keine Magieaktion', msg);
+          return;
+        }
+      } else {
+        bannerToast('Keine Magieaktion', f.n + ' trotzdem ausgeführt (Regeln locker).');
+        ruleNote(ch, 'Keine Magieaktion', msg, false);
       }
-      bannerToast('Keine Magieaktion', f.n + ' trotzdem ausgeführt (Regeln locker).');
     }
     if (f.attackReplace) {
       if (!tCountAttack(ch, c, '', f.n)) return;
