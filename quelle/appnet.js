@@ -421,11 +421,21 @@ HbMqtt.prototype.kick = function () {
   clearTimeout(this.rt);
   this.open();
 };
-window.addEventListener('online', () => HBNET.kick());
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') HBNET.kick();
-});
+/* Ohne echten Browser (Node-Tests mit nachgebautem window) gibt es keine Ereignisse und keine Anzeige */
+const NET_DOM =
+  typeof window !== 'undefined' &&
+  typeof window.addEventListener === 'function' &&
+  typeof document !== 'undefined' &&
+  typeof document.addEventListener === 'function' &&
+  typeof document.getElementById === 'function';
+if (NET_DOM) {
+  window.addEventListener('online', () => HBNET.kick());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') HBNET.kick();
+  });
+}
 function netPill(state) {
+  if (!NET_DOM) return;
   let el = document.getElementById('netPill');
   const show = state !== 'online' && typeof S !== 'undefined' && S && S.camp && HBNET.want;
   if (!show) {
@@ -445,6 +455,7 @@ function netPill(state) {
 /* Erst nach 2 s ohne Verbindung zeigen, damit das normale Verbinden nicht aufblitzt */
 let netPillT = 0;
 HBNET.onState((s) => {
+  if (!NET_DOM) return;
   clearTimeout(netPillT);
   if (s === 'online') return netPill(s);
   if (document.getElementById('netPill')) return netPill(s);
