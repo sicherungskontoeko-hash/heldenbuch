@@ -30,7 +30,8 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.close();
   }
   const p = await b.newPage({ viewport: { width: 1280, height: 900 } }); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_w3d', '0'); localStorage.setItem('hb_rules', JSON.stringify({ homeview: true })); });
+  /* PO 7.12.: «streng» ist nicht mehr Standard – HB-04/HB-05 prüfen die Sperren des strengen Modus */
+  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_w3d', '0'); localStorage.setItem('hb_rules', JSON.stringify({ homeview: true, strict: true })); });
   await p.goto('file://' + target); await p.waitForTimeout(500); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
   const sh = await p.evaluate(() => { const mk = (shield) => { const ch = normChar(newChar({ name: 'S', cls: 'fig', level: 5, weapons: [{ w: 'longsword' }] })); ch.shield = shield; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'kampf'; render(); return [...document.querySelectorAll('button[data-act=dmg]')].some((x) => /2H/.test(x.textContent)); }; return { mit: mk(true), ohne: mk(false) }; });
   T('Vielseitige Waffe: Schnellschaden «2H» nur ohne Schild', !sh.mit && sh.ohne, sh);

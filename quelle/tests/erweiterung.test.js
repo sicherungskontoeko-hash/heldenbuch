@@ -52,6 +52,8 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Standard-Sicht: bestehender Held mit eigener Klasse, Volk und Mehrklasse wird voll angezeigt', keep.sheet && keep.lv === 6 && keep.mc === 'hxthread4,rk2', keep);
   const mcSel = await p.evaluate(() => { S.view = 'build'; for (let st = 0; st < 7; st++) { S.step = st; render(); const s = document.getElementById('addMc'); if (s) return [...s.options].map((o) => o.value).filter(Boolean); } return null; });
   T('Mehrklassen-Auswahl folgt der Sicht (Standard: keine eigenen Klassen)', mcSel && mcSel.length > 5 && !mcSel.some((k) => homeC.includes(k)), mcSel);
+  /* PO 7.12.: «streng» ist nicht mehr Standard – die folgenden Buchungs- und Sperrprüfungen gelten dem strengen Modus */
+  await p.evaluate(() => { rule('strict'); S.rules.strict = true; });
   const srch = await p.evaluate(() => { SRCH_HOME = null; const a = srchAll().filter((e) => /Formwandler|Brachar/.test(e.name)).length; S.rules.homeview = true; SRCH_HOME = null; const b = srchAll().filter((e) => /Formwandler|Brachar/.test(e.name)).length; S.rules.homeview = false; SRCH_HOME = null; return { a, b }; });
   T('Suche: eigene Inhalte nur in der erweiterten Sicht', srch.a === 0 && srch.b >= 2, srch);
 
