@@ -799,7 +799,9 @@ function d20(mod, label, opts = {}) {
   const ch = opts.saveChar || cur();
   const boundSave = !!opts.saveChar;
   if (boundSave && (S.chars[ch.id] !== ch || parseKind(opts.kind).type !== 'save')) return null;
-  if (!opts.preview && ch === cur() && echtPeekBad(20)) return null; /* PL-01: prüfen, bevor sich etwas ändert */
+  /* PL-01: nur abbrechen, solange sich im Klick noch nichts verändert hat; sonst (z. B. Konzentrationswurf nach Schaden)
+     würfelt echtTake wie bisher selbst, statt den Wurf ausfallen zu lassen */
+  if (!opts.preview && ch === cur() && echtAbortable() && echtPeekBad(20)) return null;
   if (ch === cur()) {
     if (S.lastRoll) S.lastRoll.boostClosed = true;
     S.lastRoll = null;
@@ -4208,7 +4210,12 @@ function importJson(text) {
     persist('h', h.id);
   });
   let last = null;
+  const older = [];
   P.chars.forEach((n) => {
+    /* R4-03 (Grossrunde 7.12.): Gibt es denselben Helden schon in neuerem Stand, bleibt dieser aktiv; die Sicherung kommt als
+       gekennzeichnete Kopie dazu. Überschrieben wird wie bisher nie. */
+    const had = typeof n.id === 'string' && ownKey(S.chars, n.id) ? S.chars[n.id] : null;
+    const isOlder = !!had && +had.updated > 0 && +n.updated > 0 && +n.updated < +had.updated;
     if (
       typeof n.id !== 'string' ||
       !/^[A-Za-z0-9_-]{1,60}$/.test(n.id) ||
@@ -4217,10 +4224,28 @@ function importJson(text) {
       (S.broken && S.broken.has(n.id))
     )
       n.id = freshId();
+    if (isOlder) {
+      const d = new Date(+n.updated);
+      n.name =
+        String(n.name || 'Held') +
+        ' (Sicherung vom ' +
+        d.toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit' }) +
+        ' ' +
+        d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) +
+        ')';
+      older.push(had.name);
+    }
     S.chars[n.id] = n;
     persist('c', n.id);
-    last = n.id;
+    if (!isOlder) last = n.id;
   });
+  if (older.length)
+    bannerToast(
+      'Ältere Sicherung geladen',
+      'Dein aktueller Stand von ' +
+        older.join(', ') +
+        ' bleibt aktiv. Die Sicherung liegt als Kopie mit Datum in deinen Helden.'
+    );
   if (P.notes.length) bannerToast('Beim Laden bereinigt', P.notes.join(' · '));
   const ex = restoreExtras(P.extra);
   const d = { extra: P.extra };
@@ -11091,7 +11116,36 @@ function resumeLoad() {
   if (sheetGroupValid(r.mg)) S.mg = r.mg;
   else S.mg = undefined;
 }
+/* R1-01 (Grossrunde 7.12.): Verlässt man ein Eingabefeld, indem man direkt auf einen Knopf tippt, feuert «change» mitten im Tipp
+   (Finger noch unten). Ein Neuzeichnen in diesem Moment ersetzt den Knopf, der Tipp geht verloren (z. B. Name eintippen, dann
+   Klasse wählen). Deshalb: Neuzeichnen aus einem solchen «change» erst nach dem Loslassen; der Zustand ist schon gespeichert. */
+const PTR_CHG = { down: false, chg: false, deferred: false };
+document.addEventListener('pointerdown', () => (PTR_CHG.down = true), true);
+document.addEventListener(
+  'pointerup',
+  () => {
+    PTR_CHG.down = false;
+    PTR_CHG.chg = false;
+    if (!PTR_CHG.deferred) return;
+    PTR_CHG.deferred = false;
+    setTimeout(() => render(), 0);
+  },
+  true
+);
+document.addEventListener(
+  'change',
+  (ev) => {
+    if (!PTR_CHG.down || !ev.target || ev.target.tagName !== 'INPUT') return;
+    PTR_CHG.chg = true; /* Mikroaufgaben liefen schon zwischen zwei Listenern – erst nach dem ganzen Ereignis zurücksetzen */
+    setTimeout(() => (PTR_CHG.chg = false), 0);
+  },
+  true
+);
 function render() {
+  if (PTR_CHG.chg) {
+    PTR_CHG.deferred = true;
+    return;
+  }
   if (rendering) return;
   rendering = true;
   try {
@@ -11782,6 +11836,23 @@ document.addEventListener('click', (ev) => {
       if (!n) {
         $('#hpAmt').focus();
         return;
+      }
+      /* R4-01 (Grossrunde 7.12.): Ein Tippfehler (200 statt 20) darf nicht ohne Rückfrage sofort töten */
+      if (arg === 'dmg') {
+        const c = derive(ch, S.hb),
+          hp = ch.play.hp == null ? c.hpMax : +ch.play.hp,
+          rest = n - hp - (+ch.play.temp || 0);
+        if (
+          !ch.play.dead &&
+          rest >= c.hpMax &&
+          !confirm(
+            n +
+              ' Schaden eintragen?\nDas ist massiver Schaden: ' +
+              ch.name +
+              ' stirbt sofort. Bei einem Tippfehler «Nein» wählen. OK = Ja eintragen, Abbrechen = Nein'
+          )
+        )
+          return;
       }
       S.hpOpen = false;
       hpChange(ch, arg, n);

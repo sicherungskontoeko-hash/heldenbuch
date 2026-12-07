@@ -207,7 +207,8 @@ async function teil1() {
       await step('dmPlays', () => { saveMeta({ dmPlays: true }); });
       await step('mercy', () => { const pl = __players(); pl.u2.dead = true; pl.u2.deadAt = 222; __P(pl); decide('u2', 'mercy'); });
       await step('fightEnd', () => { __act('fightEnd'); echo(); });
-      await step('grpRest', () => { XA.grpRest(null, 'long'); }); /* Rast erst nach dem Kampf (Regel «keine Rast im Kampf») */
+      /* Rast erst nach dem Kampf (Regel «keine Rast im Kampf»). PO 7.12. (R1-04): Gruppenrast lang fragt nach – hier mit «Ja» */
+      await step('grpRest', () => { const c0 = window.confirm; window.confirm = () => true; try { XA.grpRest(null, 'long'); } finally { window.confirm = c0; } });
       const docs = __writes.filter((x) => /state\/(combat|meta)$/.test(x.p) && !x.del);
       const bad = []; for (const w of docs) { const chk = /combat$/.test(w.p) ? validateCombatDoc(true, w.v) : validateMetaDoc(true, w.v); if (!chk.ok || __J(chk.doc) !== __J(w.v)) bad.push({ p: w.p, err: chk.err, keys: Object.keys(w.v) }); }
       const kinds = { npcs: docs.some((w) => (w.v.npcs || []).length >= 3), grp: docs.some((w) => (w.v.npcs || []).some((x) => x.grp)), reserve: docs.some((w) => (w.v.npcs || []).some((x) => x.reserve)), rech: docs.some((w) => (w.v.npcs || []).some((x) => x.rech)), effects: docs.some((w) => (w.v.effects || []).length), rem: docs.some((w) => (w.v.rem || []).length), hits: docs.some((w) => (w.v.hits || []).some((h) => h.rider)), reqs: docs.some((w) => (w.v.reqs || []).length), saveRes: docs.some((w) => (w.v.saveRes || []).length), surp: docs.some((w) => (w.v.surp || []).length), turnAt: docs.some((w) => w.v.turnAt), unknownHp: docs.some((w) => (w.v.npcs || []).some((x) => x.name === 'Wirt' && x.note === 'Notiz «Ä»' && !('hp' in x) && !('hpMax' in x))), end: docs.some((w) => w.v.active === false && w.v.id === ''),

@@ -3903,6 +3903,7 @@ function doRest(ch, kind, silent, fromDialog) {
   for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket']) if (P.fx?.[k]) fxSet(P, k, false);
   if (P.turn) delete P.turn.maImpulse;
   if (kind === 'long') {
+    if (typeof hitDiscardStale === 'function' && ch === cur()) hitDiscardStale(true); /* R1-03 */
     if (P.conc) endConc(P);
     if (P.hp === 0 || P.condDown) wakeUp(P);
     P.hp = c.hpMax;
@@ -4655,6 +4656,14 @@ const XA = {
   },
   grpRest: (t, a) => {
     const me = cur();
+    /* R1-04 (Grossrunde 7.12.): Ein Fehltipp trifft die ganze Gruppe – kurz nachfragen */
+    if (
+      a === 'long' &&
+      !confirm(
+        'Lange Rast für die ganze Gruppe?\nTP, Trefferwürfel, Zauberplätze und Ressourcen aller Helden werden zurückgesetzt. OK = Ja rasten, Abbrechen = Nein'
+      )
+    )
+      return;
     if (me && !dmOut(UID) && typeof restGate === 'function' && !restGate(me, a)) return;
     const id = uidX();
     if (me) {

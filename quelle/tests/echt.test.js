@@ -68,7 +68,8 @@ async function until(p, fn, arg, ms) { const t0 = Date.now(); while (Date.now() 
 
   /* Rast für alle */
   await Promise.all([P1, P2].map((d) => d.p.evaluate(() => { const ch = cur(); ch.play.hp = 1; commit(); })));
-  await SL.p.evaluate(() => XA.grpRest(null, 'long'));
+  /* PO 7.12. (R1-04): Gruppenrast lang fragt nach – die SL bestätigt mit «Ja» */
+  await SL.p.evaluate(() => { const c0 = window.confirm; window.confirm = () => true; try { XA.grpRest(null, 'long'); } finally { window.confirm = c0; } });
   const tL = await Promise.all([P1, P2].map((d) => until(d.p, () => cur().play.hp > 1, null, 15000)));
   T('Lange Rast der SL heilt beide Handys', tL.every((t) => t >= 0), tL.map((t) => t + ' ms').join(' · '));
 

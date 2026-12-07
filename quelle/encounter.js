@@ -1166,6 +1166,15 @@ XA.npcHit = () => {
   S.npcA = { tgt: o.tgt };
   orbPrompt('');
   const amt = Number(S.log[0]?.total);
+  if (!o.tgt && Number.isSafeInteger(amt) && amt > 0) {
+    /* R4-02 (Grossrunde 7.12.): ohne Ziel nicht still verlieren */
+    bannerToast(
+      'Kein Ziel gewählt',
+      amt +
+        ' Schaden gewürfelt, aber keinem Helden zugestellt. Ziel wählen und erneut angreifen, oder den Schaden am Tisch ansagen.'
+    );
+    return;
+  }
   if (!o.tgt || !Number.isSafeInteger(amt) || amt <= 0) return;
   const h = {
     by: o.name,
@@ -1221,6 +1230,8 @@ function hitPrompt(h) {
     return;
   }
   S.hitPend = h;
+  /* R1-03: Treffer gehört zum laufenden Kampf; endet der Kampf, wird die Abfrage verworfen */
+  if (!h.heal && h.fight === undefined) h.fight = S.combat && S.combat.active ? S.combat.id : null;
   if (h.heal) {
     orbPrompt(
       '<div class="pr"><b>' +
@@ -1281,6 +1292,10 @@ XA.hitApply = (t, a) => {
     return;
   S.hitPend = null;
   orbPrompt('');
+  if (hitStale(h)) {
+    bannerToast('Kampf beendet', 'Dieser Schaden gehörte zu einem beendeten Kampf und wird nicht mehr eingetragen.');
+    return;
+  }
   if (h.heal) {
     if (String(a) !== '1') return;
     const P = ch.play,
@@ -1344,7 +1359,21 @@ function healIncoming(p, r) {
     t: r.t
   });
 }
+/* R1-03 (Grossrunde 7.12.): Schadensabfrage aus einem beendeten Kampf (oder vor einer langen Rast) nicht stehen lassen */
+function hitStale(h) {
+  return !!(h && !h.heal && h.fight && !(S.combat && S.combat.active && S.combat.id === h.fight));
+}
+function hitDiscardStale(all) {
+  const drop = (h) => h && !h.heal && (all || hitStale(h));
+  if (S.hitQ) S.hitQ = S.hitQ.filter((h) => !drop(h));
+  if (drop(S.hitPend)) {
+    S.hitPend = null;
+    orbPrompt('');
+    bannerToast('Schaden verworfen', all ? 'Nach der Rast gilt kein offener Schaden mehr.' : 'Der Kampf ist beendet.');
+  }
+}
 function hitCheck() {
+  hitDiscardStale(false);
   const c = S.combat;
   if (!c || !c.hits) return;
   let seen = 0;

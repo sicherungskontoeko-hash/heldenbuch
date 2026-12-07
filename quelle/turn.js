@@ -2654,7 +2654,7 @@ function openTurnPicker(k) {
         : ' – schon verbraucht') +
     '</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
     (list.some((o) => /\b(RW|SG)\b/.test(String(o.sub || '')))
-      ? '<p class="hint tleg">RW = Rettungswurf · SG = Schwierigkeitsgrad · ⓘ erklärt die Aktion</p>'
+      ? '<p class="hint tleg">RW = Rettungswurf · SG = Schwierigkeitsgrad · ÜB = Übungsbonus · ⓘ erklärt die Aktion</p>'
       : '') +
     keys
       .map(
