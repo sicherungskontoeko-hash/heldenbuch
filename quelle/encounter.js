@@ -936,6 +936,23 @@ Object.assign(XA, {
     encPlanner();
   }
 });
+/* F1 (Probelauf 7.12.): Tippt die SL nach einer Zahleneingabe direkt auf «In den Kampf einsetzen», verliert das Feld den Fokus
+   (change) mitten im Tipp. Ein sofortiges Neuzeichnen ersetzt den Knopf unter dem Finger, und der Tipp geht verloren. Deshalb:
+   Wert sofort übernehmen, neu zeichnen erst nach dem Loslassen (nach dem Klick). */
+const ENC_PTR = { down: false, pending: false };
+document.addEventListener('pointerdown', () => (ENC_PTR.down = true), true);
+document.addEventListener(
+  'pointerup',
+  () => {
+    ENC_PTR.down = false;
+    if (!ENC_PTR.pending) return;
+    ENC_PTR.pending = false;
+    setTimeout(() => {
+      if (S.enc && document.querySelector('[data-enc]')) encPlanner();
+    }, 0);
+  },
+  true
+);
 document.addEventListener('change', (ev) => {
   const t = ev.target;
   if (t && ['encGrp', 'encRoll', 'encSur', 'encRes'].includes(t.id)) {
@@ -950,7 +967,8 @@ document.addEventListener('change', (ev) => {
     } else if (k === 'np' || k === 'lv') S.enc[k] = encInt(t.value, 1, k === 'np' ? ENC_PARTY_LIMIT : 20) || '';
     const nm = $('#encName');
     if (nm) S.enc.name = nm.value;
-    encPlanner();
+    if (ENC_PTR.down && t.tagName === 'INPUT') ENC_PTR.pending = true;
+    else encPlanner();
   }
   if (t && t.id === 'bulkCond' && t.value) {
     const k = t.value;
@@ -1203,6 +1221,21 @@ function hitPrompt(h) {
     return;
   }
   S.hitPend = h;
+  if (h.heal) {
+    orbPrompt(
+      '<div class="pr"><b>' +
+        esc(h.by) +
+        ' heilt ' +
+        esc(ch.name) +
+        ': ' +
+        (h.full ? 'alle TP' : esc(h.amount) + ' TP') +
+        '</b><p>' +
+        (h.cures && h.cures.length ? 'Beendet ' + esc(condNames(h.cures)) + '. ' : '') +
+        'Eintragen?</p><div class="chips end"><button class="btn ghost" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn" data-act="hitApply" data-arg="1">Eintragen</button></div></div>'
+    );
+    hitStamp(h);
+    return;
+  }
   const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '' };
   orbPrompt(
     '<div class="pr' +
@@ -1248,6 +1281,20 @@ XA.hitApply = (t, a) => {
     return;
   S.hitPend = null;
   orbPrompt('');
+  if (h.heal) {
+    if (String(a) !== '1') return;
+    const P = ch.play,
+      n = h.full ? Math.max(0, derive(ch, S.hb).hpMax - (+P.hp || 0)) : h.amount;
+    if (n > 0) hpChange(ch, 'heal', n);
+    if (h.cures && h.cures.length) {
+      condEnsure(P);
+      P.condManual = condKeys(P.condManual).filter((k) => !h.cures.includes(k));
+      condRebuild(P);
+    }
+    pushLog({ label: 'Heilung erhalten', total: n, detail: h.by, share: true, cid: ch.id });
+    commitChar(ch);
+    return;
+  }
   const unc = t && t.dataset && t.dataset.uncanny;
   if (unc && typeof tSpend === 'function' && !tSpend(ch, 'r', 'Unglaubliches Ausweichen')) {
     S.hitPend = h;
@@ -1271,6 +1318,32 @@ XA.hitApply = (t, a) => {
   else if (h.rider && +a !== 0 && !(ch.play.hp <= 0) && typeof riderPrompt === 'function')
     setTimeout(() => riderPrompt(h), dl);
 };
+/* F3 (Probelauf 7.12.): Heilung durch einen Mitspieler kommt als geteilter Verlaufseintrag («Heilung für <Name> …», rules.js
+   healGo). Das Gerät des Geheilten bietet sie wie Schaden zum Eintragen an. Kein neues Netzformat; nur exakter Heldenname. */
+function healIncoming(p, r) {
+  const ch = typeof cur === 'function' ? cur() : null;
+  if (!ch || !p || !r || typeof r.detail !== 'string') return;
+  const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
+  const head = 'Heilung für ' + me;
+  if (!me || !r.detail.startsWith(head)) return;
+  const rest = r.detail.slice(head.length);
+  if (!/^ (·|–) /.test(rest)) return;
+  const full = r.total === 'Alle TP',
+    amount = full ? 0 : Number(r.total);
+  if (!full && (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999)) return;
+  const cm = /· beendet ([^·–]+)/.exec(rest),
+    names = cm ? cm[1].split(',').map((s) => s.trim()) : [];
+  const cures = Object.keys(COND).filter((k) => names.includes(COND[k].name));
+  hitPrompt({
+    heal: true,
+    cid: ch.id,
+    by: String(p.char || 'Mitspieler') + ': ' + String(r.label || '').split(' → ')[0],
+    amount,
+    full,
+    cures,
+    t: r.t
+  });
+}
 function hitCheck() {
   const c = S.combat;
   if (!c || !c.hits) return;

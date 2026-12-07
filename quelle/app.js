@@ -722,31 +722,54 @@ const echtOn = () => {
     return false;
   }
 };
-/* sides 20: ein oder zwei W20-Werte · sides 0: Augensumme zwischen lo und hi. Ungültig → Hinweis, die App würfelt selbst. */
+/* sides 20: ein oder zwei W20-Werte · sides 0: Augensumme zwischen lo und hi.
+   PL-01 (Audit 7.12., FC-009): Ungültig während eines Klicks, in dem sich noch nichts verändert hat → der Klick bricht ab
+   (EchtBad, ux.js ynRun), die Eingabe bleibt zum Korrigieren stehen, nichts wird verbraucht. Nur wenn im selben Klick schon
+   etwas gebucht wurde, würfelt die App wie bisher selbst und sagt es. */
+class EchtBad extends Error {}
+const echtVals = (raw) =>
+  raw
+    .split(/[^0-9]+/)
+    .filter(Boolean)
+    .map(Number);
+const echtOk = (sides, lo, hi, v) =>
+  sides === 20
+    ? v.length >= 1 && v.length <= 2 && v.every((x) => x >= 1 && x <= 20)
+    : v.length >= 1 && v.reduce((a, b) => a + b, 0) >= lo && v.reduce((a, b) => a + b, 0) <= hi;
+const echtRule = (sides, lo, hi) =>
+  sides === 20 ? 'Ein W20 zeigt 1 bis 20.' : 'Die Würfel ergeben ' + lo + ' bis ' + hi + '.';
+function echtAbortable() {
+  const x = typeof YN !== 'undefined' ? YN.ctx : null;
+  return !!(x && typeof ynSig === 'function' && ynSig() === x.sig);
+}
+/* Vorab prüfen, ohne etwas zu verbrauchen (z. B. vor dem Buchen eines Angriffs). true = ungültig, Handlung nicht ausführen. */
+function echtPeekBad(sides, lo, hi) {
+  if (!echtOn()) return false;
+  const raw = String(S.echtV || '').trim();
+  if (!raw || echtOk(sides, lo, hi, echtVals(raw))) return false;
+  const t = 'Wurf ungültig: ' + raw,
+    m = echtRule(sides, lo, hi) + ' Korrigiere die Zahl und tippe nochmals.';
+  if (echtAbortable()) throw new EchtBad(t + '\n' + m);
+  if (typeof bannerToast === 'function') bannerToast(t, m);
+  return true;
+}
 function echtTake(sides, lo, hi) {
   if (!echtOn()) return null;
   const raw = String(S.echtV || '').trim();
   if (!raw) return null;
-  const v = raw
-    .split(/[^0-9]+/)
-    .filter(Boolean)
-    .map(Number);
+  const v = echtVals(raw);
+  const ok = echtOk(sides, lo, hi, v);
+  if (!ok && echtAbortable())
+    throw new EchtBad(
+      'Wurf ungültig: ' + raw + '\n' + echtRule(sides, lo, hi) + ' Korrigiere die Zahl und tippe nochmals.'
+    );
   S.echtV = '';
   const el = document.getElementById('echtIn');
   if (el) el.value = '';
-  const ok =
-    sides === 20
-      ? v.length >= 1 && v.length <= 2 && v.every((x) => x >= 1 && x <= 20)
-      : v.length >= 1 && v.reduce((a, b) => a + b, 0) >= lo && v.reduce((a, b) => a + b, 0) <= hi;
   if (!ok) {
     if (typeof bannerToast === 'function')
       setTimeout(
-        () =>
-          bannerToast(
-            'Wurf ungültig: ' + raw,
-            (sides === 20 ? 'Ein W20 zeigt 1 bis 20.' : 'Die Würfel ergeben ' + lo + ' bis ' + hi + '.') +
-              ' Die App hat selbst gewürfelt.'
-          ),
+        () => bannerToast('Wurf ungültig: ' + raw, echtRule(sides, lo, hi) + ' Die App hat selbst gewürfelt.'),
         50
       );
     return null;
@@ -776,6 +799,7 @@ function d20(mod, label, opts = {}) {
   const ch = opts.saveChar || cur();
   const boundSave = !!opts.saveChar;
   if (boundSave && (S.chars[ch.id] !== ch || parseKind(opts.kind).type !== 'save')) return null;
+  if (!opts.preview && ch === cur() && echtPeekBad(20)) return null; /* PL-01: prüfen, bevor sich etwas ändert */
   if (ch === cur()) {
     if (S.lastRoll) S.lastRoll.boostClosed = true;
     S.lastRoll = null;
@@ -1038,6 +1062,7 @@ function weaponAttack(ch, i, o = {}) {
     bannerToast('Offene Auswertung', 'Schliesse den vorherigen Dialog zuerst ab.');
     return;
   }
+  if (echtPeekBad(20)) return; /* PL-01: Angriffswurf vor dem Buchen der Aktion prüfen */
   const c = derive(ch, S.hb);
   let a = c.attacks[i];
   if (!a) return;
@@ -1619,6 +1644,7 @@ function renderDmgPrompt() {
 function dmgRoll(ch) {
   const d = S.dp;
   if (!pendingOwnerOK(d, 'Schadenswurf') || !ch || ch !== cur() || d.fumble || !damagePendingOK(d, ch)) return;
+  if (echtPeekBad(0, 1, 9999)) return; /* PL-01: Grobprüfung vor jedem Verbrauch; Bereich prüft rollParts */
   const c = derive(ch, S.hb);
   const a = d.a || c.attacks[d.i];
   const P = ch.play;
@@ -8503,6 +8529,7 @@ function joinCamp(v, silent) {
               if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
                 miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
+                if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
               }
             }
           } catch (e) {}
@@ -11231,6 +11258,7 @@ function commitChar(ch, rerender = true) {
   if (ch) {
     ch.updated = Date.now();
     hpClamp(ch);
+    resBuildInit(ch);
     if (ch === cur() && typeof vfxObserve === 'function') vfxObserve(ch);
     persist('c', ch.id);
   }
@@ -11239,6 +11267,19 @@ function commitChar(ch, rerender = true) {
 }
 function commit(rerender = true) {
   commitChar(cur(), rerender);
+}
+/* PL-02 (Audit 7.12.): Aufbauressourcen (z. B. Taktpunkte) beginnen leer. Gespeichert wird «verbraucht»; fehlt der Wert beim
+   ersten Erwerb, gilt alles als verbraucht (0 verfügbar). Ein vorhandener Stand wird nie überschrieben. */
+function resBuildInit(ch) {
+  if (!ch || !ch.play) return;
+  let c = null;
+  try {
+    c = derive(ch, S.hb);
+  } catch (e) {
+    return;
+  }
+  ch.play.res = ch.play.res && typeof ch.play.res === 'object' ? ch.play.res : {};
+  for (const r of c.res || []) if (r.build && ch.play.res[r.k] === undefined) ch.play.res[r.k] = r.max;
 }
 function noHeroView() {
   return (
@@ -11584,6 +11625,7 @@ document.addEventListener('click', (ev) => {
     },
     setCls: () => {
       if (ch.cls !== arg) {
+        if (typeof kitUndo === 'function') kitUndo(ch, 'cls'); /* PL-03: Startpaket der alten Klasse heraus */
         ch.multi = (ch.multi || []).filter((m) => m.cls !== arg);
         ch.sub = '';
         ch.opts = [];
@@ -11611,6 +11653,7 @@ document.addEventListener('click', (ev) => {
       commit();
     },
     setBg: () => {
+      if (ch.bg !== arg && typeof kitUndo === 'function') kitUndo(ch, 'bg'); /* PL-03 */
       ch.bg = arg;
       ch.bgFeat = '';
       const b = bgOf(ch);
