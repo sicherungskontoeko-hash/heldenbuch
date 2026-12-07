@@ -413,6 +413,43 @@ class HbMqtt {
   }
 }
 const HBNET = new HbMqtt();
+/* R4-05 (Grossrunde 7.12.): Nach einem WLAN-Ausfall nicht bis zu 30 s auf den nächsten Versuch warten. Kommt das Netz zurück
+   oder wird die App wieder sichtbar, sofort neu verbinden. Solange ein Tisch offen und die Verbindung weg ist: Anzeige «offline». */
+HbMqtt.prototype.kick = function () {
+  if (!this.want || this.state === 'online' || (this.ws && this.state === 'verbinde')) return;
+  this.retry = 0;
+  clearTimeout(this.rt);
+  this.open();
+};
+window.addEventListener('online', () => HBNET.kick());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') HBNET.kick();
+});
+function netPill(state) {
+  let el = document.getElementById('netPill');
+  const show = state !== 'online' && typeof S !== 'undefined' && S && S.camp && HBNET.want;
+  if (!show) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('button');
+    el.id = 'netPill';
+    el.type = 'button';
+    el.title = 'Keine Verbindung zum Tisch. Antippen: sofort neu verbinden.';
+    el.addEventListener('click', () => HBNET.kick());
+    document.body.appendChild(el);
+  }
+  el.textContent = state === 'verbinde' ? '⟳ verbinde …' : '⚠ offline – antippen';
+}
+/* Erst nach 2 s ohne Verbindung zeigen, damit das normale Verbinden nicht aufblitzt */
+let netPillT = 0;
+HBNET.onState((s) => {
+  clearTimeout(netPillT);
+  if (s === 'online') return netPill(s);
+  if (document.getElementById('netPill')) return netPill(s);
+  netPillT = setTimeout(() => netPill(HBNET.state), 2000);
+});
 
 /* ---------- Datenschicht mit derselben Form wie die Claude-Datenbank ---------- */
 const HB_CACHE = new Map();

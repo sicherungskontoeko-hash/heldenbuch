@@ -91,7 +91,7 @@ const HB_CLASSES = {
    { id:'guard', name:'Tradition der Wächterrunen', grant:{3:['schutz']}, res:(l)=> l>=14?[{k:'rkboll',n:'Runenbollwerk',max:1,reset:'long'}]:[], feats:[
     [3,'Schildwacht','Du kennst die Schutzrune zusätzlich. Als Reaktion, wenn eine Kreatur in 1,5 m einen anderen als dich angreift, gibst du dem Angriff Nachteil.'],
     [6,'Geteilter Schutz','Die Aktivierung deiner Schutzrune darf auch den Schaden eines Verbündeten in 9 m verringern.'],
-    [10,'Unverrückbar','Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Umwerfen und Verschieben.'],
+    [10,'Unverrückbar','Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Effekte, die euch umwerfen (liegend) oder verschieben.'],
     [14,'Runenbollwerk','Aktion, 1× pro langer Rast: Du und deine Verbündeten in 3 m habt 1 Minute lang Resistenz gegen alle Schadensarten ausser psychischem Schaden.'],
     [18,'Lebendige Festung','+1 RK, solange mindestens drei Runen aktiv sind. Die Schutzrune kannst du zweimal pro kurzer Rast aktivieren.']]},
    { id:'war', name:'Tradition der Kriegsrunen', grant:{3:['glut']}, res:(l)=> l>=18?[{k:'rksturm',n:'Runensturm',max:1,reset:'long'}]:[], feats:[
@@ -352,7 +352,7 @@ const HX_CLASSES = {
  [1,'Waffenmeisterschaft','Zwei Waffenmeisterschaften.'],
  [2,'Abfangen','Reaktion, wenn ein Angriff eine andere Kreatur in 1,5 m von dir trifft und du den Angreifer siehst: Reduziere den Schaden am Verbündeten um 1 Abfangwürfel (W4, W6 ab 5, W8 ab 11, W10 ab 17) + KON-Mod (mindestens 1). Du erleidest anschliessend die gleiche Menge des tatsächlich verhinderten Schadens als unveränderlichen Schaden, maximal bis zu den ursprünglichen Schadenspunkten. Kein erneutes Abfangen oder Umleiten dieses Schadens.'],
  [3,'Wachtbund','Wähle eine Unterklasse.'],[5,'Zusätzlicher Angriff','Mit der Angriffsaktion greifst du zweimal an.'],
- [7,'Standwacht','Vorteil auf Rettungswürfe gegen Festgesetzt und Umwerfen.'],
+ [7,'Standwacht','Vorteil auf Rettungswürfe gegen den Zustand festgesetzt und gegen Effekte, die dich umwerfen (liegend).'],
  [9,'Weckruf','Herausforderung hat Reichweite 9 m.'],
  [11,'Doppelwacht','Du darfst mit derselben Bonusaktion zwei verschiedene Kreaturen herausfordern; jede würfelt separat. Beide Bindungen enden zum Beginn deines nächsten Zuges.'],
  [13,'Wachablösung','Reaktion, wenn ein Verbündeter in 3 m von dir getroffen wird und du den Angreifer siehst: Abfangen darf nun auch auf 3 m eingesetzt werden.'],
