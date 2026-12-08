@@ -16,3 +16,11 @@ quelle/tests/echt-bilder/
 quelle/tests/run-logs/
 __pycache__/
 *.pyc
+
+# Build-Ergebnisse (baut build_www.sh bzw. die CI frisch; Icons, download.html, teilen.jpg bleiben im Repo)
+/Heldenbuch.html
+/www/index.html
+/www/sw.js
+/www/manifest.webmanifest
+/www/version.json
+quelle/tests/RESULTS.md

@@ -1,7 +1,7 @@
 # Baut bei jedem Hochladen automatisch alle Apps:
 #   Android (APK), Windows (Installer + portable EXE), macOS (DMG), Linux (AppImage)
 # und veröffentlicht die Web-App (für iPhone und Browser) auf GitHub Pages.
-# Die App-Dateien (www/, Heldenbuch.html) baut der erste Schritt immer frisch aus quelle/.
+# Die App-Dateien (www/, Heldenbuch.html) baut der erste Schritt immer frisch aus quelle/; im Repo liegen sie nicht (8.12.).
 name: Fablecrown bauen
 
 on:
@@ -30,11 +30,6 @@ jobs:
         run: echo "HB_VERSION=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: App-Dateien bauen (www/ und Heldenbuch.html)
         run: bash quelle/build_www.sh
-      - name: Abgleich mit dem Repo (nur Hinweis)
-        run: |
-          if ! git diff --quiet -I 'var BUILD = ' -- www/index.html Heldenbuch.html; then
-            echo "::warning::www/ im Repo war nicht aktuell. Veröffentlicht wird der frische Build aus quelle/."
-          fi
       - uses: actions/upload-artifact@v6
         with:
           name: web-build

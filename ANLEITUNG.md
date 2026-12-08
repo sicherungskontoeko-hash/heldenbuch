@@ -1,59 +1,38 @@
 # Fablecrown als App – Anleitung
 
-Fablecrown (bisher «Heldenbuch») gibt es in drei Formen. Alle drei können miteinander spielen, sobald sie im selben **Raum** sind.
+Fablecrown (bisher «Heldenbuch») gibt es als Web-App, als Android-App und als PC-Programm. Alle Formen können miteinander spielen, sobald sie im selben **Raum** sind.
 
-| Form | Für wen | Aufwand |
-|---|---|---|
-| **Heldenbuch.html** (Fablecrown als Einzeldatei) | PC und Mac, sofort | Doppelklick |
-| **Web-App** (Link) | iPhone, iPad, Android, PC – „Zum Home-Bildschirm“ | einmal GitHub einrichten |
-| **Android-App (APK)** und **PC-Programme** (Windows, Mac, Linux) | wer eine echte App installieren möchte | einmal GitHub einrichten |
+| Form | Für wen |
+|---|---|
+| **Web-App** (Link) | iPhone, iPad, Android, PC – «Zum Home-Bildschirm» |
+| **Android-App (APK)** | wer eine echte App installieren möchte |
+| **PC-Programme** (Windows, Mac, Linux) | Spielleitung am Laptop, Claude Desktop als Co-Spielleiter |
 
 ---
 
 **Download für alle Geräte (ein Link zum Weitergeben):** https://sicherungskontoeko-hash.github.io/heldenbuch/download.html
 
-## 1. Sofort loslegen (PC/Mac)
+## 1. Sofort loslegen
 
-1. `Heldenbuch.html` auf den Computer kopieren.
-2. Doppelklick – es öffnet sich im Browser (Chrome, Edge, Firefox oder Safari).
-3. Fertig. Deine Helden werden in diesem Browser gespeichert. Der Online-Tisch funktioniert auch hier.
+1. Den Download-Link oben öffnen. Die Seite zeigt dein Gerät zuerst.
+2. App installieren (siehe unten) oder die Web-App direkt im Browser öffnen.
+3. Fertig. Deine Helden bleiben auf deinem Gerät. Der Online-Tisch funktioniert in allen Formen.
 
-> Tipp: Exportiere deine Helden ab und zu (Bogen → **Exportieren**). So hast du eine Sicherung.
+> Tipp: Sichere deine Helden ab und zu (**Helden → Alles sichern**) und behalte die Datei.
 
 > Helden aus **D&D Beyond**: dort beim Charakter «Export PDF» wählen, dann in Fablecrown unter **Helden → Helden aus Datei laden** das PDF öffnen. Vor dem Anlegen siehst du, was übernommen wird. Inhalte ausserhalb des freien SRD (z. B. Oath of Vengeance) legt die App als Hausregel nur auf deinem Gerät an.
 
 ---
 
-## 2. Echte Apps bauen lassen (kostenlos, ca. 10 Minuten, nur einmal)
+## 2. Installieren und aktualisieren
 
-GitHub baut aus dem Ordner `projekt` automatisch alle Apps und stellt eine Download-Seite bereit.
+Neue Versionen baut GitHub automatisch bei jeder Veröffentlichung (Web-App, Android, Windows, Mac, Linux) und legt sie unter **Releases** ab. Die Download-Seite zeigt immer die neueste.
 
-1. Auf **github.com** ein kostenloses Konto erstellen.
-2. Oben rechts **+ → New repository**: Name `heldenbuch`, **Public** wählen, **Create repository**.
-3. Auf der neuen Seite **uploading an existing file** anklicken.
-4. Den **Inhalt** des Ordners `projekt` (nicht den Ordner selbst) ins Browserfenster ziehen und **Commit changes** klicken.
-   - Wichtig: Der versteckte Ordner `.github` muss mit. Auf dem Mac versteckte Dateien mit `Cmd + Shift + .` einblenden.
-   - Falls er fehlt: **Add file → Create new file**, als Name `.github/workflows/build.yml` eintippen und den Inhalt aus `WORKFLOW-KOPIE.yml` hineinkopieren.
-5. **Settings → Pages → Source: GitHub Actions** auswählen.
-6. Oben auf **Actions** klicken. Der Bau startet von selbst und dauert etwa 10–15 Minuten. Falls „Web-App“ beim ersten Mal rot ist: Schritt 5 prüfen und **Re-run jobs** klicken.
-
-Danach findest du:
-
-- **Downloads:** rechts auf der Repository-Seite unter **Releases** → neueste Version:
-  - `Heldenbuch.apk` – Android
-  - `Heldenbuch-Setup-….exe` (Installer) und `Heldenbuch-Portable-….exe` – Windows
-  - `Heldenbuch-….dmg` – Mac
-  - `Heldenbuch-….AppImage` – Linux
-- **Web-App-Link:** `https://DEIN-NAME.github.io/heldenbuch/`
-
-### Installieren
-
-- **Android:** `Heldenbuch.apk` auf dem Handy herunterladen und öffnen. Beim ersten Mal fragt Android, ob Installationen aus dieser Quelle erlaubt sind – erlauben. (Alternativ: Web-App-Link in Chrome öffnen → Menü ⋮ → **App installieren**.)
-- **iPhone/iPad:** Web-App-Link in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm**. Fablecrown erscheint wie eine App und läuft auch offline.
-- **Windows:** Setup-Datei starten. Meldet Windows „Der Computer wurde geschützt“: **Weitere Informationen → Trotzdem ausführen** (die App ist nicht kostenpflichtig signiert).
-- **Mac:** DMG öffnen, Fablecrown in **Programme** ziehen (eine ältere «Heldenbuch»-App danach löschen; die Helden bleiben erhalten). Beim ersten Start **Rechtsklick → Öffnen**.
-
-Neue Version? Einfach geänderte Dateien wieder hochladen – GitHub baut alles neu.
+- **Android:** `Fablecrown.apk` auf dem Handy herunterladen und öffnen. Beim ersten Mal fragt Android, ob Installationen aus dieser Quelle erlaubt sind – erlauben. Danach aktualisiert sich die App selbst. (Alternativ: Web-App-Link in Chrome öffnen → Menü ⋮ → **App installieren**.)
+- **iPhone/iPad:** Web-App-Link in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm**. Fablecrown erscheint wie eine App und läuft auch offline. Nicht nur im Browser lassen, sonst kann iOS die Daten löschen.
+- **Windows:** `Fablecrown-Setup.exe` starten. Meldet Windows «Der Computer wurde geschützt»: **Weitere Informationen → Trotzdem ausführen** (die App ist nicht kostenpflichtig signiert).
+- **Mac:** `Fablecrown.dmg` öffnen, Fablecrown in **Programme** ziehen (eine ältere «Heldenbuch»-App danach löschen; die Helden bleiben erhalten). Beim ersten Start **Rechtsklick → Öffnen**.
+- **Linux:** `Fablecrown.AppImage` ausführbar machen und starten.
 
 ---
 
