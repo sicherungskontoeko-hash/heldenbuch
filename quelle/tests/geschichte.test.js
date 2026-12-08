@@ -1,4 +1,4 @@
-/* Geschichte (PO 8.12.): Vorgeschichte, Haken, Stärken, Schwächen, Eigenheiten, Aussehen im Bogen;
+/* Geschichte (PO 8.12.): Vorgeschichte, Haken, Stärken, Schwächen, Aussehen im Bogen (Eigenheiten vom PO verworfen);
    Profil über den Tisch; Ansicht und Export für die Spielleitung. Aufruf: node tests/geschichte.test.js [index.html] */
 const { chromium } = require('playwright'),
   fs = require('fs'),
@@ -49,7 +49,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
         !!sec &&
         sec.querySelectorAll('[data-bind^="story.hooks."]').length === 5 &&
         !!sec.querySelector('textarea[data-bind="story.text"][maxlength="10000"]') &&
-        ['traits', 'flaws', 'quirks'].every((k) => sec.querySelector('select[data-story-add="' + k + '"]')) &&
+        !sec.querySelector('select[data-story-add="quirks"]') && ['traits', 'flaws'].every((k) => sec.querySelector('select[data-story-add="' + k + '"]')) &&
         sec.querySelectorAll('[data-bind^="story.look."]').length === 7) || { nav, sec: !!sec }
     );
   });
@@ -71,7 +71,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     document.querySelector('[data-act="storyDel"][data-arg="traits:0"]').click();
     const gone = !h.story.traits.length;
     document.querySelector('[data-act="storyRoll"]').click();
-    const r = ['traits', 'flaws', 'quirks'].every((k) => h.story[k].length === 1);
+    const r = ['traits', 'flaws'].every((k) => h.story[k].length === 1) && !h.story.quirks;
     return (own && gone && r) || { own, gone, story: h.story };
   });
   await t('Vorgeschichte und Haken tippen speichert im Helden', () => {
@@ -111,7 +111,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
   await t('Tisch: Spielerdokument trägt das Profil, Eingang wird bereinigt', () => {
     const h = mk();
-    h.story = { text: 'Hafen', flaws: ['Stolz'], quirks: ['Pfeift bei Nervosität'] };
+    h.story = { text: 'Hafen', flaws: ['Stolz'] };
     const doc = meDoc();
     const ok = doc.prof && doc.prof.s.flaws[0] === 'Stolz' && /RK \d+/.test(doc.prof.sheet) && /Attribute: /.test(doc.prof.sheet);
     const inn = playerDoc({

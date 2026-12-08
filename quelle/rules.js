@@ -785,7 +785,7 @@ function charShapeErrors(o) {
     Str(s, 'link', 'story.');
     for (const k of ['hooks', 'look'])
       if (R(s, k, 'story.')) for (const f of Object.keys(s[k])) Str(s[k], f, 'story.' + k + '.');
-    for (const k of ['traits', 'flaws', 'quirks']) listOf(s, k, 'story.', (v) => typeof v === 'string', 'Text');
+    for (const k of ['traits', 'flaws']) listOf(s, k, 'story.', (v) => typeof v === 'string', 'Text');
   }
   listOf(o, 'rolled', '', isNum, 'eine Zahl');
   recOf(o, 'startKit', '', (v) => typeof v === 'string', 'Text');

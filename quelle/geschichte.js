@@ -1,4 +1,4 @@
-/* ==== Geschichte: Vorgeschichte, Haken für die SL, Stärken, Schwächen, Eigenheiten, Aussehen (PO 8.12.) ====
+/* ==== Geschichte: Vorgeschichte, Haken für die SL, Stärken, Schwächen, Aussehen (PO 8.12.) ====
    Gespeichert im Helden unter ch.story (Text und Listen, Längen begrenzt). Am Tisch geht ein Profil mit Geschichte und
    Werten im Spielerdokument mit (Feld «prof», playerDoc prüft es); die SL sieht es beim Helden und exportiert die ganze
    Gruppe als Textdatei für Claude oder andere KI. */
@@ -71,32 +71,9 @@ const STORY_FLAWS = [
   ['Weiches Herz', 'Kann an keinem Bettler vorbeigehen, auch wenn es eine Falle ist.'],
   ['Prahlt gern', 'Auch mit Dingen, die besser geheim blieben.']
 ];
-const STORY_QUIRKS = [
-  'Spricht von sich in der dritten Person',
-  'Summt bei der Arbeit immer dieselbe Melodie',
-  'Hat immer einen Apfel dabei und teilt ihn nie',
-  'Sammelt Tavernenlieder aus jeder Stadt',
-  'Gibt jedem Tier einen Namen',
-  'Schreibt alles in ein abgegriffenes Notizbuch',
-  'Flucht in einer Sprache, die niemand kennt',
-  'Kaut beim Nachdenken auf einem Grashalm',
-  'Zählt Schritte, Treppen und Münzen',
-  'Begrüsst jeden mit festem Handschlag',
-  'Zitiert ständig die Weisheiten der Grossmutter',
-  'Poliert ständig die eigene Waffe',
-  'Lacht laut und viel zu lange',
-  'Trägt einen Glücksbringer und berührt ihn ständig',
-  'Spricht so leise, dass man sich vorbeugen muss',
-  'Isst immer zuerst das Beste vom Teller',
-  'Benutzt grosse Wörter, oft falsch',
-  'Riecht an allem, bevor es angefasst wird',
-  'Pfeift bei Nervosität',
-  'Nennt alle «Freund», auch Feinde'
-];
 const STORY_LISTS = {
   traits: { label: 'Stärken', list: () => STORY_TRAITS.map((x) => [x, '']) },
-  flaws: { label: 'Schwächen', list: () => STORY_FLAWS },
-  quirks: { label: 'Eigenheiten', list: () => STORY_QUIRKS.map((x) => [x, '']) }
+  flaws: { label: 'Schwächen', list: () => STORY_FLAWS }
 };
 const storyText = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const storyRec = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -214,7 +191,7 @@ function storyBlock(ch) {
   const h = s.hooks || {},
     lk = s.look || {};
   return (
-    '<section class="blk story" data-grp="notiz"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke, Schwäche und Eigenheit würfeln">🎲 Würfeln</button></h2>' +
+    '<section class="blk story" data-grp="notiz"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke und Schwäche würfeln">🎲 Würfeln</button></h2>' +
     '<p class="hint">Alles freiwillig. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen.</p>' +
     '<h3>Für die SL: Haken</h3>' +
     STORY_HOOKS.map(([k, q]) => field(esc(q), storyInput('story.hooks.' + k, h[k], ''))).join('') +
@@ -236,7 +213,6 @@ function storyBlock(ch) {
       'flaws',
       'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.'
     ) +
-    storyListHtml(s, 'quirks') +
     '<h3>Aussehen</h3><div class="storylook">' +
     STORY_LOOK.map(([k, l]) => field(l, storyInput('story.look.' + k, lk[k], ''))).join('') +
     '</div>' +
@@ -261,7 +237,7 @@ XA.storyAdd = (t, k) => {
 };
 XA.storyDel = (t, a) => {
   const ch = cur();
-  const m = /^(traits|flaws|quirks):(\d+)$/.exec(String(a || ''));
+  const m = /^(traits|flaws):(\d+)$/.exec(String(a || ''));
   if (!ch || !m) return;
   const s = storyOf(ch);
   if (!Array.isArray(s[m[1]])) return;
@@ -418,7 +394,7 @@ function storyGroupMd() {
     '# Fablecrown – Gruppe am Tisch «' + (S.camp || '') + '» (Stand ' + d.toLocaleDateString('de-CH') + ')',
     '',
     '> Anleitung für Claude oder eine andere KI: Das sind die Helden meiner D&D-Runde (Regeln 2024, SRD 5.2.1, deutsch). Ich bin die Spielleitung.',
-    '> 1. Lies Vorgeschichten, Haken, Stärken, Schwächen und Eigenheiten.',
+    '> 1. Lies Vorgeschichten, Haken, Stärken und Schwächen.',
     '> 2. Schlage je Held zwei bis drei Szenen, Begegnungen oder Nichtspielerfiguren vor, die seine Vorgeschichte und vor allem seine Schwächen ins Abenteuer bringen – fordernd, aber fair, ohne die Gruppe zu sprengen.',
     '> 3. Verknüpfe die Helden miteinander, wo es passt.',
     '> 4. Halte dich bei Proben und Kämpfen an Werte und Fähigkeiten. Frag nach, wenn dir etwas fehlt.',
