@@ -387,17 +387,33 @@ function storyHeroMd(p) {
   if (pr.sheet) L.push('### Werte und Fähigkeiten', pr.sheet, '');
   return L.join('\n');
 }
-function storyGroupMd() {
-  const pl = typeof players === 'function' ? players().filter(([u, p]) => p && u !== UID) : [];
+/* Export für die KI: ganze Gruppe oder ein Held (PO 8.12.: jederzeit ziehbar, damit die KI Story und Gegner
+   an die wachsende Stärke der Helden anpassen kann; die Werte sind der aktuelle Stand vom Tisch) */
+function storyGroupMd(uid) {
+  const pl = typeof players === 'function' ? players().filter(([u, p]) => p && u !== UID && (!uid || u === uid)) : [];
   const d = new Date();
+  const one = !!uid && pl.length === 1;
+  const lv = pl.map(([, p]) => +p.level).filter((x) => x > 0);
   const head = [
-    '# Fablecrown – Gruppe am Tisch «' + (S.camp || '') + '» (Stand ' + d.toLocaleDateString('de-CH') + ')',
+    '# Fablecrown – ' +
+      (one ? 'Held ' + pl[0][1].char : 'Gruppe') +
+      ' am Tisch «' +
+      (S.camp || '') +
+      '» (Stand ' +
+      d.toLocaleDateString('de-CH') +
+      (lv.length
+        ? ', Stufe ' + Math.min(...lv) + (Math.max(...lv) > Math.min(...lv) ? '–' + Math.max(...lv) : '')
+        : '') +
+      ')',
     '',
-    '> Anleitung für Claude oder eine andere KI: Das sind die Helden meiner D&D-Runde (Regeln 2024, SRD 5.2.1, deutsch). Ich bin die Spielleitung.',
+    '> Anleitung für Claude oder eine andere KI: Das ' +
+      (one ? 'ist ein Held' : 'sind die Helden') +
+      ' meiner D&D-Runde (Regeln 2024, SRD 5.2.1, deutsch). Ich bin die Spielleitung.',
     '> 1. Lies Vorgeschichten, Haken, Stärken und Schwächen.',
     '> 2. Schlage je Held zwei bis drei Szenen, Begegnungen oder Nichtspielerfiguren vor, die seine Vorgeschichte und vor allem seine Schwächen ins Abenteuer bringen – fordernd, aber fair, ohne die Gruppe zu sprengen.',
     '> 3. Verknüpfe die Helden miteinander, wo es passt.',
-    '> 4. Halte dich bei Proben und Kämpfen an Werte und Fähigkeiten. Frag nach, wenn dir etwas fehlt.',
+    '> 4. Die Werte sind der aktuelle Stand. Prüfe, ob Gegner und Begegnungen meines Abenteuers zu dieser Stärke passen, und schlage Anpassungen vor (Anzahl, Trefferpunkte, Herausforderungsgrad), damit Kämpfe spannend bleiben.',
+    '> 5. Halte dich bei Proben und Kämpfen an Werte und Fähigkeiten. Frag nach, wenn dir etwas fehlt.',
     ''
   ];
   return head.concat(pl.map(([, p]) => storyHeroMd(p))).join('\n');
@@ -413,26 +429,33 @@ function storyOpen(uid) {
     esc(p.char) +
     '</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div><pre class="storypre">' +
     esc(md) +
-    '</pre><div class="chips end"><button class="btn ghost" data-act="storyExport">Ganze Gruppe exportieren</button><button class="btn" data-act="closeModal">Schliessen</button></div></div>';
+    '</pre><div class="chips end"><button class="btn ghost" data-act="storyExport" data-arg="' +
+    esc(uid) +
+    '">Diesen Helden exportieren</button><button class="btn ghost" data-act="storyExport">Ganze Gruppe exportieren</button><button class="btn" data-act="closeModal">Schliessen</button></div></div>';
   m.hidden = false;
 }
 XA.storyOpen = (t, a) => {
   if (typeof isDM === 'function' && isDM()) storyOpen(String(a || ''));
 };
-XA.storyExport = async (t) => {
+XA.storyExport = async (t, a) => {
   if (!(typeof isDM === 'function' && isDM())) return;
-  const txt = storyGroupMd();
-  const fn = ('Fablecrown_Gruppe_' + (S.camp || 'Tisch')).replace(/[^\wäöüÄÖÜ-]/g, '_') + '.md';
+  const uid = a && S.table && S.table[a] ? String(a) : '';
+  const txt = storyGroupMd(uid);
+  const fn =
+    ('Fablecrown_' + (uid ? S.table[uid].char || 'Held' : 'Gruppe_' + (S.camp || 'Tisch'))).replace(
+      /[^\wäöüÄÖÜ-]/g,
+      '_'
+    ) + '.md';
   try {
     const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null);
     if (!d) throw new Error('none');
     await d.save({ filename: fn, data: txt });
-    bannerToast('Gruppe exportiert', fn + ' – im Chat mit Claude hochladen.');
+    bannerToast(uid ? 'Held exportiert' : 'Gruppe exportiert', fn + ' – im Chat mit Claude hochladen.');
   } catch (e) {
     const ok = typeof slCopy === 'function' ? await slCopy(txt) : false;
     bannerToast(
       ok ? 'Kopiert' : 'Export nicht möglich',
-      ok ? 'Die Gruppe ist in der Zwischenablage – im Chat mit Claude einfügen.' : 'Bitte erneut versuchen.'
+      ok ? 'Der Text ist in der Zwischenablage – im Chat mit Claude einfügen.' : 'Bitte erneut versuchen.'
     );
   }
 };

@@ -160,6 +160,19 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       }
     );
   });
+  await t('SL: einzelner Held exportierbar, Anleitung verlangt Anpassung an die aktuelle Stärke', () => {
+    const md1 = storyGroupMd('u2'),
+      all = storyGroupMd();
+    storyOpen('u2');
+    const btn = !!document.querySelector('#modal [data-act="storyExport"][data-arg="u2"]');
+    return (
+      (/^# Fablecrown – Held Kerr am Tisch «valdris» \(Stand [^,]+, Stufe 3\)/.test(md1) &&
+        !md1.includes('## Pip') &&
+        all.includes('## Pip') &&
+        /aktuelle Stand\. Prüfe, ob Gegner/.test(all) &&
+        btn) || { head: md1.slice(0, 120), btn }
+    );
+  });
   await t('Mitspieler (nicht SL) sehen weder Knopf noch Export', () => {
     const h = mk();
     UID = 'u3';

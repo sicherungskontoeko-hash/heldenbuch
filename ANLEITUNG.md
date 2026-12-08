@@ -66,7 +66,7 @@ Gut zu wissen:
 ### Geschichte des Helden
 
 - Im Bogen unter **Geschichte**: Vorgeschichte, kurze Haken für die Spielleitung (Wer lebt noch? Was willst du erreichen? …), Verbindung zur Gruppe, Stärken, Schwächen und Aussehen. Aus der Liste wählen, selbst schreiben oder **🎲 Würfeln**. Alles freiwillig.
-- Die Spielleitung sieht die Geschichte am Tisch bei jedem Helden (**📜 Geschichte**). Mit **📜 Gruppe exportieren (für Claude)** lädt sie alle Helden mit Geschichte, Werten und Fähigkeiten als Textdatei herunter, zum Hochladen im Chat mit Claude oder einer anderen KI: Die Datei enthält oben eine kurze Anleitung, damit die KI Szenen und Haken vorschlägt.
+- Die Spielleitung sieht die Geschichte am Tisch bei jedem Helden (**📜 Geschichte**). Mit **📜 Gruppe exportieren (für Claude)** – jederzeit, auch nach jedem Stufenaufstieg – lädt sie alle Helden (oder unter 📜 einen einzelnen) mit Geschichte und aktuellen Werten und Fähigkeiten als Textdatei herunter, zum Hochladen im Chat mit Claude oder einer anderen KI: Die Datei enthält oben eine kurze Anleitung, damit die KI Szenen und Haken vorschlägt und die Gegner an die aktuelle Stärke der Gruppe anpasst.
 
 ### Sicherungen laden
 
