@@ -173,6 +173,7 @@ function ruleNote(ch, title, msg, sl) {
       share: true,
       secret: true,
       quiet: true,
+      pub: 'sl' /* GPT-09: erreicht die SL auch ohne Würfelfreigabe */,
       cid: ch.id
     });
   }, 0);
@@ -777,6 +778,15 @@ function charShapeErrors(o) {
     Str(b, 'feat', 'bgCustom.');
     listOf(b, 'abil', 'bgCustom.', (v) => typeof v === 'string', 'Text');
     listOf(b, 'skills', 'bgCustom.', (v) => typeof v === 'string', 'Text');
+  }
+  /* PO 8.12.: Geschichte (geschichte.js) – nur Text und Textlisten */
+  if (R(o, 'story', '')) {
+    const s = o.story;
+    Str(s, 'text', 'story.');
+    Str(s, 'link', 'story.');
+    for (const k of ['hooks', 'look'])
+      if (R(s, k, 'story.')) for (const f of Object.keys(s[k])) Str(s[k], f, 'story.' + k + '.');
+    for (const k of ['traits', 'flaws']) listOf(s, k, 'story.', (v) => typeof v === 'string', 'Text');
   }
   listOf(o, 'rolled', '', isNum, 'eine Zahl');
   recOf(o, 'startKit', '', (v) => typeof v === 'string', 'Text');
@@ -3065,7 +3075,9 @@ XA.healGo = (t, a, p, ch) => {
         (h.prayer ? ' · Vorteile einer kurzen Rast; bis zur langen Rast kein weiteres Gebet der Heilung' : '') +
         ' – bitte auf dem eigenen Bogen eintragen',
       cid: ch.id,
-      share: true
+      share: true,
+      pub: 'all' /* GPT-04 */,
+      to: a.slice(2) /* GPT-01 */
     });
   } else return;
   if (h.pool !== null) {

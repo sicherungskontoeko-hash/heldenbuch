@@ -583,6 +583,7 @@ function normChar(c) {
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
   /* Wandelgestalt ist nur ein Zug-Zustand */ hxFormsClean(c);
   if (c.rolled !== undefined && !abilRolled(c)) delete c.rolled;
+  if (c.story !== undefined && typeof storyClean === 'function') c.story = storyClean(c.story); /* PO 8.12. */
   if (
     c.startKit !== undefined &&
     !(
@@ -2600,13 +2601,17 @@ function pushLog(e) {
   }
   S.echtSum = 0;
   e.t = Date.now();
-  if (S.secret) e.secret = true;
+  /* GPT-04/09 (Audit 8.12.): Mitteilungen an Mitspieler (pub 'all': Heilung, Inspiration, Abfangen) und Hinweise an die
+     SL (pub 'sl') gehen unabhängig von der freiwilligen Würfelfreigabe raus; gewöhnliche Würfe folgen weiter S.share/S.secret. */
+  const pub = e.pub === 'all' || e.pub === 'sl' ? e.pub : '';
+  delete e.pub;
+  if ((S.secret && pub !== 'all') || pub === 'sl') e.secret = true;
   const owner = e.cid ? S.chars[e.cid] : cur();
   const activeOwner = !e.cid || e.cid === S.cur;
   LOG_PUB.set(
     e,
-    activeOwner && S.camp && S.share
-      ? { room: S.camp, mode: S.secret ? 'secret' : 'public', ch: S.cur }
+    activeOwner && S.camp && (S.share || pub)
+      ? { room: S.camp, mode: pub === 'all' ? 'public' : e.secret ? 'secret' : 'public', ch: S.cur, pub }
       : { room: '', mode: 'private', ch: e.cid || S.cur }
   );
   if (e.sides && !e.dset && typeof d3setOf === 'function') e.dset = d3setOf(owner);
@@ -5455,8 +5460,8 @@ function renderBuild(c) {
       '<div class="row">' +
       field('Sprachen', txt('languages', ch.languages)) +
       '</div>' +
-      field('Aussehen und Persönlichkeit', area('appearance', ch.appearance, 'Aussehen, Ideale, Bindungen, Makel …')) +
-      field('Notizen', area('notes', ch.notes, 'Hintergrundgeschichte, Kampagnennotizen …', 6));
+      '<p class="hint storyhint">📜 Vorgeschichte, Aussehen, Stärken und Schwächen trägst du im Bogen unter <b>Geschichte</b> ein – jetzt oder später. Die Spielleitung sieht sie am Tisch.</p>' +
+      field('Notizen', area('notes', ch.notes, 'Kampagnennotizen …', 6));
     body +=
       '<div class="finish"><h3>' +
       (c.warn.length ? 'Fast geschafft' : 'Dein Held ist bereit') +
@@ -6383,9 +6388,10 @@ function renderSheet(c) {
   h += '<section class="blk" data-grp="faehig"><h2>Merkmale und Talente</h2>' + featList(c.features) + '</section>';
   if (['gear', 'alle'].includes(mgOf(c)))
     h += '<section class="blk gear" data-grp="gear">' + gearBlock(c) + '</section>';
+  if (typeof storyBlock === 'function') h += storyBlock(ch); /* PO 8.12.: Vorgeschichte, Stärken, Schwächen */
   h +=
     '<section class="blk" data-grp="notiz"><h2>Notizen</h2>' +
-    area('notes', ch.notes, 'Notizen, Hintergrund, Kampagne …', 6) +
+    area('notes', ch.notes, 'Notizen, Kampagne …', 6) +
     '</section>';
   h +=
     '</div></div><div class="logs" data-grp="notiz kampf">' +
@@ -8265,13 +8271,21 @@ function saveCampPref() {
   } catch (e) {}
 }
 /* Nur ausdrücklich für genau diesen Raum und diesen Helden freigegebene eigene Würfe; ohne Angaben: nicht teilbar (fail closed) */
-function myRolls() {
+function myRolls(onlyPub) {
   const room = S.camp,
     ch = S.cur;
   return S.log
     .filter((e) => {
       const m = LOG_PUB.get(e);
-      return !!m && m.mode !== 'private' && m.room === room && m.ch === ch && (e.sides || e.share) && !e.preview;
+      return (
+        !!m &&
+        m.mode !== 'private' &&
+        m.room === room &&
+        m.ch === ch &&
+        (e.sides || e.share) &&
+        !e.preview &&
+        (!onlyPub || !!m.pub)
+      );
     })
     .slice(0, 30)
     .map((e) => ({
@@ -8284,7 +8298,8 @@ function myRolls() {
       secret: LOG_PUB.get(e).mode === 'secret' || !!e.secret,
       sides: e.sides || 0,
       nat: e.nat || 0,
-      dset: e.dset || ''
+      dset: e.dset || '',
+      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */
     }));
 }
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
@@ -8326,7 +8341,7 @@ function meDoc() {
     ac: c ? c.ac : 0,
     dodge: !!(ch.play.fx || {}).dodge,
     cond: (ch.play.cond || []).filter((k) => COND[k]).map((k) => COND[k].name),
-    rolls: S.share ? myRolls() : [],
+    rolls: S.share ? myRolls() : myRolls(true) /* GPT-04/09: Mitteilungen und SL-Hinweise auch ohne Würfelfreigabe */,
     ans: typeof ansMine === 'function' ? ansMine() : [],
     chk: typeof chkMine === 'function' ? chkMine() : [],
     init: S.myInit,
@@ -8337,6 +8352,8 @@ function meDoc() {
     dice: ch.dice || '',
     diceAt: ch.diceAt || 0,
     fb: typeof stMine === 'function' ? stMine() : [],
+    /* PO 8.12.: Profil mit Geschichte und Werten für die Spielleitung (geschichte.js) */
+    prof: typeof storyProf === 'function' ? storyProf(ch, c) : undefined,
     t: Date.now()
   };
 }
@@ -8412,7 +8429,8 @@ function playerDoc(v) {
       secret: r.secret === true,
       sides: Number.isInteger(r.sides) && r.sides >= 0 && r.sides <= 100 ? r.sides : 0,
       nat: Number.isFinite(r.nat) ? r.nat : undefined,
-      dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : ''
+      dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : '',
+      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {})
     }));
   for (const k of ['hp', 'hpMax', 'temp']) take(k, NV.num(0, 1e6, true));
   if (p.hp !== undefined && p.hpMax !== undefined && p.hp > p.hpMax) delete p.hp;
@@ -8467,6 +8485,7 @@ function playerDoc(v) {
   for (const k of ['dead', 'deathFinal', 'dodge']) take(k, NV.bool);
   for (const k of ['deadAt', 'diceAt', 't']) take(k, NV_T);
   take('species', NV.text(80));
+  take('prof', (x) => (typeof storyProfIn === 'function' ? storyProfIn(x) : undefined));
   take('dice', (x, q) => {
     const d = NV.str(40, /^[A-Za-z0-9_-]*$/)(x, q);
     return d && (nvProto(d) || (typeof D3_SETS !== 'undefined' && !ownKey(D3_SETS, d))) ? '' : d;
@@ -8866,6 +8885,14 @@ function partyHtml() {
             ? '<div class="pmc">' + p.cond.map((c) => '<span>' + esc(c) + '</span>').join('') + '</div>'
             : '') +
           (uid === S.meta.dm ? '<div class="pmc dm"><span>Spielleitung</span></div>' : '') +
+          /* PO 8.12.: Geschichte des Helden für die Spielleitung */
+          (isDM() && uid !== UID && typeof storyHas === 'function'
+            ? '<button class="btn sm ghost pmstory" data-act="storyOpen" data-arg="' +
+              esc(uid) +
+              '">📜 Geschichte' +
+              (storyHas(p.prof) ? '' : ' (noch leer)') +
+              '</button>'
+            : '') +
           (p.dead
             ? '<div class="pmdead"><b>Gefallen' +
               (p.deathFinal ? ' – Tod bestätigt' : ' – wartet auf Gnade') +
@@ -8887,7 +8914,10 @@ function partyHtml() {
         );
       })
       .join('') +
-    '</div>'
+    '</div>' +
+    (isDM() && typeof storyGroupMd === 'function' && ps.some(([u]) => u !== UID)
+      ? '<div class="chips"><button class="btn sm" data-act="storyExport" title="Alle Helden mit Geschichte, Werten und Fähigkeiten als Datei, z. B. zum Hochladen bei Claude">📜 Gruppe exportieren (für Claude)</button></div>'
+      : '')
   );
 }
 function renderCamp() {
@@ -8898,7 +8928,7 @@ function renderCamp() {
       bannerStyle('waldlaeufer') +
       '"><h1>Gemeinsamer Tisch</h1><p>Alle, die derselben Kampagne beitreten, sehen die Würfe der anderen live – und eine Übersicht der Gruppe mit TP, RK und Zuständen.</p></div>' +
       '<section class="panel"><h2>Kampagne beitreten</h2><p class="hint">Gib einen Namen ein, den alle in deiner Gruppe gleich schreiben, z. B. <b>schatten-von-valdris</b>. Wer zuerst beitritt, eröffnet den Tisch.</p><p class="hint">Datenschutz: Die Tischdaten liegen im Speicher dieser geteilten Seite. Wer den Link zur Seite und den Kampagnennamen kennt, kann mitlesen – wähle einen schwer erratbaren Namen (z. B. mit angehängten Zufallszeichen) und schreib nichts Vertrauliches in den Tisch.</p><div class="row"><label class="fld"><span>Kampagnenname</span><input type="text" id="campCode" placeholder="z. B. schatten-von-valdris" autocomplete="off"></label></div><div class="chips"><button class="btn big" data-act="campJoin">Beitreten</button></div>' +
-      '<h3>So holst du deine Mitspieler dazu</h3><ol class="steps2"><li>Öffne oben rechts in Fablecrown das Menü <b>Teilen</b>.</li><li>Lade jeden Mitspieler per E-Mail als <b>Bearbeiter</b> ein. Nur dann dürfen ihre Würfe am Tisch erscheinen.</li><li>Alle öffnen Fablecrown, legen ihren Helden an und treten mit demselben Namen bei.</li></ol><p class="hint">Den Link und den Kampagnennamen kannst du danach per WhatsApp verschicken.</p><p class="hint">Jeder sieht nur seine eigenen Helden. Am Tisch geteilt werden nur Name, Klasse, TP, RK, Zustände und die Würfe.</p></section></div>'
+      '<h3>So holst du deine Mitspieler dazu</h3><ol class="steps2"><li>Öffne oben rechts in Fablecrown das Menü <b>Teilen</b>.</li><li>Lade jeden Mitspieler per E-Mail als <b>Bearbeiter</b> ein. Nur dann dürfen ihre Würfe am Tisch erscheinen.</li><li>Alle öffnen Fablecrown, legen ihren Helden an und treten mit demselben Namen bei.</li></ol><p class="hint">Den Link und den Kampagnennamen kannst du danach per WhatsApp verschicken.</p><p class="hint">Jeder sieht nur seine eigenen Helden. Am Tisch geteilt werden Name, Klasse, TP, RK, Zustände, Würfe und für die Spielleitung die Geschichte mit Werten und Fähigkeiten.</p></section></div>'
     );
   }
   return (

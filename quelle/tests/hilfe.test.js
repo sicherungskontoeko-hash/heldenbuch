@@ -31,7 +31,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.click('#toast .tplus'); await p.waitForTimeout(150);
   T('＋ öffnet die Nachbessern-Leiste auf Wunsch', await boostShown(p));
   await p.evaluate(() => { cur().play.insp = true; }); await check(p);
-  T('Standard: mit Heldeninspiration erscheint die Leiste von selbst', await boostShown(p));
+  /* PO 8.12.: Nachbessern nicht mehr von selbst, auch nicht mit Inspiration – nur über ＋ (bisherige Erwartung «erscheint von selbst» veraltet) */
+  T('Standard: mit Heldeninspiration keine Leiste von selbst, ＋ im Würfelfenster', !(await boostShown(p)) && await p.evaluate(() => !!document.querySelector('#toast:not([hidden]) .tplus')));
   await p.evaluate(() => { cur().play.insp = false; });
   /* Regelprüfung im Kampfmodus – PO 7.12.: «streng» ist nicht mehr Standard, die Sperre wird hier ausdrücklich eingeschaltet */
   await p.evaluate(() => { rule('strict'); S.rules.strict = true; });
@@ -50,7 +51,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Einsteiger: ?-Erklärung zu Fertigkeiten öffnet', await p.evaluate(() => { const b = [...document.querySelectorAll('#view .hlp')].find((x) => x.dataset.arg === 'fert'); if (!b) return false; b.click(); const ok = !!document.querySelector('.helpdlg') && /SG/.test(document.querySelector('.helpdlg').textContent); XA.closeModal ? XA.closeModal() : ($('#modal').hidden = true); S.modal = null; $('#modal').hidden = true; return ok; }));
   await check(p);
   T('Einsteiger: Wurferklärung im Würfelfenster', await p.evaluate(() => /SG/.test((document.querySelector('#toast .ttip') || {}).textContent || '')));
-  T('Einsteiger: Nachbessern-Leiste immer', await boostShown(p));
+  T('Einsteiger: Nachbessern nur auf Wunsch über ＋ (PO 8.12., vorher «immer»)', !(await boostShown(p)) && await p.evaluate(() => !!document.querySelector('#toast:not([hidden]) .tplus')));
   T('Einsteiger: Leitfaden hakt Aktion ab', await p.evaluate(() => { const ch = cur(); turnSt(ch).a = 1; render(); const li = document.querySelectorAll('.tguide li'); return li[1].classList.contains('done') && !li[0].classList.contains('done'); }));
   await p.evaluate(() => { turnReset(cur()); render(); });
 
@@ -98,7 +99,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.tap('#bnav .bmore [data-act="hlOpen"]'); await p.waitForTimeout(150);
   T('Handy: Dialog offen, kein Querscrollen', await p.evaluate(() => S.modal === 'hilfe' && document.documentElement.scrollWidth <= 391 && document.querySelector('.hldlg').scrollWidth <= document.querySelector('.hldlg').clientWidth + 1));
   await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; hlSetLevel('neu'); render(); });
-  await check(p);
+  /* PO 8.12.: automatische Leiste ist nicht mehr Standard; die Layoutprüfung gilt der weiterhin wählbaren Einstellung «Nachbessern anbieten» */
+  await p.evaluate(() => { hlSet('nach', 1); }); await check(p);
   T('Handy Einsteiger: Würfelfenster verdeckt die Nachbessern-Leiste nicht', await p.evaluate(() => { const a = $('#toast').getBoundingClientRect(), c = document.getElementById('boostBar').getBoundingClientRect(); return a.top >= c.bottom - 1 || c.top >= a.bottom - 1; }));
   for (const vp of [{ width: 320, height: 568 }, { width: 768, height: 1024 }]) {
     await p.setViewportSize(vp); await check(p);
@@ -114,7 +116,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
 
   /* Desktop: Würfel- und Nachbesserungsdialog dürfen sich ebenfalls nicht überdecken. */
   [ctx, p] = await page({width:1280,height:900});
-  await hero(p, 'neu'); await check(p);
+  await hero(p, 'neu'); await p.evaluate(() => { hlSet('nach', 1); }); await check(p);
   T('Desktop: Würfelfenster und Nachbessern-Leiste sichtbar und getrennt', await p.evaluate(() => {
     const t=$('#toast'), c=$('#boostBar'), a=t.getBoundingClientRect(), r=c.getBoundingClientRect();
     return !t.hidden&&!c.hidden&&a.height>0&&r.height>0&&r.bottom<=a.top&&r.top>=0&&a.bottom<=innerHeight;

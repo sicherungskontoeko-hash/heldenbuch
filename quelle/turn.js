@@ -3066,7 +3066,14 @@ XA.hxGuardGo = (t, a) => {
     own +
     ' unveränderlicher eigener Schaden.' +
     (to ? '' : ' SL trägt Fremd-TP ein.');
-  pushLog({ cid: ch.id, label: name, total: save ? own : prevented, detail, share: true });
+  pushLog({
+    cid: ch.id,
+    label: name,
+    total: save ? own : prevented,
+    detail,
+    share: true,
+    ...(to ? { pub: 'all', to: toKey.slice(2) } : {}) /* GPT-01/04 */
+  });
   if (own > 0) hpChange(ch, 'dmg', own, false, save ? 'hxg_save' : 'hx_intercept');
   else commitChar(ch);
   bannerToast(

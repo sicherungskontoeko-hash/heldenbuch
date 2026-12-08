@@ -46,7 +46,7 @@ Neue Versionen baut GitHub automatisch bei jeder Veröffentlichung (Web-App, And
 Gut zu wissen:
 
 - Es braucht **kein Konto** und **keinen eigenen Server**. Die Geräte verbinden sich über einen kostenlosen öffentlichen Vermittlungsserver (MQTT).
-- Wer den Raumcode kennt, kann mitlesen. Teile ihn nur mit deiner Gruppe. Gespeichert werden am Tisch nur Name, Klasse, TP, RK, Zustände und Würfe – nicht deine ganzen Helden.
+- Wer den Raumcode kennt, kann mitlesen. Teile ihn nur mit deiner Gruppe. Am Tisch gehen Name, Klasse, TP, RK, Zustände und Würfe mit, dazu für die Spielleitung die Geschichte (Vorgeschichte, Stärken, Schwächen, Aussehen) und eine Übersicht der Werte und Fähigkeiten – nicht der ganze Held.
 - Der Online-Tisch ist für vertraute Runden gedacht: Wer im Raum ist, gilt als vertrauenswürdig. Eine absichtlich veränderte App könnte sich zum Beispiel als Spielleitung ausgeben. Für öffentliche Runden mit Unbekannten ist der Tisch nicht ausgelegt.
 - **Nach einem längeren Funkloch kurz abgleichen.** Kurze Aussetzer holt die App von selbst nach. War ein Gerät länger als etwa eine Minute offline, kommt nicht immer alles an, was inzwischen am Tisch geschah. Die App zeigt dann «Wieder verbunden» – vergleicht in diesem Fall TP und Zustände kurz mit der Spielleitung. Die grüne Verbindungsanzeige allein heisst noch nicht, dass alles abgeglichen ist.
 - **Vor einem Update laufende Kämpfe abschliessen.** Ältere App-Versionen haben entfernte Gegner nicht eindeutig vermerkt. Wird ein solcher Kampf nach dem Update weitergeführt und taucht ein Gegner mit derselben Kennung wieder auf, kann ein Gerät, das beim Entfernen offline war, falsche TP zeigen. Neu begonnene Kämpfe betrifft das nicht.
@@ -62,6 +62,11 @@ Gut zu wissen:
 - **Eigene Würfel:** Ist das Feld **Wurf** eingeschaltet, trägst du deinen Würfelwert ein und tippst dann den Wurf an. Ist die Zahl ungültig (z. B. 25 bei einem W20), bricht die App ab und die Eingabe bleibt zum Korrigieren stehen. Nur wenn im selben Tipp schon etwas gebucht wurde, würfelt die App selbst und sagt das an.
 - **Tippfehler beim Schaden:** Wäre eingetragener Schaden sofort tödlich (z. B. 200 statt 20), fragt die App nach. ↶ macht den letzten Schritt rückgängig, auch bei einem gefallenen Helden.
 - **Lange Rast der ganzen Gruppe** fragt vorher nach. Offene Schadensabfragen verfallen am Kampfende oder bei einer langen Rast.
+
+### Geschichte des Helden
+
+- Im Bogen unter **Geschichte**: Vorgeschichte, kurze Haken für die Spielleitung (Wer lebt noch? Was willst du erreichen? …), Verbindung zur Gruppe, Stärken, Schwächen und Aussehen. Aus der Liste wählen, selbst schreiben oder **🎲 Würfeln**. Alles freiwillig.
+- Die Spielleitung sieht die Geschichte am Tisch bei jedem Helden (**📜 Geschichte**). Mit **📜 Gruppe exportieren (für Claude)** – jederzeit, auch nach jedem Stufenaufstieg – lädt sie alle Helden (oder unter 📜 einen einzelnen) mit Geschichte und aktuellen Werten und Fähigkeiten als Textdatei herunter, zum Beispiel zum Hochladen bei Claude, um die Story oder die Gegner an die Gruppe anzupassen.
 
 ### Sicherungen laden
 
