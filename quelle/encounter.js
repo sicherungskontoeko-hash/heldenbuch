@@ -1359,6 +1359,98 @@ function healIncoming(p, r) {
     t: r.t
   });
 }
+/* R1-02 (Grossrunde 7.12.): Bardische Inspiration an einen Mitspieler. Wie F3 ein geteilter Verlaufseintrag
+   («Inspiration für <Name> · W6 …»); das Gerät des Empfängers merkt sich den Würfel (play.binsp, 1 Stunde) und bietet
+   ihn unter «Wurf verbessern» nach einem misslungenen W20-Wurf an. Kein neues Netzformat. */
+function bInspAsk(ch, die) {
+  const pl = S.camp && typeof players === 'function' ? players().filter(([u]) => u !== UID) : [];
+  if (!pl.length || typeof orbPrompt !== 'function') return;
+  S.bInsp = { cid: ch.id, die, t: Date.now() };
+  orbPrompt(
+    '<div class="pr"><b>Bardische Inspiration (' +
+      esc(die) +
+      ')</b><p>Wer erhält den Würfel?</p><div class="chips">' +
+      pl
+        .map(
+          ([u, p]) =>
+            '<button class="btn sm" data-act="bInspTo" data-arg="u:' + esc(u) + '">' + esc(p.char) + '</button>'
+        )
+        .join('') +
+      '<button class="btn sm ghost" data-act="bInspTo" data-arg="x">Andere Kreatur (am Tisch ansagen)</button></div></div>'
+  );
+}
+XA.bInspTo = (t, a) => {
+  const b = S.bInsp,
+    ch = typeof cur === 'function' ? cur() : null;
+  S.bInsp = null;
+  if (typeof orbPrompt === 'function') orbPrompt('');
+  if (!b || !ch || ch.id !== b.cid || typeof a !== 'string' || !a.startsWith('u:')) return;
+  const pl = S.table && S.table[a.slice(2)];
+  if (!pl || !pl.char) return;
+  pushLog({
+    label: 'Bardische Inspiration → ' + pl.char,
+    total: b.die,
+    detail:
+      'Inspiration für ' +
+      pl.char +
+      ' · ' +
+      b.die +
+      ' – nach einem misslungenen W20-Wurf unter «Wurf verbessern» addieren',
+    cid: ch.id,
+    share: true
+  });
+};
+function inspIncoming(p, r) {
+  const ch = typeof cur === 'function' ? cur() : null;
+  if (!ch || !p || !r || typeof r.detail !== 'string') return;
+  const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
+  const m = /^Inspiration für (.+?) · W(6|8|10|12) – /.exec(r.detail);
+  if (!me || !m || m[1] !== me) return;
+  const t = Number(r.t) || Date.now();
+  if (ch.play.binsp && ch.play.binsp.t === t) return;
+  ch.play.binsp = { d: +m[2], by: String(p.char || 'Mitspieler').slice(0, 60), t, until: t + 3600000 };
+  if (typeof commit === 'function') commit();
+  if (typeof bannerToast === 'function')
+    bannerToast(
+      'Bardische Inspiration',
+      ch.play.binsp.by +
+        ' gibt dir einen W' +
+        m[2] +
+        '. Misslingt dir ein W20-Wurf, addierst du ihn unter «Wurf verbessern». Gilt eine Stunde.'
+    );
+}
+/* R3-01 (Grossrunde 7.12.): Ein Mitspieler fängt Schaden für diesen Helden ab («Abfangen für <Name> · N verhindert · …»).
+   Die offene Schadensabfrage wird um N verringert; ist keine offen, kommt ein Hinweis zum Korrigieren. */
+function interceptIncoming(p, r) {
+  const ch = typeof cur === 'function' ? cur() : null;
+  if (!ch || !p || !r || typeof r.detail !== 'string') return;
+  const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
+  const m = /^Abfangen für (.+?) · (\d{1,7}) verhindert · /.exec(r.detail);
+  if (!me || !m || m[1] !== me) return;
+  const n = Number(m[2]),
+    by = String(p.char || 'Mitspieler').slice(0, 60);
+  if (!(n > 0)) return;
+  const open = (h) => h && !h.heal && h.cid === ch.id && !hitStale(h) && !h.icpt?.includes(r.t);
+  let h = open(S.hitPend) ? S.hitPend : (S.hitQ || []).filter(open).pop();
+  if (!h) {
+    bannerToast(
+      'Abgefangen',
+      by +
+        ' hat ' +
+        n +
+        ' Schaden für dich abgefangen. Hast du den Treffer schon eingetragen, gib dir ' +
+        n +
+        ' TP zurück.'
+    );
+    return;
+  }
+  const was = h.amount;
+  h.amount = Math.max(0, h.amount - n);
+  h.icpt = (h.icpt || []).concat([r.t]);
+  h.by = String(h.by || '') + ' (' + by + ' fängt ' + (was - h.amount) + ' ab)';
+  if (S.hitPend === h) hitPrompt(h);
+  bannerToast('Abgefangen', by + ': ' + (was - h.amount) + ' Schaden weniger, noch ' + h.amount + '.');
+}
 /* R1-03 (Grossrunde 7.12.): Schadensabfrage aus einem beendeten Kampf (oder vor einer langen Rast) nicht stehen lassen */
 function hitStale(h) {
   return !!(h && !h.heal && h.fight && !(S.combat && S.combat.active && S.combat.id === h.fight));

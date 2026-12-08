@@ -250,6 +250,7 @@ run "GK-04/05/06 Aktionsökonomie: fremder Zug, Folgeangriffe, Vorbereiten (gk-z
 run "Sperren mit Ausweg: Standard nur warnen, «Trotzdem (SL erlaubt)», Hinweis an die SL (sperren-ausweg.test.js)" node tests/sperren-ausweg.test.js
 run "Spielabend-Korrekturen: Audit PL-01–03, Probelauf F1–F8 (spielabend-fixes.test.js)" node tests/spielabend-fixes.test.js
 run "Grossrunde-Korrekturen: verschluckter Tipp, Treffer ohne Ziel, TP-Tippfehler, alte Abfragen, Gruppenrast, offline, alte Sicherung (grossrunde-fixes.test.js)" node tests/grossrunde-fixes.test.js
+run "Vor dem Spielabend: Todesrettungswurf, Schwächen, ↶ Monsterschaden, Bardische Inspiration, Abfangen, halboffene Verbindung (vorabend-fixes.test.js)" node tests/vorabend-fixes.test.js
 run "GK-08 Grosse verschlüsselte Nachrichten (gk-b64.test.js)" node tests/gk-b64.test.js
 run "Audit 4.12. FC-002/003/005/008/020: Übertragung und Raumwechsel (audit-fc.test.js)" node tests/audit-fc.test.js
 run "GK-11 Gnaden-Dialog auf Deutsch (gk-gnade.test.js)" node tests/gk-gnade.test.js

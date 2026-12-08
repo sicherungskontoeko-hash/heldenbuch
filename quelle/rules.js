@@ -2701,6 +2701,10 @@ function restGate(ch, kind) {
 function mastEff(ch, name, tgt) {
   if (!onlineFight() || !tgt || typeof effSave !== 'function') return false;
   const c = S.combat;
+  /* R4-14: dieselbe Meisterschaft vom selben Helden auf dasselbe Ziel stapelt nicht. Sie gilt bis zum Beginn
+     des eigenen nächsten Zugs, ein bestehender Eintrag endet also gleich – kein zweiter Eintrag. */
+  if ((c.effects || []).some((e) => e.name === name && e.src === 'p:' + UID && e.tgt === tgt && e.left > 0))
+    return true;
   effSave({
     effects: (c.effects || []).concat([
       { id: effUid(), name, src: 'p:' + UID, tgt, left: 1, at: 'start', t: Date.now() }
@@ -3578,6 +3582,8 @@ XA.applyDmg = (t, a) => {
       )
     )
       return;
+    /* R4-09: für ↶ merken, wie viel beim Monster tatsächlich abgezogen wurde */
+    if (n.hp > hp) S.npcDmgLast = { ch: S.cur, fight: c.id, id, name: n.name, back: n.hp - hp, t: Date.now() };
   }
   S.applyPend = null;
   const lateWeapon = pd.weaponDamage && (pd.turnRef !== turnSt(cur()) || pd.turnKey !== turnKeyNow(cur()));
@@ -3587,6 +3593,23 @@ XA.applyDmg = (t, a) => {
   if (lateWeapon)
     bannerToast('Schaden eingetragen', 'Vorheriger Zug: zeitgebundene Folgefähigkeiten bitte durch die SL prüfen.');
 };
+/* R4-09: eingetragenen Monsterschaden zurückgeben – derselbe Buchungsweg (TP-Journal) wie der Schaden selbst */
+function npcDmgRevert(x) {
+  const c = S.combat;
+  if (!x || !c?.active || c.id !== x.fight) return false;
+  const n = (c.npcs || []).find((y) => y.id === x.id && !y.reserve);
+  if (!n || !Number.isSafeInteger(n.hp) || !(x.back > 0)) return false;
+  const hp = Number.isSafeInteger(n.hpMax) && n.hpMax > 0 ? Math.min(n.hpMax, n.hp + x.back) : n.hp + x.back;
+  const npcs = c.npcs.map((y) => (y.id === x.id ? Object.assign({}, y, { hp }) : y));
+  return hpSaveCombat(
+    Object.assign({}, c, {
+      npcs,
+      t: Date.now(),
+      log: clog(c, n.name + ': ' + x.back + ' Schaden zurückgenommen (↶, TP ' + hp + ')')
+    }),
+    [{ target: x.id, kind: 'delta', value: x.back }]
+  );
+}
 
 function freshId() {
   let id;
