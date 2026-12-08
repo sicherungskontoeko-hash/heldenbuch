@@ -8536,6 +8536,8 @@ function joinCamp(v, silent) {
                 miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
+                if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
+                if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
               }
             }
           } catch (e) {}
@@ -11859,6 +11861,15 @@ document.addEventListener('click', (ev) => {
         return;
       }
       if (P.hp > 0 || P.dead) return;
+      /* R4-13: im Kampf zählt pro Zug nur ein Todesrettungswurf (oft ein doppelter Tipp) */
+      const fightNow = typeof inFight === 'function' && inFight(ch);
+      if (fightNow && turnSt(ch).ds) {
+        const t = 'Zweiter Todesrettungswurf',
+          m =
+            'In diesem Zug hast du schon einen Todesrettungswurf gemacht. Pro Zug zählt nur einer. Ein neuer Zug beginnt mit «Neuer Zug» oder beim Zugwechsel am Tisch.';
+        if (!confirm(t + '?\n' + m + '\nOK = Trotzdem würfeln, Abbrechen = Nicht würfeln')) return;
+        if (typeof ruleNote === 'function') ruleNote(ch, t, m);
+      }
       const notes = [];
       const ev = echtTake(20);
       let r = ev ? ev[0] : 1 + Math.floor(rnd() * 20);
@@ -11912,6 +11923,7 @@ document.addEventListener('click', (ev) => {
         msg += ' – gefallen';
         fall(P);
       }
+      if (fightNow) turnSt(ch).ds = true;
       pushLog({
         label: 'Todesrettungswurf',
         total: eff,

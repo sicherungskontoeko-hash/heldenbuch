@@ -86,6 +86,10 @@ async function hbSeal(key, obj, context = '') {
 const HB_MAX_MSG = 3e6,
   HB_MAX_PKT = 4e6,
   HB_DOC_ID = /^[A-Za-z0-9_.:@-]{1,80}$/;
+/* R4-06: Lebenszeichen der Verbindung (Ping-Abstand, Funkstille bis zum Neuaufbau, Antwortfrist nach dem Aufwachen) */
+const HB_PING_MS = 10000,
+  HB_DEAD_MS = 22000,
+  HB_PROBE_MS = 5000;
 async function hbOpen(key, msg, context = '') {
   if (!msg || typeof msg !== 'string' || msg.length > HB_MAX_MSG) return null;
   let o;
@@ -206,6 +210,8 @@ class HbMqtt {
       this.send(this.pkt(0x10, [this.str('MQTT'), [4, 0x02, 0, 60]], [this.str(id)]));
     };
     ws.onmessage = (ev) => {
+      this.seen =
+        Date.now(); /* R4-06: jedes Paket vom Server (auch die Ping-Antwort) zeigt, dass die Verbindung lebt */
       const d = new Uint8Array(ev.data);
       const b = new Uint8Array(this.buf.length + d.length);
       b.set(this.buf);
@@ -310,7 +316,13 @@ class HbMqtt {
         this.retry = 0;
         this.setState('online');
         clearInterval(this.ping);
-        this.ping = setInterval(() => this.send(new Uint8Array([0xc0, 0])), 25000);
+        this.seen = Date.now();
+        /* R4-06 (Grossrunde 7.12.): halboffene Verbindung erkennen. Ping alle 10 s; kommt 22 s lang nichts zurück,
+           wird die Verbindung geschlossen und neu aufgebaut (sonst bliebe «online» stehen, obwohl nichts ankommt). */
+        this.ping = setInterval(() => {
+          if (Date.now() - (this.seen || 0) > HB_DEAD_MS) return this.drop();
+          this.send(new Uint8Array([0xc0, 0]));
+        }, HB_PING_MS);
         for (const topic of this.subs.keys()) this.sub(topic);
         this.flushQueue();
       } else {
@@ -416,10 +428,32 @@ const HBNET = new HbMqtt();
 /* R4-05 (Grossrunde 7.12.): Nach einem WLAN-Ausfall nicht bis zu 30 s auf den nächsten Versuch warten. Kommt das Netz zurück
    oder wird die App wieder sichtbar, sofort neu verbinden. Solange ein Tisch offen und die Verbindung weg ist: Anzeige «offline». */
 HbMqtt.prototype.kick = function () {
+  if (this.want && this.state === 'online') return this.probe();
   if (!this.want || this.state === 'online' || (this.ws && this.state === 'verbinde')) return;
   this.retry = 0;
   clearTimeout(this.rt);
   this.open();
+};
+/* R4-06: Verbindung schliessen; onclose meldet «offline» und verbindet neu */
+HbMqtt.prototype.drop = function () {
+  const ws = this.ws;
+  if (!ws) return;
+  try {
+    ws.close();
+  } catch (e) {}
+};
+/* R4-06: Nach dem Aufwachen (App wieder sichtbar, Netz zurück) gilt «online» erst, wenn der Server auf einen Ping antwortet */
+HbMqtt.prototype.probe = function () {
+  const ws = this.ws,
+    t0 = Date.now();
+  if (!ws || !this.send(new Uint8Array([0xc0, 0]))) return;
+  clearTimeout(this.probeT);
+  this.probeT = setTimeout(() => {
+    if (this.ws === ws && (this.seen || 0) < t0) {
+      this.retry = 0;
+      this.drop();
+    }
+  }, HB_PROBE_MS);
 };
 /* Ohne echten Browser (Node-Tests mit nachgebautem window) gibt es keine Ereignisse und keine Anzeige */
 const NET_DOM =

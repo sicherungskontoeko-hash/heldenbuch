@@ -355,16 +355,15 @@ const FEAT_ACTIONS = [
         .find((r) => r.k === 'insp')
         .n.replace(/^.*\(/, '')
         .replace(')', ''),
-    run: (ch, c) =>
-      tLog(
-        'Bardische Inspiration',
-        'Eine Kreatur in 18 m erhält einen Inspirationswürfel (' +
-          c.res
-            .find((r) => r.k === 'insp')
-            .n.replace(/^.*\(/, '')
-            .replace(')', '') +
-          ').'
-      )
+    run: (ch, c) => {
+      const die = c.res
+        .find((r) => r.k === 'insp')
+        .n.replace(/^.*\(/, '')
+        .replace(')', '');
+      tLog('Bardische Inspiration', 'Eine Kreatur in 18 m erhält einen Inspirationswürfel (' + die + ').');
+      /* R1-02 (Grossrunde 7.12.): Empfänger am Tisch wählen, sein Gerät erhält den Würfel */
+      if (typeof bInspAsk === 'function') bInspAsk(ch, die);
+    }
   },
   {
     id: 'cutting',
@@ -2974,6 +2973,15 @@ function hxGuardReady(ch, c, save) {
     (!save || (l >= 14 && c.subOf('hxguard') === 'protector' && r && u !== null && u < r.max))
   );
 }
+function hxGuardToHtml() {
+  const pl = S.camp && typeof players === 'function' ? players().filter(([u]) => u !== UID) : [];
+  if (!pl.length) return '';
+  return (
+    '<label>Wen schützt du? <select id="hxGuardTo"><option value="">Andere Kreatur (SL trägt ein)</option>' +
+    pl.map(([u, p]) => '<option value="u:' + esc(u) + '">' + esc(p.char) + '</option>').join('') +
+    '</select></label>'
+  );
+}
 function hxGuardAsk(ch, c, save) {
   if (!hxGuardReady(ch, c, save) || attackBusy(ch) || promptOpen()) return false;
   const l = c.lv('hxguard'),
@@ -2999,8 +3007,13 @@ function hxGuardAsk(ch, c, save) {
       '</p>' +
       (save
         ? ''
-        : '<label>Schaden am Verbündeten <input id="hxGuardN" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="TP"></label>') +
-      '<p>SL trägt das Ergebnis beim Verbündeten ein. Deine TP werden direkt aktualisiert.</p><div class="chips"><button class="btn" data-act="hxGuardGo" data-arg="ok">Würfeln und anwenden</button><button class="btn ghost" data-act="hxGuardGo" data-arg="x">Abbrechen</button></div></div>',
+        : '<label>Schaden am Verbündeten <input id="hxGuardN" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="TP"></label>' +
+          hxGuardToHtml()) +
+      '<p>' +
+      (save
+        ? 'SL trägt das Ergebnis beim Verbündeten ein.'
+        : 'Wählst du einen Mitspieler, verringert die App seine offene Schadensabfrage; sonst trägt die SL das Ergebnis ein.') +
+      ' Deine TP werden direkt aktualisiert.</p><div class="chips"><button class="btn" data-act="hxGuardGo" data-arg="ok">Würfeln und anwenden</button><button class="btn ghost" data-act="hxGuardGo" data-arg="x">Abbrechen</button></div></div>',
     { noRoll: true }
   );
   resolutionStamp(o, 'hxGuardGo');
@@ -3032,13 +3045,18 @@ XA.hxGuardGo = (t, a) => {
     bannerToast('Ungültiger Schaden', 'Gib eine positive ganze Schadensmenge ein.');
     return false;
   }
+  const toKey = save ? '' : $('#hxGuardTo')?.value || '',
+    to = toKey.startsWith('u:') && S.table && S.table[toKey.slice(2)] ? String(S.table[toKey.slice(2)].char || '') : '';
   if (!tSpend(ch, 'r', name)) return false;
   const r = rollExpr(save ? '2W10' : '1W' + HX_DIE(l) + '+' + Math.max(1, c.mod.con) + (l >= 20 ? '+1W6' : ''));
   const prevented = save ? 0 : Math.min(n, r.total),
     own = save ? r.total : l >= 6 && c.subOf('hxguard') === 'protector' ? Math.floor(prevented / 2) : prevented;
   if (save) ch.play.res.hxg_save = (+ch.play.res.hxg_save || 0) + 1;
   resolutionDiscard('hxGuardPend', 'hxGuardGo');
+  /* R3-01 (Grossrunde 7.12.): mit gewähltem Mitspieler beginnt der geteilte Eintrag mit «Abfangen für <Name> · N verhindert»;
+     dessen Gerät verringert damit die offene Schadensabfrage (interceptIncoming, encounter.js) */
   const detail =
+    (to ? 'Abfangen für ' + to + ' · ' + prevented + ' verhindert · ' : '') +
     r.detail +
     ' · ' +
     (save
@@ -3046,7 +3064,8 @@ XA.hxGuardGo = (t, a) => {
       : prevented + ' Schaden verhindert; Verbündeter erleidet noch ' + (n - prevented)) +
     ' · ' +
     own +
-    ' unveränderlicher eigener Schaden. SL trägt Fremd-TP ein.';
+    ' unveränderlicher eigener Schaden.' +
+    (to ? '' : ' SL trägt Fremd-TP ein.');
   pushLog({ cid: ch.id, label: name, total: save ? own : prevented, detail, share: true });
   if (own > 0) hpChange(ch, 'dmg', own, false, save ? 'hxg_save' : 'hx_intercept');
   else commitChar(ch);

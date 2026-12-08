@@ -43,6 +43,14 @@ function boostOpts(c, type) {
     return u === null ? 0 : r.max - u;
   };
   if (P.insp) o.push({ k: 'insp', label: 'Heldeninspiration: neu würfeln', how: 'reroll' });
+  /* R1-02: Bardische Inspiration eines Mitspielers (erhalten über den Tisch, gilt eine Stunde) */
+  if (P.binsp && Date.now() <= P.binsp.until && [6, 8, 10, 12].includes(P.binsp.d))
+    o.push({
+      k: 'binsp',
+      label: 'Bardische Inspiration (' + P.binsp.by + ') +1W' + P.binsp.d,
+      how: 'add',
+      expr: '1W' + P.binsp.d
+    });
   const luckyK = (c.res.find((r) => /^ft_.*_o-lucky$/.test(r.k)) || {}).k;
   if (luckyK && left(luckyK) > 0)
     o.push({ k: 'lucky', label: 'Glückskind +1W4', how: 'add', expr: '1W4', res: luckyK });
@@ -211,7 +219,7 @@ function applyBoost(ch, k, where, token, rev) {
     x = boostOpts(c, r.type).find((y) => y.k === k),
     P = ch.play;
   if (!boostOptionOK(r, x, where === 'atk' && S.dp.fumble)) return false;
-  const needsFail = ['tmind', 'peerless', 'indom', 'dsurv', 'stroke', 'hxscreen', 'hxfore'].includes(k),
+  const needsFail = ['tmind', 'peerless', 'indom', 'dsurv', 'stroke', 'hxscreen', 'hxfore', 'binsp'].includes(k),
     refund = ['tmind', 'peerless'].includes(k);
   if (needsFail && !window.confirm('SL: Ist der Wurf misslungen?')) return false;
   if (x.ext && where !== 'atk' && !window.confirm('SL: Darf dieser zusätzliche Würfel zu diesem Wurf dazu?'))
@@ -260,6 +268,7 @@ function applyBoost(ch, k, where, token, rev) {
   r.total = total;
   if (x.res && !refund) P.res[x.res] = used + 1;
   if (k === 'insp') P.insp = false;
+  if (k === 'binsp') delete P.binsp;
   if (!x.ext) r.boostUsed = Object.assign({}, r.boostUsed, { [k]: true });
   r.boostRev = (r.boostRev || 0) + 1;
   pushLog({

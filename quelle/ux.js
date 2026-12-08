@@ -299,6 +299,7 @@ function undoDo() {
       break;
     }
   if (i < 0) return;
+  const back = npcDmgUndoAsk(S.undo[i].id, S.undo[i].t);
   const u = S.undo.splice(i, 1)[0];
   const ch = S.chars[u.id];
   if (!ch) return;
@@ -308,8 +309,31 @@ function undoDo() {
   undoApply(ch, u.snap);
   vfxQuiet();
   commit();
-  bannerToast('Rückgängig gemacht', u.label);
+  bannerToast('Rückgängig gemacht', u.label + npcDmgUndoDone(back));
   hideUndoBar();
+}
+/* R4-09: Schaden, den dieser Held zuletzt bei einem Monster eingetragen hat, beim ↶ auf Nachfrage zurückgeben.
+   Nur wenn seither am Helden nichts mehr geändert wurde (sinceT = Zeit des zurückgenommenen Schritts). */
+function npcDmgUndoAsk(chId, sinceT) {
+  const x = S.npcDmgLast;
+  if (!x || x.ch !== chId || x.t < sinceT || !S.combat?.active || S.combat.id !== x.fight) return null;
+  return confirm(
+    'Auch den Schaden am Monster zurücknehmen?\n' +
+      x.name +
+      ' hat durch dich ' +
+      x.back +
+      ' TP verloren. «Ja» gibt sie zurück, für alle am Tisch.\nOK = Ja zurücknehmen, Abbrechen = Nur meinen Stand'
+  )
+    ? x
+    : false;
+}
+function npcDmgUndoDone(x) {
+  if (x === null) return '';
+  S.npcDmgLast = null;
+  if (!x) return '';
+  return typeof npcDmgRevert === 'function' && npcDmgRevert(x)
+    ? ' · ' + x.name + ' +' + x.back + ' TP'
+    : ' · Monsterschaden nicht zurückgenommen (Kampf geändert) – bitte der SL sagen';
 }
 /* Wiederholen: den zuletzt zurückgenommenen Schritt wieder anwenden */
 function redoDo() {
@@ -357,7 +381,7 @@ function turnBackOpen() {
         ? '<p>Seit Beginn deines Zuges hat sich nichts geändert.</p><div class="chips end"><button class="btn" data-act="closeModal">Schliessen</button></div>'
         : '<p>Alles seit Beginn deines Zuges wird zurückgenommen:</p><ul class="tblist">' +
           list.map((u) => '<li>' + esc(u.label) + '</li>').join('') +
-          '</ul><p class="hint">Gewürfelte Ergebnisse bleiben im Würfelverlauf stehen. Schaden, den die Spielleitung schon eingetragen hat, korrigiert sie selbst. «Wiederholen» holt den Stand zurück.</p>' +
+          '</ul><p class="hint">Gewürfelte Ergebnisse bleiben im Würfelverlauf stehen. Deinen letzten Schaden an einem Monster gibt die App auf Nachfrage zurück; anderen Schaden korrigiert die Spielleitung. «Wiederholen» holt den Stand zurück.</p>' +
           '<div class="chips end"><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn" data-act="turnBackGo">⟲ Zurückspulen</button></div>') +
     '</div>';
   md.hidden = false;
@@ -366,6 +390,7 @@ function turnBackGo() {
   const ch = S.chars[S.cur];
   const m = ch && S.turnSnap && S.turnSnap[ch.id];
   if (!m) return;
+  const back = npcDmgUndoAsk(ch.id, m.t);
   const n = turnSince(ch).length;
   S.undo = (S.undo || []).filter((u) => !(u.id === ch.id && u.t >= m.t));
   S.redo = (S.redo || []).filter((r) => r.id !== ch.id);
@@ -375,7 +400,7 @@ function turnBackGo() {
   $('#modal').hidden = true;
   vfxQuiet();
   commit();
-  bannerToast('Zug zurückgespult', n + (n === 1 ? ' Schritt' : ' Schritte') + ' zurückgenommen');
+  bannerToast('Zug zurückgespult', n + (n === 1 ? ' Schritt' : ' Schritte') + ' zurückgenommen' + npcDmgUndoDone(back));
 }
 XA.undo = () => undoDo();
 XA.redo = () => redoDo();
