@@ -778,6 +778,15 @@ function charShapeErrors(o) {
     listOf(b, 'abil', 'bgCustom.', (v) => typeof v === 'string', 'Text');
     listOf(b, 'skills', 'bgCustom.', (v) => typeof v === 'string', 'Text');
   }
+  /* PO 8.12.: Geschichte (geschichte.js) – nur Text und Textlisten */
+  if (R(o, 'story', '')) {
+    const s = o.story;
+    Str(s, 'text', 'story.');
+    Str(s, 'link', 'story.');
+    for (const k of ['hooks', 'look'])
+      if (R(s, k, 'story.')) for (const f of Object.keys(s[k])) Str(s[k], f, 'story.' + k + '.');
+    for (const k of ['traits', 'flaws', 'quirks']) listOf(s, k, 'story.', (v) => typeof v === 'string', 'Text');
+  }
   listOf(o, 'rolled', '', isNum, 'eine Zahl');
   recOf(o, 'startKit', '', (v) => typeof v === 'string', 'Text');
   recOf(o, 'coins', '', isNumS, 'eine Zahl');

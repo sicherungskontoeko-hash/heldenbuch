@@ -1447,6 +1447,24 @@ function ddbBuild(F, hb) {
     .filter(Boolean);
   if (ddb.length) notes.push('— Aus D&D Beyond —\n• ' + ddb.join('\n• '));
   ch.notes = notes.join('\n\n');
+  /* PO 8.12.: Geschichte zusätzlich in die eigenen Felder (Reiter «Geschichte»); Notizen bleiben wie bisher */
+  {
+    const one = (k) => (g(k) || '').replace(/\s*\n\s*/g, ' ').trim();
+    const story = {
+      text: g('Backstory') || '',
+      look: {
+        age: g('AGE'),
+        height: g('HEIGHT'),
+        weight: g('WEIGHT'),
+        eyes: g('EYES'),
+        hair: g('HAIR'),
+        skin: g('SKIN')
+      },
+      traits: [one('PersonalityTraits')],
+      flaws: [one('Flaws')]
+    };
+    ch.story = typeof storyClean === 'function' ? storyClean(story) : {};
+  }
   c = derive(ch, hb);
   return { ch, rep, c, newHb };
 }

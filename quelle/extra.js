@@ -4950,7 +4950,10 @@ const SHEET_GROUPS = [
   ['faehig', 'Fähigkeiten'],
   ['gear', 'Ausrüstung'],
   ['begleiter', 'Begleiter'],
-  ['notiz', 'Notizen']
+  [
+    'notiz',
+    'Geschichte'
+  ] /* PO 8.12.: Vorgeschichte, Stärken, Schwächen, Aussehen und Notizen; Kennung bleibt «notiz» */
 ];
 function sheetNav(c) {
   const g = mgOf(c);

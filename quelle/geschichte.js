@@ -1,0 +1,462 @@
+/* ==== Geschichte: Vorgeschichte, Haken für die SL, Stärken, Schwächen, Eigenheiten, Aussehen (PO 8.12.) ====
+   Gespeichert im Helden unter ch.story (Text und Listen, Längen begrenzt). Am Tisch geht ein Profil mit Geschichte und
+   Werten im Spielerdokument mit (Feld «prof», playerDoc prüft es); die SL sieht es beim Helden und exportiert die ganze
+   Gruppe als Textdatei für Claude oder andere KI. */
+const STORY_MAX = { text: 10000, line: 200, item: 120, items: 8, sheet: 6000 };
+const STORY_HOOKS = [
+  ['who', 'Wer aus deinem Leben lebt noch und könnte auftauchen?'],
+  ['goal', 'Was willst du erreichen?'],
+  ['secret', 'Welches Geheimnis oder welchen Fehler trägst du mit dir?'],
+  ['debt', 'Wem schuldest du etwas, oder wer schuldet dir etwas?'],
+  ['open', 'Was darf die SL offen lassen und selbst füllen?']
+];
+const STORY_LOOK = [
+  ['age', 'Alter'],
+  ['height', 'Grösse'],
+  ['weight', 'Gewicht'],
+  ['eyes', 'Augen'],
+  ['hair', 'Haare'],
+  ['skin', 'Haut'],
+  ['marks', 'Besondere Merkmale']
+];
+const STORY_TRAITS = [
+  'Bleibt ruhig, auch wenn das Gasthaus brennt',
+  'Bringt sogar Stadtwachen zum Lächeln',
+  'Hält jedes Versprechen, auch die dummen',
+  'Vergisst kein Gesicht und keinen Namen',
+  'Teilt das letzte Stück Brot',
+  'Geborener Geschichtenerzähler am Lagerfeuer',
+  'Steht als Erster auf, wenn jemand Hilfe braucht',
+  'Ehrlich bis zur Schmerzgrenze',
+  'Findet in jeder Stadt innert einer Stunde die beste Taverne',
+  'Ruhige Hände, auch wenn es tickt',
+  'Spricht mit Tieren, als würden sie antworten',
+  'Lässt niemanden zurück',
+  'Lernt schnell: Sprachen, Lieder, Tricks',
+  'Unverbesserlicher Optimist',
+  'Liest Leute wie offene Bücher',
+  'Hat immer einen Plan B, meistens auch C',
+  'Gastfreundlich wie eine Grossmutter',
+  'Weicht keinen Schritt, wenn es darauf ankommt',
+  'Kocht aus drei Wurzeln und einem Pilz ein Festmahl',
+  'Neugierig auf alles, was glänzt, summt oder verboten ist'
+];
+const STORY_FLAWS = [
+  ['Spielsüchtig', 'Wird irgendwo gespielt, setzt man mehr, als man hat.'],
+  ['Lange Finger', 'Was Fremden gehört und herumliegt, wandert in die eigene Tasche.'],
+  ['Gierig', 'Für genug Gold wirkt jeder Auftrag harmlos.'],
+  ['Stolz', 'Bittet nie um Hilfe, lieber scheitert man allein.'],
+  ['Jähzornig', 'Eine Beleidigung, und die Hand liegt schon am Griff.'],
+  ['Neugierig bis zur Dummheit', 'Jede verschlossene Tür muss geöffnet werden.'],
+  ['Trinkt gern', 'Mit jedem Becher wird die Zunge lockerer.'],
+  ['Vertraut zu schnell', 'Eine traurige Geschichte genügt, und man glaubt alles.'],
+  ['Misstraut Obrigkeiten', 'Wachen, Richter und Adlige lügen sowieso.'],
+  ['Schulden', 'Bei Leuten ohne Geduld, und sie suchen noch.'],
+  ['Ein dunkles Geheimnis', 'Etwas von früher darf niemals ans Licht.'],
+  ['Ein alter Feind', 'Wartet irgendwo auf die Abrechnung.'],
+  ['Rachsüchtig', 'Wer einem schadet, bekommt es zurück, koste es, was es wolle.'],
+  ['Vorsichtig bis zur Feigheit', 'Sucht in jedem Raum zuerst den Fluchtweg.'],
+  ['Leichtsinnig', 'Erst handeln, dann denken.'],
+  ['Schlechter Verlierer', 'Keine Ruhe, bis die Revanche gewonnen ist.'],
+  ['Lügt aus Gewohnheit', 'Auch wenn die Wahrheit einfacher wäre.'],
+  ['Schwach bei hübschen Gesichtern', 'Einem charmanten Lächeln kann man nichts abschlagen.'],
+  ['Starrer Ehrenkodex', 'Lieber verlieren als unehrenhaft gewinnen.'],
+  ['Familie geht vor', 'Ruft die Familie, wird alles andere unwichtig.'],
+  ['Platzangst', 'In engen Gängen und Höhlen bricht der Schweiss aus.'],
+  ['Albträume', 'Die Vergangenheit kommt jede Nacht zurück.'],
+  ['Hochmütig', 'Schaut auf Bauern, Diener und Bettler herab.'],
+  ['Kann kein Versprechen brechen', 'Auch kein erpresstes.'],
+  ['Abergläubisch', 'Bei einem bösen Omen geht es keinen Schritt weiter.'],
+  ['Gerechtigkeitsdrang', 'Mischt sich bei jedem Unrecht ein, auch wenn es Ärger bringt.'],
+  ['Weiches Herz', 'Kann an keinem Bettler vorbeigehen, auch wenn es eine Falle ist.'],
+  ['Prahlt gern', 'Auch mit Dingen, die besser geheim blieben.']
+];
+const STORY_QUIRKS = [
+  'Spricht von sich in der dritten Person',
+  'Summt bei der Arbeit immer dieselbe Melodie',
+  'Hat immer einen Apfel dabei und teilt ihn nie',
+  'Sammelt Tavernenlieder aus jeder Stadt',
+  'Gibt jedem Tier einen Namen',
+  'Schreibt alles in ein abgegriffenes Notizbuch',
+  'Flucht in einer Sprache, die niemand kennt',
+  'Kaut beim Nachdenken auf einem Grashalm',
+  'Zählt Schritte, Treppen und Münzen',
+  'Begrüsst jeden mit festem Handschlag',
+  'Zitiert ständig die Weisheiten der Grossmutter',
+  'Poliert ständig die eigene Waffe',
+  'Lacht laut und viel zu lange',
+  'Trägt einen Glücksbringer und berührt ihn ständig',
+  'Spricht so leise, dass man sich vorbeugen muss',
+  'Isst immer zuerst das Beste vom Teller',
+  'Benutzt grosse Wörter, oft falsch',
+  'Riecht an allem, bevor es angefasst wird',
+  'Pfeift bei Nervosität',
+  'Nennt alle «Freund», auch Feinde'
+];
+const STORY_LISTS = {
+  traits: { label: 'Stärken', list: () => STORY_TRAITS.map((x) => [x, '']) },
+  flaws: { label: 'Schwächen', list: () => STORY_FLAWS },
+  quirks: { label: 'Eigenheiten', list: () => STORY_QUIRKS.map((x) => [x, '']) }
+};
+const storyText = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+const storyRec = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+/* Bereinigte Kopie: nur bekannte Felder, nur Text, Längen begrenzt (auch für Daten vom Tisch) */
+function storyClean(s) {
+  if (!storyRec(s)) return {};
+  const o = {},
+    txt = storyText(s.text, STORY_MAX.text),
+    link = storyText(s.link, STORY_MAX.line);
+  if (txt) o.text = txt;
+  if (link) o.link = link;
+  for (const [k, n] of [
+    ['hooks', STORY_HOOKS],
+    ['look', STORY_LOOK]
+  ])
+    if (storyRec(s[k])) {
+      const r = {};
+      for (const [f] of n) {
+        const v = storyText(s[k][f], STORY_MAX.line);
+        if (v) r[f] = v;
+      }
+      if (Object.keys(r).length) o[k] = r;
+    }
+  for (const k of Object.keys(STORY_LISTS))
+    if (Array.isArray(s[k])) {
+      const L = [
+        ...new Set(
+          s[k]
+            .filter((v) => typeof v === 'string')
+            .map((v) => v.trim().slice(0, STORY_MAX.item))
+            .filter(Boolean)
+        )
+      ].slice(0, STORY_MAX.items);
+      if (L.length) o[k] = L;
+    }
+  return o;
+}
+function storyOf(ch) {
+  if (!ch) return {};
+  if (!storyRec(ch.story)) ch.story = {};
+  return ch.story;
+}
+const storyDesc = (k, name) => (STORY_LISTS[k].list().find(([n]) => n === name) || [])[1] || '';
+/* ---------- Bogen, Reiter «Geschichte» ---------- */
+function storyInput(path, val, ph, max = STORY_MAX.line) {
+  return (
+    '<input type="text" data-bind="' +
+    esc(path) +
+    '" maxlength="' +
+    max +
+    '" enterkeyhint="done" autocomplete="off" placeholder="' +
+    esc(ph || '') +
+    '" value="' +
+    esc(val || '') +
+    '">'
+  );
+}
+function storyListHtml(s, k, hint) {
+  const L = Array.isArray(s[k]) ? s[k] : [],
+    def = STORY_LISTS[k],
+    full = L.length >= STORY_MAX.items;
+  const opts = def
+    .list()
+    .filter(([n]) => !L.includes(n))
+    .map(([n]) => '<option value="' + esc(n) + '">' + esc(n) + '</option>')
+    .join('');
+  return (
+    '<div class="storylist" data-story="' +
+    k +
+    '"><h3>' +
+    def.label +
+    '</h3>' +
+    (hint ? '<p class="hint">' + hint + '</p>' : '') +
+    (L.length
+      ? '<ul class="storyitems">' +
+        L.map((n, i) => {
+          const d = storyDesc(k, n);
+          return (
+            '<li><b>' +
+            esc(n) +
+            '</b>' +
+            (d ? '<small>' + esc(d) + '</small>' : '') +
+            '<button class="x" data-act="storyDel" data-arg="' +
+            k +
+            ':' +
+            i +
+            '" aria-label="' +
+            esc(n) +
+            ' entfernen">×</button></li>'
+          );
+        }).join('') +
+        '</ul>'
+      : '') +
+    (full
+      ? '<p class="hint">Höchstens ' + STORY_MAX.items + ' Einträge.</p>'
+      : '<div class="storyadd"><select data-story-add="' +
+        k +
+        '" aria-label="' +
+        def.label +
+        ' aus der Liste wählen"><option value="">Aus der Liste wählen …</option>' +
+        opts +
+        '</select><input id="storyOwn_' +
+        k +
+        '" type="text" maxlength="' +
+        STORY_MAX.item +
+        '" enterkeyhint="done" autocomplete="off" placeholder="oder eigene eintragen" aria-label="Eigene ' +
+        def.label +
+        '"><button class="btn sm ghost" data-act="storyAdd" data-arg="' +
+        k +
+        '">Hinzufügen</button></div>')
+  );
+}
+function storyBlock(ch) {
+  const s = ch && storyRec(ch.story) ? ch.story : {};
+  const h = s.hooks || {},
+    lk = s.look || {};
+  return (
+    '<section class="blk story" data-grp="notiz"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke, Schwäche und Eigenheit würfeln">🎲 Würfeln</button></h2>' +
+    '<p class="hint">Alles freiwillig. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen.</p>' +
+    '<h3>Für die SL: Haken</h3>' +
+    STORY_HOOKS.map(([k, q]) => field(esc(q), storyInput('story.hooks.' + k, h[k], ''))).join('') +
+    field(
+      'Verbindung zur Gruppe <small>(freiwillig)</small>',
+      storyInput('story.link', s.link, 'z. B. «Schuldet Kerr sein Leben»')
+    ) +
+    field(
+      'Vorgeschichte',
+      '<textarea data-bind="story.text" data-norender rows="10" maxlength="' +
+        STORY_MAX.text +
+        '" placeholder="Kurz reicht. Mehr darfst du immer.">' +
+        esc(s.text || '') +
+        '</textarea>'
+    ) +
+    storyListHtml(s, 'traits') +
+    storyListHtml(
+      s,
+      'flaws',
+      'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.'
+    ) +
+    storyListHtml(s, 'quirks') +
+    '<h3>Aussehen</h3><div class="storylook">' +
+    STORY_LOOK.map(([k, l]) => field(l, storyInput('story.look.' + k, lk[k], ''))).join('') +
+    '</div>' +
+    field('Weiteres zum Aussehen', area('appearance', ch.appearance, 'Kleidung, Auftreten, Stimme …', 3)) +
+    '</section>'
+  );
+}
+function storyAddItem(ch, k, v) {
+  if (!STORY_LISTS[k] || typeof v !== 'string') return false;
+  v = v.trim().slice(0, STORY_MAX.item);
+  const s = storyOf(ch);
+  const L = Array.isArray(s[k]) ? s[k] : [];
+  if (!v || L.includes(v) || L.length >= STORY_MAX.items) return false;
+  s[k] = L.concat([v]);
+  return true;
+}
+XA.storyAdd = (t, k) => {
+  const ch = cur(),
+    el = document.getElementById('storyOwn_' + k);
+  if (!ch || !el || !storyAddItem(ch, k, el.value)) return;
+  commit(true);
+};
+XA.storyDel = (t, a) => {
+  const ch = cur();
+  const m = /^(traits|flaws|quirks):(\d+)$/.exec(String(a || ''));
+  if (!ch || !m) return;
+  const s = storyOf(ch);
+  if (!Array.isArray(s[m[1]])) return;
+  s[m[1]] = s[m[1]].filter((_, i) => i !== +m[2]);
+  commit(true);
+};
+XA.storyRoll = () => {
+  const ch = cur();
+  if (!ch) return;
+  const got = [];
+  for (const k of Object.keys(STORY_LISTS)) {
+    const s = storyOf(ch),
+      have = Array.isArray(s[k]) ? s[k] : [];
+    const free = STORY_LISTS[k].list().filter(([n]) => !have.includes(n));
+    if (!free.length || have.length >= STORY_MAX.items) continue;
+    const n = free[Math.floor(rnd() * free.length)][0];
+    if (storyAddItem(ch, k, n)) got.push(n);
+  }
+  if (!got.length) return;
+  commit(true);
+  bannerToast('Gewürfelt', got.join(' · ') + ' – mit × wieder entfernen.');
+};
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function')
+  document.addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!t || !t.dataset || !t.dataset.storyAdd || !t.value) return;
+    const ch = cur();
+    if (ch && storyAddItem(ch, t.dataset.storyAdd, t.value)) commit(true);
+  });
+
+/* ---------- Profil für den Tisch: Geschichte plus Werte und Fähigkeiten (Text) ---------- */
+function storySheetText(ch, c) {
+  const L = [];
+  const add = (f) => {
+    try {
+      const x = f();
+      if (x) L.push(x);
+    } catch (e) {}
+  };
+  add(() => 'Stufe ' + c.level + ' · ' + c.classLabel + (c.subName ? ' (' + c.subName + ')' : '') + ' · ' + c.sp.name);
+  add(
+    () =>
+      'RK ' +
+      c.ac +
+      ' · TP ' +
+      c.hpMax +
+      ' · Initiative ' +
+      sgn(c.init) +
+      ' · Bewegung ' +
+      c.speed +
+      ' m · ÜB ' +
+      sgn(c.pb)
+  );
+  add(() => 'Attribute: ' + AB.map((k) => AB_K[k] + ' ' + c.abil[k] + ' (' + sgn(c.mod[k]) + ')').join(', '));
+  add(() => {
+    const r = AB.filter((k) => c.saves[k].prof).map((k) => AB_K[k] + ' ' + sgn(c.saves[k].val));
+    return r.length ? 'Rettungswürfe geübt: ' + r.join(', ') : '';
+  });
+  add(() => {
+    const r = Object.keys(c.skills)
+      .filter((k) => c.skills[k].prof)
+      .map((k) => SKILLS[k][0] + ' ' + sgn(c.skills[k].val) + (c.skills[k].prof === 2 ? ' (Expertise)' : ''));
+    return r.length ? 'Fertigkeiten: ' + r.join(', ') : '';
+  });
+  add(() => 'Passive Wahrnehmung ' + c.passive);
+  add(() => (ch.languages ? 'Sprachen: ' + ch.languages : ''));
+  add(() => {
+    const r = (c.attacks || []).filter((a) => a && a.name).map((a) => a.name);
+    return r.length ? 'Angriffe: ' + [...new Set(r)].join(', ') : '';
+  });
+  add(() => {
+    const r = (c.features || []).filter((f) => f && f.n).map((f) => f.n);
+    return r.length ? 'Merkmale und Talente: ' + [...new Set(r)].join(', ') : '';
+  });
+  add(() => {
+    const ids = [].concat(
+      ch.cantrips || [],
+      ch.spells || [],
+      ...(ch.multi || []).map((m) => [].concat(m.cantrips || [], m.spells || []))
+    );
+    const r = [...new Set(ids)].filter((id) => SPELLS[id]).map((id) => SPELLS[id].name);
+    return r.length ? 'Zauber: ' + r.join(', ') : '';
+  });
+  add(() => (ch.inventory ? 'Ausrüstung: ' + String(ch.inventory).replace(/\s*\n\s*/g, ', ') : ''));
+  return L.join('\n').slice(0, STORY_MAX.sheet);
+}
+function storyProf(ch, c) {
+  const p = { s: storyClean(ch.story) };
+  const app = storyText(ch.appearance, 2000);
+  if (app) p.app = app;
+  try {
+    if (c && c.bg && c.bg.name) p.bg = storyText(c.bg.name, 80);
+  } catch (e) {}
+  if (typeof ch.alignment === 'string' && ch.alignment) p.al = storyText(ch.alignment, 60);
+  try {
+    if (c) p.sheet = storySheetText(ch, c);
+  } catch (e) {}
+  return p;
+}
+/* Eingang vom Tisch (playerDoc): nur bekannte Felder, nur Text */
+function storyProfIn(x) {
+  if (!storyRec(x)) return undefined;
+  const p = { s: storyClean(x.s) };
+  for (const [k, n] of [
+    ['app', 2000],
+    ['bg', 80],
+    ['al', 60],
+    ['sheet', STORY_MAX.sheet]
+  ]) {
+    const v = storyText(x[k], n);
+    if (v) p[k] = v;
+  }
+  return p;
+}
+const storyHas = (p) => !!(p && (Object.keys(p.s || {}).length || p.app));
+
+/* ---------- Spielleitung: ansehen und als Datei exportieren ---------- */
+function storyHeroMd(p) {
+  const pr = p.prof || {},
+    s = pr.s || {};
+  const L = [
+    '## ' +
+      p.char +
+      (p.clsName ? ' – ' + [p.species, p.clsName, p.level ? 'Stufe ' + p.level : ''].filter(Boolean).join(' ') : '') +
+      (p.pl ? ' (gespielt von ' + p.pl + ')' : ''),
+    ''
+  ];
+  const meta = [pr.bg ? 'Hintergrund: ' + pr.bg : '', pr.al ? 'Gesinnung: ' + pr.al : ''].filter(Boolean);
+  if (meta.length) L.push(meta.join(' · '), '');
+  const look = STORY_LOOK.filter(([k]) => s.look && s.look[k]).map(([k, l]) => l + ': ' + s.look[k]);
+  if (look.length || pr.app) L.push('### Aussehen', ...look, ...(pr.app ? [pr.app] : []), '');
+  if (s.text) L.push('### Vorgeschichte', s.text, '');
+  const hooks = STORY_HOOKS.filter(([k]) => s.hooks && s.hooks[k]).map(([k, q]) => '- ' + q + ' ' + s.hooks[k]);
+  if (hooks.length) L.push('### Haken für die SL', ...hooks, '');
+  if (s.link) L.push('### Verbindung zur Gruppe', s.link, '');
+  for (const k of Object.keys(STORY_LISTS))
+    if (s[k] && s[k].length)
+      L.push(
+        '### ' + STORY_LISTS[k].label,
+        ...s[k].map((n) => {
+          const d = storyDesc(k, n);
+          return '- ' + n + (d ? ': ' + d : '');
+        }),
+        ''
+      );
+  if (!storyHas(pr)) L.push('_Noch keine Geschichte eingetragen (oder ältere App-Version)._', '');
+  if (pr.sheet) L.push('### Werte und Fähigkeiten', pr.sheet, '');
+  return L.join('\n');
+}
+function storyGroupMd() {
+  const pl = typeof players === 'function' ? players().filter(([u, p]) => p && u !== UID) : [];
+  const d = new Date();
+  const head = [
+    '# Fablecrown – Gruppe am Tisch «' + (S.camp || '') + '» (Stand ' + d.toLocaleDateString('de-CH') + ')',
+    '',
+    '> Anleitung für Claude oder eine andere KI: Das sind die Helden meiner D&D-Runde (Regeln 2024, SRD 5.2.1, deutsch). Ich bin die Spielleitung.',
+    '> 1. Lies Vorgeschichten, Haken, Stärken, Schwächen und Eigenheiten.',
+    '> 2. Schlage je Held zwei bis drei Szenen, Begegnungen oder Nichtspielerfiguren vor, die seine Vorgeschichte und vor allem seine Schwächen ins Abenteuer bringen – fordernd, aber fair, ohne die Gruppe zu sprengen.',
+    '> 3. Verknüpfe die Helden miteinander, wo es passt.',
+    '> 4. Halte dich bei Proben und Kämpfen an Werte und Fähigkeiten. Frag nach, wenn dir etwas fehlt.',
+    ''
+  ];
+  return head.concat(pl.map(([, p]) => storyHeroMd(p))).join('\n');
+}
+function storyOpen(uid) {
+  const p = S.table && S.table[uid];
+  if (!p) return;
+  const m = $('#modal');
+  S.modal = 'story';
+  const md = storyHeroMd(p);
+  m.innerHTML =
+    '<div class="dlg storydlg" role="dialog" aria-modal="true" aria-label="Geschichte"><div class="dph"><b>📜 ' +
+    esc(p.char) +
+    '</b><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div><pre class="storypre">' +
+    esc(md) +
+    '</pre><div class="chips end"><button class="btn ghost" data-act="storyExport">Ganze Gruppe exportieren</button><button class="btn" data-act="closeModal">Schliessen</button></div></div>';
+  m.hidden = false;
+}
+XA.storyOpen = (t, a) => {
+  if (typeof isDM === 'function' && isDM()) storyOpen(String(a || ''));
+};
+XA.storyExport = async (t) => {
+  if (!(typeof isDM === 'function' && isDM())) return;
+  const txt = storyGroupMd();
+  const fn = ('Fablecrown_Gruppe_' + (S.camp || 'Tisch')).replace(/[^\wäöüÄÖÜ-]/g, '_') + '.md';
+  try {
+    const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null);
+    if (!d) throw new Error('none');
+    await d.save({ filename: fn, data: txt });
+    bannerToast('Gruppe exportiert', fn + ' – im Chat mit Claude hochladen.');
+  } catch (e) {
+    const ok = typeof slCopy === 'function' ? await slCopy(txt) : false;
+    bannerToast(
+      ok ? 'Kopiert' : 'Export nicht möglich',
+      ok ? 'Die Gruppe ist in der Zwischenablage – im Chat mit Claude einfügen.' : 'Bitte erneut versuchen.'
+    );
+  }
+};
