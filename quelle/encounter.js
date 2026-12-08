@@ -1292,6 +1292,7 @@ XA.hitApply = (t, a) => {
     return;
   S.hitPend = null;
   orbPrompt('');
+  hitDone(h);
   if (hitStale(h)) {
     bannerToast('Kampf beendet', 'Dieser Schaden gehörte zu einem beendeten Kampf und wird nicht mehr eingetragen.');
     return;
@@ -1335,13 +1336,19 @@ XA.hitApply = (t, a) => {
 };
 /* F3 (Probelauf 7.12.): Heilung durch einen Mitspieler kommt als geteilter Verlaufseintrag («Heilung für <Name> …», rules.js
    healGo). Das Gerät des Geheilten bietet sie wie Schaden zum Eintragen an. Kein neues Netzformat; nur exakter Heldenname. */
+/* GPT-01 (Audit 8.12.): Mitteilung für dieses Gerät? Mit Ziel-ID genau dieses Gerät, sonst (ältere Absender) exakter Name */
+function msgForMe(r, name, me) {
+  if (r && typeof r.to === 'string' && r.to) return r.to === UID;
+  return !!me && name === me;
+}
 function healIncoming(p, r) {
   const ch = typeof cur === 'function' ? cur() : null;
   if (!ch || !p || !r || typeof r.detail !== 'string') return;
   const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
-  const head = 'Heilung für ' + me;
-  if (!me || !r.detail.startsWith(head)) return;
-  const rest = r.detail.slice(head.length);
+  /* GPT-01: mit Ziel-ID (r.to) zählt nur das adressierte Gerät; ältere Absender ohne ID: exakter Heldenname */
+  const hm = /^Heilung für (.+?)(?= (?:·|–) )/.exec(r.detail);
+  if (!hm || !msgForMe(r, hm[1], me)) return;
+  const rest = r.detail.slice(('Heilung für ' + hm[1]).length);
   if (!/^ (·|–) /.test(rest)) return;
   const full = r.total === 'Alle TP',
     amount = full ? 0 : Number(r.total);
@@ -1397,7 +1404,9 @@ XA.bInspTo = (t, a) => {
       b.die +
       ' – nach einem misslungenen W20-Wurf unter «Wurf verbessern» addieren',
     cid: ch.id,
-    share: true
+    share: true,
+    pub: 'all' /* GPT-04 */,
+    to: a.slice(2) /* GPT-01 */
   });
 };
 function inspIncoming(p, r) {
@@ -1405,7 +1414,7 @@ function inspIncoming(p, r) {
   if (!ch || !p || !r || typeof r.detail !== 'string') return;
   const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
   const m = /^Inspiration für (.+?) · W(6|8|10|12) – /.exec(r.detail);
-  if (!me || !m || m[1] !== me) return;
+  if (!m || !msgForMe(r, m[1], me)) return;
   const t = Number(r.t) || Date.now();
   if (ch.play.binsp && ch.play.binsp.t === t) return;
   ch.play.binsp = { d: +m[2], by: String(p.char || 'Mitspieler').slice(0, 60), t, until: t + 3600000 };
@@ -1426,12 +1435,29 @@ function interceptIncoming(p, r) {
   if (!ch || !p || !r || typeof r.detail !== 'string') return;
   const me = String(ch.name || '').replace(/^Beispiel:\s*/, '');
   const m = /^Abfangen für (.+?) · (\d{1,7}) verhindert · /.exec(r.detail);
-  if (!me || !m || m[1] !== me) return;
+  if (!m || !msgForMe(r, m[1], me)) return;
   const n = Number(m[2]),
     by = String(p.char || 'Mitspieler').slice(0, 60);
   if (!(n > 0)) return;
   const open = (h) => h && !h.heal && h.cid === ch.id && !hitStale(h) && !h.icpt?.includes(r.t);
-  let h = open(S.hitPend) ? S.hitPend : (S.hitQ || []).filter(open).pop();
+  /* GPT-02: den Treffer mit dem gemeldeten ursprünglichen Schaden wählen; ist das nicht eindeutig, nichts automatisch ändern */
+  const rm = /Verbündeter erleidet noch (\d{1,7})/.exec(r.detail),
+    orig = rm ? n + Number(rm[1]) : null;
+  const all = [S.hitPend].concat(S.hitQ || []).filter(open);
+  const same = orig != null ? all.filter((x) => x.amount === orig) : [];
+  const h = same.length === 1 ? same[0] : !same.length && all.length === 1 ? all[0] : null;
+  if (!h && all.length > 1) {
+    bannerToast(
+      'Abgefangen',
+      by +
+        ' hat ' +
+        n +
+        ' Schaden für dich abgefangen. Mehrere Treffer sind offen: bitte beim richtigen Treffer ' +
+        n +
+        ' weniger eintragen.'
+    );
+    return;
+  }
   if (!h) {
     bannerToast(
       'Abgefangen',
@@ -1464,20 +1490,30 @@ function hitDiscardStale(all) {
     bannerToast('Schaden verworfen', all ? 'Nach der Rast gilt kein offener Schaden mehr.' : 'Der Kampf ist beendet.');
   }
 }
+/* GPT-03: Treffer erledigt (eingetragen oder «Nicht eintragen») – erst jetzt dauerhaft als gesehen merken */
+function hitDone(h) {
+  if (!h || h.heal || !h.fight || !Number.isFinite(h.t)) return;
+  try {
+    const k = 'hb_hit_' + h.fight;
+    if (h.t > (+sessionStorage.getItem(k) || 0)) sessionStorage.setItem(k, String(h.t));
+  } catch (e) {}
+}
 function hitCheck() {
   hitDiscardStale(false);
   const c = S.combat;
   if (!c || !c.hits) return;
+  /* GPT-03 (Audit 8.12.): «gesehen» im Speicher der Sitzung erst, wenn der Treffer eingetragen oder verworfen ist (hitDone);
+     bis dahin nur im Arbeitsspeicher. So kommt eine offene Abfrage nach dem Neuladen wieder, eine erledigte nicht. */
   let seen = 0;
   try {
     seen = +sessionStorage.getItem('hb_hit_' + c.id) || 0;
   } catch (e) {}
+  S.hitSeen = S.hitSeen || {};
+  seen = Math.max(seen, S.hitSeen[c.id] || 0);
   const mine = c.hits.filter((h) => h.to === UID && h.t > seen);
   if (!mine.length) return;
   const h = mine[mine.length - 1];
-  try {
-    sessionStorage.setItem('hb_hit_' + c.id, String(h.t));
-  } catch (e) {}
+  S.hitSeen[c.id] = h.t;
   mine.forEach((x) => {
     x.cid = S.cur;
   });

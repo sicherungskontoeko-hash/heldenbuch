@@ -13,7 +13,7 @@ const HL_OPTS = {
   ],
   nach: [
     'Nachbessern anbieten',
-    'Bei einem noch offenen Wurf erscheint eine Leiste mit passenden Würfelhilfen. Aus: nur über ＋ im Würfelfenster. Automatisch ausgewertete Würfe bleiben unverändert.'
+    'An: Nach einem Wurf erscheint von selbst eine Leiste mit passenden Würfelhilfen. Aus (Standard): nur auf Wunsch über ＋ im Würfelfenster. Automatisch ausgewertete Würfe bleiben unverändert.'
   ],
   rw: ['Rechenweg', 'Unter jedem Wert steht, woraus er sich zusammensetzt.']
 };
@@ -21,12 +21,12 @@ const HL_LEVELS = {
   neu: {
     n: 'Einsteiger',
     t: 'Alles wird erklärt: Kurzerklärungen bei den Werten, ein Zug-Leitfaden und nach jedem Wurf ein Satz, was er bedeutet. Für den Einstieg gedacht; zeigt mehr Hinweise an.',
-    o: { erkl: 1, tipps: 1, zug: 1, nach: 1, rw: 0 }
+    o: { erkl: 1, tipps: 1, zug: 1, nach: 0, rw: 0 } /* PO 8.12.: Nachbessern nur auf Wunsch über ＋ */
   },
   std: {
     n: 'Standard',
-    t: 'Zugleiste und ?-Knöpfe. Nachbessern erscheint nur, wenn du etwas einsetzen kannst.',
-    o: { erkl: 1, tipps: 0, zug: 1, nach: 1, rw: 0 }
+    t: 'Zugleiste und ?-Knöpfe. Einen Wurf verbessern (z. B. mit Inspiration) kannst du bei Bedarf über ＋ im Würfelfenster.',
+    o: { erkl: 1, tipps: 0, zug: 1, nach: 0, rw: 0 }
   },
   pro: {
     n: 'Erfahren',

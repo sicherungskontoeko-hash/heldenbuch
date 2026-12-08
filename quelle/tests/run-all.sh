@@ -253,6 +253,7 @@ run "Grossrunde-Korrekturen: verschluckter Tipp, Treffer ohne Ziel, TP-Tippfehle
 run "Vor dem Spielabend: Todesrettungswurf, Schwächen, ↶ Monsterschaden, Bardische Inspiration, Abfangen, halboffene Verbindung (vorabend-fixes.test.js)" node tests/vorabend-fixes.test.js
 run "Geschichte: Vorgeschichte, Stärken, Schwächen, SL-Ansicht und Export (geschichte.test.js)" node tests/geschichte.test.js
 run "Geschichte in der App (geschichte.test.js app)" node tests/geschichte.test.js app/Heldenbuch.html
+run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "GK-08 Grosse verschlüsselte Nachrichten (gk-b64.test.js)" node tests/gk-b64.test.js
 run "Audit 4.12. FC-002/003/005/008/020: Übertragung und Raumwechsel (audit-fc.test.js)" node tests/audit-fc.test.js
 run "GK-11 Gnaden-Dialog auf Deutsch (gk-gnade.test.js)" node tests/gk-gnade.test.js

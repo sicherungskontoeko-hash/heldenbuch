@@ -173,6 +173,7 @@ function ruleNote(ch, title, msg, sl) {
       share: true,
       secret: true,
       quiet: true,
+      pub: 'sl' /* GPT-09: erreicht die SL auch ohne Würfelfreigabe */,
       cid: ch.id
     });
   }, 0);
@@ -3074,7 +3075,9 @@ XA.healGo = (t, a, p, ch) => {
         (h.prayer ? ' · Vorteile einer kurzen Rast; bis zur langen Rast kein weiteres Gebet der Heilung' : '') +
         ' – bitte auf dem eigenen Bogen eintragen',
       cid: ch.id,
-      share: true
+      share: true,
+      pub: 'all' /* GPT-04 */,
+      to: a.slice(2) /* GPT-01 */
     });
   } else return;
   if (h.pool !== null) {

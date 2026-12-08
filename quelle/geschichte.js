@@ -192,7 +192,7 @@ function storyBlock(ch) {
     lk = s.look || {};
   return (
     '<section class="blk story" data-grp="notiz"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke und Schwäche würfeln">🎲 Würfeln</button></h2>' +
-    '<p class="hint">Alles freiwillig. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen.</p>' +
+    '<p class="hint">Alles freiwillig und rein erzählerisch – die Spielleitung entscheidet, was daraus wird. Sie sieht es am Tisch und kann es ins Abenteuer einbauen. Der Tisch ist vertrauensbasiert: Mitspieler sehen es in ihrer App nicht, technisch geschützt ist es aber nicht.</p>' +
     '<h3>Für die SL: Haken</h3>' +
     STORY_HOOKS.map(([k, q]) => field(esc(q), storyInput('story.hooks.' + k, h[k], ''))).join('') +
     field(
@@ -338,14 +338,26 @@ function storySheetText(ch, c) {
     const r = (c.features || []).filter((f) => f && f.n).map((f) => f.n);
     return r.length ? 'Merkmale und Talente: ' + [...new Set(r)].join(', ') : '';
   });
+  /* GPT-12 (Audit 8.12.): Zauber aus derive – gewählt, immer vorbereitet (Unterklasse) und aus Volk, Talent oder Gegenstand */
+  const spn = (id) => (typeof getSpell === 'function' ? getSpell(id, S.hb) : SPELLS[id])?.name;
+  const seenSp = new Set();
+  const spl = (ids) => (ids || []).filter((id) => !seenSp.has(id) && seenSp.add(id) && spn(id)).map(spn);
   add(() => {
-    const ids = [].concat(
-      ch.cantrips || [],
-      ch.spells || [],
-      ...(ch.multi || []).map((m) => [].concat(m.cantrips || [], m.spells || []))
-    );
-    const r = [...new Set(ids)].filter((id) => SPELLS[id]).map((id) => SPELLS[id].name);
-    return r.length ? 'Bekannte und vorbereitete Zauber: ' + r.join(', ') : '';
+    const L2 = [];
+    for (const x of (c.spell && c.spell.classes) || []) {
+      const tag = c.spell.classes.length > 1 && x.name ? ' (' + x.name + ')' : '';
+      const ca = spl(x.cantrips),
+        al = spl(x.always),
+        pr = spl(x.prepared);
+      if (ca.length) L2.push('Zaubertricks' + tag + ': ' + ca.join(', '));
+      if (al.length) L2.push('Immer vorbereitet' + tag + ': ' + al.join(', '));
+      if (pr.length) L2.push('Vorbereitet' + tag + ': ' + pr.join(', '));
+    }
+    const ex = (c.extraSpells || []).filter((e) => e && !seenSp.has(e.id) && spn(e.id));
+    ex.forEach((e) => seenSp.add(e.id));
+    if (ex.length)
+      L2.push('Weitere Zauber: ' + ex.map((e) => spn(e.id) + (e.src ? ' (' + e.src + ')' : '')).join(', '));
+    return L2.join('\n');
   });
   add(() => (ch.inventory ? 'Ausrüstung: ' + String(ch.inventory).replace(/\s*\n\s*/g, ', ') : ''));
   return L.join('\n').slice(0, STORY_MAX.sheet);
@@ -406,6 +418,16 @@ function storyHeroMd(p) {
         (p.dead ? ' · gefallen' : ''),
       ''
     );
+  /* GPT-13 (Audit 8.12.): noch verfügbare Plätze und Ressourcen aus dem Tischstand (rs: verfügbar/maximal) */
+  const rs = p.rs || {},
+    left = [
+      (rs.s || []).length
+        ? 'Zauberplätze ' + rs.s.map((e) => 'Grad ' + e[0] + ': ' + e[1] + '/' + e[2]).join(', ')
+        : '',
+      rs.p ? 'Paktplätze (Grad ' + rs.p[2] + '): ' + rs.p[0] + '/' + rs.p[1] : '',
+      (rs.r || []).map((e) => e[0] + ' ' + e[1] + '/' + e[2]).join(', ')
+    ].filter(Boolean);
+  if (left.length) L.push('Noch verfügbar: ' + left.join(' · '), '');
   const look = STORY_LOOK.filter(([k]) => s.look && s.look[k]).map(([k, l]) => l + ': ' + s.look[k]);
   if (look.length || pr.app) L.push('### Aussehen', ...look, ...(pr.app ? [pr.app] : []), '');
   if (s.text) L.push('### Vorgeschichte', s.text, '');

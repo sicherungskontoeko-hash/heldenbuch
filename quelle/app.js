@@ -2601,13 +2601,17 @@ function pushLog(e) {
   }
   S.echtSum = 0;
   e.t = Date.now();
-  if (S.secret) e.secret = true;
+  /* GPT-04/09 (Audit 8.12.): Mitteilungen an Mitspieler (pub 'all': Heilung, Inspiration, Abfangen) und Hinweise an die
+     SL (pub 'sl') gehen unabhängig von der freiwilligen Würfelfreigabe raus; gewöhnliche Würfe folgen weiter S.share/S.secret. */
+  const pub = e.pub === 'all' || e.pub === 'sl' ? e.pub : '';
+  delete e.pub;
+  if ((S.secret && pub !== 'all') || pub === 'sl') e.secret = true;
   const owner = e.cid ? S.chars[e.cid] : cur();
   const activeOwner = !e.cid || e.cid === S.cur;
   LOG_PUB.set(
     e,
-    activeOwner && S.camp && S.share
-      ? { room: S.camp, mode: S.secret ? 'secret' : 'public', ch: S.cur }
+    activeOwner && S.camp && (S.share || pub)
+      ? { room: S.camp, mode: pub === 'all' ? 'public' : e.secret ? 'secret' : 'public', ch: S.cur, pub }
       : { room: '', mode: 'private', ch: e.cid || S.cur }
   );
   if (e.sides && !e.dset && typeof d3setOf === 'function') e.dset = d3setOf(owner);
@@ -8267,13 +8271,21 @@ function saveCampPref() {
   } catch (e) {}
 }
 /* Nur ausdrücklich für genau diesen Raum und diesen Helden freigegebene eigene Würfe; ohne Angaben: nicht teilbar (fail closed) */
-function myRolls() {
+function myRolls(onlyPub) {
   const room = S.camp,
     ch = S.cur;
   return S.log
     .filter((e) => {
       const m = LOG_PUB.get(e);
-      return !!m && m.mode !== 'private' && m.room === room && m.ch === ch && (e.sides || e.share) && !e.preview;
+      return (
+        !!m &&
+        m.mode !== 'private' &&
+        m.room === room &&
+        m.ch === ch &&
+        (e.sides || e.share) &&
+        !e.preview &&
+        (!onlyPub || !!m.pub)
+      );
     })
     .slice(0, 30)
     .map((e) => ({
@@ -8286,7 +8298,8 @@ function myRolls() {
       secret: LOG_PUB.get(e).mode === 'secret' || !!e.secret,
       sides: e.sides || 0,
       nat: e.nat || 0,
-      dset: e.dset || ''
+      dset: e.dset || '',
+      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */
     }));
 }
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
@@ -8328,7 +8341,7 @@ function meDoc() {
     ac: c ? c.ac : 0,
     dodge: !!(ch.play.fx || {}).dodge,
     cond: (ch.play.cond || []).filter((k) => COND[k]).map((k) => COND[k].name),
-    rolls: S.share ? myRolls() : [],
+    rolls: S.share ? myRolls() : myRolls(true) /* GPT-04/09: Mitteilungen und SL-Hinweise auch ohne Würfelfreigabe */,
     ans: typeof ansMine === 'function' ? ansMine() : [],
     chk: typeof chkMine === 'function' ? chkMine() : [],
     init: S.myInit,
@@ -8416,7 +8429,8 @@ function playerDoc(v) {
       secret: r.secret === true,
       sides: Number.isInteger(r.sides) && r.sides >= 0 && r.sides <= 100 ? r.sides : 0,
       nat: Number.isFinite(r.nat) ? r.nat : undefined,
-      dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : ''
+      dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : '',
+      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {})
     }));
   for (const k of ['hp', 'hpMax', 'temp']) take(k, NV.num(0, 1e6, true));
   if (p.hp !== undefined && p.hpMax !== undefined && p.hp > p.hpMax) delete p.hp;
