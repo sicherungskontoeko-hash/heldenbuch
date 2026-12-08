@@ -73,6 +73,20 @@ Gut zu wissen:
 - **Vor einem Update laufende Kämpfe abschliessen.** Ältere App-Versionen haben entfernte Gegner nicht eindeutig vermerkt. Wird ein solcher Kampf nach dem Update weitergeführt und taucht ein Gegner mit derselben Kennung wieder auf, kann ein Gerät, das beim Entfernen offline war, falsche TP zeigen. Neu begonnene Kämpfe betrifft das nicht.
 - Klappt die Verbindung nicht (z. B. Firmen-WLAN), wählt **alle** unter **Tisch → Verbindung** denselben anderen Server.
 - **Helden aufs andere Gerät:** **Helden → Aktiven Helden senden** auf dem alten Gerät, auf dem neuen Gerät den Code bei **Empfangen** eingeben.
+- **Verbindung weg?** Nach etwa zwei Sekunden ohne Verbindung erscheint oben «⚠ offline – antippen». Antippen verbindet sofort neu. Kommt das Netz zurück oder öffnest du die App wieder, verbindet sie von selbst.
+
+### Regeln und Würfel am Tisch
+
+- **Die App warnt, die Spielleitung entscheidet.** Zweite Bonusaktion, verbrauchte Reaktion, zweiter Zauberplatz im selben Zug: Die App zeigt einen Hinweis und führt die Aktion trotzdem aus.
+- **Strenger Modus (freiwillig):** **Mehr → Hausregeln → Regeloptionen → Regeln streng durchsetzen.** Dann hält die App ungültige Aktionen im Kampf an. Mit **«Trotzdem (SL erlaubt)»** geht es weiter.
+- **Die Spielleitung sieht jede Abweichung.** Im Kampf schreibt die App dazu einen verdeckten Eintrag in den Verlauf («⚠ SL-Ausnahme» oder «⚠ Regel locker»). Am Tisch sieht ihn nur die Spielleitung.
+- **Eigene Würfel:** Ist das Feld **Wurf** eingeschaltet, trägst du deinen Würfelwert ein und tippst dann den Wurf an. Ist die Zahl ungültig (z. B. 25 bei einem W20), bricht die App ab und die Eingabe bleibt zum Korrigieren stehen. Nur wenn im selben Tipp schon etwas gebucht wurde, würfelt die App selbst und sagt das an.
+- **Tippfehler beim Schaden:** Wäre eingetragener Schaden sofort tödlich (z. B. 200 statt 20), fragt die App nach. ↶ macht den letzten Schritt rückgängig, auch bei einem gefallenen Helden.
+- **Lange Rast der ganzen Gruppe** fragt vorher nach. Offene Schadensabfragen verfallen am Kampfende oder bei einer langen Rast.
+
+### Sicherungen laden
+
+- Lädst du eine Sicherung, die älter ist als ein Held auf dem Gerät, kommt sie als Kopie mit Datum dazu («… (Sicherung vom 7.12. 21:30)»). Der neuere Held bleibt aktiv, überschrieben wird nichts.
 
 ---
 

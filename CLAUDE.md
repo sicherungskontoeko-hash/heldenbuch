@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. Sie ersetzt den langen Chatverlauf. Stand: 29.11.2026, Arbeitszweig `claude/dev198` (Basis `gpt/dev198-fix` @ 42d7d53, 1.9.68-dev.198). Veröffentlicht ist **1.9.68** auf `main`.
+Lies diese Datei zuerst. Sie ersetzt den langen Chatverlauf. **Stand: 8.12.2026. Veröffentlicht ist 1.9.78** auf `main` (PR #74, Grossrunde-Korrekturen). Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die «Stand»-Abschnitte weiter unten sind Historie; gültig ist, was unter «Entscheide des PO» steht. **Als Nächstes:** realer Spielabend, danach die Liste «Nach dem Spielabend» (Entscheide 7.12.).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -81,7 +81,7 @@ Erledigt 29.11.: Gesamttest auf dev.198 (218/221, Rest Windows-Umgebung), HB-25,
 
 **Stand 4.12., Balance eigene Inhalte (PO: schwache eigene Klassen/Völker stärken, SRD unangetastet, Überstarkes dämpfen):** Zweig `claude/balance-eigene`. Stärker: Formwandler (Klinge 2 Würfel ab 11), Fadenlenker (1W10 ab 13, Fadensturm 15), Scharfrichter (Henkersschlag ÜB/lange Rast mit Vorteil, ab 18 kurze Rast), Feldkunst, Spiegelwerk, Mondblut (Silberhaut), Fliessendes Wasser 6, Sternlieder 6, Feldtechniker-Fallen, Brachar/Trilaner/Höhlenwanderer (neues Merkmal), Golem. Gedämpft: Trugbilddieb 17, Duellant 17, Kolossgeborener 14, Lebenswaage Druckpunkte, Fluchklinge Verfluchte Haut, Schlachtblut Blutrausch. Paare in `tests/regelaenderungen-po.json` (vorne, rechnen auf 1.9.71 zurück).
 
-**Nächste Schritte (Stand 3.12. Nacht):** Alles liegt auf `claude/rueckmeldungen` (baut auf `claude/hausputz` auf), nichts auf main. 1) Ergebnisse prüfen: Gesamttest und «Browser prüfen» auf GitHub für d547ae6, lokaler Windows-Gesamttest (erwartet 221/223, Rest Windows-Umgebung). 2) Bei Grün: PR `claude/rueckmeldungen` → main eröffnen (PO hat die Frage noch nicht beantwortet). 3) Release nur auf ausdrückliches PO-«ja». Offen/zurückgestellt: Befall-Limit am Online-Tisch fragt noch über den Browser; einheitliche Anführungszeichen; UX09-02.
+**Nächste Schritte (Stand 3.12. Nacht, erledigt – mit 1.9.7x veröffentlicht):** Alles lag auf `claude/rueckmeldungen` (baut auf `claude/hausputz` auf), nichts auf main. 1) Ergebnisse prüfen: Gesamttest und «Browser prüfen» auf GitHub für d547ae6, lokaler Windows-Gesamttest (erwartet 221/223, Rest Windows-Umgebung). 2) Bei Grün: PR `claude/rueckmeldungen` → main eröffnen (PO hat die Frage noch nicht beantwortet). 3) Release nur auf ausdrückliches PO-«ja». Offen/zurückgestellt: Befall-Limit am Online-Tisch fragt noch über den Browser; einheitliche Anführungszeichen; UX09-02.
 
 **Feste Pendenzen (PO 29.11.) – alle drei erledigt und mit 1.9.70 veröffentlicht:**
 1. **Altlasten entfernen:** Kompatibilität alter Tisch-Protokolle (hpProtocol 5/6, Alt-IDs/hpLegacyAbsent), alter localStorage-Speicherweg (lsSet/lsExternal/extMerge ausser about:blank-Fixture), abgeschaltete Einzelkopie (hbdb:/hb_pend:, pendMark). Nur mit vollem Gesamttest; vorher PO bestätigen lassen, was genau weg darf.
