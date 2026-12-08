@@ -2978,7 +2978,7 @@ function hxGuardToHtml() {
   if (!pl.length) return '';
   return (
     '<label>Wen schützt du? <select id="hxGuardTo"><option value="">Andere Kreatur (SL trägt ein)</option>' +
-    pl.map(([u, p]) => '<option value="u:' + esc(u) + '">' + esc(p.char) + '</option>').join('') +
+    pl.map(([u, p]) => '<option value="u:' + esc(u) + '">' + esc(tableCharLabel(u, p)) + '</option>').join('') +
     '</select></label>'
   );
 }

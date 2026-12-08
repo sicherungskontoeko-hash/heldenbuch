@@ -434,13 +434,20 @@ HbMqtt.prototype.kick = function () {
   clearTimeout(this.rt);
   this.open();
 };
-/* R4-06: Verbindung schliessen; onclose meldet «offline» und verbindet neu */
+/* R4-06: Verbindung schliessen und neu aufbauen. Grosstest 8.12. (R3-01): Ohne Netz kommt «close» oft minutenlang nicht
+   (Socket bleibt «CLOSING») – darum sofort als getrennt behandeln: «offline» melden und den nächsten Versuch planen. */
 HbMqtt.prototype.drop = function () {
   const ws = this.ws;
   if (!ws) return;
   try {
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
     ws.close();
   } catch (e) {}
+  clearInterval(this.ping);
+  clearTimeout(this.probeT);
+  this.ws = null;
+  this.setState('offline');
+  if (this.want) this.later();
 };
 /* R4-06: Nach dem Aufwachen (App wieder sichtbar, Netz zurück) gilt «online» erst, wenn der Server auf einen Ping antwortet */
 HbMqtt.prototype.probe = function () {
@@ -464,6 +471,7 @@ const NET_DOM =
   typeof document.getElementById === 'function';
 if (NET_DOM) {
   window.addEventListener('online', () => HBNET.kick());
+  window.addEventListener('offline', () => HBNET.drop()); /* Grosstest 8.12.: Netz weg → sofort «offline» */
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') HBNET.kick();
   });
