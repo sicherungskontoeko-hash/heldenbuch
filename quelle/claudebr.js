@@ -405,7 +405,7 @@ function brMob(a) {
       brFind(Object.entries(BESTIARY), a.name, ([, M]) => M[0]) ||
       (BESTIARY[a.name] ? [a.name, BESTIARY[a.name]] : null);
     if (!m) throw new Error('«' + a.name + '» steht nicht im Bestiarium. Mit nachschlagen findest du ähnliche Namen.');
-    const n = Math.max(1, Math.min(12, Math.round(+a.anzahl || 1)));
+    const n = clamp(Math.round(+a.anzahl || 1), 1, 12);
     const before = new Set((c.npcs || []).map((x) => x.id));
     encInsert([{ mid: m[0], n }], 'Claude', { groupInit: n > 1, rollHp: false, surprised: false, reserve: false });
     const add = ((S.combat && S.combat.npcs) || []).filter((x) => !before.has(x.id));
@@ -441,7 +441,7 @@ function brMob(a) {
     } finally {
       S.mode = m0;
     }
-    if (typeof npcAtkCount === 'function') npcAtkCount(x.id);
+    npcAtkCount(x.id);
     const nat = e && e.nat;
     const roll = x.name + ': ' + at[0] + ' ' + tot + ' (' + (e ? e.detail : '') + ')';
     if (!t)
@@ -459,7 +459,7 @@ function brMob(a) {
     const h = { by: x.name + ': ' + at[0], amount: amt, dtype: at[3], crit, atk: tot, nat, t: Date.now() };
     const uid = t.k === 'me' ? UID : t.k.slice(2);
     if (uid === UID) {
-      if (typeof hitPrompt === 'function') setTimeout(() => hitPrompt(h), 200);
+      setTimeout(() => hitPrompt(h), 200);
     } else {
       const c2 = S.combat;
       saveCombat(

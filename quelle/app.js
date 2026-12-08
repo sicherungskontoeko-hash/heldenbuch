@@ -7041,32 +7041,7 @@ function castCard(x, c) {
     btns +
     '</span></summary>' +
     '<div class="sbody">' +
-    (typeof SPELL_FLAV !== 'undefined' && SPELL_FLAV[s.id]
-      ? '<p class="sflav">' + esc(SPELL_FLAV[s.id]) + '</p>'
-      : '') +
-    '<p class="meta">' +
-    (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') +
-    ', ' +
-    SCHOOL[s.school] +
-    ' · ' +
-    esc(s.comp) +
-    ' · ' +
-    esc(s.dur) +
-    (s.conc ? ' (Konzentration)' : '') +
-    ' · <span lang="en">' +
-    esc(s.en) +
-    '</span></p><p>' +
-    esc(s.text) +
-    '</p>' +
-    (s.mat
-      ? '<p class="mat' +
-        (s.matCost ? ' cost' : '') +
-        '"><b>Material:</b> ' +
-        esc(s.mat) +
-        (s.matUsed ? ' <span class="used">wird verbraucht</span>' : '') +
-        (s.matCost ? '' : ' <small>(oder Zauberfokus / Komponentenbeutel)</small>') +
-        '</p>'
-      : '') +
+    spellBodyHtml(s) +
     (upOpts.length
       ? '<div class="chips upc"><span>Anders wirken:</span>' +
         upOpts
@@ -7894,6 +7869,37 @@ function concCheck(ch, dmg) {
     endConc(P);
   } else if (total === null) endConc(P);
 }
+/* Zaubertext (Stimmung, Grad, Schule, Komponenten, Dauer, Text, Material) – gleich im Bogen und im Zauberbuch */
+function spellBodyHtml(s) {
+  return (
+    (typeof SPELL_FLAV !== 'undefined' && SPELL_FLAV[s.id]
+      ? '<p class="sflav">' + esc(SPELL_FLAV[s.id]) + '</p>'
+      : '') +
+    '<p class="meta">' +
+    (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') +
+    ', ' +
+    SCHOOL[s.school] +
+    ' · ' +
+    esc(s.comp) +
+    ' · ' +
+    esc(s.dur) +
+    (s.conc ? ' (Konzentration)' : '') +
+    ' · <span lang="en">' +
+    esc(s.en) +
+    '</span></p><p>' +
+    esc(s.text) +
+    '</p>' +
+    (s.mat
+      ? '<p class="mat' +
+        (s.matCost ? ' cost' : '') +
+        '"><b>Material:</b> ' +
+        esc(s.mat) +
+        (s.matUsed ? ' <span class="used">wird verbraucht</span>' : '') +
+        (s.matCost ? '' : ' <small>(oder Zauberfokus / Komponentenbeutel)</small>') +
+        '</p>'
+      : '')
+  );
+}
 function spellCard(s, tag, cast, lazy = false) {
   const dice = lazy ? null : (s.text.match(/\d+W\d+(?:\s?\+\s?\d+)?/) || [])[0];
   return (
@@ -7914,32 +7920,7 @@ function spellCard(s, tag, cast, lazy = false) {
     (lazy
       ? '</details>'
       : '<div class="sbody">' +
-        (typeof SPELL_FLAV !== 'undefined' && SPELL_FLAV[s.id]
-          ? '<p class="sflav">' + esc(SPELL_FLAV[s.id]) + '</p>'
-          : '') +
-        '<p class="meta">' +
-        (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') +
-        ', ' +
-        SCHOOL[s.school] +
-        ' · ' +
-        esc(s.comp) +
-        ' · ' +
-        esc(s.dur) +
-        (s.conc ? ' (Konzentration)' : '') +
-        ' · <span lang="en">' +
-        esc(s.en) +
-        '</span></p><p>' +
-        esc(s.text) +
-        '</p>' +
-        (s.mat
-          ? '<p class="mat' +
-            (s.matCost ? ' cost' : '') +
-            '"><b>Material:</b> ' +
-            esc(s.mat) +
-            (s.matUsed ? ' <span class="used">wird verbraucht</span>' : '') +
-            (s.matCost ? '' : ' <small>(oder Zauberfokus / Komponentenbeutel)</small>') +
-            '</p>'
-          : '') +
+        spellBodyHtml(s) +
         '<div class="chips">' +
         (cast
           ? '<button class="btn sm" data-act="cast" data-arg="' +

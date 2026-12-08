@@ -1681,7 +1681,7 @@ function d3svg(sides, value, setId, opt) {
   const set = D3_SETS[setId] || D3_SETS.klassik;
   const real = sides === 100 ? 10 : sides;
   const geo = d3geo([4, 6, 8, 10, 12, 20].includes(real) ? real : 20);
-  const v = sides === 100 ? 1 : Math.max(1, Math.min(geo.F.length, value | 0));
+  const v = sides === 100 ? 1 : clamp(value | 0, 1, geo.F.length);
   const t = d3target(geo, v, opt.tilt == null ? 0.34 : opt.tilt);
   d3defs();
   const s2 = opt.gold
@@ -1723,7 +1723,7 @@ function d3roll(holder, sides, value, setId, opt) {
   const real = sides === 100 ? 10 : sides;
   const geo = d3geo([4, 6, 8, 10, 12, 20].includes(real) ? real : 20);
   d3defs();
-  const v = sides === 100 ? 1 : Math.max(1, Math.min(geo.F.length, value | 0));
+  const v = sides === 100 ? 1 : clamp(value | 0, 1, geo.F.length);
   const T = d3target(geo, v, 0.34);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
@@ -1739,7 +1739,7 @@ function d3roll(holder, sides, value, setId, opt) {
     done = false,
     prev = 0;
   const dts = [];
-  if (typeof vfxBusy === 'function') vfxBusy(1);
+  vfxBusy(1);
   if (set.roll) {
     const box = document.createElement('div');
     box.className = 'd3fx d3rollfx';
@@ -1791,7 +1791,7 @@ function d3roll(holder, sides, value, setId, opt) {
     if (done) return;
     done = true;
     cancelAnimationFrame(raf);
-    if (typeof vfxBusy === 'function') vfxBusy(-1);
+    vfxBusy(-1);
     if (dts.length >= 8 && typeof vfxSample === 'function') {
       const q = dts.slice().sort((a, b) => a - b);
       vfxSample(q[Math.floor(q.length * 0.9)]);
@@ -2342,7 +2342,7 @@ function d3snd(kind, n, set) {
 
 /* ---- Welches Set würfelt gerade? ---- */
 function d3setOf(ch) {
-  if (S.dmRoll || (typeof isDM === 'function' && isDM() && (S.view === 'camp' || S.view === 'mobs'))) return 'schatten';
+  if (S.dmRoll || (isDM() && (S.view === 'camp' || S.view === 'mobs'))) return 'schatten';
   const id = ch && (D3_OLD[ch.dice] || ch.dice);
   return id && D3_SETS[id] && !D3_SETS[id].dm ? id : 'klassik';
 }
@@ -2370,7 +2370,7 @@ function d3conflict() {
     ch.dice = '';
     ch.diceAt = 0;
     persist('c', ch.id);
-    if (typeof queueMe === 'function') queueMe();
+    queueMe();
     bannerToast(
       'Würfel-Set vergeben',
       '„' + nm + '“ hat ' + t.name + ' schon gewählt. Du würfelst wieder mit dem Fablecrown-Set – wähle ein anderes.'
@@ -2422,7 +2422,7 @@ function diceModal() {
     '<div class="d3grid">' +
     ['klassik'].concat(D3_PLAYER).map(card).join('') +
     '</div>' +
-    (typeof isDM === 'function' && isDM()
+    (isDM()
       ? '<p class="hint">Als Spielleitung würfelst du am Tisch für Monster automatisch mit <b>Schatten der Spielleitung</b>.</p>'
       : '') +
     '<div class="d3opts">' +
@@ -2540,7 +2540,7 @@ XA.diceSet = (t, a) => {
   ch.dice = a === 'klassik' ? '' : a;
   ch.diceAt = Date.now();
   persist('c', ch.id);
-  if (typeof queueMe === 'function') queueMe();
+  queueMe();
   diceModal();
 };
 /* alte Aktion (Voll/Ruhig/Aus): betrifft nur noch die Würfel, nicht mehr den Hintergrund */

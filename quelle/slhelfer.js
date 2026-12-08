@@ -282,7 +282,7 @@ if (typeof dmTools === 'function') {
   const _slDm0 = dmTools;
   dmTools = function () {
     const h = _slDm0.apply(this, arguments);
-    return h && typeof isDM === 'function' && isDM()
+    return h && isDM()
       ? '<div class="slrow">' +
           slBtn() +
           '<span class="hint">Szene, Gruppe, Kampf und Würfe gehen mit.</span></div>' +

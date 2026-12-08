@@ -21,7 +21,7 @@ function initCall() {
     '<button class="btn big glowbtn" data-act="initRoll">Initiative würfeln</button>' +
     '<div class="chips"><button class="link" data-act="initAway">Noch nicht dabei</button><button class="link" data-act="closeModal">Später</button></div></div>';
   m.hidden = false;
-  if (typeof vfxVibrate === 'function') vfxVibrate('call');
+  vfxVibrate('call');
   return true;
 }
 function fightPickHtml() {

@@ -269,7 +269,7 @@ function themeBurst(kind) {
       wueste: ['255,230,160', '255,190,90', '255,250,220']
     };
     const pal = PAL[t] || PAL.warm;
-    if (typeof vfxVibrate === 'function') vfxVibrate('n20');
+    vfxVibrate('n20');
     const v = document.getElementById('view');
     if (v) {
       v.classList.remove('punch', 'shake');

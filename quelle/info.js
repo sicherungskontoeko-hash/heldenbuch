@@ -290,7 +290,7 @@ function infoContent(kind, key) {
     if (!sp) return null;
     let tr = [];
     try {
-      const tmp = JSON.parse(JSON.stringify(ch || newChar({})));
+      const tmp = jclone(ch || newChar({}));
       tmp.species = key;
       tmp.speciesChoice = sp.choice
         ? key === (ch || {}).species

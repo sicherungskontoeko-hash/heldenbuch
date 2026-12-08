@@ -182,7 +182,7 @@ function showBoost(c, roll) {
   el.hidden = false;
   el.classList.remove('out');
   clearTimeout(showBoost.tm);
-  if (typeof addHelp === 'function') addHelp();
+  addHelp();
   showBoost.tm = setTimeout(
     () => {
       if (S.lastRoll === roll) boostHide();

@@ -220,7 +220,7 @@ function fbCollect(table) {
 }
 function stAll() {
   const own = stLoad().map((x) => ({ by: x.by || stBy(), t: x.t, k: x.k, x: x.x, w: x.w }));
-  const tab = S.camp && typeof isDM === 'function' && isDM() ? fbLoad(S.camp) : [];
+  const tab = S.camp && isDM() ? fbLoad(S.camp) : [];
   return own
     .concat(tab)
     .filter((x) => x && Number.isFinite(x.t))
@@ -250,7 +250,7 @@ function stOpen(keep) {
   });
   if (!S.stCtx) S.stCtx = stCtx();
   if (!ST_KIND[S.stKind]) S.stKind = 'bug';
-  const dm = !!S.camp && typeof isDM === 'function' && isDM(),
+  const dm = !!S.camp && isDM(),
     T = dm ? fbLoad(S.camp) : [],
     all = stAll().length;
   const li = (x, who) =>

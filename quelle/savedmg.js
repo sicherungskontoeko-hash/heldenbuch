@@ -571,15 +571,7 @@ XA.svRes = (t, a) => {
     svAreaApply(o, area, r.total, half, parts);
     return;
   }
-  if (
-    a !== 'multi' &&
-    typeof e.total === 'number' &&
-    e.total > 0 &&
-    o.tgt &&
-    o.tgt.startsWith('n:') &&
-    typeof onlineFight === 'function' &&
-    onlineFight()
-  )
+  if (a !== 'multi' && typeof e.total === 'number' && e.total > 0 && o.tgt && o.tgt.startsWith('n:') && onlineFight())
     applyPrompt(
       o.tgt,
       e.total,

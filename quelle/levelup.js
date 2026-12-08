@@ -1,7 +1,7 @@
 /* ==== Stufenaufstieg-Assistent: 1. Aufstieg (Klasse, TP) · 2. Das ist neu (Merkmale + was sich verändert) · 3. Jetzt entscheiden ====
    Drei Schritte: Vorschau, Entscheidungen, Feier. */
 function luPreview(ch, id, roll) {
-  const t = JSON.parse(JSON.stringify(ch));
+  const t = jclone(ch);
   const b = derive(ch, S.hb);
   const nl = b.lv(id) + 1;
   if (id === t.cls) {
@@ -305,8 +305,8 @@ function lvlUpGo() {
 }
 /* Stufenaufstieg: goldene Runen und wenige Teilchen, 1,3 s, blockiert nichts (Einstellung «Zug, Rast, Stufe, Zustände») */
 function luCelebrate(lv) {
-  if (typeof vfxVibrate === 'function') vfxVibrate('levelup');
-  if (typeof tonEvent === 'function') tonEvent('levelup');
+  vfxVibrate('levelup');
+  tonEvent('levelup');
   const lvl = typeof vfxLevel === 'function' ? vfxLevel('status') : 'dezent';
   if (lvl === 'aus') return;
   const full = lvl === 'intensiv';

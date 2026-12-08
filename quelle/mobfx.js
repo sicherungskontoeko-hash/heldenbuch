@@ -170,7 +170,7 @@ Object.assign(XA, {
       const cs = typeof condsIn === 'function' ? condsIn(ab.txt) : [];
       S.srFx = fxT || cs.length ? { txt: fxT, conds: cs } : null;
       setTimeout(() => {
-        if (typeof paintCamp === 'function') paintCamp();
+        paintCamp();
         const f = $('.sreq');
         if (f) {
           f.open = true;
@@ -230,7 +230,7 @@ Object.assign(XA, {
     const max = k === 'laU' ? F.la : F.lr;
     const i = Number(t.dataset.i);
     if (!Number.isSafeInteger(i) || i < 0 || i >= max) return;
-    const used = Math.max(0, Math.min(max, n[k] || 0));
+    const used = clamp(n[k] || 0, 0, max);
     if (!t.isConnected || t.classList.contains('used') !== i >= max - used) return;
     /* gefüllter Punkt = verfügbar: antippen verbraucht einen, leerer Punkt stellt einen wieder her */
     const nu = t.classList.contains('used') ? Math.max(0, used - 1) : Math.min(max, used + 1);
@@ -309,7 +309,7 @@ function mobAtkMax(mid) {
       const dw = /^\d+W(\d+)$/i.exec(w);
       n += NUMW[w] || (/^\d+$/.test(w) ? +w : dw ? +dw[1] : 1);
     });
-  return Math.max(1, Math.min(n, 8));
+  return clamp(n, 1, 8);
 }
 function npcTurnBox(c, cur) {
   const x = (c.npcs || []).find((y) => y.id === cur.id);
@@ -323,11 +323,11 @@ function npcTurnBox(c, cur) {
     '<div class="nturn' +
     (done ? ' done' : '') +
     '"><div class="nth' +
-    (typeof mobPic === 'function' && mobPic(x.mid) ? ' wp' : '') +
+    (mobPic(x.mid) ? ' wp' : '') +
     '">' +
     (typeof mobPic === 'function' ? mobPic(x.mid, 'mpicT') : '') +
     '<b>' +
-    (typeof mobPic === 'function' && mobPic(x.mid) ? '' : '⚔ ') +
+    (mobPic(x.mid) ? '' : '⚔ ') +
     esc(x.name) +
     ' ist am Zug</b><small>' +
     (M

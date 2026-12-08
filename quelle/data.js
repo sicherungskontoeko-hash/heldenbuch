@@ -1,6 +1,9 @@
 /* HTML-Maskierung: ganz vorne, weil auch Dateien vor app.js beim Laden Markup bauen */
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }; const ESC_RE = /[&<>"]/g;
 const esc = (s) => { s = String(s ?? ''); return ESC_RE.test(s) ? (ESC_RE.lastIndex = 0, s.replace(ESC_RE, (m) => ESC_MAP[m])) : s; };
+/* Kleine gemeinsame Hilfen (8.12. Aufräumen): Wert begrenzen, Datenobjekt tief kopieren */
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const jclone = (o) => JSON.parse(JSON.stringify(o));
 /* ==== Regeldaten: basiert auf dem SRD 5.2.1 (CC-BY-4.0), deutsch in eigenen Worten zusammengefasst ==== */
 /* Pflicht-Attribution, wortgetreu aus SRD_CC_v5.2.1.pdf, Seite 1 «Legal Information» (6 031 375 Bytes,
    SHA-256 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87). Nicht übersetzen, nicht kürzen. */

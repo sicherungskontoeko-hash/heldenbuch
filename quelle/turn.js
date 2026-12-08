@@ -78,7 +78,7 @@ const tMagicUse = (ch) => {
 const aimLocked = (ch) => !!(turnSt(ch).aimLocked || ch.play.fx?.aim);
 const tMovementMax = (ch, c) => (aimLocked(ch) ? 0 : Math.max(0, c.speed + (turnSt(ch).mvMax || 0)));
 const tLeft = (ch, k) => {
-  if (typeof turnTrack === 'function' && !turnTrack()) return 1;
+  if (!turnTrack()) return 1;
   const t = turnSt(ch);
   return k === 'a' ? t.aMax - t.a : k === 'b' ? 1 - t.b : k === 'r' ? 1 - t.r : 1;
 };
@@ -135,7 +135,7 @@ function tRefresh(ch) {
     if (cur() !== ch) return;
     const el = document.querySelector('.turnblk');
     if (el) el.outerHTML = turnBlock(derive(ch, S.hb));
-    if (typeof addHelp === 'function') addHelp();
+    addHelp();
   }, 0);
 }
 /* Wird von weaponAttack aufgerufen – zählt Angriffe der Angriffsaktion */
@@ -1647,7 +1647,7 @@ function stdRun(ch, c, id) {
       'Ausweichen',
       'Bis zu deinem nächsten Zug: Angriffe gegen dich mit Nachteil (wenn du den Angreifer siehst), Vorteil auf GES-Rettungswürfe.'
     );
-    if (typeof queueMe === 'function') queueMe();
+    queueMe();
   } else if (id === 'hide')
     d20(c.skills.ste.val, 'Verstecken (Heimlichkeit)', { kind: 'check:dex:ste:' + c.skills.ste.prof });
   else if (id === 'search')
@@ -1671,7 +1671,7 @@ function readyBlock(ch) {
   if (!rule('strict')) return null;
   const why = canAct(ch);
   if (why) return ['Vorbereiten nicht möglich', 'Vorbereiten: ' + why];
-  if (typeof offTurn === 'function' && offTurn())
+  if (offTurn())
     return [
       'Nicht dein Zug',
       'Vorbereiten: Aktion und Bonusaktion gehen nur im eigenen Zug. Jetzt höchstens eine Reaktion.'
@@ -2170,7 +2170,7 @@ function tLohPrompt(ch, c) {
 }
 /* ---------- Darstellung ---------- */
 function turnBlock(c) {
-  if (typeof hlOn === 'function' && !hlOn('zug')) return turnSlim(c);
+  if (!hlOn('zug')) return turnSlim(c);
   const ch = c.char;
   const t = turnSt(ch);
   const favs = ch.favs || [];
@@ -2202,10 +2202,10 @@ function turnBlock(c) {
     '>−</button><b>' +
     fmtM(mvLeft) +
     '</b><button class="tm" data-act="tMove" data-arg="-1.5" aria-label="1,5 m zurück">+</button></div>' +
-    (typeof onlineFight === 'function' && onlineFight()
+    (onlineFight()
       ? ''
       : '<button class="btn sm ghost tnew" data-act="tNew" title="Zugbeginn: Aktion, Bonusaktion, Reaktion und Bewegung zurücksetzen, Dauer herunterzählen">Neuer Zug</button>') +
-    (typeof turnSince === 'function' && turnSince(ch).length
+    (turnSince(ch).length
       ? '<button class="btn sm ghost tback" data-act="turnBack" title="Alles seit Beginn deines Zuges zurücknehmen">⟲ Zug</button>'
       : '') +
     '</div>' +
@@ -2219,10 +2219,10 @@ function turnBlock(c) {
         '</button>') +
     tgtSelect(c) +
     '</div>';
-  if (typeof hlOn === 'function' && hlOn('tipps')) h += turnGuide(c, t, opts, mvLeft);
+  if (hlOn('tipps')) h += turnGuide(c, t, opts, mvLeft);
   const extra = turnExtras(c, false);
   if (extra.length) h += '<div class="tnow">' + extra.join('') + '</div>';
-  if (typeof effMineHtml === 'function') h += effMineHtml();
+  h += effMineHtml();
   const fv = favs.map((id) => byId[id]).filter(Boolean);
   if (fv.length)
     h +=
@@ -2245,7 +2245,7 @@ function turnBlock(c) {
         )
         .join('') +
       '</div>';
-  else if (typeof hlOn === 'function' && hlOn('tipps'))
+  else if (hlOn('tipps'))
     h +=
       '<p class="nb tfavtip">Mit ☆ im Auswahlfenster legst du Favoriten an. Sie stehen dann hier und sind mit einem Tipp gewürfelt.</p>';
   h += '</section>';
@@ -2437,7 +2437,7 @@ function turnExtras(c, slim) {
 function turnSlim(c) {
   const ch = c.char;
   const extra = turnExtras(c, true);
-  const online = typeof onlineFight === 'function' && onlineFight();
+  const online = onlineFight();
   const ctx =
     (online ? tgtSelect(c) : '') +
     (!online && ch.play.localFight
