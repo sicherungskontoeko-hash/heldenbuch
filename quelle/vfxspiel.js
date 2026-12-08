@@ -221,7 +221,7 @@ function vfxPlay(ev) {
   const lv = vfxLevel('status');
   for (const e of ev) {
     if (e.k === 'hp') {
-      if (typeof tonEvent === 'function') tonEvent(e.d < 0 ? 'damage' : 'heal');
+      tonEvent(e.d < 0 ? 'damage' : 'heal');
       vfxDamage(e);
       continue;
     }
@@ -259,12 +259,12 @@ function vfxTurn() {
     vfxFlash(vfxVis('#view .shead .sigil'), 'vfx-turn', 520);
     vfxFlash(vfxVis('#top .curhero'), 'vfx-turn', 520);
   }
-  if (typeof vfxVibrate === 'function') vfxVibrate('turn');
+  vfxVibrate('turn');
 }
 /* Rast: Bernsteinlicht (kurz) bzw. goldene Welle (lang) über dem Kopf des Bogens; die TP-Änderung zeigt die Rast selbst */
 function vfxRest(kind) {
   vfxQuiet();
-  if (typeof tonEvent === 'function') tonEvent('rest', kind);
+  tonEvent('rest', kind);
   if (vfxLevel('status') === 'aus') return;
   /* weggescrollt: Welle oben in der Bildmitte statt gar nicht (die Rast soll man immer sehen) */
   setTimeout(() => {

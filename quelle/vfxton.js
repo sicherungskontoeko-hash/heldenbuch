@@ -39,7 +39,7 @@ let TON_BG = null;
 const tonAmbVol = () => {
   try {
     const v = +localStorage.getItem('hb_amb_vol');
-    return Number.isFinite(v) && localStorage.getItem('hb_amb_vol') != null ? Math.max(0, Math.min(1, v)) : 0.35;
+    return Number.isFinite(v) && localStorage.getItem('hb_amb_vol') != null ? clamp(v, 0, 1) : 0.35;
   } catch (e) {
     return 0.35;
   }

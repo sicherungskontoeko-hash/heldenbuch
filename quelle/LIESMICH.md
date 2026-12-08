@@ -169,7 +169,7 @@ Importe, Abenteuer-Dateien und Dokumente vom Online-Tisch gelten als fremd: `val
 
 ## App-Dateien bauen
 
-`bash quelle/build_www.sh` baut `www/` und `Heldenbuch.html` frisch aus den Quelldateien. Die automatische Veröffentlichung (GitHub Actions, Schritt «Web-Dateien aus den Quellen bauen») macht das vor jedem Android-, PC- und Web-Build selbst; die Dateien im Repo sind nur noch ein Abbild für den lokalen Gebrauch.
+`bash quelle/build_www.sh` baut `www/` und `Heldenbuch.html` frisch aus den Quelldateien. Die automatische Veröffentlichung (GitHub Actions, Schritt «Web-Dateien aus den Quellen bauen») macht das vor jedem Android-, PC- und Web-Build selbst. Im Repo liegen davon nur noch `www/icons/`, `www/download.html` und `www/teilen.jpg`; die gebauten Dateien sind in `.gitignore`.
 
 ## Archivierte A+-Versuchsarchitektur
 

@@ -602,9 +602,9 @@ function applyTheme() {
   }
   const old = html.getAttribute('data-theme');
   if (old === t) return;
-  if (typeof vfxThemeFade === 'function') vfxThemeFade(old, t);
+  vfxThemeFade(old, t);
   html.setAttribute('data-theme', t);
-  if (typeof tonAmbSync === 'function') setTimeout(tonAmbSync, 0);
+  setTimeout(tonAmbSync, 0);
   const mc = document.querySelector('meta[name="theme-color"]');
   if (mc) mc.setAttribute('content', THEMES[t].c.bg);
   startFx();
@@ -997,7 +997,7 @@ function themeBlock() {
       : 'Schrift und Verzierungen der jeweiligen Stimmung.') +
     '</small></div>' +
     (typeof vfxBlock === 'function' ? vfxBlock() : '') +
-    (typeof isDM === 'function' && isDM()
+    (isDM()
       ? '<label class="chk tfollow"><input type="checkbox" id="themeAll"' +
         (S.dmThemeAll !== false ? ' checked' : '') +
         '> Für die ganze Runde (du leitest)</label>'
@@ -1021,7 +1021,7 @@ function openThemeModal() {
   m.hidden = false;
 }
 XA.theme = (t, a) => {
-  if (typeof isDM === 'function' && isDM() && S.dmThemeAll !== false) {
+  if (isDM() && S.dmThemeAll !== false) {
     saveMeta({ theme: a });
     setTheme(a, true);
     try {

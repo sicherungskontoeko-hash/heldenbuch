@@ -52,7 +52,7 @@ function ynRun(run, ans) {
     /* PL-01: ungültige Würfeleingabe vor jeder Veränderung – Klick abbrechen, Eingabe bleibt stehen */
     if (typeof EchtBad !== 'undefined' && e instanceof EchtBad) {
       const [t, ...m] = String(e.message).split('\n');
-      if (typeof bannerToast === 'function') bannerToast(t, m.join(' '));
+      bannerToast(t, m.join(' '));
       const el = document.getElementById('echtIn');
       if (el && typeof el.focus === 'function') el.focus();
       return;
@@ -306,7 +306,7 @@ function undoDo() {
   S.redo.push({ id: u.id, snap: undoSnap(ch), label: u.label, t: u.t });
   if (S.redo.length > UNDO_MAX) S.redo.shift();
   undoApply(ch, u.snap);
-  if (typeof vfxQuiet === 'function') vfxQuiet();
+  vfxQuiet();
   commit();
   bannerToast('Rückgängig gemacht', u.label);
   hideUndoBar();
@@ -327,7 +327,7 @@ function redoDo() {
   S.undo = S.undo || [];
   S.undo.push({ id: r.id, snap: undoSnap(ch), label: r.label, t: r.t });
   undoApply(ch, r.snap);
-  if (typeof vfxQuiet === 'function') vfxQuiet();
+  vfxQuiet();
   commit();
   bannerToast('Wiederholt', r.label);
 }
@@ -373,7 +373,7 @@ function turnBackGo() {
   undoApply(ch, m.snap);
   S.modal = null;
   $('#modal').hidden = true;
-  if (typeof vfxQuiet === 'function') vfxQuiet();
+  vfxQuiet();
   commit();
   bannerToast('Zug zurückgespult', n + (n === 1 ? ' Schritt' : ' Schritte') + ' zurückgenommen');
 }

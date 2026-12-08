@@ -165,7 +165,7 @@ const HELP = {
   ]
 };
 function helpBtn(k) {
-  if (typeof hlOn === 'function' && !hlOn('erkl')) return '';
+  if (!hlOn('erkl')) return '';
   return (
     '<button class="hlp" data-act="help" data-arg="' +
     esc(k) +
@@ -210,8 +210,8 @@ const HELP_HEADS_NEU = [
   [/^Fertigkeiten/, 'fert']
 ];
 function addHelp() {
-  if (typeof hlOn === 'function' && !hlOn('erkl')) return;
-  const heads = typeof hlOn === 'function' && hlOn('tipps') ? HELP_HEADS.concat(HELP_HEADS_NEU) : HELP_HEADS;
+  if (!hlOn('erkl')) return;
+  const heads = hlOn('tipps') ? HELP_HEADS.concat(HELP_HEADS_NEU) : HELP_HEADS;
   document.querySelectorAll('#view h2, #view h3, #modal h3').forEach((h) => {
     if (h.querySelector('.hlp')) return;
     const tx = h.textContent.trim();

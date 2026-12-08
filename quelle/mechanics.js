@@ -165,9 +165,7 @@ function condAreaApply(o, targets) {
 }
 /* Ziel wird beim Auslösen festgehalten (o.tgt) – ein späterer Zielwechsel ändert nichts mehr */
 const tgtNpc = (k) =>
-  typeof onlineFight === 'function' && onlineFight() && k && k.startsWith('n:')
-    ? ((S.combat && S.combat.npcs) || []).find((x) => 'n:' + x.id === k)
-    : null;
+  onlineFight() && k && k.startsWith('n:') ? ((S.combat && S.combat.npcs) || []).find((x) => 'n:' + x.id === k) : null;
 
 /* ---- 1. Zustand durch Rettungswurf ---- */
 function saveCond(o) {
@@ -488,7 +486,7 @@ XA.npcRe = (t, a) => {
     adv: a === 'adv',
     share: true
   });
-  setTimeout(npcPrompt, typeof d3fx === 'function' && d3fx() === 'voll' ? 950 : 150);
+  setTimeout(npcPrompt, d3fx() === 'voll' ? 950 : 150);
 };
 XA.npcCrit5 = () => {
   const o = S.npcA;
@@ -576,7 +574,7 @@ function shieldInfo(ch, c, h) {
   const lv = typeof slotLevels === 'function' ? slotLevels(c, s) : [];
   const pa = typeof pactAvail === 'function' ? pactAvail(c, s) : 0;
   if (!lv.length && !pa) return null;
-  if (typeof tLeft === 'function' && tLeft(ch, 'r') <= 0) return null;
+  if (tLeft(ch, 'r') <= 0) return null;
   return { blocks: h.atk < c.ac + 5, lvl: lv[0], pact: !lv.length && pa ? pa : 0 };
 }
 /* Mantel: Nur ein tatsächlich treffender Angriff; Position bestätigt die SL. */
@@ -718,7 +716,7 @@ XA.riderGo = (t, a) => {
   });
   if (typeof tot !== 'number') return;
   if (tot >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
-  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), typeof d3fx === 'function' && d3fx() === 'voll' ? 1200 : 300);
+  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), d3fx() === 'voll' ? 1200 : 300);
 };
 function condAsk(ch, conds, fx, by) {
   if (!ch || S.chars[ch.id] !== ch) return;

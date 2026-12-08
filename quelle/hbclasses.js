@@ -529,7 +529,7 @@ for(const [id,S] of Object.entries(HX_SPECIES)){if(SPECIES[id])throw Error('HX S
 /* Explicit eligibility and shared once-per-turn groups for new damage options. */
 function hxExtraEligible(x,a,ch,d){
  if(!x.hxGroup)return true;
- if(typeof offTurn==='function'&&(d?.owner===ch&&!dpSameTurn(d,ch)?!d.ownAtAttack:offTurn()))return false;
+ if((d?.owner===ch&&!dpSameTurn(d,ch)?!d.ownAtAttack:offTurn()))return false;
  if(d&&d.cleave)return false;
  if(d&&d.ts&&x.hxGroup!=='hxexec')return false; /* Urteil: True Strike ist ein Waffenangriff */
  if(x.hxGroup==='hxform')return a.melee&&(a.idx!==undefined||a.unarmed)&&(d?.owner===ch&&!dpSameTurn(d,ch)?d.formsAtAttack:(Array.isArray(ch.play.hxForms)?ch.play.hxForms:[])).includes('Klinge');

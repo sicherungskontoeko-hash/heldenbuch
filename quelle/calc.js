@@ -325,14 +325,7 @@ function derive(ch, hb) {
     .slice(0, styleN)
     .forEach((id) => feats.push({ src: 'Kampfstil', id, f: featById(id, hb), slot: 'style' }));
   if (styleN && (ch.styles || []).filter(Boolean).length < styleN) warn.push('Kampfstil wählen (' + styleN + ').');
-  if (
-    ch.bg !== 'custom' &&
-    ch.bgFeat &&
-    BACKGROUNDS[ch.bg] &&
-    ch.bgFeat !== BACKGROUNDS[ch.bg].feat &&
-    typeof rule === 'function' &&
-    rule('bgfeat')
-  )
+  if (ch.bg !== 'custom' && ch.bgFeat && BACKGROUNDS[ch.bg] && ch.bgFeat !== BACKGROUNDS[ch.bg].feat && rule('bgfeat'))
     warn.push(
       'Herkunftstalent weicht vom Hintergrund ab (Hausregel) – unter Erschaffen › Herkunft zurücksetzen oder unter Hausregeln › Regeloptionen freischalten.'
     );
@@ -430,7 +423,7 @@ function derive(ch, hb) {
       warn.push('4W6 würfeln: Jeden gewürfelten Wert (' + desc(r).join(', ') + ') genau einmal verteilen.');
   }
   for (const x of c.feats) {
-    const cap = x.f.cap30 || (typeof rule === 'function' && !rule('abilcap')) ? 30 : 20;
+    const cap = x.f.cap30 || !rule('abilcap') ? 30 : 20;
     if (x.f.asi) {
       const p = x.plus || {};
       let sum = 0;
@@ -463,7 +456,7 @@ function derive(ch, hb) {
       abil[k] = Math.min(25, abil[k] + 4);
       breakdown[k].push('Körper und Geist +4');
     }
-  if (typeof itemSet === 'function') itemSet(ch, abil, breakdown, c);
+  itemSet(ch, abil, breakdown, c);
   const wsS = ch.play && ch.play.ws && typeof WS_STATS !== 'undefined' ? WS_STATS[ch.play.ws] : null;
   c.conOrig = abil.con;
   if (wsS)
@@ -1674,11 +1667,7 @@ function derive(ch, hb) {
       'Rüstung ohne Übung: Nachteil auf STÄ- und GES-Würfe sowie Angriffe, und du kannst keine Zauber wirken.'
     );
   if (heavy && ar.str && abil.str < ar.str) hints.push(ar.name + ' braucht Stärke ' + ar.str + ' – Bewegung −3 m.');
-  if (
-    typeof itemList === 'function' &&
-    itemList(ch).some((x) => (MAGIC_ITEMS[x.id] || {}).acBare && x.att) &&
-    (ar.type !== 'none' || ch.shield)
-  )
+  if (itemList(ch).some((x) => (MAGIC_ITEMS[x.id] || {}).acBare && x.att) && (ar.type !== 'none' || ch.shield))
     hints.push('Armschienen der Verteidigung wirken nur ohne Rüstung und ohne Schild.');
   if (
     c.feats.some((x) => x.id === 'fs-gwf') &&
@@ -1769,7 +1758,7 @@ function rollExpr(expr) {
   const re = /([+-]?)(\d*)W(\d+)|([+-]?)(\d+)/g;
   let m;
   /* Eigene Würfel (nur in der App): eingegebene Augensumme statt gewürfelter Werte, feste Zahlen zählen dazu */
-  if (typeof echtTake === 'function' && typeof echtOn === 'function' && echtOn()) {
+  if (echtOn()) {
     let n = 0,
       hi = 0,
       neg = false,

@@ -6,7 +6,7 @@
    erst wenn das neue Bild dekodiert ist; höchstens zwei Hintergrundbilder gleichzeitig; Energiesparend: direkt).
    Schalter «Bedien-Animationen» (Grundwert an); reduzierte Bewegung schaltet alles ab. */
 function vfxUiOn() {
-  return typeof vfxLoad === 'function' && vfxLoad().menu !== false && !(typeof vfxReduce === 'function' && vfxReduce());
+  return vfxLoad().menu !== false && !vfxReduce();
 }
 function vfxUiApply() {
   document.documentElement.setAttribute('data-anim', vfxUiOn() ? 'an' : 'aus');
@@ -78,7 +78,7 @@ function vfxThemeFade(old, now) {
     old === now ||
     typeof THEME_SCENES === 'undefined' ||
     !THEME_SCENES[old] ||
-    (typeof vfxTier === 'function' && vfxTier() === 'eco')
+    vfxTier() === 'eco'
   )
     return;
   const sc = document.getElementById('scene');

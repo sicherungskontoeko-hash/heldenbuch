@@ -122,7 +122,7 @@ function standRender(keep) {
   const m = $('#modal');
   S.modal = 'chronik';
   S.more = false;
-  const dm = !S.camp || (typeof isDM === 'function' && isDM());
+  const dm = !S.camp || isDM();
   m.innerHTML =
     '<div class="dlg chrdlg kbdlg stdlg2" role="dialog" aria-modal="true" aria-label="Spielstand"><div class="dph"><b>Spielstand · ' +
     esc(kbKeyName(key)) +

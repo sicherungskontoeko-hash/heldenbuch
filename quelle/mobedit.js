@@ -290,14 +290,14 @@ Object.assign(XA, {
   meEdit: (t, a) => {
     const o = ownMobs().find((x) => ownMobValid(x) && 'u-' + x.id === a);
     if (!o) return;
-    S.me = JSON.parse(JSON.stringify(o));
+    S.me = jclone(o);
     if (!S.me.atks || !S.me.atks.length) S.me.atks = [['', 0, '', '']];
     meModal();
   },
   meCopy: (t, a) => {
     const M = BESTIARY[a];
     if (!M) return;
-    const F = M[9] || (typeof mobFeats === 'function' && mobFeats(a)) || {};
+    const F = M[9] || mobFeats(a) || {};
     S.me = {
       id: '',
       name: M[0].replace(/^✦\s*/, '') + ' (Variante)',

@@ -132,8 +132,8 @@ function vfxSet(k, v) {
   if (k === 'profile') {
     VFX_RT.bad = VFX_RT.good = 0;
   }
-  if (typeof applyFxLevel === 'function') applyFxLevel();
-  if (typeof vfxUiApply === 'function') vfxUiApply();
+  applyFxLevel();
+  vfxUiApply();
   if ((k === 'background' || k === 'level' || k === 'profile') && typeof startFx === 'function') startFx();
   if (k === 'ambience' && typeof tonAmbSync === 'function') tonAmbSync();
   return c;
@@ -223,8 +223,8 @@ function vfxSample(p90) {
     VFX_RT.autoTier = n;
     VFX_RT.bad = VFX_RT.good = 0;
     vfxPut('hb_vfx_auto', n);
-    if (typeof applyFxLevel === 'function') applyFxLevel();
-    if (typeof startFx === 'function') startFx();
+    applyFxLevel();
+    startFx();
   } else if (VFX_RT.bad >= 2 || VFX_RT.good >= 6) VFX_RT.bad = VFX_RT.good = 0;
 }
 /* Vibration nur mit Einwilligung, bei sichtbarer Seite, ein Muster auf einmal */
@@ -381,7 +381,7 @@ XA.vfx = (t, a) => {
   vfxSet(k, v);
   if (k === 'diceSound' && v && typeof d3ac === 'function') {
     d3ac();
-    if (typeof d3snd === 'function') d3snd('land');
+    d3snd('land');
   }
   if (k === 'haptics' && v) vfxVibrate('land');
   if (k === 'eventSound' && v && typeof tonEvent === 'function') tonEvent('heal');
@@ -401,8 +401,8 @@ document.addEventListener(
 try {
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
     VFX_RT.cache = null;
-    if (typeof applyFxLevel === 'function') applyFxLevel();
-    if (typeof vfxUiApply === 'function') vfxUiApply();
-    if (typeof startFx === 'function') startFx();
+    applyFxLevel();
+    vfxUiApply();
+    startFx();
   });
 } catch (e) {}

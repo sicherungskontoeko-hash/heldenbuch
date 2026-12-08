@@ -21,7 +21,7 @@ function histSave() {
 function histWho() {
   const ch = typeof cur === 'function' ? cur() : null;
   if (S.view === 'sheet' && ch) return ch.name;
-  if (typeof isDM === 'function' && S.camp && isDM()) return 'Spielleitung';
+  if (S.camp && isDM()) return 'Spielleitung';
   return ch && S.view !== 'mobs' && S.view !== 'enc' ? ch.name : '';
 }
 function histAdd(e, who, other) {
@@ -121,7 +121,7 @@ function histOpen(keep) {
     if (l) l.scrollTop = 0;
   }
   const bn = $('#bnav');
-  if (bn && typeof bnavHtml === 'function' && !keep) bn.innerHTML = bnavHtml();
+  if (bn && !keep) bn.innerHTML = bnavHtml();
 }
 Object.assign(XA, {
   histOpen: () => {

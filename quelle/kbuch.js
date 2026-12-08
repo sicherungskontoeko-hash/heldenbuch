@@ -42,7 +42,7 @@ function kbSaveDb(d) {
   try {
     const old = localStorage.getItem(KB_KEY);
     localStorage.setItem(KB_KEY, JSON.stringify(d));
-    if (typeof vaultBookChanged === 'function') vaultBookChanged('k', old, d);
+    vaultBookChanged('k', old, d);
     return true;
   } catch (e) {
     if (typeof bannerToast === 'function')
@@ -129,7 +129,7 @@ function kbSort(L, typ) {
 }
 function kbItem(x) {
   const open = S.kbOpenId === x.id;
-  const dm = !S.camp || (typeof isDM === 'function' && isDM());
+  const dm = !S.camp || isDM();
   return (
     '<li class="kbi' +
     (x.st === 'tot' || x.st === 'gescheitert' || x.st === 'erledigt' ? ' dim' : '') +
@@ -278,7 +278,7 @@ if (XA.chrOpen) {
 
 /* Freigegebene Einträge an den Tisch (nur Spielleitung) */
 function kbShare() {
-  if (!S.camp || !(typeof isDM === 'function' && isDM()) || typeof saveMeta !== 'function') return;
+  if (!S.camp || !isDM() || typeof saveMeta !== 'function') return;
   clearTimeout(kbShare.tm);
   kbShare.tm = setTimeout(() => {
     const pub = kbList(kbKey())
@@ -496,7 +496,7 @@ if (typeof dmTools === 'function') {
   const _kbDm0 = dmTools;
   dmTools = function () {
     const h = _kbDm0.apply(this, arguments);
-    if (!S.camp || (typeof isDM === 'function' && isDM())) return h;
+    if (!S.camp || isDM()) return h;
     return h + kbPlayerBox();
   };
 }

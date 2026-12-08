@@ -1312,7 +1312,7 @@ const W3D = (() => {
   function pose(sides, value) {
     if (sides === 4) {
       const g = d3geo(4);
-      const k = Math.max(0, Math.min(3, value - 1));
+      const k = clamp(value - 1, 0, 3);
       const f = g.F.find((x) => x.v.includes(k)) || g.F[0];
       let q = Q.fromTo(f.n, [0, 0, 1]);
       const up = Q.rot(q, V.sub(g.P[k], f.c));
@@ -1411,11 +1411,11 @@ const W3D = (() => {
     } catch (e) {
       return null;
     }
-    if (typeof vfxBusy === 'function') vfxBusy(1);
+    vfxBusy(1);
     item.done = () => {
       if (item.finished) return;
       item.finished = true;
-      if (typeof vfxBusy === 'function') vfxBusy(-1);
+      vfxBusy(-1);
       if (opt.onDone) opt.onDone();
     };
     item.fail = () => {

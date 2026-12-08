@@ -198,13 +198,12 @@ function vaultBookChanged(kind, before, d) {
 function vaultBookApply(kind, id, d) {
   if (!vaultBookKnown(id) || (d !== null && vaultBookValidate(kind, d))) return false;
   const e = document.activeElement;
-  if (S.modal === 'chronik' && typeof kbKey === 'function' && kbKey() === id && e?.matches('[data-kb],#kbN,#chrN'))
-    return false;
+  if (S.modal === 'chronik' && kbKey() === id && e?.matches('[data-kb],#kbN,#chrN')) return false;
   VLT_APPLY = true;
   try {
     const db = kind === 'j' ? chrDb() : vaultBookDb(kind);
     if (d === null) delete db[id];
-    else db[id] = JSON.parse(JSON.stringify(d));
+    else db[id] = jclone(d);
     if (kind === 'j') return chrSaveDb(db);
     const raw = JSON.stringify(db),
       key = vaultBookKey(kind);
@@ -257,7 +256,7 @@ function vaultApply(kind, id, d) {
         delete a.st[id];
         if (a.last === id) a.last = '';
       } else {
-        a.st[id] = JSON.parse(JSON.stringify(d));
+        a.st[id] = jclone(d);
         if (!a.last) a.last = id;
       }
       if (!advSave(a)) return false;
@@ -289,7 +288,7 @@ function vaultApply(kind, id, d) {
         if (vaultValidate('c', d)) return false;
         let n;
         try {
-          n = normChar(JSON.parse(JSON.stringify(d)));
+          n = normChar(jclone(d));
         } catch (e) {
           return false;
         }
@@ -301,7 +300,7 @@ function vaultApply(kind, id, d) {
       if (d === null) delete S.hb[id];
       else {
         if (validHb(d)) return false;
-        S.hb[id] = JSON.parse(JSON.stringify(d));
+        S.hb[id] = jclone(d);
       }
       persist('h', id);
     } else return false;
@@ -333,7 +332,7 @@ function vaultApply(kind, id, d) {
 function vaultCopy(kind, d) {
   if (vaultValidate(kind, d)) return false;
   if (kind === 'c') {
-    const n = normChar(JSON.parse(JSON.stringify(d)));
+    const n = normChar(jclone(d));
     n.id = freshId();
     n.name = String(n.name || 'Held').slice(0, 50) + ' (anderes Gerät)';
     S.chars[n.id] = n;
@@ -345,7 +344,7 @@ function vaultCopy(kind, d) {
     return true;
   }
   if (kind === 'h') {
-    const h = JSON.parse(JSON.stringify(d));
+    const h = jclone(d);
     let nid;
     do {
       nid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
