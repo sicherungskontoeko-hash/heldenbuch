@@ -121,6 +121,11 @@ run "CLEAN-08: Timer, Hinweise, Schadensauswahl (Chromium)" "$PYTEST" tests/fina
 run "MAX-03: segmentiertes TP-Journal" node tests/max-journal.test.js
 run "MAX-Audit: Import und Backup" node tests/max-import.test.js
 run "MAX-Audit: authentifizierte TP-Topics" node tests/max-crypto.test.js
+# 8.12. Aufräumen: bisher nie im Gesamttest eingetragen, lokal grün
+run "MAX-Audit: Eigenschaften und Fuzz des TP-Journals" node tests/max-property.test.js
+run "MAX-Audit: Journal über echten lokalen Socket" node tests/max-live-socket.test.js
+run "Effekt entfernt: keine verwaiste Rettungswurf-Erinnerung" node tests/effect-merge-reminder.test.js
+run "3D-Würfel: Standbild/Animation je Leistungsstufe (Chromium)" "$PYTEST" tests/dice-artifact-policy.test.py
 run "ChatGPT dev.14: Zustandszauber, Heilung, Monster und Folgeaktionen (dev14.test.js)" node tests/dev14.test.js
 run "ChatGPT dev.16: Rast, Gegenstände und Ewigkeitsrune" node tests/dev16.test.js
 run "ChatGPT dev.17: Gegenstandsaktionen und Inventar" node tests/dev17.test.js
