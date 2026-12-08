@@ -303,10 +303,36 @@ function storySheetText(ch, c) {
     return r.length ? 'Fertigkeiten: ' + r.join(', ') : '';
   });
   add(() => 'Passive Wahrnehmung ' + c.passive);
+  add(() =>
+    c.spell && c.spell.has
+      ? 'Zauber: SG ' +
+        c.spell.dc +
+        ', Angriff ' +
+        sgn(c.spell.atk) +
+        (c.spell.slots && c.spell.slots.length
+          ? ', Plätze ' +
+            c.spell.slots
+              .map((n, i) => 'Grad ' + (i + 1) + ': ' + n)
+              .filter((x) => !/: 0$/.test(x))
+              .join(', ')
+          : '')
+      : ''
+  );
+  add(() => {
+    const r = (c.res || []).filter((x) => x && x.n).map((x) => x.n + (x.max ? ' ' + x.max + '×' : ''));
+    return r.length ? 'Ressourcen: ' + r.join(', ') : '';
+  });
   add(() => (ch.languages ? 'Sprachen: ' + ch.languages : ''));
   add(() => {
-    const r = (c.attacks || []).filter((a) => a && a.name).map((a) => a.name);
-    return r.length ? 'Angriffe: ' + [...new Set(r)].join(', ') : '';
+    const r = (c.attacks || [])
+      .filter((a) => a && a.name)
+      .map(
+        (a) =>
+          a.name +
+          (Number.isFinite(a.atk) ? ' ' + sgn(a.atk) : '') +
+          (a.dmg ? ', ' + a.dmg + (a.dtype ? ' ' + a.dtype : '') : '')
+      );
+    return r.length ? 'Angriffe: ' + [...new Set(r)].join(' · ') : '';
   });
   add(() => {
     const r = (c.features || []).filter((f) => f && f.n).map((f) => f.n);
@@ -319,7 +345,7 @@ function storySheetText(ch, c) {
       ...(ch.multi || []).map((m) => [].concat(m.cantrips || [], m.spells || []))
     );
     const r = [...new Set(ids)].filter((id) => SPELLS[id]).map((id) => SPELLS[id].name);
-    return r.length ? 'Zauber: ' + r.join(', ') : '';
+    return r.length ? 'Bekannte und vorbereitete Zauber: ' + r.join(', ') : '';
   });
   add(() => (ch.inventory ? 'Ausrüstung: ' + String(ch.inventory).replace(/\s*\n\s*/g, ', ') : ''));
   return L.join('\n').slice(0, STORY_MAX.sheet);
@@ -367,6 +393,19 @@ function storyHeroMd(p) {
   ];
   const meta = [pr.bg ? 'Hintergrund: ' + pr.bg : '', pr.al ? 'Gesinnung: ' + pr.al : ''].filter(Boolean);
   if (meta.length) L.push(meta.join(' · '), '');
+  if (p.hpMax)
+    L.push(
+      'Aktuell: TP ' +
+        (p.hp ?? '?') +
+        '/' +
+        p.hpMax +
+        (p.temp ? ' (+' + p.temp + ' temporär)' : '') +
+        ' · RK ' +
+        (p.ac ?? '?') +
+        (p.cond && p.cond.length ? ' · Zustände: ' + p.cond.join(', ') : '') +
+        (p.dead ? ' · gefallen' : ''),
+      ''
+    );
   const look = STORY_LOOK.filter(([k]) => s.look && s.look[k]).map(([k, l]) => l + ': ' + s.look[k]);
   if (look.length || pr.app) L.push('### Aussehen', ...look, ...(pr.app ? [pr.app] : []), '');
   if (s.text) L.push('### Vorgeschichte', s.text, '');
@@ -405,15 +444,6 @@ function storyGroupMd(uid) {
         ? ', Stufe ' + Math.min(...lv) + (Math.max(...lv) > Math.min(...lv) ? '–' + Math.max(...lv) : '')
         : '') +
       ')',
-    '',
-    '> Anleitung für Claude oder eine andere KI: Das ' +
-      (one ? 'ist ein Held' : 'sind die Helden') +
-      ' meiner D&D-Runde (Regeln 2024, SRD 5.2.1, deutsch). Ich bin die Spielleitung.',
-    '> 1. Lies Vorgeschichten, Haken, Stärken und Schwächen.',
-    '> 2. Schlage je Held zwei bis drei Szenen, Begegnungen oder Nichtspielerfiguren vor, die seine Vorgeschichte und vor allem seine Schwächen ins Abenteuer bringen – fordernd, aber fair, ohne die Gruppe zu sprengen.',
-    '> 3. Verknüpfe die Helden miteinander, wo es passt.',
-    '> 4. Die Werte sind der aktuelle Stand. Prüfe, ob Gegner und Begegnungen meines Abenteuers zu dieser Stärke passen, und schlage Anpassungen vor (Anzahl, Trefferpunkte, Herausforderungsgrad), damit Kämpfe spannend bleiben.',
-    '> 5. Halte dich bei Proben und Kämpfen an Werte und Fähigkeiten. Frag nach, wenn dir etwas fehlt.',
     ''
   ];
   return head.concat(pl.map(([, p]) => storyHeroMd(p))).join('\n');

@@ -134,13 +134,14 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.meta = { dm: 'sl' };
     S.table = {
       sl: { char: 'SL' },
-      u2: { char: 'Kerr', pl: 'Anna', clsName: 'Kämpfer', level: 3, species: 'Mensch', prof: storyProf(h, derive(h, S.hb)) },
+      u2: { char: 'Kerr', pl: 'Anna', clsName: 'Kämpfer', level: 3, species: 'Mensch', hp: 20, hpMax: 28, ac: 16, prof: storyProf(h, derive(h, S.hb)) },
       u3: { char: 'Pip', clsName: 'Barde', level: 3 }
     };
     const party = partyHtml();
     const md = storyGroupMd();
     const need = [
-      'Anleitung für Claude',
+      'Aktuell: TP 20/28 · RK 16',
+      'Angriffe: ',
       '## Kerr – Mensch Kämpfer Stufe 3 (gespielt von Anna)',
       '### Vorgeschichte',
       'Aufgewachsen am Hafen.',
@@ -160,7 +161,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       }
     );
   });
-  await t('SL: einzelner Held exportierbar, Anleitung verlangt Anpassung an die aktuelle Stärke', () => {
+  await t('SL: einzelner Held exportierbar, kein KI-Auftrag im Export (PO)', () => {
     const md1 = storyGroupMd('u2'),
       all = storyGroupMd();
     storyOpen('u2');
@@ -169,7 +170,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       (/^# Fablecrown – Held Kerr am Tisch «valdris» \(Stand [^,]+, Stufe 3\)/.test(md1) &&
         !md1.includes('## Pip') &&
         all.includes('## Pip') &&
-        /aktuelle Stand\. Prüfe, ob Gegner/.test(all) &&
+        !/Anleitung|Prüfe, ob/.test(all) &&
         btn) || { head: md1.slice(0, 120), btn }
     );
   });
