@@ -518,18 +518,21 @@ function derive(ch, hb) {
   /* --- Fertigkeiten --- */
   const prof = {};
   const src = {};
-  const addP = (s, from) => {
+  /* A-02 (Audit 9.12.): Quellen, bei denen der Spieler die Fertigkeit selbst wählt (nur dort hilft «eine andere wählen») */
+  const pick = {};
+  const addP = (s, from, chosen) => {
     if (!s) return;
     prof[s] = Math.max(prof[s] || 0, 1);
     (src[s] = src[s] || []).push(from);
+    if (chosen) pick[s] = true;
   };
   (bg.skills || []).forEach((s) => addP(s, 'Hintergrund'));
   const cs = (ch.classSkills || []).filter((s) => cls.skills.includes(s));
-  cs.slice(0, cls.skillN).forEach((s) => addP(s, cls.name));
+  cs.slice(0, cls.skillN).forEach((s) => addP(s, cls.name, true));
   if (cs.length < cls.skillN) warn.push(cls.name + ': ' + (cls.skillN - cs.length) + ' Fertigkeit(en) wählen.');
   (sp.skills || []).forEach((s) => addP(s, sp.name));
   if (sp.skillPick) {
-    if (ch.speciesSkill && sp.skillPick.includes(ch.speciesSkill)) addP(ch.speciesSkill, sp.name);
+    if (ch.speciesSkill && sp.skillPick.includes(ch.speciesSkill)) addP(ch.speciesSkill, sp.name, true);
     else warn.push(sp.name + ': Fertigkeit wählen.');
   }
   let extraN = 0;
@@ -548,9 +551,12 @@ function derive(ch, hb) {
     extraN += 3;
     extraSrc.push('Schule des Wissens');
   }
+  /* D-04 (Audit 9.12., PO «ja»): Urwissen gibt eine Fertigkeit aus der Barbarenliste, nicht eine beliebige */
+  c.extraBar = 0;
   if (lv('bar') >= 3) {
     extraN += 1;
     extraSrc.push('Urwissen');
+    c.extraBar = 1;
   }
   if (lv('brd') >= 3 && subOf('brd') === 'stars') {
     addP('arc', 'Himmelskunde');
@@ -570,10 +576,19 @@ function derive(ch, hb) {
   });
   c.extraN = extraN;
   c.extraSrc = extraSrc;
-  (ch.extraSkills || []).slice(0, extraN).forEach((s) => addP(s, 'Zusatz'));
+  (ch.extraSkills || []).slice(0, extraN).forEach((s) => addP(s, 'Zusatz', true));
   (ch.freeSkills || []).forEach((s) => {
     if (SKILLS[s]) addP(s, 'Übernommen');
   });
+  if (c.extraBar) {
+    const picked = (ch.extraSkills || []).slice(0, extraN);
+    if (picked.length >= extraN && !picked.some((s) => CLASSES.bar.skills.includes(s)))
+      warn.push(
+        'Urwissen: eine der zusätzlichen Fertigkeiten muss aus der Barbarenliste sein (' +
+          CLASSES.bar.skills.map((s) => SKILLS[s][0]).join(', ') +
+          ').'
+      );
+  }
   if ((ch.extraSkills || []).length < extraN)
     warn.push(
       'Noch ' + (extraN - ch.extraSkills.length) + ' zusätzliche Fertigkeit(en) wählen (' + extraSrc.join(', ') + ').'
@@ -697,7 +712,7 @@ function derive(ch, hb) {
   /* PO 9.12. (Grosstest R1-05): dieselbe Fertigkeit aus zwei Quellen ist verschenkt (D&D 2024: dann eine andere wählen) */
   for (const s of ALL_SKILLS) {
     const from = (src[s] || []).filter((x) => x !== 'Expertise übernommen');
-    if (from.length > 1)
+    if (from.length > 1 && pick[s])
       warn.push('Fertigkeit «' + SKILLS[s][0] + '» doppelt (' + from.join(', ') + '): eine andere wählen.');
   }
   c.skills = {};

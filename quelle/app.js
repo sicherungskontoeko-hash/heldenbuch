@@ -584,14 +584,17 @@ const abilSame = (a, b) => !!a && !!b && AB.every((k) => +a[k] === +b[k]);
 function bgAutoPlus(ch, cls) {
   const b = bgOf(ch),
     out = {};
-  if (!b || !b.abil) return out;
+  if (!b || !Array.isArray(b.abil)) return out;
+  /* A-04 (Audit 9.12.): eigene Hintergründe mit fehlenden oder unbekannten Attributen ergeben keine Vorbelegung */
+  const abil = [...new Set(b.abil)].filter((a) => AB.includes(a));
   if (ch.bgMode !== '21') {
-    b.abil.forEach((a) => (out[a] = 1));
+    abil.forEach((a) => (out[a] = 1));
     return out;
   }
+  if (abil.length < 2) return out;
   const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
   const rank = (a) => (prim.includes(a) ? prim.indexOf(a) : 9);
-  const s = b.abil.slice().sort((x, y) => rank(x) - rank(y));
+  const s = abil.sort((x, y) => rank(x) - rank(y));
   out[s[0]] = 2;
   out[s[1]] = 1;
   return out;
@@ -3495,13 +3498,23 @@ function renderHeroes() {
 }
 
 /* ---------- Export / Import ---------- */
-function exportData(list, full) {
+/* miss (Liste): C-02 (Audit 9.12.) – unlesbare Zusatzteile weglassen und hier nennen statt die ganze Sicherung abzubrechen */
+function exportData(list, full, miss) {
   const d = { heldenbuch: 1, exportiert: new Date().toISOString(), chars: list, hb: Object.values(S.hb) };
-  if (full) d.extra = backupExtras();
+  if (full) d.extra = backupExtras(miss);
   return JSON.stringify(d, null, 2);
 }
+const EXTRA_LABEL = {
+  chr: 'Chronik',
+  stand: 'Kampfstand',
+  kb: 'Kampagnenbuch',
+  hpJournal: 'TP-Journal',
+  hpClosed: 'TP-Journal',
+  hpLifecycle: 'TP-Journal',
+  hpEndPending: 'TP-Journal'
+};
 /* „Alles sichern“: neben Helden und Hausregeln auch eigene Monster, gespeicherte Begegnungen und SL-Notizen (liegen sonst nur im Browser) */
-function backupExtras() {
+function backupExtras(miss) {
   const notes = {};
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -3511,22 +3524,31 @@ function backupExtras() {
     }
   } catch (e) {}
   const ad = typeof advDb === 'function' ? advDb() : null;
-  return {
+  const x = {
     mobs: typeof ownMobs === 'function' ? ownMobs() : [],
     enc: typeof encLoad === 'function' ? encLoad() : [],
     dmNotes: notes,
     player: typeof myName === 'function' ? myName() : '',
     adv: ad ? ad.list : [],
     advSt: ad ? ad.st : {},
-    advLast: ad ? ad.last : '',
-    chr: typeof chrReadStrict === 'function' ? chrReadStrict() : {},
-    kb: typeof kbDb === 'function' ? kbDb() : {},
-    stand: typeof standReadStrict === 'function' ? standReadStrict() : {},
-    hpJournal: hpJournalBackup(),
-    hpClosed: hpClosedBackup(),
-    hpLifecycle: hpLifeRecords(),
-    hpEndPending: hpEndRecords()
+    advLast: ad ? ad.last : ''
   };
+  const part = (k, fn) => {
+    try {
+      x[k] = fn();
+    } catch (e) {
+      if (!Array.isArray(miss)) throw e;
+      miss.push(k);
+    }
+  };
+  part('chr', () => (typeof chrReadStrict === 'function' ? chrReadStrict() : {}));
+  part('kb', () => (typeof kbDb === 'function' ? kbDb() : {}));
+  part('stand', () => (typeof standReadStrict === 'function' ? standReadStrict() : {}));
+  part('hpJournal', hpJournalBackup);
+  part('hpClosed', hpClosedBackup);
+  part('hpLifecycle', hpLifeRecords);
+  part('hpEndPending', hpEndRecords);
+  return x;
 }
 // QA-01/MAX-09: optionaler Zusatz in v1-Sicherungen. Alte Dateien ohne Journal bleiben gültig.
 const hpJournalScopeOK = (scope) =>
@@ -3919,11 +3941,43 @@ function bookRecoveryData() {
   return Object.keys(raw).length ? JSON.stringify({ fablecrownRecovery: 1, raw }, null, 2) : null;
 }
 async function doExport(list, fname, full) {
-  let data;
+  let data,
+    miss = [];
   try {
     if (full && typeof chrFlush === 'function') await chrFlush();
     data = exportData(list, full);
   } catch (e) {
+    /* C-02 (Audit 9.12.): ein beschädigter Zusatzteil (z. B. ein TP-Journal-Eintrag) darf die Heldensicherung nicht verhindern */
+    if (full)
+      try {
+        data = exportData(list, full, miss);
+      } catch (e2) {
+        data = null;
+      }
+  }
+  if (data && miss.length) {
+    let recovery = null;
+    try {
+      recovery = bookRecoveryData();
+    } catch (ignore) {}
+    bannerToast(
+      'Sicherung ohne ' + [...new Set(miss.map((k) => EXTRA_LABEL[k] || k))].join(', '),
+      'Helden und übrige Daten sind gesichert. Der beschädigte Teil fehlt in der Datei' +
+        (recovery ? '; seine Rohdaten kommen als eigene Rettungsdatei.' : '.') +
+        ' Originale nicht löschen.'
+    );
+    try {
+      const d = await (window.claude && window.claude.use ? window.claude.use('downloads') : null);
+      if (!d) throw new Error('none');
+      await d.save({ filename: fname, data });
+      pushLog({ label: 'Exportiert (unvollständig)', total: '✓', detail: fname + ' gespeichert' });
+      if (recovery) await d.save({ filename: 'Fablecrown_Rohdaten_Rettung.json', data: recovery });
+    } catch (err) {
+      if (err?.code !== 'declined') openModal('export', data);
+    }
+    return;
+  }
+  if (!data) {
     let recovery = null;
     try {
       if (full) recovery = bookRecoveryData();
@@ -5048,13 +5102,25 @@ function renderBuild(c) {
         (c.extraN > 1 ? 'en' : '') +
         ', in denen du zusätzlich geübt bist (Übungsbonus auf diese Würfe). Grund: ' +
         c.extraSrc.join(', ') +
-        '.</p><div class="chips">' +
+        '.' +
+        (c.extraBar
+          ? ' Urwissen: eine davon aus der Barbarenliste (' +
+            CLASSES.bar.skills.map((s) => SKILLS[s][0]).join(', ') +
+            ').'
+          : '') +
+        '</p><div class="chips">' +
         ALL_SKILLS.map((s) =>
           chipI(
             ch.extraSkills.includes(s),
             SKILLS[s][0],
             'data-act="toggle" data-path="extraSkills" data-val="' + esc(s) + '" data-max="' + esc(c.extraN) + '"',
-            ch.extraSkills.length >= c.extraN,
+            ch.extraSkills.length >= c.extraN ||
+              /* D-04: der letzte freie Platz muss an die Barbarenliste, solange dort noch nichts gewählt ist */
+              (!!c.extraBar &&
+                !ch.extraSkills.includes(s) &&
+                !CLASSES.bar.skills.includes(s) &&
+                ch.extraSkills.length === c.extraN - 1 &&
+                !ch.extraSkills.some((x) => CLASSES.bar.skills.includes(x))),
             'sk',
             s,
             SKILLS[s][0]
@@ -5507,13 +5573,14 @@ function renderBuild(c) {
       (c.warn.length ? 'Fast geschafft' : 'Dein Held ist bereit') +
       '</h3><p class="hint" style="margin:0">' +
       (c.warn.length
-        ? 'Noch offen – antippen führt direkt hin. Du kannst trotzdem schon sichern.'
-        : 'Sichere ihn als Datei, damit du ihn jederzeit wieder laden oder weitergeben kannst.') +
+        ? 'Noch offen – antippen führt direkt hin. Du kannst trotzdem schon losspielen.'
+        : 'Bist du im Raum am Tisch, sieht die Spielleitung deinen Helden jetzt.') +
       '</p>' +
       (buildOpen(c).length ? '<ul class="openlist">' + buildOpenHtml(c, buildOpen(c)) + '</ul>' : '') +
-      '<div class="chips"><button class="btn big" data-act="exportOne" data-arg="' +
+      /* B-07 (Audit 9.12.): am Spielabend zuerst losspielen; Datei-Sicherung ist der zweite Schritt */
+      '<div class="chips"><button class="btn big" data-act="view" data-arg="sheet">Losspielen →</button><button class="btn big ghost" data-act="exportOne" data-arg="' +
       esc(ch.id) +
-      '">Helden exportieren</button><button class="btn big ghost" data-act="view" data-arg="sheet">Zum Charakterbogen</button></div></div>';
+      '" title="Als Datei sichern, um den Helden später wieder zu laden oder weiterzugeben">Als Datei sichern</button></div></div>';
   }
   const nav =
     '<div class="stepnav">' +
@@ -8397,10 +8464,15 @@ function meDoc() {
     t: Date.now()
   };
 }
+/* C-03 (Audit 9.12.): Tippen in Textfeldern (Geschichte, Notizen) schickt das ganze Spielerdokument erst nach 3 s Ruhe oder
+   beim Verlassen des Felds (change), nicht nach jeder kurzen Tipppause */
+let meSlow = false;
 function queueMe() {
+  const slow = meSlow;
+  meSlow = false;
   if (!S.camp || !DB || !cur()) return;
   clearTimeout(meTimer);
-  meTimer = setTimeout(writeMe, 250);
+  meTimer = setTimeout(writeMe, slow ? 3000 : 250);
 }
 async function writeMe() {
   if (!S.camp || !DB || !cur()) return;
@@ -8532,8 +8604,20 @@ function playerDoc(v) {
   });
   return p;
 }
+/* B-03 (Audit 9.12.): eingefügter Einladungslink oder ganzer Einladungstext → nur der Raumcode */
+function campCodeFrom(v) {
+  const s = String(v ?? '').trim();
+  let m = /[#&?]raum=([^&\s#]+)/.exec(s);
+  if (m)
+    try {
+      return decodeURIComponent(m[1]);
+    } catch (e) {}
+  m = /Raumcode:\s*(\S+)/i.exec(s);
+  return m ? m[1] : s;
+}
+const CAMP_EMPTY_MS = 9000;
 function joinCamp(v, silent) {
-  const code = campSlug(v);
+  const code = campSlug(campCodeFrom(v));
   if (!code) return;
   if (isApp() && typeof HB_NOCRYPTO !== 'undefined' && HB_NOCRYPTO) {
     bannerToast(
@@ -8618,6 +8702,20 @@ function joinCamp(v, silent) {
   subMeta();
   subHello();
   setTimeout(sendHello, 1500);
+  /* B-03: Wer von Hand beitritt und nach ein paar Sekunden niemanden antrifft, hat sich vielleicht vertippt */
+  if (!silent) {
+    const at = campJoinedAt;
+    setTimeout(() => {
+      if (S.camp !== code || campJoinedAt !== at || S.meta.dm || Object.keys(S.table).some((k) => k !== UID)) return;
+      if (typeof HBNET !== 'undefined' && HBNET && HBNET.state !== 'online') return;
+      bannerToast(
+        'Noch niemand in diesem Raum',
+        'Stimmt der Raumcode «' +
+          code +
+          '»? Vergleiche ihn mit dem Code deiner Spielleitung. Eröffnest du den Tisch selbst, ist das normal.'
+      );
+    }, CAMP_EMPTY_MS);
+  }
   if (!silent) render();
 }
 /* Abgleich beim Beitreten und nach einem Verbindungsabbruch: Das Gerät bittet alle, ihren Stand nochmals zu senden.
@@ -8710,6 +8808,7 @@ if (typeof HBNET !== 'undefined' && HBNET.onState)
     setTimeout(() => {
       writeMe();
       hpRepublish();
+      combatRepublish();
       sendHello(true);
     }, 800);
     if (away >= OFFLINE_HINT_MS)
@@ -8720,6 +8819,17 @@ if (typeof HBNET !== 'undefined' && HBNET.onState)
           ' Min. unterbrochen. Was in dieser Zeit am Tisch geschah, kommt nicht immer vollständig an – bitte TP und Zustände kurz mit der Spielleitung abgleichen.'
       );
   });
+/* C-04 (Audit 9.12.): Nach einem Funkloch sendet die SL den laufenden Kampfstand (Zug, Runde, Gegner) unverändert noch einmal.
+   Hat der öffentliche Server die gespeicherte Nachricht verloren, sehen Spieler, die neu verbinden, sonst keinen Kampf. */
+function combatRepublish() {
+  const c = S.combat;
+  if (!c?.active || !isDM() || c.w !== UID || hpAwaitSnapshot || S.combatPend) return;
+  try {
+    combatRef()
+      .set(hpWire(c, !!DB?.hpTransactions))
+      .catch(() => {});
+  } catch (e) {}
+}
 function leaveCamp() {
   if (campUnsub) {
     try {
@@ -9163,7 +9273,16 @@ function subMeta() {
           nvWarn('Rundenstand');
           return;
         }
+        const wasDm = isDM();
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
+        /* B-01: die bisherige SL erfährt, dass jemand anderes übernommen hat */
+        if (wasDm && S.meta.dm && S.meta.dm !== UID) {
+          const np = S.table[S.meta.dm];
+          bannerToast(
+            'Spielleitung gewechselt',
+            (np ? np.pl || np.char : 'Ein anderes Gerät') + ' leitet jetzt die Runde.'
+          );
+        }
         S.combatMetaReady = true;
         const waiting = S.combatMetaWait || [];
         S.combatMetaWait = [];
@@ -11750,8 +11869,14 @@ document.addEventListener('click', (ev) => {
       if (ch.cls !== arg && CLASSES[arg]) {
         /* PO 9.12.: unberührte Werte gehören zur alten Klasse → für die neue Klasse neu verteilen */
         const b0 = bgOf(ch),
-          oldPlus = b0 && b0.abil && ch.bgMode === '21' ? { [b0.abil[0]]: 2, [b0.abil[2]]: 1 } : null;
-        const autoAbil = abilSame(ch.base, abilAuto(ch, ch.cls)) || abilSame(ch.base, newChar().base);
+          oldPlus =
+            b0 && Array.isArray(b0.abil) && b0.abil.length >= 3 && ch.bgMode === '21'
+              ? { [b0.abil[0]]: 2, [b0.abil[2]]: 1 }
+              : null;
+        /* A-05 (Audit 9.12.): nur Standardwerte und 4W6 folgen der Klasse; Punktekauf und freie Werte bleiben, wie sie sind */
+        const autoAbil =
+          (ch.method === 'standard' || ch.method === 'roll') &&
+          (abilSame(ch.base, abilAuto(ch, ch.cls)) || (ch.method === 'standard' && abilSame(ch.base, newChar().base)));
         const autoBg = bgPlusSame(ch.bgPlus, bgAutoPlus(ch, ch.cls)) || (oldPlus && bgPlusSame(ch.bgPlus, oldPlus));
         if (autoAbil) ch.base = abilAuto(ch, arg);
         if (autoBg) ch.bgPlus = bgAutoPlus(ch, arg);
@@ -11791,9 +11916,8 @@ document.addEventListener('click', (ev) => {
     },
     bgMode: () => {
       ch.bgMode = arg;
-      const b = bgOf(ch);
-      ch.bgPlus = {};
-      if (arg === '111') (b.abil || []).forEach((a) => (ch.bgPlus[a] = 1));
+      /* A-03 (Audit 9.12.): auch «+2 und +1» wird wie bei der Hintergrundwahl nach der Klasse vorbelegt */
+      ch.bgPlus = bgAutoPlus(ch, ch.cls);
       commit();
     },
     bgPlus: () => {
@@ -12063,7 +12187,21 @@ document.addEventListener('click', (ev) => {
     },
     mercy: () => decide(arg, 'mercy'),
     doom: () => decide(arg, 'death'),
-    dmTake: () => saveMeta({ dm: UID }),
+    dmTake: () => {
+      /* B-01 (Audit 9.12.): Übernahme einer bestehenden Spielleitung nur nach Rückfrage, ein Fehltipp kostet sonst die SL-Werkzeuge */
+      const dm = S.meta.dm,
+        p = dm && S.table[dm];
+      if (
+        dm &&
+        dm !== UID &&
+        !window.confirm(
+          (p ? p.pl || p.char : 'Jemand anderes') +
+            ' leitet die Runde. Wirklich selbst übernehmen?\nDie bisherige Spielleitung verliert dann ihre SL-Werkzeuge. Nur tun, wenn ihr das am Tisch so abgemacht habt.'
+        )
+      )
+        return;
+      saveMeta({ dm: UID });
+    },
     dmDrop: () => saveMeta({ dm: null }),
     selfMercy: () => {
       const P = ch.play;
@@ -12548,6 +12686,7 @@ function onBind(ev) {
     }
   }
   const norender = t.hasAttribute('data-norender') || ev.type === 'input';
+  if (ev.type === 'input') meSlow = true;
   commit(!norender);
 }
 document.addEventListener('input', (ev) => {
@@ -12636,7 +12775,9 @@ document.addEventListener('change', (ev) => {
     t.value = '';
     return;
   }
-  if (t.dataset && t.dataset.bind && !(t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev);
+  if (t.dataset && t.dataset.bind && t.tagName === 'TEXTAREA')
+    queueMe(); /* C-03: Feld verlassen → gleich an den Tisch, nicht erst nach der Tipp-Ruhe */
+  else if (t.dataset && t.dataset.bind && !(t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev);
   else if (t.dataset && t.dataset.bind && t.type === 'text' && !t.dataset.bind.startsWith('hbe.')) {
     commit(
       !t.hasAttribute('data-norender')
