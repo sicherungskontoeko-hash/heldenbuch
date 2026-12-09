@@ -348,26 +348,34 @@ function tgtSelect(c) {
     '<button class="chip' +
     (S.adjFoe ? ' on' : '') +
     '" data-act="adjFoe" title="Fernkampfangriffe haben Nachteil, wenn ein Gegner in 1,5 m steht">Gegner neben mir</button><label class="tgtsel">Ziel <select id="tgtSel" aria-label="Ziel wählen"><option value="">— kein bestimmtes —</option>' +
-    o
-      .map(
-        (x) =>
-          '<option value="' +
-          x.key +
-          '"' +
-          (S.tgt === x.key ? ' selected' : '') +
-          '>' +
-          esc(x.name) +
-          ((x.cond || []).length
-            ? ' · ' +
-              x.cond
-                .map((k) => (COND[k] || {}).name)
-                .filter(Boolean)
-                .join(', ')
-            : '') +
-          '</option>'
-      )
-      .join('') +
+    tgtGroups(
+      o,
+      (x) =>
+        '<option value="' +
+        x.key +
+        '"' +
+        (S.tgt === x.key ? ' selected' : '') +
+        '>' +
+        esc(x.name) +
+        ((x.cond || []).length
+          ? ' · ' +
+            x.cond
+              .map((k) => (COND[k] || {}).name)
+              .filter(Boolean)
+              .join(', ')
+          : '') +
+        '</option>'
+    ) +
     '</select></label>'
+  );
+}
+/* PO 9.12. (Grosstest R1-11): Gegner zuerst, Verbündete und Mitspieler darunter – kein Fehlgriff auf einen Freund */
+function tgtGroups(o, opt) {
+  const foe = o.filter((x) => x.npc && !x.ally),
+    friend = o.filter((x) => !(x.npc && !x.ally));
+  return (
+    (foe.length ? '<optgroup label="Gegner">' + foe.map(opt).join('') + '</optgroup>' : '') +
+    (friend.length ? '<optgroup label="Verbündete">' + friend.map(opt).join('') + '</optgroup>' : '')
   );
 }
 document.addEventListener('change', (ev) => {

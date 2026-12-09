@@ -568,6 +568,43 @@ function abilAssign(ch, vals) {
   ch.base = {};
   order.forEach((a, i) => (ch.base[a] = sorted[i]));
 }
+/* PO 9.12. (Grosstest R1-04): Unberührte Standard- bzw. 4W6-Werte und Hintergrundboni folgen der Klasse –
+   die höchsten Werte und +2 liegen von Anfang an auf ihren Hauptattributen. Selbst Verteiltes bleibt unangetastet. */
+const ABIL_STD = [15, 14, 13, 12, 10, 8];
+function abilAuto(ch, cls) {
+  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
+  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  /* Standardwerte und 4W6 sind getrennte Wege: gewürfelte Werte nur, solange «4W6 würfeln» gewählt ist */
+  const sorted = ((ch.method === 'roll' && abilRolled(ch)) || ABIL_STD).slice().sort((x, y) => y - x);
+  const b = {};
+  order.forEach((a, i) => (b[a] = sorted[i]));
+  return b;
+}
+const abilSame = (a, b) => !!a && !!b && AB.every((k) => +a[k] === +b[k]);
+function bgAutoPlus(ch, cls) {
+  const b = bgOf(ch),
+    out = {};
+  if (!b || !b.abil) return out;
+  if (ch.bgMode !== '21') {
+    b.abil.forEach((a) => (out[a] = 1));
+    return out;
+  }
+  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
+  const rank = (a) => (prim.includes(a) ? prim.indexOf(a) : 9);
+  const s = b.abil.slice().sort((x, y) => rank(x) - rank(y));
+  out[s[0]] = 2;
+  out[s[1]] = 1;
+  return out;
+}
+function bgPlusSame(a, b) {
+  const k = (o) =>
+    JSON.stringify(
+      Object.entries(o || {})
+        .filter(([, v]) => +v)
+        .sort()
+    );
+  return k(a) === k(b);
+}
 function normChar(c) {
   if (c && typeof migrateChar === 'function') migrateChar(c);
   const d = newChar();
@@ -4375,6 +4412,9 @@ function buildOpen(c) {
   const used = ws.filter((w) => w.mastery).length;
   if (c.masteryN && used < can)
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
+  /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
+  const langN = langList(ch).filter((n) => n !== 'Gemeinsprache').length;
+  if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: 6 });
   return out;
 }
 function buildOpenHtml(c, list) {
@@ -11074,6 +11114,8 @@ function warnTarget(c, w) {
   if (/^Keine Übung mit/.test(w))
     return Object.values(ARMOR).some((a) => w.includes(a.name)) || /Schild/.test(w) ? [5, 'a-armor'] : [5, 'a-weapons'];
   if (/Ordnung wählen/.test(w)) return [0, 'a-order'];
+  if (/^Sprachen/.test(w)) return [6, 'a-lang'];
+  if (/^Zauber «.+» doppelt/.test(w)) return [4, 'a-cantrips'];
   if (/: Zauber wählen/.test(w)) {
     const x = c.feats.find((f) => f.f.mi && w.startsWith(f.f.name));
     const slot = x ? (x.slot === 'asi' ? 'asi' + x.lv : x.slot) : 'bg';
@@ -11705,7 +11747,14 @@ document.addEventListener('click', (ev) => {
       }
     },
     setCls: () => {
-      if (ch.cls !== arg) {
+      if (ch.cls !== arg && CLASSES[arg]) {
+        /* PO 9.12.: unberührte Werte gehören zur alten Klasse → für die neue Klasse neu verteilen */
+        const b0 = bgOf(ch),
+          oldPlus = b0 && b0.abil && ch.bgMode === '21' ? { [b0.abil[0]]: 2, [b0.abil[2]]: 1 } : null;
+        const autoAbil = abilSame(ch.base, abilAuto(ch, ch.cls)) || abilSame(ch.base, newChar().base);
+        const autoBg = bgPlusSame(ch.bgPlus, bgAutoPlus(ch, ch.cls)) || (oldPlus && bgPlusSame(ch.bgPlus, oldPlus));
+        if (autoAbil) ch.base = abilAuto(ch, arg);
+        if (autoBg) ch.bgPlus = bgAutoPlus(ch, arg);
         if (typeof kitUndo === 'function') kitUndo(ch, 'cls'); /* PL-03: Startpaket der alten Klasse heraus */
         ch.multi = (ch.multi || []).filter((m) => m.cls !== arg);
         ch.sub = '';
@@ -11737,12 +11786,7 @@ document.addEventListener('click', (ev) => {
       if (ch.bg !== arg && typeof kitUndo === 'function') kitUndo(ch, 'bg'); /* PL-03 */
       ch.bg = arg;
       ch.bgFeat = '';
-      const b = bgOf(ch);
-      ch.bgPlus = {};
-      if (ch.bgMode === '21' && b.abil) {
-        ch.bgPlus[b.abil[0]] = 2;
-        ch.bgPlus[b.abil[2]] = 1;
-      } else (b.abil || []).forEach((a) => (ch.bgPlus[a] = 1));
+      ch.bgPlus = bgAutoPlus(ch, ch.cls); /* PO 9.12.: +2/+1 auf die Hauptattribute der Klasse */
       commit();
     },
     bgMode: () => {
@@ -11776,7 +11820,7 @@ document.addEventListener('click', (ev) => {
     },
     method: () => {
       ch.method = arg;
-      if (arg === 'standard') ch.base = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+      if (arg === 'standard') ch.base = abilAuto(ch, ch.cls); /* PO 9.12.: Standardwerte nach Empfehlung der Klasse */
       if (arg === 'pointbuy') ch.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
       if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
       commit();

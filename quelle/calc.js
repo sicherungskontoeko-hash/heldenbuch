@@ -694,6 +694,12 @@ function derive(ch, hb) {
   c.checkBonus = checkItems.reduce((sum, h) => sum + +h.check, 0);
   c.checkParts = checkItems.map((h) => h.name + ' ' + sgn(+h.check));
   c.checkVal = Object.fromEntries(AB.map((a) => [a, c.mod[a] + jack + c.checkBonus]));
+  /* PO 9.12. (Grosstest R1-05): dieselbe Fertigkeit aus zwei Quellen ist verschenkt (D&D 2024: dann eine andere wählen) */
+  for (const s of ALL_SKILLS) {
+    const from = (src[s] || []).filter((x) => x !== 'Expertise übernommen');
+    if (from.length > 1)
+      warn.push('Fertigkeit «' + SKILLS[s][0] + '» doppelt (' + from.join(', ') + '): eine andere wählen.');
+  }
   c.skills = {};
   for (const s of ALL_SKILLS) {
     const p = prof[s] || 0;
@@ -1242,6 +1248,20 @@ function derive(ch, hb) {
       extra.push({ id: b.id, src: b.src || 'Übernommen', ab: AB.includes(b.ab) ? b.ab : 'cha' });
   });
   c.extraSpells = extra.map((e) => Object.assign(e, { dc: 8 + pb + c.mod[e.ab], atk: pb + c.mod[e.ab] }));
+  /* PO 9.12. (Grosstest R1-06): derselbe Zauber aus Klasse und Talent/Volk oder zweimal als Zusatz ist verschenkt */
+  {
+    const seen = {};
+    for (const x of sc.classes || [])
+      for (const id of (x.cantrips || []).concat(x.prepared || [])) seen[id] = seen[id] || x.name;
+    for (const e of c.extraSpells) {
+      if (seen[e.id]) {
+        const s = getSpell(e.id, hb);
+        warn.push(
+          'Zauber «' + (s ? s.name : e.id) + '» doppelt (' + seen[e.id] + ', ' + e.src + '): eine der Wahlen ändern.'
+        );
+      } else seen[e.id] = e.src;
+    }
+  }
   sc.anything = sc.has || extra.length > 0;
   c.spell = sc;
   c.res = res;
