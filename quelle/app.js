@@ -5708,7 +5708,7 @@ function spellPicker(list, chosen, path, max, always) {
   return Object.entries(by)
     .map(
       ([lv, arr]) =>
-        (lv > 0 ? '<h4>Grad ' + lv + '</h4>' : '') +
+        (lv > 0 ? '<h4 data-g="' + lv + '">Grad ' + lv + '</h4>' : '') +
         '<div class="chips">' +
         arr
           .map((s) =>
@@ -6958,7 +6958,7 @@ function spellBlock(c) {
   for (const x of all) {
     if (x.s.lvl !== lv) {
       lv = x.s.lvl;
-      h += '<h4>' + (lv ? 'Grad ' + lv : 'Zaubertricks') + '</h4>';
+      h += '<h4' + (lv ? ' data-g="' + lv + '">Grad ' + lv : '>Zaubertricks') + '</h4>';
     }
     h += castCard(x, c);
   }
