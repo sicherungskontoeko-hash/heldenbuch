@@ -11141,10 +11141,24 @@ document.addEventListener(
     PTR_CHG.chg = false;
     if (!PTR_CHG.deferred) return;
     PTR_CHG.deferred = false;
-    setTimeout(() => render(), 0);
+    setTimeout(ptrRenderWhenFree, 0);
   },
   true
 );
+/* Grosstest 8.12. (R1-01): Ging der Tipp in ein anderes Eingabefeld, würde das Neuzeichnen genau dieses Feld ersetzen
+   (Fokus und Tastatur weg). Dann erst neu zeichnen, wenn kein Eingabefeld mehr aktiv ist. */
+function ptrRenderWhenFree() {
+  const a = document.activeElement;
+  const editable =
+    a &&
+    a !== document.body &&
+    a.isConnected &&
+    (a.tagName === 'TEXTAREA' ||
+      a.tagName === 'SELECT' ||
+      (a.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|range|file|color|reset)$/i.test(a.type || '')));
+  if (!editable) return render();
+  a.addEventListener('focusout', () => setTimeout(ptrRenderWhenFree, 0), { once: true });
+}
 document.addEventListener(
   'change',
   (ev) => {
@@ -12106,7 +12120,8 @@ document.addEventListener('click', (ev) => {
         return;
       }
       nextTurn();
-      if (typeof turnReset === 'function') {
+      /* Grosstest 8.12. (R1-02): SL ohne eigenen Helden – nichts zurückzusetzen */
+      if (ch && typeof turnReset === 'function') {
         turnReset(ch, true);
         commit();
       }
@@ -12579,7 +12594,9 @@ document.addEventListener('change', (ev) => {
   }
   if (t.dataset && t.dataset.bind && !(t.tagName === 'TEXTAREA' || t.type === 'text')) onBind(ev);
   else if (t.dataset && t.dataset.bind && t.type === 'text' && !t.dataset.bind.startsWith('hbe.')) {
-    commit(true);
+    commit(
+      !t.hasAttribute('data-norender')
+    ); /* Grosstest 8.12.: Felder ohne Folgen für die Anzeige (Geschichte) nicht neu zeichnen */
   }
 });
 

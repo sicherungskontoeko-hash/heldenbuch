@@ -120,7 +120,7 @@ const storyDesc = (k, name) => (STORY_LISTS[k].list().find(([n]) => n === name) 
 /* ---------- Bogen, Reiter «Geschichte» ---------- */
 function storyInput(path, val, ph, max = STORY_MAX.line) {
   return (
-    '<input type="text" data-bind="' +
+    '<input type="text" data-norender data-bind="' +
     esc(path) +
     '" maxlength="' +
     max +
@@ -303,6 +303,8 @@ function storySheetText(ch, c) {
     return r.length ? 'Fertigkeiten: ' + r.join(', ') : '';
   });
   add(() => 'Passive Wahrnehmung ' + c.passive);
+  /* Grosstest 8.12. R4-06: offene Wahlen (z. B. nach einem Stufenaufstieg) sichtbar, damit niemand vom fertigen Stand ausgeht */
+  add(() => (c.warn && c.warn.length ? 'Noch offen im Bogen: ' + c.warn.slice(0, 8).join(' · ') : ''));
   add(() =>
     c.spell && c.spell.has
       ? 'Zauber: SG ' +
@@ -330,7 +332,10 @@ function storySheetText(ch, c) {
         (a) =>
           a.name +
           (Number.isFinite(a.atk) ? ' ' + sgn(a.atk) : '') +
-          (a.dmg ? ', ' + a.dmg + (a.dtype ? ' ' + a.dtype : '') : '')
+          (a.dmg ? ', ' + a.dmg + (a.dtype ? ' ' + a.dtype : '') : '') +
+          (a.mastery && typeof MASTERY !== 'undefined' && MASTERY[a.mastery]
+            ? ' (Meisterschaft ' + MASTERY[a.mastery][0] + ')'
+            : '')
       );
     return r.length ? 'Angriffe: ' + [...new Set(r)].join(' · ') : '';
   });
@@ -359,7 +364,35 @@ function storySheetText(ch, c) {
       L2.push('Weitere Zauber: ' + ex.map((e) => spn(e.id) + (e.src ? ' (' + e.src + ')' : '')).join(', '));
     return L2.join('\n');
   });
-  add(() => (ch.inventory ? 'Ausrüstung: ' + String(ch.inventory).replace(/\s*\n\s*/g, ', ') : ''));
+  /* Grosstest 8.12. (R1-03): Ausrüstung aus der Liste (Startpaket), Rüstung, magische Gegenstände, Geld */
+  add(() => {
+    const ar = typeof ARMOR !== 'undefined' && ch.armor && ch.armor !== 'none' ? ARMOR[ch.armor] : null,
+      an = Array.isArray(ar) ? ar[0] : ar && ar.name;
+    return an || ch.shield ? 'Rüstung: ' + [an, ch.shield ? 'Schild' : ''].filter(Boolean).join(' + ') : '';
+  });
+  add(() => {
+    const L3 = (Array.isArray(ch.inv) ? ch.inv : [])
+      .filter((x) => x && x.n)
+      .map((x) => (+x.qty > 1 ? x.qty + '× ' : '') + x.n);
+    if (ch.inventory) L3.push(String(ch.inventory).replace(/\s*\n\s*/g, ', '));
+    return L3.length ? 'Ausrüstung: ' + L3.join(', ') : '';
+  });
+  add(() => {
+    const L4 =
+      typeof itemList === 'function'
+        ? itemList(ch)
+            .map((x) => (typeof itemDef === 'function' ? itemDef(x).name : ''))
+            .filter(Boolean)
+        : [];
+    return L4.length ? 'Magische Gegenstände: ' + L4.join(', ') : '';
+  });
+  add(() => {
+    const m = Object.entries(ch.coins || {})
+      .filter(([, v]) => +v > 0)
+      .map(([k, v]) => v + ' ' + k.toUpperCase());
+    if (+ch.gold > 0) m.push(ch.gold + ' GM');
+    return m.length ? 'Geld: ' + m.join(', ') : '';
+  });
   return L.join('\n').slice(0, STORY_MAX.sheet);
 }
 function storyProf(ch, c) {

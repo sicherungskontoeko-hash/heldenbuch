@@ -2933,7 +2933,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
             '<button class="btn sm ghost" data-act="healGo" data-arg="u:' +
             u +
             '">' +
-            esc(p.char) +
+            esc(typeof tableCharLabel === 'function' ? tableCharLabel(u, p) : p.char) +
             ' (meldet die Heilung)</button>'
         )
         .join('') +

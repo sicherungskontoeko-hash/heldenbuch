@@ -311,6 +311,12 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await pa.waitForFunction(() => typeof HBNET === 'object' && !!document.querySelector('#view *'), null, {
     timeout: 20000
   });
+  /* Seit Grosstest 8.12. (R3-01) plant drop() selbst einen neuen Verbindungsversuch. In diesen Tests würde der echte
+     Aufbau den nachgebauten Socket ersetzen – darum hier ohne echten Verbindungsaufbau (Erwartungen unverändert). */
+  await pa.evaluate(() => {
+    window.__open = HBNET.open;
+    HBNET.open = () => {};
+  });
   const fake = () =>
     pa.evaluate(() => {
       window.__ws = { readyState: 1, sent: 0, closed: 0, send() { this.sent++; }, close() { this.closed++; } };
@@ -351,6 +357,8 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await pa.evaluate(() => {
     clearInterval(HBNET.ping);
     clearTimeout(HBNET.probeT);
+    clearTimeout(HBNET.rt);
+    HBNET.open = window.__open;
     HBNET.ws = null;
     HBNET.want = false;
     HBNET.state = 'offline';

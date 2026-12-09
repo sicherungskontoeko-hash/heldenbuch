@@ -1232,6 +1232,15 @@ function hitPrompt(h) {
   S.hitPend = h;
   /* R1-03: Treffer gehört zum laufenden Kampf; endet der Kampf, wird die Abfrage verworfen */
   if (!h.heal && h.fight === undefined) h.fight = S.combat && S.combat.active ? S.combat.id : null;
+  /* Grosstest 8.12. R2-03: ganz abgefangener Treffer – keine Abfrage «0 Schaden», gilt als erledigt */
+  if (!h.heal && h.amount === 0 && h.icpt && h.icpt.length) {
+    S.hitPend = null;
+    orbPrompt('');
+    hitDone(h);
+    bannerToast('Abgefangen', 'Der Treffer (' + String(h.by || '') + ') wurde vollständig abgefangen.');
+    hitFlush();
+    return;
+  }
   if (h.heal) {
     orbPrompt(
       '<div class="pr"><b>' +
@@ -1336,6 +1345,12 @@ XA.hitApply = (t, a) => {
 };
 /* F3 (Probelauf 7.12.): Heilung durch einen Mitspieler kommt als geteilter Verlaufseintrag («Heilung für <Name> …», rules.js
    healGo). Das Gerät des Geheilten bietet sie wie Schaden zum Eintragen an. Kein neues Netzformat; nur exakter Heldenname. */
+/* Grosstest 8.12. R2-02: Heldenname für Zieldialoge; bei gleichem Namen am Tisch mit Spielername bzw. Gerätekürzel */
+function tableCharLabel(uid, p) {
+  const n = String((p && p.char) || '?');
+  const same = Object.entries(S.table || {}).filter(([u, x]) => u !== UID && x && x.char === n).length > 1;
+  return same ? n + ' (' + (p.pl || 'Gerät ' + String(uid).slice(-4)) + ')' : n;
+}
 /* GPT-01 (Audit 8.12.): Mitteilung für dieses Gerät? Mit Ziel-ID genau dieses Gerät, sonst (ältere Absender) exakter Name */
 function msgForMe(r, name, me) {
   if (r && typeof r.to === 'string' && r.to) return r.to === UID;
@@ -1380,7 +1395,11 @@ function bInspAsk(ch, die) {
       pl
         .map(
           ([u, p]) =>
-            '<button class="btn sm" data-act="bInspTo" data-arg="u:' + esc(u) + '">' + esc(p.char) + '</button>'
+            '<button class="btn sm" data-act="bInspTo" data-arg="u:' +
+            esc(u) +
+            '">' +
+            esc(tableCharLabel(u, p)) +
+            '</button>'
         )
         .join('') +
       '<button class="btn sm ghost" data-act="bInspTo" data-arg="x">Andere Kreatur (am Tisch ansagen)</button></div></div>'
@@ -1474,8 +1493,30 @@ function interceptIncoming(p, r) {
   h.amount = Math.max(0, h.amount - n);
   h.icpt = (h.icpt || []).concat([r.t]);
   h.by = String(h.by || '') + ' (' + by + ' fängt ' + (was - h.amount) + ' ab)';
+  icptSave(h); /* Grosstest 8.12. R2-01: Reduktion übersteht das Neuladen */
   if (S.hitPend === h) hitPrompt(h);
   bannerToast('Abgefangen', by + ': ' + (was - h.amount) + ' Schaden weniger, noch ' + h.amount + '.');
+}
+/* Grosstest 8.12. R2-01: Abfangen-Reduktion je Treffer in der Sitzung merken, damit sie nach dem Neuladen wieder gilt */
+function icptSave(h) {
+  const f = h.fight || (S.combat && S.combat.id);
+  if (!f || !Number.isFinite(h.t)) return;
+  try {
+    const k = 'hb_icpt_' + f,
+      d = JSON.parse(sessionStorage.getItem(k) || '{}');
+    d[h.t] = { a: h.amount, by: h.by, i: h.icpt };
+    sessionStorage.setItem(k, JSON.stringify(d));
+  } catch (e) {}
+}
+function icptLoad(f, h) {
+  try {
+    const x = JSON.parse(sessionStorage.getItem('hb_icpt_' + f) || '{}')[h.t];
+    if (x && Number.isSafeInteger(x.a) && x.a >= 0 && x.a <= h.amount) {
+      h.amount = x.a;
+      if (typeof x.by === 'string') h.by = x.by.slice(0, 200);
+      if (Array.isArray(x.i)) h.icpt = x.i.slice(0, 20);
+    }
+  } catch (e) {}
 }
 /* R1-03 (Grossrunde 7.12.): Schadensabfrage aus einem beendeten Kampf (oder vor einer langen Rast) nicht stehen lassen */
 function hitStale(h) {
@@ -1516,6 +1557,7 @@ function hitCheck() {
   S.hitSeen[c.id] = h.t;
   mine.forEach((x) => {
     x.cid = S.cur;
+    icptLoad(c.id, x);
   });
   hitPrompt(mine[0]);
   if (mine.length > 1) S.hitQ = (S.hitQ || []).concat(mine.slice(1));
