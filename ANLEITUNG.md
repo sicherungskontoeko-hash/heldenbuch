@@ -40,11 +40,12 @@ Neue Versionen baut GitHub automatisch bei jeder Veröffentlichung (Web-App, And
 
 1. **Spielleitung:** unten auf **Tisch** → Name der Runde eingeben → **Raum erstellen**.
 2. Auf **Per WhatsApp einladen** tippen. Die Nachricht enthält den **Raumcode** (und bei der Web-App einen Link, der direkt beitritt).
-3. **Spieler:** **Tisch** → Raumcode eingeben → **Beitreten**.
+3. **Spieler:** **Tisch** → Raumcode eingeben → **Beitreten**. Den ganzen Einladungstext oder Link einfügen geht auch, die App nimmt den Code heraus.
 4. Ab jetzt sehen alle die Würfe, die Gruppe, die Initiative und wer am Zug ist – egal ob Handy, Tablet oder PC.
 
 Gut zu wissen:
 
+- **Spielleitung ist, wer den Raum erstellt.** Spieler tippen nicht auf «übernehmen» neben «Spielleitung: …». Das ist nur für einen abgesprochenen SL-Wechsel gedacht, und die App fragt vorher nach.
 - Es braucht **kein Konto** und **keinen eigenen Server**. Die Geräte verbinden sich über einen kostenlosen öffentlichen Vermittlungsserver (MQTT).
 - Wer den Raumcode kennt, kann mitlesen. Teile ihn nur mit deiner Gruppe. Am Tisch gehen Name, Klasse, TP, RK, Zustände und Würfe mit, dazu für die Spielleitung die Geschichte (Vorgeschichte, Stärken, Schwächen, Aussehen) und eine Übersicht der Werte und Fähigkeiten – nicht der ganze Held.
 - Der Online-Tisch ist für vertraute Runden gedacht: Wer im Raum ist, gilt als vertrauenswürdig. Eine absichtlich veränderte App könnte sich zum Beispiel als Spielleitung ausgeben. Für öffentliche Runden mit Unbekannten ist der Tisch nicht ausgelegt.
