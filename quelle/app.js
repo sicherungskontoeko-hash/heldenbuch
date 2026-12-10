@@ -5708,7 +5708,7 @@ function spellPicker(list, chosen, path, max, always) {
   return Object.entries(by)
     .map(
       ([lv, arr]) =>
-        (lv > 0 ? '<h4>Grad ' + lv + '</h4>' : '') +
+        (lv > 0 ? '<h4 data-g="' + lv + '">Grad ' + lv + '</h4>' : '') +
         '<div class="chips">' +
         arr
           .map((s) =>
@@ -6651,7 +6651,9 @@ function slotsRows(c) {
     sc.slots
       .map(
         (n, i) =>
-          '<div class="sl"><small>Grad ' +
+          '<div class="sl" data-g="' +
+          (i + 1) +
+          '"><small>Grad ' +
           (i + 1) +
           '</small>' +
           pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0, 'Zauberplatz Grad ' + (i + 1)) +
@@ -6659,7 +6661,9 @@ function slotsRows(c) {
       )
       .join('') +
     (sc.pact
-      ? '<div class="sl"><small>Pakt (Grad ' +
+      ? '<div class="sl" data-g="' +
+        sc.pact.lvl +
+        '"><small>Pakt (Grad ' +
         sc.pact.lvl +
         ')</small>' +
         pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
@@ -6818,7 +6822,9 @@ function slotsMini(c) {
     sc.slots
       .map(
         (n, i) =>
-          '<div class="sl"><small>Grad ' +
+          '<div class="sl" data-g="' +
+          (i + 1) +
+          '"><small>Grad ' +
           (i + 1) +
           '</small>' +
           pips('slots.' + (i + 1), n, +P.slots[i + 1] || 0, 'Zauberplatz Grad ' + (i + 1)) +
@@ -6826,7 +6832,9 @@ function slotsMini(c) {
       )
       .join('') +
     (sc.pact
-      ? '<div class="sl"><small>Pakt (Grad ' +
+      ? '<div class="sl" data-g="' +
+        sc.pact.lvl +
+        '"><small>Pakt (Grad ' +
         sc.pact.lvl +
         ')</small>' +
         pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
@@ -6897,7 +6905,9 @@ function spellBlock(c) {
     h += '<div class="slots">';
     sc.slots.forEach((n, i) => {
       h +=
-        '<div class="sl"><span>Grad ' +
+        '<div class="sl" data-g="' +
+        (i + 1) +
+        '"><span>Grad ' +
         (i + 1) +
         '</span>' +
         pips('slots.' + (i + 1), n, +(P.slots[i + 1] || 0), 'Zauberplatz Grad ' + (i + 1)) +
@@ -6905,7 +6915,9 @@ function spellBlock(c) {
     });
     if (sc.pact)
       h +=
-        '<div class="sl"><span>Paktplätze · Grad ' +
+        '<div class="sl" data-g="' +
+        sc.pact.lvl +
+        '"><span>Paktplätze · Grad ' +
         sc.pact.lvl +
         '</span>' +
         pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
@@ -6946,7 +6958,7 @@ function spellBlock(c) {
   for (const x of all) {
     if (x.s.lvl !== lv) {
       lv = x.s.lvl;
-      h += '<h4>' + (lv ? 'Grad ' + lv : 'Zaubertricks') + '</h4>';
+      h += '<h4' + (lv ? ' data-g="' + lv + '">Grad ' + lv : '>Zaubertricks') + '</h4>';
     }
     h += castCard(x, c);
   }
