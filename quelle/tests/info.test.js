@@ -36,7 +36,7 @@ const shots = process.argv[3];
     /* Fertigkeiten */
     await p.evaluate(() => { S.step = 3; render(); });
     const skI = await p.locator('#view .chipw .ii').count(); T(dev.n + ': ⓘ an Fertigkeiten', skI >= 4, skI);
-    await tap('#view .chipw:has([data-path="classSkills"]) .ii'); T(dev.n + ': Fertigkeitskarte mit Erklärung und Wert', await p.evaluate(() => $('.infodlg .itx').textContent.length > 30 && /Für dich/.test($('.infodlg').textContent)));
+    await tap('#view .chipw:has([data-path="classSkills"]:not([disabled])) .ii'); /* G-01: Fertigkeiten aus dem Hintergrund sind gesperrt – die erste wählbare nehmen */ T(dev.n + ': Fertigkeitskarte mit Erklärung und Wert', await p.evaluate(() => $('.infodlg .itx').textContent.length > 30 && /Für dich/.test($('.infodlg').textContent)));
     if (shots) await p.screenshot({ path: path.join(shots, dev.n + '-fertigkeit.png') });
     await tap('.infodlg .ipick'); T(dev.n + ': Fertigkeit über Karte gewählt', await p.evaluate(() => cur().classSkills.length === 1));
     /* Zauber */
