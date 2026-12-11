@@ -560,10 +560,16 @@ function abilRolled(ch) {
     ? r.slice()
     : null;
 }
-/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann in der üblichen Reihenfolge */
+/* G-02 (Grosstest 11.12.): nach den Hauptattributen zuerst Konstitution (TP) und Geschicklichkeit (RK, Initiative),
+   Stärke zuletzt – vorher lag z. B. beim Magier die 14 auf Stärke */
+const ABIL_NEXT = ['con', 'dex', 'wis', 'cha', 'int', 'str'];
+function abilOrder(cls) {
+  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
+  return prim.concat(ABIL_NEXT.filter((a) => !prim.includes(a)));
+}
+/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann nach abilOrder */
 function abilAssign(ch, vals) {
-  const prim = (CLASSES[ch.cls] && CLASSES[ch.cls].prim) || [];
-  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const order = abilOrder(ch.cls);
   const sorted = vals.slice().sort((x, y) => y - x);
   ch.base = {};
   order.forEach((a, i) => (ch.base[a] = sorted[i]));
@@ -572,8 +578,7 @@ function abilAssign(ch, vals) {
    die höchsten Werte und +2 liegen von Anfang an auf ihren Hauptattributen. Selbst Verteiltes bleibt unangetastet. */
 const ABIL_STD = [15, 14, 13, 12, 10, 8];
 function abilAuto(ch, cls) {
-  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
-  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const order = abilOrder(cls);
   /* Standardwerte und 4W6 sind getrennte Wege: gewürfelte Werte nur, solange «4W6 würfeln» gewählt ist */
   const sorted = ((ch.method === 'roll' && abilRolled(ch)) || ABIL_STD).slice().sort((x, y) => y - x);
   const b = {};

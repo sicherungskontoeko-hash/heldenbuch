@@ -102,6 +102,11 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const p = CLASSES.wiz.prim[0];
     return (h.bg !== bg0 && (BACKGROUNDS[h.bg].abil || []).includes(p) && +h.bgPlus[p] === 2 && h.base[p] + 2 >= Math.max(...AB.map((k) => h.base[k] + (+h.bgPlus[k] || 0)))) || { bg: h.bg, plus: h.bgPlus, base: h.base };
   });
+  await t('G-02: nach dem Hauptattribut kommt Konstitution, Stärke zuletzt (Magier)', () => {
+    const h = fresh();
+    act('setCls', 'wiz');
+    return (h.base.int === 15 && h.base.con === 14 && h.base.dex === 13 && h.base.str === 8) || h.base;
+  });
   await t('G-01: selbst gewählter Hintergrund bleibt beim Klassenwechsel', () => {
     const h = fresh();
     const own = Object.keys(BACKGROUNDS).find((k) => k !== h.bg && !(BACKGROUNDS[k].abil || []).includes(CLASSES.wiz.prim[0]));
