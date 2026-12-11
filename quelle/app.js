@@ -11890,7 +11890,17 @@ document.addEventListener('click', (ev) => {
           (ch.method === 'standard' || ch.method === 'roll') &&
           (abilSame(ch.base, abilAuto(ch, ch.cls)) || (ch.method === 'standard' && abilSame(ch.base, newChar().base)));
         const autoBg = bgPlusSame(ch.bgPlus, bgAutoPlus(ch, ch.cls)) || (oldPlus && bgPlusSame(ch.bgPlus, oldPlus));
+        /* G-01 (Grosstest 11.12.): unberührter Standard-Hintergrund (Soldat) folgt der Empfehlung der Klasse –
+           sonst landet z. B. der Magier ohne Zutun bei STÄ 16 und INT 15 */
+        const autoBgPick = autoBg && ch.bg === newChar().bg && !ch.bgFeat && !(ch.startKit && ch.startKit.bg);
         if (autoAbil) ch.base = abilAuto(ch, arg);
+        if (autoBgPick) {
+          const sg = bgSuggest({ cls: CLASSES[arg], char: Object.assign({}, ch, { cls: arg }) });
+          if (sg && sg !== ch.bg && BACKGROUNDS[sg]) {
+            if (typeof kitUndo === 'function') kitUndo(ch, 'bg');
+            ch.bg = sg;
+          }
+        }
         if (autoBg) ch.bgPlus = bgAutoPlus(ch, arg);
         if (typeof kitUndo === 'function') kitUndo(ch, 'cls'); /* PL-03: Startpaket der alten Klasse heraus */
         ch.multi = (ch.multi || []).filter((m) => m.cls !== arg);

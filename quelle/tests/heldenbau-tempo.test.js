@@ -95,6 +95,20 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     act('setCls', 'wiz');
     return +h.bgPlus[CLASSES.wiz.prim[0]] === 2 || h.bgPlus;
   });
+  await t('G-01: unberührter Standard-Hintergrund folgt der Klasse (Magier → Empfehlung mit INT +2)', () => {
+    const h = fresh();
+    const bg0 = h.bg;
+    act('setCls', 'wiz');
+    const p = CLASSES.wiz.prim[0];
+    return (h.bg !== bg0 && (BACKGROUNDS[h.bg].abil || []).includes(p) && +h.bgPlus[p] === 2 && h.base[p] + 2 >= Math.max(...AB.map((k) => h.base[k] + (+h.bgPlus[k] || 0)))) || { bg: h.bg, plus: h.bgPlus, base: h.base };
+  });
+  await t('G-01: selbst gewählter Hintergrund bleibt beim Klassenwechsel', () => {
+    const h = fresh();
+    const own = Object.keys(BACKGROUNDS).find((k) => k !== h.bg && !(BACKGROUNDS[k].abil || []).includes(CLASSES.wiz.prim[0]));
+    act('setBg', own);
+    act('setCls', 'wiz');
+    return h.bg === own || h.bg;
+  });
   await t('R1-05: doppelt gewählte Fertigkeit erscheint unter «Hier noch offen»', () => {
     const h = fresh();
     const bgSk = (bgOf(h).skills || [])[0];
