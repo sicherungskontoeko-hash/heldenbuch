@@ -560,10 +560,16 @@ function abilRolled(ch) {
     ? r.slice()
     : null;
 }
-/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann in der üblichen Reihenfolge */
+/* G-02 (Grosstest 11.12.): nach den Hauptattributen zuerst Konstitution (TP) und Geschicklichkeit (RK, Initiative),
+   Stärke zuletzt – vorher lag z. B. beim Magier die 14 auf Stärke */
+const ABIL_NEXT = ['con', 'dex', 'wis', 'cha', 'int', 'str'];
+function abilOrder(cls) {
+  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
+  return prim.concat(ABIL_NEXT.filter((a) => !prim.includes(a)));
+}
+/* Höchste Werte zuerst auf die Hauptattribute der Klasse, dann nach abilOrder */
 function abilAssign(ch, vals) {
-  const prim = (CLASSES[ch.cls] && CLASSES[ch.cls].prim) || [];
-  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const order = abilOrder(ch.cls);
   const sorted = vals.slice().sort((x, y) => y - x);
   ch.base = {};
   order.forEach((a, i) => (ch.base[a] = sorted[i]));
@@ -572,8 +578,7 @@ function abilAssign(ch, vals) {
    die höchsten Werte und +2 liegen von Anfang an auf ihren Hauptattributen. Selbst Verteiltes bleibt unangetastet. */
 const ABIL_STD = [15, 14, 13, 12, 10, 8];
 function abilAuto(ch, cls) {
-  const prim = (CLASSES[cls] && CLASSES[cls].prim) || [];
-  const order = prim.concat(AB.filter((a) => !prim.includes(a)));
+  const order = abilOrder(cls);
   /* Standardwerte und 4W6 sind getrennte Wege: gewürfelte Werte nur, solange «4W6 würfeln» gewählt ist */
   const sorted = ((ch.method === 'roll' && abilRolled(ch)) || ABIL_STD).slice().sort((x, y) => y - x);
   const b = {};
@@ -11890,7 +11895,17 @@ document.addEventListener('click', (ev) => {
           (ch.method === 'standard' || ch.method === 'roll') &&
           (abilSame(ch.base, abilAuto(ch, ch.cls)) || (ch.method === 'standard' && abilSame(ch.base, newChar().base)));
         const autoBg = bgPlusSame(ch.bgPlus, bgAutoPlus(ch, ch.cls)) || (oldPlus && bgPlusSame(ch.bgPlus, oldPlus));
+        /* G-01 (Grosstest 11.12.): unberührter Standard-Hintergrund (Soldat) folgt der Empfehlung der Klasse –
+           sonst landet z. B. der Magier ohne Zutun bei STÄ 16 und INT 15 */
+        const autoBgPick = autoBg && ch.bg === newChar().bg && !ch.bgFeat && !(ch.startKit && ch.startKit.bg);
         if (autoAbil) ch.base = abilAuto(ch, arg);
+        if (autoBgPick) {
+          const sg = bgSuggest({ cls: CLASSES[arg], char: Object.assign({}, ch, { cls: arg }) });
+          if (sg && sg !== ch.bg && BACKGROUNDS[sg]) {
+            if (typeof kitUndo === 'function') kitUndo(ch, 'bg');
+            ch.bg = sg;
+          }
+        }
         if (autoBg) ch.bgPlus = bgAutoPlus(ch, arg);
         if (typeof kitUndo === 'function') kitUndo(ch, 'cls'); /* PL-03: Startpaket der alten Klasse heraus */
         ch.multi = (ch.multi || []).filter((m) => m.cls !== arg);
