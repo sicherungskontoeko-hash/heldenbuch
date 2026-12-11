@@ -54,6 +54,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle # Abhängigkeiten aus dem Cache statt bei jedem Lauf von Maven Central (dort 429 Too Many Requests)
       - name: Android-SDK prüfen
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
@@ -71,7 +72,12 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # Maven Central drosselt GitHub-Runner zeitweise (429): bis zu drei Versuche mit Pause
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            [ "$i" = 3 ] || { echo "APK-Bau fehlgeschlagen (Versuch $i), neuer Versuch in $((i * 90)) s"; sleep $((i * 90)); }
+          done
+          exit 1
       - name: APK umbenennen
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Fablecrown.apk
       - uses: actions/upload-artifact@v6
