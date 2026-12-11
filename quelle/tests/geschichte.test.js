@@ -56,12 +56,20 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t('Schwäche aus der Liste wählen: gespeichert, mit Erklärung angezeigt', () => {
     const h = mk();
     const s = document.querySelector('select[data-story-add="flaws"]');
-    s.value = 'Spielsüchtig';
+    s.value = 'Ein unbedachter Schwur';
     s.dispatchEvent(new Event('change', { bubbles: true }));
     const li = document.querySelector('[data-story="flaws"] .storyitems li');
     return (
-      (h.story.flaws[0] === 'Spielsüchtig' && /setzt man mehr, als man hat/.test(li?.textContent || '')) || h.story
+      (h.story.flaws[0] === 'Ein unbedachter Schwur' && /einer Fee etwas versprochen/.test(li?.textContent || '')) || h.story
     );
+  });
+  await t('Schwäche aus der alten Liste (bis 1.9.89): Erklärung bleibt, wird nicht mehr angeboten', () => {
+    const h = mk();
+    h.story = { flaws: ['Spielsüchtig'] };
+    render();
+    const li = document.querySelector('[data-story="flaws"] .storyitems li');
+    const opts = [...document.querySelectorAll('select[data-story-add="flaws"] option')].map((o) => o.value);
+    return (/setzt man mehr, als man hat/.test(li?.textContent || '') && !opts.includes('Spielsüchtig') && opts.includes('Würfel im Blut')) || { li: li?.textContent, n: opts.length };
   });
   await t('Eigene Stärke eintragen, Eintrag entfernen, Würfeln gibt je einen neuen', () => {
     const h = mk();

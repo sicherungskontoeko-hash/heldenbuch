@@ -42,6 +42,126 @@ const STORY_TRAITS = [
   'Neugierig auf alles, was glänzt, summt oder verboten ist'
 ];
 const STORY_FLAWS = [
+  [
+    'Würfel im Blut',
+    'Klappern irgendwo Würfel, sitzt du schon am Tisch. Den Ring deiner Mutter hast du zweimal verpfändet und einmal zurückgewonnen.'
+  ],
+  [
+    'Schulden bei der Diebesgilde',
+    'Irgendwo zählt ein Mann mit Narbe die Tage, bis du zahlst. Er weiss, in welchen Gasthäusern du gern übernachtest.'
+  ],
+  [
+    'Steckbrief mit deinem Gesicht',
+    'In einer Stadt hängt dein Bild an jeder Mauer, schlecht gezeichnet, aber erkennbar. Ob du es warst, weisst nur du.'
+  ],
+  [
+    'Falscher Name',
+    'Unter deinem echten Namen sucht man dich. Den jetzigen hast du einem Toten abgenommen – samt seinen Feinden.'
+  ],
+  [
+    'Ein Ding, das nicht dir gehört',
+    'Ganz unten in deinem Gepäck liegt es, sorgfältig eingewickelt. Der rechtmässige Besitzer sucht es noch.'
+  ],
+  [
+    'Klebrige Finger',
+    'Ein Löffel aus dem Gasthaus, ein Siegelring vom Marktstand – du merkst es meist erst, wenn du abends die Taschen leerst.'
+  ],
+  [
+    'Gold glänzt heller als Freundschaft',
+    'Du magst deine Gefährten. Aber vor einem Haufen Münzen rechnest du zuerst, wie viel davon deins sein könnte.'
+  ],
+  [
+    'Drückt jeden Hebel',
+    'Ein Hebel ohne Beschriftung, eine Truhe mit drei Schlössern, eine Inschrift, die niemand lesen kann: Du musst wissen, was passiert. Jetzt.'
+  ],
+  [
+    'Hungrig nach verbotenem Wissen',
+    'Ein versiegeltes Buch ist für dich keine Warnung, sondern eine Einladung. Du hast schon Seiten gelesen, die besser verbrannt worden wären.'
+  ],
+  [
+    'Ein unbedachter Schwur',
+    'Betrunken hast du einer Fee etwas versprochen. Du weisst nicht mehr genau, was. Sie schon.'
+  ],
+  [
+    'Eine Liste mit Namen',
+    'Fünf Namen, zwei durchgestrichen. Taucht einer der anderen drei auf, ist alles andere zweitrangig.'
+  ],
+  [
+    'Ein Rivale mit langem Gedächtnis',
+    'Irgendwo gibt es jemanden, der alles kann, was du kannst, nur ein bisschen besser – und der dafür sorgt, dass du es weisst.'
+  ],
+  [
+    'Der grösste Held, den es nie gab',
+    'Den Drachen, den du angeblich erschlagen hast, gibt es nicht. Leider glauben inzwischen ein paar Leute die Geschichte und erwarten Taten.'
+  ],
+  [
+    'Will in die Lieder',
+    'Jede Heldentat braucht Zeugen, am besten einen Barden. Was niemand gesehen hat, ist für dich nicht passiert.'
+  ],
+  ['Muss das letzte Wort haben', 'Auch gegenüber dem Richter. Auch gegenüber dem Oger. Vor allem gegenüber dem Oger.'],
+  ['Jähzorn', 'Ein falsches Wort über deine Herkunft, und der Krug fliegt. Später tut es dir leid, meistens.'],
+  [
+    'Verlieren ist keine Option',
+    'Armdrücken, Kartenspiel, Wettlauf zum Brunnen: Wer gegen dich gewinnt, hat keine Ruhe, bis die Revanche steht.'
+  ],
+  [
+    'Trinkt, um zu vergessen',
+    'Ab dem dritten Becher wirst du ehrlich, ab dem fünften erzählst du Dinge, die besser niemand wüsste.'
+  ],
+  [
+    'Spricht im Schlaf',
+    'Wer neben dir Wache hält, hört Namen, Orte und einmal ein Losungswort. Am Morgen weisst du von nichts.'
+  ],
+  ['Etwas folgt dir im Traum', 'Jede Nacht dieselbe Gestalt am Ende eines Gangs, jede Nacht einen Schritt näher.'],
+  [
+    'Ein Fluch, an den du glaubst',
+    'Eine alte Frau hat dir Unglück bis ans Lebensende gewünscht. Seither gibst du ihr die Schuld an allem, was schiefgeht.'
+  ],
+  [
+    'Sieht Zeichen in allem',
+    'Ein schwarzer Vogel links vom Weg, verschüttetes Salz, drei Krähen auf einem Dach: Heute ist kein guter Tag, um durch diese Tür zu gehen.'
+  ],
+  ['Enge Gänge', 'In Stollen und Kriechgängen wird dir die Luft knapp. Du redest dann zu viel und zu schnell.'],
+  [
+    'Mutig nur mit Publikum',
+    'Vor Zuschauern stehst du in der ersten Reihe. Allein im Dunkeln zählst du die Schritte zum Ausgang.'
+  ],
+  [
+    'Gefallener Adel',
+    'Dein Name stand einst auf Urkunden, heute auf Schuldscheinen. Du sprichst noch wie bei Hof und erwartest, dass man dir die Tür aufhält.'
+  ],
+  [
+    'Eitel wie ein Pfau',
+    'Vor jedem Auftritt wird das Haar gerichtet und der Mantel ausgebürstet, auch wenn draussen schon die Glocken läuten.'
+  ],
+  [
+    'Wachen sind keine Freunde',
+    'Uniform, Wappen, Amtsstube: Du sagst ihnen nichts, auch wenn sie helfen wollen. Gerade dann nicht.'
+  ],
+  [
+    'Kämpft nur fair',
+    'Kein Hieb in den Rücken, kein Gift, keine Lüge vor dem Duell. Auch dann nicht, wenn der Gegner sich an nichts davon hält.'
+  ],
+  [
+    'Kann bei Unrecht nicht wegsehen',
+    'Ein Händler schlägt seinen Knecht, eine Wache schikaniert ein Kind – und schon stehst du dazwischen, egal wie viele Wachen um die Ecke kommen.'
+  ],
+  [
+    'Glaubt jede traurige Geschichte',
+    'Ein Kind mit Tränen in den Augen, eine Witwe ohne Brot – deine Börse ist offen, bevor jemand «Falle» sagen kann.'
+  ],
+  [
+    'Rettet jedes Tier',
+    'Der hinkende Hund, die Katze im Brunnen, das Pony auf dem Weg zum Schlachter. Euer Lager sieht langsam aus wie ein Wanderzirkus.'
+  ],
+  [
+    'Ein Geschwister läuft dir nach',
+    'Du hast es verboten. Trotzdem sitzt es wieder am Lagerfeuer, mit einem Holzschwert und grossen Plänen.'
+  ]
+];
+/* Bis 1.9.89 angebotene Schwächen: bleiben für gespeicherte Helden lesbar (Erklärsatz, Export), werden aber nicht mehr
+   angeboten (PO 11.12.: «spannendere»). */
+const STORY_FLAWS_OLD = [
   ['Spielsüchtig', 'Wird irgendwo gespielt, setzt man mehr, als man hat.'],
   ['Lange Finger', 'Was Fremden gehört und herumliegt, wandert in die eigene Tasche.'],
   ['Gierig', 'Für genug Gold wirkt jeder Auftrag harmlos.'],
@@ -116,7 +236,10 @@ function storyOf(ch) {
   if (!storyRec(ch.story)) ch.story = {};
   return ch.story;
 }
-const storyDesc = (k, name) => (STORY_LISTS[k].list().find(([n]) => n === name) || [])[1] || '';
+const storyDesc = (k, name) =>
+  (STORY_LISTS[k].list().find(([n]) => n === name) ||
+    (k === 'flaws' && STORY_FLAWS_OLD.find(([n]) => n === name)) ||
+    [])[1] || '';
 /* ---------- Bogen, Reiter «Geschichte» ---------- */
 function storyInput(path, val, ph, max = STORY_MAX.line) {
   return (
