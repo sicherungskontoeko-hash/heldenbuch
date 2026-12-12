@@ -5290,6 +5290,8 @@ XA.txSend = (t, a, p, ch) => {
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];
   S.txCode = c;
   HBDB.doc('transfer/' + c).set({ heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() });
+  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now() }));
+  txOutWatch();
   pushLog({ label: 'Übertragung bereit', total: c, detail: 'Gib diesen Code auf dem anderen Gerät ein.' });
   render();
 };
@@ -5349,6 +5351,84 @@ XA.txRecv = () => {
   if (done && off) stop();
 };
 let txRecvStop = null;
+/* PO 12.12.: Übertragung verschiebt. Das Sendegerät merkt sich den offenen Code (hb_txOut, höchstens 7 Tage) und wartet
+   auf die Bestätigung des Empfängers (transfer/<Code>/got). Dann fragt es, ob der Held hier entfernt werden soll –
+   sonst gibt es ihn zweimal, und am Tisch taucht er doppelt auf. */
+const TX_OUT = 'hb_txOut',
+  TX_OUT_MS = 7 * 864e5;
+let txOutOff = null;
+function txOutClear() {
+  try {
+    localStorage.removeItem(TX_OUT);
+  } catch (e) {}
+}
+function txOutGet() {
+  try {
+    const o = JSON.parse(hbLs.get(TX_OUT, 'null'));
+    if (o && typeof o.code === 'string' && /^[A-Z0-9]{4,12}$/.test(o.code) && typeof o.id === 'string') return o;
+  } catch (e) {}
+  return null;
+}
+function txOutWatch() {
+  const o = txOutGet();
+  if (txOutOff) {
+    const f = txOutOff;
+    txOutOff = null;
+    f();
+  }
+  if (!o) return;
+  if (!(Date.now() - (+o.t || 0) < TX_OUT_MS) || !S.chars[o.id]) {
+    txOutClear();
+    return;
+  }
+  const r = HBDB.doc('transfer/' + o.code + '/got');
+  const off = r.onSnapshot((snap) => {
+    if (!snap.exists || txOutOff !== off) return;
+    txOutOff = null;
+    setTimeout(off, 0);
+    txOutClear();
+    r.delete();
+    txOutDone(o);
+  });
+  txOutOff = off;
+}
+function txOutDone(o) {
+  const ch = S.chars[o.id];
+  if (S.txCode === o.code) S.txCode = '';
+  if (!ch) return;
+  const name = ch.name || 'Held';
+  pushLog({ label: 'Übertragung', total: '✓', detail: name + ' ist auf dem anderen Gerät angekommen.' });
+  ynShow(
+    name +
+      ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
+      name +
+      ' zweimal, und am Tisch taucht der Held doppelt auf.',
+    (yes) => {
+      if (!yes || !S.chars[o.id]) {
+        render();
+        return;
+      }
+      const wasCur = S.cur === o.id,
+        atTable = wasCur && !!S.camp;
+      if (atTable) leaveCamp();
+      delete S.chars[o.id];
+      persist('c', o.id);
+      if (wasCur) S.cur = Object.keys(S.chars)[0] || null;
+      if (!S.cur && (S.view === 'sheet' || S.view === 'build')) S.view = 'heroes';
+      render();
+      bannerToast(
+        'Übertragen',
+        name + ' ist jetzt nur noch auf dem anderen Gerät.' + (atTable ? ' Du hast den Tisch hier verlassen.' : '')
+      );
+    }
+  );
+}
+if (typeof window !== 'undefined')
+  setTimeout(() => {
+    try {
+      txOutWatch();
+    } catch (e) {}
+  }, 1500);
 const TX_RECV_MS = 120000;
 /* FC-002: Übertragung erst löschen, wenn die lokale Speicherung bestätigt ist; sonst bleibt der Code gültig */
 function txSettle(d, st, t0 = Date.now()) {
@@ -5362,6 +5442,8 @@ function txSettle(d, st, t0 = Date.now()) {
   }
   if (st === 'ok') {
     d.delete();
+    /* PO 12.12.: Empfang bestätigen, damit das Sendegerät seine Kopie entfernen kann (verschieben statt kopieren) */
+    HBDB.doc(d.path + '/got').set({ t: Date.now() });
     S.txCode = '';
     return;
   }
