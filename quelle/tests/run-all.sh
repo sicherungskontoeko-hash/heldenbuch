@@ -257,6 +257,9 @@ run "Erschaffen einmal: im Bau bis Losspielen, Bearbeiten und Stufenaufstieg im 
 run "Fehltipps: Heldenwechsel am Tisch, Verlassen, Spielleitung abgeben, Gegner entfernen, Chronik löschen nur mit Rückfrage (fehltipps.test.js)" node tests/fehltipps.test.js
 run "Übertragung verschiebt: Empfangsbestätigung, Sendegerät fragt «Hier entfernen?» (uebertragung.test.js)" node tests/uebertragung.test.js
 run "C-01: SL-Neustart stellt Spielleitung und laufenden Kampf wieder her (sl-neustart.test.js)" node tests/sl-neustart.test.js
+run "F6: Zugstand bleibt nach Neuladen im eigenen Zug erhalten (zugstand.test.js)" node tests/zugstand.test.js
+run "Begleiterzüge: Besitzer beendet den Zug, Monsterangriff auf Begleiter (begleiterzug.test.js)" node tests/begleiterzug.test.js
+run "PL-05/PL-06: Gegenstand übergeben, Rast-Übersicht der SL (uebergeben.test.js)" node tests/uebergeben.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js

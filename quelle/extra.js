@@ -3625,7 +3625,7 @@ function giveName(g) {
       : 'Gegenstand'
     : String(g.n || 'Gegenstand');
 }
-XA.giveOpen = (t, a) => {
+function giveOpenAct(t, a) {
   const ch = cur(),
     kind = t?.dataset?.kind;
   const x = ch && giveItemOf(ch, kind, a);
@@ -3669,8 +3669,8 @@ XA.giveOpen = (t, a) => {
       .join('') +
     '</div><div class="chips end"><button class="btn ghost" data-act="closeModal">Abbrechen</button></div></div>';
   m.hidden = false;
-};
-XA.giveGo = (t, a) => {
+}
+function giveGoAct(t, a) {
   const ch = cur(),
     kind = t?.dataset?.kind,
     ref = t?.dataset?.ref ?? '';
@@ -3720,7 +3720,7 @@ XA.giveGo = (t, a) => {
     if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
   }, 80);
   commitChar(ch);
-};
+}
 function giveSeen() {
   try {
     const v = JSON.parse(localStorage.getItem(GIVE_SEEN) || '[]');
@@ -4760,6 +4760,8 @@ const XA = {
     ch.inv.splice(i, 1);
     commitChar(ch);
   },
+  giveOpen: (t, a) => giveOpenAct(t, a) /* PL-05 */,
+  giveGo: (t, a) => giveGoAct(t, a),
   invNew: (t, a, p, ch) => {
     ch.inv = ch.inv || [];
     ch.inv.push({ n: 'Neuer Gegenstand', qty: 1, kg: 0 });
