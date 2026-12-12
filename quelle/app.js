@@ -4590,6 +4590,10 @@ function renderBuild(c) {
     if (!ch.building && c.level < 20)
       body +=
         '<p class="hint lvhint">Neue Stufe erreicht? <button class="btn sm" data-act="lvlUp">⬆ Stufenaufstieg</button> führt dich durch Trefferpunkte, neue Fähigkeiten und deine Wahlen. Die Zahl unten änderst du nur zum Korrigieren.</p>';
+    /* Start auf höherer Stufe (PO 12.12.): Die Wahlen dieser Stufen führt «Hier noch offen» mit Sprung zum passenden Schritt */
+    if (ch.building)
+      body +=
+        '<p class="hint lvhint">Beginnt eure Runde auf einer höheren Stufe? Stelle sie hier ein. Was dadurch dazukommt (Unterklasse, Attributserhöhung, Zauber, Expertise …), steht danach oben unter «Hier noch offen» – antippen führt zum richtigen Schritt.</p>';
     body +=
       '<div class="row">' +
       field(
@@ -8484,6 +8488,7 @@ function resSummary(c, P) {
     .filter((r) => r.max > 0 && r.max < 100 && !r.pool)
     .slice(0, 8)
     .map((r) => [String(r.n).slice(0, 40), left(r.max, (P.res || {})[r.k]), r.max]);
+  if (c.level > 0) o.h = [left(c.level, P.hdUsed), c.level]; /* PL-06: Trefferwürfel */
   return o;
 }
 function meDoc() {
@@ -8524,6 +8529,11 @@ function meDoc() {
     fb: typeof stMine === 'function' ? stMine() : [],
     /* PO 8.12.: Profil mit Geschichte und Werten für die Spielleitung (geschichte.js) */
     prof: typeof storyProf === 'function' ? storyProf(ch, c) : undefined,
+    /* PL-06/PL-05: zuletzt erhaltene Gruppenrast in diesem Raum, offene Übergaben an Mitspieler */
+    rest: (S.camp && nvPlain(ch.play.restBy) && ch.play.restBy[S.camp]) || '',
+    give: Array.isArray(ch.play.giveOut)
+      ? ch.play.giveOut.filter((g) => g && Date.now() - (+g.t || 0) < 24 * 3600e3).slice(-10)
+      : [],
     t: Date.now()
   };
 }
@@ -8637,8 +8647,29 @@ function playerDoc(v) {
     };
     if (Array.isArray(x.p) && n(x.p[0], 0, 9) != null && n(x.p[1], 0, 9) != null && n(x.p[2], 1, 9) != null)
       o.p = [x.p[0], x.p[1], x.p[2]];
+    if (Array.isArray(x.h) && n(x.h[0], 0, 99) != null && n(x.h[1], 1, 99) != null) o.h = [x.h[0], x.h[1]];
     return o;
   });
+  take('rest', (x) => (typeof x === 'string' && x.length <= 60 ? x : undefined));
+  take('give', (x, q) =>
+    NV.arr(
+      NV.obj(
+        {
+          id: NV_I,
+          to: NV_U,
+          k: NV.en(['it', 'inv']),
+          mi: NV.text(80),
+          n: NV.text(200),
+          qty: NV.num(1, 9999),
+          kg: NV.num(0, 1e4),
+          t: NV_T
+        },
+        ['id', 'to', 'k', 'qty', 't'],
+        false
+      ),
+      10
+    )(x, q)
+  );
   take('chk', (x, q) =>
     NV.arr(
       NV.obj({ id: NV_I, total: (v, p) => (v === '–' ? v : NV.num(-100, 200)(v, p)), t: NV_T }, ['id'], false),
@@ -8752,6 +8783,9 @@ function joinCamp(v, silent) {
       hpCheckPeers();
       try {
         if (typeof fbCollect === 'function') fbCollect(table);
+      } catch (e) {}
+      try {
+        if (typeof giveCollect === 'function') giveCollect(table); /* PL-05 */
       } catch (e) {}
       paintCamp();
     },
@@ -10824,6 +10858,7 @@ function order() {
         dex: +n.dex || 0,
         npc: true,
         ally: !!n.ally,
+        compOwner: (n.compId && n.compOwner) || '',
         hp: n.hp,
         hpMax: n.hpMax,
         ac: n.ac,
@@ -11227,6 +11262,8 @@ function paintTurn() {
   const o = order(),
     cur = curEntry();
   const mine = cur && cur.key === 'p:' + UID;
+  /* Begleiterzüge: Ist der eigene Begleiter am Zug, beendet der Besitzer dessen Zug (nicht nur die SL) */
+  const myComp = !!(cur && cur.npc && cur.ally && UID && cur.compOwner === UID);
   let next = null;
   if (cur) {
     const i = o.findIndex((x) => x.key === cur.key);
@@ -11244,17 +11281,19 @@ function paintTurn() {
     '</span>' +
     (mine
       ? '<b class="tbme">Du bist am Zug!</b>'
-      : cur
-        ? '<span>Am Zug: <b>' +
-          esc(cur.name) +
-          '</b>' +
-          (next
-            ? next.key === 'p:' + UID
-              ? ' · <b class="tbnext">danach du</b>'
-              : ' · danach ' + esc(next.name)
-            : '') +
-          '</span>'
-        : '<span>Kampf beginnt – Initiative würfeln</span>') +
+      : myComp
+        ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
+        : cur
+          ? '<span>Am Zug: <b>' +
+            esc(cur.name) +
+            '</b>' +
+            (next
+              ? next.key === 'p:' + UID
+                ? ' · <b class="tbnext">danach du</b>'
+                : ' · danach ' + esc(next.name)
+              : '') +
+            '</span>'
+          : '<span>Kampf beginnt – Initiative würfeln</span>') +
     '<span class="tbsp"></span>' +
     (meAway
       ? '<span class="tbaway">Du bist noch nicht im Kampf</span><button class="btn sm" data-act="initRoll">Eingreifen</button>'
@@ -11263,9 +11302,13 @@ function paintTurn() {
         : '') +
     (mine
       ? '<button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>'
-      : cur && (!S.meta.dm || isDM())
-        ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
-        : '') +
+      : myComp
+        ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
+          esc(cur.key) +
+          '">Begleiterzug beenden</button>'
+        : cur && (!S.meta.dm || isDM())
+          ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
+          : '') +
     (S.view !== 'camp' ? '<button class="link" data-act="view" data-arg="camp">Reihenfolge</button>' : '') +
     '</div>';
   document.body.classList.toggle('myturn', !!mine);
@@ -12460,6 +12503,11 @@ document.addEventListener('click', (ev) => {
     turnEnd: () => {
       if (hpEndBlocked()) {
         hpRetryEnd();
+        return;
+      }
+      if (t?.dataset?.comp) {
+        /* Begleiterzug: nur solange genau dieser Begleiter am Zug ist; der eigene Zugstand bleibt */
+        if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
         return;
       }
       nextTurn();

@@ -890,6 +890,8 @@ function charShapeErrors(o) {
     for (const k of ['condManual', 'effCond', 'effOwn'])
       listOf(P, k, q, (v) => typeof v === 'string' && ownKey(COND, v), 'gültiger Zustand');
     listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
+    listOf(P, 'giveIn', q, (v) => typeof v === 'string', 'Text');
+    listOf(P, 'giveOut', q, rec, 'ein Objekt');
     recOf(P, 'slots', q, usedCount, 'eine nichtnegative ganze Zahl');
     recOf(P, 'res', q, usedCount, 'eine nichtnegative ganze Zahl');
     recOf(P, 'camps', q, isNumS, 'eine Zahl');

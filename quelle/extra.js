@@ -1518,6 +1518,7 @@ function gearBlock(c, inBuilder) {
             (d.wpn && (x.w === '' || x.w == null) ? ' <em>Wähle die Waffe, damit der Bonus wirkt.</em>' : '') +
             '</small></div><div class="chips">' +
             ctl +
+            giveBtn('it', x.uid) +
             '<button class="x" data-act="itDel" data-arg="' +
             esc(x.uid) +
             '" aria-label="Entfernen">×</button></div></div>'
@@ -1575,7 +1576,9 @@ function gearBlock(c, inBuilder) {
             esc(i) +
             '" data-d="1" aria-label="einen dazu">+</button></div><label class="kg">' +
             num('inv.' + i + '.kg', g.kg || 0, 'step="0.1" min="0" aria-label="Gewicht pro Stück in kg"') +
-            '<span>kg</span></label><button class="x" data-act="invDel" data-arg="' +
+            '<span>kg</span></label>' +
+            giveBtn('inv', i) +
+            '<button class="x" data-act="invDel" data-arg="' +
             esc(i) +
             '" aria-label="Entfernen">×</button></div></div>'
         )
@@ -3591,6 +3594,219 @@ function npcState(x) {
   return p >= 1 ? 'unverletzt' : p > 0.5 ? 'leicht verletzt' : p > 0.25 ? 'schwer verletzt' : 'am Ende';
 }
 
+/* ---------- Gegenstand übergeben (PL-05/FC-04, PO 12.12.) ----------
+   Ein Spieler gibt Ausrüstung oder einen magischen Gegenstand einem Mitspieler am Tisch. Die Übergabe reist im Spielerdokument
+   des Gebers (Feld `give`, höchstens 10, 24 h); das Gerät des Empfängers nimmt sie genau einmal auf (gemerkt je Gerät und Held).
+   Beim Geber ist der Gegenstand sofort weg; ↶ und «Zug zurückspulen» reichen danach nicht über die Übergabe zurück. */
+const GIVE_MS = 24 * 3600e3,
+  GIVE_SEEN = 'hb_givein';
+function giveTargets() {
+  return S.camp && DB ? players().filter(([u, p]) => u !== UID && p && p.char && p.char !== '?') : [];
+}
+function giveBtn(kind, ref) {
+  return giveTargets().length
+    ? '<button class="x give" data-act="giveOpen" data-kind="' +
+        kind +
+        '" data-arg="' +
+        esc(ref) +
+        '" aria-label="An Mitspieler übergeben" title="An Mitspieler übergeben">⇄</button>'
+    : '';
+}
+function giveItemOf(ch, kind, ref) {
+  if (kind === 'it') return (ch.items || []).find((y) => y && y.uid === ref) || null;
+  const i = Number(ref);
+  const x = kind === 'inv' && ref !== '' && Number.isInteger(i) && i >= 0 ? (ch.inv || [])[i] : null;
+  return x && typeof x === 'object' ? x : null;
+}
+function giveName(g) {
+  return g.k === 'it' || g.mi
+    ? ownKey(MAGIC_ITEMS, g.mi || g.id)
+      ? MAGIC_ITEMS[g.mi || g.id].name
+      : 'Gegenstand'
+    : String(g.n || 'Gegenstand');
+}
+XA.giveOpen = (t, a) => {
+  const ch = cur(),
+    kind = t?.dataset?.kind;
+  const x = ch && giveItemOf(ch, kind, a);
+  if (!x) return;
+  const ps = giveTargets();
+  if (!ps.length) {
+    bannerToast('Niemand am Tisch', 'Übergeben geht nur an Mitspieler, die gerade am Tisch sind.');
+    return;
+  }
+  const name = kind === 'it' ? giveName({ mi: x.id }) : giveName(x);
+  const have = Math.max(1, Math.floor(+x.qty || 1));
+  S.modal = 'give';
+  const m = $('#modal');
+  m.innerHTML =
+    '<div class="dlg" role="dialog" aria-modal="true" aria-label="Gegenstand übergeben"><h2>' +
+    esc(name) +
+    ' übergeben</h2>' +
+    (have > 1
+      ? '<label class="fld">Anzahl (von ' +
+        have +
+        ') <input type="number" id="giveQty" min="1" max="' +
+        have +
+        '" value="1" inputmode="numeric"></label>'
+      : '') +
+    '<p class="hint">An wen? Der Gegenstand verschwindet hier und erscheint beim Mitspieler. Zurückholen geht nur, indem er ihn dir wieder gibt.</p><div class="chips">' +
+    ps
+      .map(
+        ([u, p]) =>
+          '<button class="btn" data-act="giveGo" data-arg="' +
+          esc(u) +
+          '" data-kind="' +
+          esc(kind) +
+          '" data-ref="' +
+          esc(a) +
+          '" data-name="' +
+          esc(name) +
+          '">' +
+          esc(typeof tableCharLabel === 'function' ? tableCharLabel(u, p) : p.char) +
+          '</button>'
+      )
+      .join('') +
+    '</div><div class="chips end"><button class="btn ghost" data-act="closeModal">Abbrechen</button></div></div>';
+  m.hidden = false;
+};
+XA.giveGo = (t, a) => {
+  const ch = cur(),
+    kind = t?.dataset?.kind,
+    ref = t?.dataset?.ref ?? '';
+  const x = ch && giveItemOf(ch, kind, ref);
+  const close = () => {
+    S.modal = null;
+    $('#modal').hidden = true;
+  };
+  const name = x ? (kind === 'it' ? giveName({ mi: x.id }) : giveName(x)) : '';
+  if (!x || name !== t.dataset.name) {
+    close();
+    bannerToast('Nicht übergeben', 'Der Gegenstand hat sich inzwischen verändert. Bitte noch einmal wählen.');
+    return;
+  }
+  const p = (S.table || {})[a];
+  if (!p || a === UID || !giveTargets().some(([u]) => u === a)) {
+    close();
+    bannerToast('Nicht übergeben', 'Der Mitspieler ist nicht mehr am Tisch.');
+    return;
+  }
+  const have = Math.max(1, Math.floor(+x.qty || 1));
+  const n = Math.max(1, Math.min(have, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
+  if (g.k === 'it') g.mi = x.id;
+  else {
+    g.n = String(x.n || 'Gegenstand').slice(0, 200);
+    g.kg = Math.max(0, +x.kg || 0);
+  }
+  if (n >= have) {
+    const L = g.k === 'it' ? ch.items : ch.inv;
+    L.splice(L.indexOf(x), 1);
+  } else x.qty = have - n;
+  const P = ch.play;
+  P.giveOut = (Array.isArray(P.giveOut) ? P.giveOut : [])
+    .filter((o) => o && Date.now() - (+o.t || 0) < GIVE_MS)
+    .concat([g])
+    .slice(-10);
+  close();
+  const what = name + (n > 1 ? ' ×' + n : '');
+  pushLog({ cid: ch.id, label: 'Übergeben an ' + p.char, total: '⇄', detail: what, share: true });
+  bannerToast('Übergeben', what + ' an ' + p.char + '.');
+  /* Kein ↶ über die Übergabe hinweg: sonst gäbe es den Gegenstand zweimal */
+  setTimeout(() => {
+    S.undo = (S.undo || []).filter((u) => u.id !== ch.id);
+    S.redo = (S.redo || []).filter((u) => u.id !== ch.id);
+    if (S.turnSnap) delete S.turnSnap[ch.id];
+    if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
+  }, 80);
+  commitChar(ch);
+};
+function giveSeen() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GIVE_SEEN) || '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch (e) {
+    return [];
+  }
+}
+function giveCollect(table) {
+  const ch = cur();
+  if (!ch || !S.camp) return;
+  const P = ch.play;
+  const seen = new Set(giveSeen().concat(Array.isArray(P.giveIn) ? P.giveIn : []));
+  const got = [],
+    ids = [];
+  for (const [u, p] of Object.entries(table || {})) {
+    if (u === UID) continue;
+    for (const g of p.give || []) {
+      if (g.to !== UID || seen.has(g.id)) continue;
+      seen.add(g.id);
+      ids.push(g.id);
+      if (Date.now() - g.t > GIVE_MS) continue;
+      if (g.k === 'it') {
+        if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
+        ch.items = ch.items || [];
+        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+      } else {
+        ch.inv = ch.inv || [];
+        ch.inv.push({ n: g.n || 'Gegenstand', qty: g.qty, kg: +g.kg || 0 });
+      }
+      got.push(giveName(g) + (g.qty > 1 ? ' ×' + g.qty : '') + ' von ' + p.char);
+    }
+  }
+  if (!ids.length) return;
+  P.giveIn = (Array.isArray(P.giveIn) ? P.giveIn : []).concat(ids).slice(-200);
+  try {
+    localStorage.setItem(GIVE_SEEN, JSON.stringify(giveSeen().concat(ids).slice(-300)));
+  } catch (e) {}
+  if (got.length) {
+    bannerToast('Gegenstand erhalten', got.join(', '));
+    pushLog({ cid: ch.id, label: 'Erhalten', total: '⇄', detail: got.join(', ') });
+  }
+  commitChar(ch, S.view !== 'camp');
+}
+
+/* PL-06 (PO 12.12.): Übersicht für die SL nach einer Gruppenrast – wer sie bekommen hat, TP, Trefferwürfel, Zauberplätze */
+function restOverview() {
+  const R = S.meta && S.meta.rest;
+  const ps = players().filter(([, p]) => p && p.char);
+  if (!R || !ps.length) return '';
+  const ago = Math.max(0, Math.round((Date.now() - (+R.t || 0)) / 60000));
+  return (
+    '<div class="restov"><small>Letzte Gruppenrast: <b>' +
+    (R.kind === 'long' ? 'lang' : 'kurz') +
+    '</b>, vor ' +
+    (ago < 1 ? 'weniger als einer Minute' : ago === 1 ? '1 Minute' : ago + ' Minuten') +
+    '</small><ul>' +
+    ps
+      .map(([u, p]) => {
+        const rs = p.rs || {};
+        const sl = (rs.s || []).reduce((a, e) => [a[0] + e[1], a[1] + e[2]], [0, 0]);
+        const st = p.rest === undefined ? '?' : p.rest === R.id ? '✓' : '…';
+        return (
+          '<li><b>' +
+          esc(p.char) +
+          '</b> <span class="rst' +
+          (st === '✓' ? ' ok' : '') +
+          '" title="' +
+          (st === '✓' ? 'Rast erhalten' : st === '…' ? 'Rast noch nicht erhalten' : 'ältere App-Version') +
+          '">' +
+          st +
+          '</span> · TP ' +
+          esc(p.hp ?? '–') +
+          '/' +
+          esc(p.hpMax ?? '–') +
+          (rs.h ? ' · TW ' + esc(rs.h[0]) + '/' + esc(rs.h[1]) : '') +
+          (sl[1] ? ' · Plätze ' + sl[0] + '/' + sl[1] : '') +
+          (rs.p ? ' · Pakt ' + esc(rs.p[0]) + '/' + esc(rs.p[1]) : '') +
+          '</li>'
+        );
+      })
+      .join('') +
+    '</ul></div>'
+  );
+}
+
 /* ---------- Spielleitung: Gruppenrast, Handouts, Beute & EP ---------- */
 function dmTools() {
   if (!S.camp) return '';
@@ -3607,7 +3823,9 @@ function dmTools() {
     h +=
       '<details class="fgrp dmd" data-k="rest"' +
       dmo('rest', false) +
-      '><summary><b>Rast für die ganze Gruppe</b></summary><p class="hint">Kurze Rast: Jeder Spieler wird gefragt, ob er Trefferwürfel ausgibt. Lange Rast: alles zurück.</p><div class="chips"><button class="btn sm ghost" data-act="grpRest" data-arg="short">Kurze Rast</button><button class="btn sm ghost" data-act="grpRest" data-arg="long">Lange Rast</button></div></details>';
+      '><summary><b>Rast für die ganze Gruppe</b></summary><p class="hint">Kurze Rast: Jeder Spieler wird gefragt, ob er Trefferwürfel ausgibt. Lange Rast: alles zurück.</p><div class="chips"><button class="btn sm ghost" data-act="grpRest" data-arg="short">Kurze Rast</button><button class="btn sm ghost" data-act="grpRest" data-arg="long">Lange Rast</button></div>' +
+      restOverview() +
+      '</details>';
     const G = S.gPre || {};
     const gv = (k) => (G[k] != null && G[k] !== '' ? ' value="' + esc(G[k]) + '"' : '');
     h +=
@@ -4596,6 +4814,7 @@ const XA = {
             name: (s.name + ' (' + ch.name.replace(/^Beispiel:\s*/, '') + ')').slice(0, 200),
             v: r + b,
             dex: b,
+            ac: s.ac,
             ally: true,
             compId,
             compHero: ch.id,
