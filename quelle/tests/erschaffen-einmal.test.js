@@ -81,12 +81,12 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     });
     await t('Schwäche im Heldenbau wählen speichert im Helden, Würfeln füllt beide Listen', () => {
       const s = document.querySelector('#view select[data-story-add="flaws"]');
-      s.value = 'Falscher Name';
+      s.value = 'Steckbrief';
       s.dispatchEvent(new Event('change', { bubbles: true }));
       document.querySelector('#view [data-act="storyRoll"]').click();
       const st = cur().story || {};
       return (
-        ((st.flaws || []).includes('Falscher Name') && (st.traits || []).length >= 1 && /einem Toten abgenommen/.test(document.querySelector('#view .storybuild').textContent)) ||
+        ((st.flaws || []).includes('Steckbrief') && (st.traits || []).length >= 1 && /hängt dein Gesicht/.test(document.querySelector('#view .storybuild').textContent)) ||
         st
       );
     });

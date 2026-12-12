@@ -71,6 +71,29 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const opts = [...document.querySelectorAll('select[data-story-add="flaws"] option')].map((o) => o.value);
     return (/setzt man mehr, als man hat/.test(li?.textContent || '') && !opts.includes('Spielsüchtig') && opts.includes('Würfel im Blut')) || { li: li?.textContent, n: opts.length };
   });
+  await t('Schwächen: Gruppen im Auswahlfeld, SL-Hinweis, Vorlage «Angst vor …» füllt das eigene Feld', () => {
+    const h = mk();
+    const sel = document.querySelector('select[data-story-add="flaws"]');
+    const groups = [...sel.querySelectorAll('optgroup')].map((g) => g.label);
+    sel.value = 'tpl:Angst vor ';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const own = document.getElementById('storyOwn_flaws');
+    const filled = own.value === 'Angst vor ' && !(h.story && h.story.flaws && h.story.flaws.length);
+    own.value = 'Angst vor Eulen';
+    document.querySelector('[data-act="storyAdd"][data-arg="flaws"]').click();
+    const li = document.querySelector('[data-story="flaws"] .storyitems li');
+    const sl = li && li.querySelector('.storysl');
+    const roll = STORY_LISTS.flaws.list().every(([n]) => !/…/.test(n));
+    return (
+      (['Ängste', 'Süchte', 'Macken', 'Charakter', 'Vergangenheit', 'Selbst ergänzen'].every((g) => groups.includes(g)) &&
+        filled &&
+        h.story.flaws[0] === 'Angst vor Eulen' &&
+        /kostet dich Überwindung/.test(li.textContent) &&
+        !!sl &&
+        /^SL: /.test(sl.textContent) &&
+        roll) || { groups, filled, flaws: h.story && h.story.flaws, li: li && li.textContent }
+    );
+  });
   await t('Eigene Stärke eintragen, Eintrag entfernen, Würfeln gibt je einen neuen', () => {
     const h = mk();
     document.getElementById('storyOwn_traits').value = 'Kann jeden Knoten lösen';

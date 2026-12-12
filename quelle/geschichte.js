@@ -41,122 +41,132 @@ const STORY_TRAITS = [
   'Kocht aus drei Wurzeln und einem Pilz ein Festmahl',
   'Neugierig auf alles, was glänzt, summt oder verboten ist'
 ];
+/* PO 12.12.: Schwächen erzeugen eine Szene, die die Runde mitnimmt, kosten Zeit, Geld oder Ansehen statt den Erfolg der
+   Gruppe und kommen in fast jedem Abenteuer vor. «SL:» sagt, wann sie greifen. Dritter Wert = Gruppe im Auswahlfeld. */
 const STORY_FLAWS = [
   [
-    'Würfel im Blut',
-    'Klappern irgendwo Würfel, sitzt du schon am Tisch. Den Ring deiner Mutter hast du zweimal verpfändet und einmal zurückgewonnen.'
+    'Spinnenangst',
+    'Du gehst weiter, mit gezogener Waffe und einem Fluch auf den Lippen. SL: Spinnweben, Keller, Höhlen.',
+    'Ängste'
+  ],
+  ['Höhenangst', 'Über die Brücke kommst du, aber auf allen vieren. SL: Brücken, Mauern, Türme.', 'Ängste'],
+  [
+    'Angst vor Untoten',
+    'Beim ersten Untoten musst du dich zwingen zu bleiben. SL: Friedhof, Gruft, Nekromant.',
+    'Ängste'
   ],
   [
-    'Schulden bei der Diebesgilde',
-    'Irgendwo zählt ein Mann mit Narbe die Tage, bis du zahlst. Er weiss, in welchen Gasthäusern du gern übernachtest.'
+    'Angst vor tiefem Wasser',
+    'Ins Boot steigst du nur, wenn du dich festhalten kannst. SL: Fähren, Flüsse, Schiffe.',
+    'Ängste'
   ],
   [
-    'Steckbrief mit deinem Gesicht',
-    'In einer Stadt hängt dein Bild an jeder Mauer, schlecht gezeichnet, aber erkennbar. Ob du es warst, weisst nur du.'
+    'Angst vor Ratten',
+    'Ein Quieken im Dunkeln, und du stehst auf dem nächsten Fass. SL: Keller, Kanalisation, Lagerhaus.',
+    'Ängste'
   ],
   [
-    'Falscher Name',
-    'Unter deinem echten Namen sucht man dich. Den jetzigen hast du einem Toten abgenommen – samt seinen Feinden.'
+    'Angst vor Schlangen',
+    'Ein Rascheln im Gras, und du erstarrst mitten im Satz. SL: Sumpf, Dschungel, Tempelruinen.',
+    'Ängste'
   ],
   [
-    'Ein Ding, das nicht dir gehört',
-    'Ganz unten in deinem Gepäck liegt es, sorgfältig eingewickelt. Der rechtmässige Besitzer sucht es noch.'
+    'Angst vor Gewitter',
+    'Bei jedem Donner zuckst du zusammen und zählst die Sekunden. SL: Reise im Freien, Sturmnacht.',
+    'Ängste'
   ],
   [
-    'Klebrige Finger',
-    'Ein Löffel aus dem Gasthaus, ein Siegelring vom Marktstand – du merkst es meist erst, wenn du abends die Taschen leerst.'
+    'Angst vor engen Räumen',
+    'Im Stollen wird dir die Luft knapp, und du willst nur noch raus. SL: Kriechgänge, Gruften, Verliese.',
+    'Ängste'
   ],
   [
-    'Gold glänzt heller als Freundschaft',
-    'Du magst deine Gefährten. Aber vor einem Haufen Münzen rechnest du zuerst, wie viel davon deins sein könnte.'
+    'Angst vor Menschenmengen',
+    'Auf dem vollen Markt suchst du die nächste Gasse. SL: Fest, Markt, Hinrichtung.',
+    'Ängste'
   ],
   [
-    'Drückt jeden Hebel',
-    'Ein Hebel ohne Beschriftung, eine Truhe mit drei Schlössern, eine Inschrift, die niemand lesen kann: Du musst wissen, was passiert. Jetzt.'
+    'Angst vor Spiegeln',
+    'Du schaust nie hinein. Wer weiss, wer zurückschaut. SL: Adelshaus, Magierturm, Spiegelsaal.',
+    'Ängste'
   ],
   [
-    'Hungrig nach verbotenem Wissen',
-    'Ein versiegeltes Buch ist für dich keine Warnung, sondern eine Einladung. Du hast schon Seiten gelesen, die besser verbrannt worden wären.'
+    'Angst vor Krähen',
+    'Drei Krähen auf dem Dach, und der Tag ist für dich verloren. SL: Galgenhügel, Schlachtfeld, Dorfrand.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Hunden',
+    'Ein Bellen, und du gehst lieber den Umweg. SL: Bauernhof, Wachposten, Jagdgesellschaft.',
+    'Ängste'
+  ],
+  ['Würfel im Blut', 'Wo gespielt wird, setzt du. SL: Taverne, Wachstube, Hafen.', 'Süchte'],
+  ['Ein Becher zu viel', 'Abends wirst du gesprächig, auch über Geheimes. SL: Gasthaus, Fest.', 'Süchte'],
+  ['Gefahr ist dein Rausch', 'Ein Risiko mehr geht immer. SL: jede Wahl zwischen sicher und spannend.', 'Süchte'],
+  ['Kaufrausch', 'Was glänzt, willst du haben. SL: Markt, Händler, Beute.', 'Süchte'],
+  ['Drückt jeden Hebel', 'Ein Hebel ohne Schild muss gezogen werden. SL: Fallen, Rätsel, Mechanik.', 'Macken'],
+  [
+    'Probiert alles',
+    'Unbekannter Trank, seltsamer Pilz? Ein Schluck kann nicht schaden. SL: Labor, Markt, Beute.',
+    'Macken'
+  ],
+  ['Streichelt jedes Tier', 'Auch das mit den Zähnen. SL: Wachhunde, Stall, Monsterjunges.', 'Macken'],
+  ['Glücksbringer', 'Ohne Talisman gehst du nicht los. SL: Lass ihn einmal verschwinden.', 'Macken'],
+  ['Sammelt Trophäen', 'Von jedem Gegner ein Andenken. SL: nach dem Kampf; nicht alle finden das gut.', 'Macken'],
+  [
+    'Verboten heisst interessant',
+    '«Nicht öffnen» liest du als Einladung. SL: Siegel, Warnschilder, Sperrgebiet.',
+    'Macken'
+  ],
+  [
+    'Abergläubisch',
+    'Schwarze Katze, verschüttetes Salz: Heute lieber nicht. SL: böses Omen kurz vor dem Aufbruch.',
+    'Macken'
+  ],
+  ['Feinschmecker', 'Lieber hungrig als schlecht gegessen. SL: Reiseproviant, Gefängniskost, Bauernhof.', 'Macken'],
+  ['Jähzorn', 'Ein falsches Wort über deine Herkunft, und der Krug fliegt. SL: Beleidigung, Verhandlung.', 'Charakter'],
+  [
+    'Muss das letzte Wort haben',
+    'Auch beim Richter. Vor allem beim Oger. SL: Verhandlung, Verhör, Drohung.',
+    'Charakter'
+  ],
+  ['Weiches Herz', 'Eine traurige Geschichte, und die Börse ist offen. SL: Bettler, Waisen, Betrüger.', 'Charakter'],
+  [
+    'Kann bei Unrecht nicht wegsehen',
+    'Du stehst dazwischen, bevor du nachdenkst. SL: Strassenszene, Wachen.',
+    'Charakter'
+  ],
+  ['Braucht Applaus', 'Jeder soll von euren Taten hören. SL: Gasthaus, Fürst, Barde.', 'Charakter'],
+  [
+    'Schulden bei den Falschen',
+    'Ein Mann mit Narbe zählt die Tage. SL: Irgendwann bringt ein Bote einen Gruss.',
+    'Vergangenheit'
+  ],
+  ['Steckbrief', 'In einer Stadt hängt dein Gesicht an der Mauer. SL: Stadttor, Wachen.', 'Vergangenheit'],
+  [
+    'Ein Rivale',
+    'Jemand kann alles ein bisschen besser als du. SL: taucht dort auf, wo ihr hinwollt.',
+    'Vergangenheit'
   ],
   [
     'Ein unbedachter Schwur',
-    'Betrunken hast du einer Fee etwas versprochen. Du weisst nicht mehr genau, was. Sie schon.'
+    'Du hast einer Fee etwas versprochen. Was genau, weisst du nicht mehr. SL: Sie meldet sich, wann es ihr passt.',
+    'Vergangenheit'
+  ],
+  ['Albträume', 'Jede Nacht dieselbe Gestalt, einen Schritt näher. SL: Rast, Nachtwache, Traumszene.', 'Vergangenheit']
+];
+/* Vorlagen zum Selberausfüllen: Wahl setzt den Anfang ins Feld «oder eigene eintragen» */
+const STORY_FLAW_TPL = [
+  ['Angst vor …', 'Angst vor ', 'Du gehst weiter, aber es kostet dich Überwindung. SL: Lass es ab und zu auftauchen.'],
+  [
+    'Süchtig nach …',
+    'Süchtig nach ',
+    'Ist es in der Nähe, wirst du schwach. SL: Lass es auftauchen, wenn es gerade ungünstig ist.'
   ],
   [
-    'Eine Liste mit Namen',
-    'Fünf Namen, zwei durchgestrichen. Taucht einer der anderen drei auf, ist alles andere zweitrangig.'
-  ],
-  [
-    'Ein Rivale mit langem Gedächtnis',
-    'Irgendwo gibt es jemanden, der alles kann, was du kannst, nur ein bisschen besser – und der dafür sorgt, dass du es weisst.'
-  ],
-  [
-    'Der grösste Held, den es nie gab',
-    'Den Drachen, den du angeblich erschlagen hast, gibt es nicht. Leider glauben inzwischen ein paar Leute die Geschichte und erwarten Taten.'
-  ],
-  [
-    'Will in die Lieder',
-    'Jede Heldentat braucht Zeugen, am besten einen Barden. Was niemand gesehen hat, ist für dich nicht passiert.'
-  ],
-  ['Muss das letzte Wort haben', 'Auch gegenüber dem Richter. Auch gegenüber dem Oger. Vor allem gegenüber dem Oger.'],
-  ['Jähzorn', 'Ein falsches Wort über deine Herkunft, und der Krug fliegt. Später tut es dir leid, meistens.'],
-  [
-    'Verlieren ist keine Option',
-    'Armdrücken, Kartenspiel, Wettlauf zum Brunnen: Wer gegen dich gewinnt, hat keine Ruhe, bis die Revanche steht.'
-  ],
-  [
-    'Trinkt, um zu vergessen',
-    'Ab dem dritten Becher wirst du ehrlich, ab dem fünften erzählst du Dinge, die besser niemand wüsste.'
-  ],
-  [
-    'Spricht im Schlaf',
-    'Wer neben dir Wache hält, hört Namen, Orte und einmal ein Losungswort. Am Morgen weisst du von nichts.'
-  ],
-  ['Etwas folgt dir im Traum', 'Jede Nacht dieselbe Gestalt am Ende eines Gangs, jede Nacht einen Schritt näher.'],
-  [
-    'Ein Fluch, an den du glaubst',
-    'Eine alte Frau hat dir Unglück bis ans Lebensende gewünscht. Seither gibst du ihr die Schuld an allem, was schiefgeht.'
-  ],
-  [
-    'Sieht Zeichen in allem',
-    'Ein schwarzer Vogel links vom Weg, verschüttetes Salz, drei Krähen auf einem Dach: Heute ist kein guter Tag, um durch diese Tür zu gehen.'
-  ],
-  ['Enge Gänge', 'In Stollen und Kriechgängen wird dir die Luft knapp. Du redest dann zu viel und zu schnell.'],
-  [
-    'Mutig nur mit Publikum',
-    'Vor Zuschauern stehst du in der ersten Reihe. Allein im Dunkeln zählst du die Schritte zum Ausgang.'
-  ],
-  [
-    'Gefallener Adel',
-    'Dein Name stand einst auf Urkunden, heute auf Schuldscheinen. Du sprichst noch wie bei Hof und erwartest, dass man dir die Tür aufhält.'
-  ],
-  [
-    'Eitel wie ein Pfau',
-    'Vor jedem Auftritt wird das Haar gerichtet und der Mantel ausgebürstet, auch wenn draussen schon die Glocken läuten.'
-  ],
-  [
-    'Wachen sind keine Freunde',
-    'Uniform, Wappen, Amtsstube: Du sagst ihnen nichts, auch wenn sie helfen wollen. Gerade dann nicht.'
-  ],
-  [
-    'Kämpft nur fair',
-    'Kein Hieb in den Rücken, kein Gift, keine Lüge vor dem Duell. Auch dann nicht, wenn der Gegner sich an nichts davon hält.'
-  ],
-  [
-    'Kann bei Unrecht nicht wegsehen',
-    'Ein Händler schlägt seinen Knecht, eine Wache schikaniert ein Kind – und schon stehst du dazwischen, egal wie viele Wachen um die Ecke kommen.'
-  ],
-  [
-    'Glaubt jede traurige Geschichte',
-    'Ein Kind mit Tränen in den Augen, eine Witwe ohne Brot – deine Börse ist offen, bevor jemand «Falle» sagen kann.'
-  ],
-  [
-    'Rettet jedes Tier',
-    'Der hinkende Hund, die Katze im Brunnen, das Pony auf dem Weg zum Schlachter. Euer Lager sieht langsam aus wie ein Wanderzirkus.'
-  ],
-  [
-    'Ein Geschwister läuft dir nach',
-    'Du hast es verboten. Trotzdem sitzt es wieder am Lagerfeuer, mit einem Holzschwert und grossen Plänen.'
+    'Kann nicht widerstehen: …',
+    'Kann nicht widerstehen: ',
+    'Du weisst, dass es keine gute Idee ist. SL: Biete es an, wenn die Gruppe es eilig hat.'
   ]
 ];
 /* Bis 1.9.89 angebotene Schwächen: bleiben für gespeicherte Helden lesbar (Erklärsatz, Export), werden aber nicht mehr
@@ -239,6 +249,8 @@ function storyOf(ch) {
 const storyDesc = (k, name) =>
   (STORY_LISTS[k].list().find(([n]) => n === name) ||
     (k === 'flaws' && STORY_FLAWS_OLD.find(([n]) => n === name)) ||
+    (k === 'flaws' &&
+      (STORY_FLAW_TPL.find(([, p]) => String(name).startsWith(p) && String(name).length > p.length) || []).slice(1)) ||
     [])[1] || '';
 /* ---------- Bogen, Reiter «Geschichte» ---------- */
 function storyInput(path, val, ph, max = STORY_MAX.line) {
@@ -258,11 +270,30 @@ function storyListHtml(s, k, hint) {
   const L = Array.isArray(s[k]) ? s[k] : [],
     def = STORY_LISTS[k],
     full = L.length >= STORY_MAX.items;
-  const opts = def
-    .list()
-    .filter(([n]) => !L.includes(n))
-    .map(([n]) => '<option value="' + esc(n) + '">' + esc(n) + '</option>')
-    .join('');
+  const opt = (n, v = n) => '<option value="' + esc(v) + '">' + esc(n) + '</option>';
+  const free = def.list().filter(([n]) => !L.includes(n));
+  const groups = [...new Set(free.map((x) => x[2] || ''))];
+  let opts =
+    groups.length > 1 || groups[0]
+      ? groups
+          .map(
+            (g) =>
+              '<optgroup label="' +
+              esc(g) +
+              '">' +
+              free
+                .filter((x) => (x[2] || '') === g)
+                .map(([n]) => opt(n))
+                .join('') +
+              '</optgroup>'
+          )
+          .join('')
+      : free.map(([n]) => opt(n)).join('');
+  if (k === 'flaws')
+    opts +=
+      '<optgroup label="Selbst ergänzen">' +
+      STORY_FLAW_TPL.map(([n, p]) => opt(n, 'tpl:' + p)).join('') +
+      '</optgroup>';
   return (
     '<div class="storylist" data-story="' +
     k +
@@ -278,7 +309,14 @@ function storyListHtml(s, k, hint) {
             '<li><b>' +
             esc(n) +
             '</b>' +
-            (d ? '<small>' + esc(d) + '</small>' : '') +
+            (d
+              ? '<small>' +
+                esc(d)
+                  .split(' SL: ')
+                  .map((x, j) => (j ? '<i class="storysl">SL: ' + x + '</i>' : x))
+                  .join(' ') +
+                '</small>'
+              : '') +
             '<button class="x" data-act="storyDel" data-arg="' +
             k +
             ':' +
@@ -310,7 +348,7 @@ function storyListHtml(s, k, hint) {
   );
 }
 const STORY_FLAW_HINT =
-  'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.';
+  'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben. Eigene Angst oder Sucht? Ganz unten in der Liste unter «Selbst ergänzen».';
 /* PO 12.12.: Schritt «Geschichte» im Heldenbau – das Wichtigste für den ersten Abend; Aussehen und übrige Fragen im Bogen */
 function storyBuildHtml(ch) {
   const s = ch && storyRec(ch.story) ? ch.story : {};
@@ -408,6 +446,16 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   document.addEventListener('change', (ev) => {
     const t = ev.target;
     if (!t || !t.dataset || !t.dataset.storyAdd || !t.value) return;
+    /* Vorlage «Angst vor …»: Anfang ins eigene Feld, dort fertig schreiben */
+    if (t.value.startsWith('tpl:')) {
+      const el = document.getElementById('storyOwn_' + t.dataset.storyAdd);
+      if (el) {
+        el.value = t.value.slice(4);
+        el.focus();
+      }
+      t.value = '';
+      return;
+    }
     const ch = cur();
     if (ch && storyAddItem(ch, t.dataset.storyAdd, t.value)) commit(true);
   });
