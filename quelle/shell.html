@@ -1575,6 +1575,8 @@ body{margin:0}
   .build>.steps button span{width:28px;height:28px}
   .build>.steps button em{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .build>.steps button.on{background:none;border-color:transparent}
+  /* acht Schritte seit 12.12. (Geschichte): auf 320 px Breite enger, damit alle in einer Zeile bleiben */
+  @media (max-width:340px){ .build>.steps{gap:1px} .build>.steps button{padding:2px} }
   /* Zusammenfassung eingeklappt: eine Zeile mit Name, Kurzwerten, ⚠ und Aufklappen */
   .summary:not(.open){grid-template-columns:32px minmax(0,1fr) auto auto;column-gap:8px;row-gap:0;align-items:center;padding:7px 10px}
   .summary:not(.open) .shd{display:contents}

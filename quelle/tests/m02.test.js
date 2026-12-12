@@ -15,6 +15,7 @@ const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
 const START = () => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_theme', 'warm'); if (typeof hlSetLevel === 'function') hlSetLevel('std');
   Object.keys(S.chars).forEach((k) => delete S.chars[k]);
   const f = normChar(newChar({ name: 'Mira Klingensang', cls: 'fig', level: 5, sub: 'champion', species: 'human', bg: 'criminal', bgPlus: { dex: 2, con: 1 }, base: { str: 15, dex: 14, con: 13, int: 10, wis: 12, cha: 8 }, classSkills: ['ath', 'prc'], styles: ['fs-defense'], armor: 'chainmail', shield: true, weapons: [{ w: 'longsword', mastery: true }, { w: 'handaxe', mastery: true }, { w: 'longbow', mastery: true }] }));
+  f.building = true; /* Held im Bau (PO 12.12.) – sonst öffnet die App den Bearbeiten-Modus */
   S.chars[f.id] = f; S.cur = f.id; S.camp = ''; S.view = 'build'; S.step = 0; S.sumOpen = false; S.warnOpen = false; render(); window.scrollTo(0, 0); };
 const lage = () => { const box = (s) => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { y: Math.round(r.top + scrollY), h: Math.round(r.height), l: Math.round(r.left), r: Math.round(r.right) }; };
   const ol = document.querySelector('.build>.steps'); const steps = [...ol.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0; });
@@ -34,13 +35,13 @@ const lage = () => { const box = (s) => { const e = document.querySelector(s); i
     if (mob) {
       T(k + ': Zusammenfassung eingeklappt ≤ 60 px', m.summary && m.summary.h <= 60, m.summary);
       T(k + ': ⚠-Anzahl in der eingeklappten Zusammenfassung sichtbar', m.offen > 0 && m.warnung === '⚠ ' + m.offen, [m.warnung, m.offen]);
-      T(k + ': alle sieben Schritte ohne Wischen sichtbar', m.schritteSichtbar && !m.schritteQuer, m);
+      T(k + ': alle Schritte ohne Wischen sichtbar', m.schritteSichtbar && !m.schritteQuer, m);
     }
     T(k + ': kein Querscrollen', !m.quer);
     if (!nurMessen) {
       const r = await p.evaluate(async () => { const res = {}; const q = (s) => document.querySelector('#view ' + s); const wait = (t) => new Promise((x) => setTimeout(x, t || 60));
-        res.bannerSchritt = /Schritt 1 von 7 · Klasse/.test(q('.hero-intro.banner').textContent);
-        q('.steps button[data-arg="3"]').click(); await wait(); res.schrittWechsel = S.step === 3 && /Schritt 4 von 7 · Fertigkeiten und Talente/.test(q('.hero-intro.banner').textContent) && q('.steps button.on').getAttribute('aria-current') === 'step';
+        res.bannerSchritt = new RegExp('Schritt 1 von ' + STEPS.length + ' · Klasse').test(q('.hero-intro.banner').textContent);
+        q('.steps button[data-arg="3"]').click(); await wait(); res.schrittWechsel = S.step === 3 && new RegExp('Schritt 4 von ' + STEPS.length + ' · Fertigkeiten und Talente').test(q('.hero-intro.banner').textContent) && q('.steps button.on').getAttribute('aria-current') === 'step';
         const nx = q('.stepnav .btn:not(.ghost)'); nx.click(); await wait(); res.weiter = S.step === 4;
         q('.steps button[data-arg="0"]').click(); await wait();
         const inp = q('.hname input'); inp.value = 'Mira Sturmklinge'; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); await wait(800); res.name = cur().name === 'Mira Sturmklinge';
