@@ -9,7 +9,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     await p.goto('file://' + target); await p.waitForTimeout(400); await p.waitForFunction(() => typeof S === 'undefined' || !!document.querySelector('#view *'), null, { timeout: 20000 });
     const tap = async (sel) => { const el = p.locator(sel).first(); if (dev.m) await el.tap(); else await el.click(); await p.waitForTimeout(150); };
     await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'ruhig'); const n = newChar({ name: 'Brakk', cls: 'fig', level: 2 }); n.styles = ['defense']; S.chars[n.id] = n; S.cur = n.id; S.view = 'sheet'; S.mg = 'werte'; render(); });
-    await tap('[data-act="lvlUp"]');
+    await tap('.xpline [data-act="lvlUp"]'); /* Knopf bei den EP (seit 12.12. auch im Bogen-Menü) */
     T(dev.n + ': Schritt 1 zeigt Stufe 2 → 3 und TP', await p.evaluate(() => /Stufe 2 → 3/.test($('.luwiz').textContent) && /TP/.test($('.luhp').textContent)));
     if (shots) await p.screenshot({ path: path.join(shots, 'lu-' + dev.n + '-1.png') });
     await tap('[data-act="luNext"]');

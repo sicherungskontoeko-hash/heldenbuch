@@ -41,7 +41,137 @@ const STORY_TRAITS = [
   'Kocht aus drei Wurzeln und einem Pilz ein Festmahl',
   'Neugierig auf alles, was glänzt, summt oder verboten ist'
 ];
+/* PO 12.12.: Schwächen erzeugen eine Szene, die die Runde mitnimmt, kosten Zeit, Geld oder Ansehen statt den Erfolg der
+   Gruppe und kommen in fast jedem Abenteuer vor. «SL:» sagt, wann sie greifen. Dritter Wert = Gruppe im Auswahlfeld. */
 const STORY_FLAWS = [
+  [
+    'Spinnenangst',
+    'Du gehst weiter, mit gezogener Waffe und einem Fluch auf den Lippen. SL: Spinnweben, Keller, Höhlen.',
+    'Ängste'
+  ],
+  ['Höhenangst', 'Über die Brücke kommst du, aber auf allen vieren. SL: Brücken, Mauern, Türme.', 'Ängste'],
+  [
+    'Angst vor Untoten',
+    'Beim ersten Untoten musst du dich zwingen zu bleiben. SL: Friedhof, Gruft, Nekromant.',
+    'Ängste'
+  ],
+  [
+    'Angst vor tiefem Wasser',
+    'Ins Boot steigst du nur, wenn du dich festhalten kannst. SL: Fähren, Flüsse, Schiffe.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Ratten',
+    'Ein Quieken im Dunkeln, und du stehst auf dem nächsten Fass. SL: Keller, Kanalisation, Lagerhaus.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Schlangen',
+    'Ein Rascheln im Gras, und du erstarrst mitten im Satz. SL: Sumpf, Dschungel, Tempelruinen.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Gewitter',
+    'Bei jedem Donner zuckst du zusammen und zählst die Sekunden. SL: Reise im Freien, Sturmnacht.',
+    'Ängste'
+  ],
+  [
+    'Angst vor engen Räumen',
+    'Im Stollen wird dir die Luft knapp, und du willst nur noch raus. SL: Kriechgänge, Gruften, Verliese.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Menschenmengen',
+    'Auf dem vollen Markt suchst du die nächste Gasse. SL: Fest, Markt, Hinrichtung.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Spiegeln',
+    'Du schaust nie hinein. Wer weiss, wer zurückschaut. SL: Adelshaus, Magierturm, Spiegelsaal.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Krähen',
+    'Drei Krähen auf dem Dach, und der Tag ist für dich verloren. SL: Galgenhügel, Schlachtfeld, Dorfrand.',
+    'Ängste'
+  ],
+  [
+    'Angst vor Hunden',
+    'Ein Bellen, und du gehst lieber den Umweg. SL: Bauernhof, Wachposten, Jagdgesellschaft.',
+    'Ängste'
+  ],
+  ['Würfel im Blut', 'Wo gespielt wird, setzt du. SL: Taverne, Wachstube, Hafen.', 'Süchte'],
+  ['Ein Becher zu viel', 'Abends wirst du gesprächig, auch über Geheimes. SL: Gasthaus, Fest.', 'Süchte'],
+  ['Gefahr ist dein Rausch', 'Ein Risiko mehr geht immer. SL: jede Wahl zwischen sicher und spannend.', 'Süchte'],
+  ['Kaufrausch', 'Was glänzt, willst du haben. SL: Markt, Händler, Beute.', 'Süchte'],
+  ['Drückt jeden Hebel', 'Ein Hebel ohne Schild muss gezogen werden. SL: Fallen, Rätsel, Mechanik.', 'Macken'],
+  [
+    'Probiert alles',
+    'Unbekannter Trank, seltsamer Pilz? Ein Schluck kann nicht schaden. SL: Labor, Markt, Beute.',
+    'Macken'
+  ],
+  ['Streichelt jedes Tier', 'Auch das mit den Zähnen. SL: Wachhunde, Stall, Monsterjunges.', 'Macken'],
+  ['Glücksbringer', 'Ohne Talisman gehst du nicht los. SL: Lass ihn einmal verschwinden.', 'Macken'],
+  ['Sammelt Trophäen', 'Von jedem Gegner ein Andenken. SL: nach dem Kampf; nicht alle finden das gut.', 'Macken'],
+  [
+    'Verboten heisst interessant',
+    '«Nicht öffnen» liest du als Einladung. SL: Siegel, Warnschilder, Sperrgebiet.',
+    'Macken'
+  ],
+  [
+    'Abergläubisch',
+    'Schwarze Katze, verschüttetes Salz: Heute lieber nicht. SL: böses Omen kurz vor dem Aufbruch.',
+    'Macken'
+  ],
+  ['Feinschmecker', 'Lieber hungrig als schlecht gegessen. SL: Reiseproviant, Gefängniskost, Bauernhof.', 'Macken'],
+  ['Jähzorn', 'Ein falsches Wort über deine Herkunft, und der Krug fliegt. SL: Beleidigung, Verhandlung.', 'Charakter'],
+  [
+    'Muss das letzte Wort haben',
+    'Auch beim Richter. Vor allem beim Oger. SL: Verhandlung, Verhör, Drohung.',
+    'Charakter'
+  ],
+  ['Weiches Herz', 'Eine traurige Geschichte, und die Börse ist offen. SL: Bettler, Waisen, Betrüger.', 'Charakter'],
+  [
+    'Kann bei Unrecht nicht wegsehen',
+    'Du stehst dazwischen, bevor du nachdenkst. SL: Strassenszene, Wachen.',
+    'Charakter'
+  ],
+  ['Braucht Applaus', 'Jeder soll von euren Taten hören. SL: Gasthaus, Fürst, Barde.', 'Charakter'],
+  [
+    'Schulden bei den Falschen',
+    'Ein Mann mit Narbe zählt die Tage. SL: Irgendwann bringt ein Bote einen Gruss.',
+    'Vergangenheit'
+  ],
+  ['Steckbrief', 'In einer Stadt hängt dein Gesicht an der Mauer. SL: Stadttor, Wachen.', 'Vergangenheit'],
+  [
+    'Ein Rivale',
+    'Jemand kann alles ein bisschen besser als du. SL: taucht dort auf, wo ihr hinwollt.',
+    'Vergangenheit'
+  ],
+  [
+    'Ein unbedachter Schwur',
+    'Du hast einer Fee etwas versprochen. Was genau, weisst du nicht mehr. SL: Sie meldet sich, wann es ihr passt.',
+    'Vergangenheit'
+  ],
+  ['Albträume', 'Jede Nacht dieselbe Gestalt, einen Schritt näher. SL: Rast, Nachtwache, Traumszene.', 'Vergangenheit']
+];
+/* Vorlagen zum Selberausfüllen: Wahl setzt den Anfang ins Feld «oder eigene eintragen» */
+const STORY_FLAW_TPL = [
+  ['Angst vor …', 'Angst vor ', 'Du gehst weiter, aber es kostet dich Überwindung. SL: Lass es ab und zu auftauchen.'],
+  [
+    'Süchtig nach …',
+    'Süchtig nach ',
+    'Ist es in der Nähe, wirst du schwach. SL: Lass es auftauchen, wenn es gerade ungünstig ist.'
+  ],
+  [
+    'Kann nicht widerstehen: …',
+    'Kann nicht widerstehen: ',
+    'Du weisst, dass es keine gute Idee ist. SL: Biete es an, wenn die Gruppe es eilig hat.'
+  ]
+];
+/* Bis 1.9.89 angebotene Schwächen: bleiben für gespeicherte Helden lesbar (Erklärsatz, Export), werden aber nicht mehr
+   angeboten (PO 11.12.: «spannendere»). */
+const STORY_FLAWS_OLD = [
   ['Spielsüchtig', 'Wird irgendwo gespielt, setzt man mehr, als man hat.'],
   ['Lange Finger', 'Was Fremden gehört und herumliegt, wandert in die eigene Tasche.'],
   ['Gierig', 'Für genug Gold wirkt jeder Auftrag harmlos.'],
@@ -116,7 +246,12 @@ function storyOf(ch) {
   if (!storyRec(ch.story)) ch.story = {};
   return ch.story;
 }
-const storyDesc = (k, name) => (STORY_LISTS[k].list().find(([n]) => n === name) || [])[1] || '';
+const storyDesc = (k, name) =>
+  (STORY_LISTS[k].list().find(([n]) => n === name) ||
+    (k === 'flaws' && STORY_FLAWS_OLD.find(([n]) => n === name)) ||
+    (k === 'flaws' &&
+      (STORY_FLAW_TPL.find(([, p]) => String(name).startsWith(p) && String(name).length > p.length) || []).slice(1)) ||
+    [])[1] || '';
 /* ---------- Bogen, Reiter «Geschichte» ---------- */
 function storyInput(path, val, ph, max = STORY_MAX.line) {
   return (
@@ -135,11 +270,30 @@ function storyListHtml(s, k, hint) {
   const L = Array.isArray(s[k]) ? s[k] : [],
     def = STORY_LISTS[k],
     full = L.length >= STORY_MAX.items;
-  const opts = def
-    .list()
-    .filter(([n]) => !L.includes(n))
-    .map(([n]) => '<option value="' + esc(n) + '">' + esc(n) + '</option>')
-    .join('');
+  const opt = (n, v = n) => '<option value="' + esc(v) + '">' + esc(n) + '</option>';
+  const free = def.list().filter(([n]) => !L.includes(n));
+  const groups = [...new Set(free.map((x) => x[2] || ''))];
+  let opts =
+    groups.length > 1 || groups[0]
+      ? groups
+          .map(
+            (g) =>
+              '<optgroup label="' +
+              esc(g) +
+              '">' +
+              free
+                .filter((x) => (x[2] || '') === g)
+                .map(([n]) => opt(n))
+                .join('') +
+              '</optgroup>'
+          )
+          .join('')
+      : free.map(([n]) => opt(n)).join('');
+  if (k === 'flaws')
+    opts +=
+      '<optgroup label="Selbst ergänzen">' +
+      STORY_FLAW_TPL.map(([n, p]) => opt(n, 'tpl:' + p)).join('') +
+      '</optgroup>';
   return (
     '<div class="storylist" data-story="' +
     k +
@@ -155,7 +309,14 @@ function storyListHtml(s, k, hint) {
             '<li><b>' +
             esc(n) +
             '</b>' +
-            (d ? '<small>' + esc(d) + '</small>' : '') +
+            (d
+              ? '<small>' +
+                esc(d)
+                  .split(' SL: ')
+                  .map((x, j) => (j ? '<i class="storysl">SL: ' + x + '</i>' : x))
+                  .join(' ') +
+                '</small>'
+              : '') +
             '<button class="x" data-act="storyDel" data-arg="' +
             k +
             ':' +
@@ -186,6 +347,31 @@ function storyListHtml(s, k, hint) {
         '">Hinzufügen</button></div>')
   );
 }
+const STORY_FLAW_HINT =
+  'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben. Eigene Angst oder Sucht? Ganz unten in der Liste unter «Selbst ergänzen».';
+/* PO 12.12.: Schritt «Geschichte» im Heldenbau – das Wichtigste für den ersten Abend; Aussehen und übrige Fragen im Bogen */
+function storyBuildHtml(ch) {
+  const s = ch && storyRec(ch.story) ? ch.story : {};
+  const h = s.hooks || {};
+  const q = (k) => (STORY_HOOKS.find(([x]) => x === k) || [])[1] || '';
+  return (
+    '<section class="story storybuild"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke und Schwäche würfeln">🎲 Würfeln</button></h2>' +
+    '<p class="hint">Alles freiwillig. Eine Stärke, eine Schwäche und ein Ziel reichen für den ersten Abend. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen. Aussehen und weitere Fragen findest du später im Bogen unter <b>Geschichte</b>.</p>' +
+    storyListHtml(s, 'traits') +
+    storyListHtml(s, 'flaws', STORY_FLAW_HINT) +
+    field(esc(q('goal')), storyInput('story.hooks.goal', h.goal, 'z. B. «Meine Lehrerin rächen»')) +
+    field(esc(q('who')), storyInput('story.hooks.who', h.who, '')) +
+    field(
+      'Vorgeschichte <small>(ein paar Sätze reichen)</small>',
+      '<textarea data-bind="story.text" data-norender rows="4" maxlength="' +
+        STORY_MAX.text +
+        '" placeholder="Woher kommst du, und warum ziehst du los?">' +
+        esc(s.text || '') +
+        '</textarea>'
+    ) +
+    '</section>'
+  );
+}
 function storyBlock(ch) {
   const s = ch && storyRec(ch.story) ? ch.story : {};
   const h = s.hooks || {},
@@ -208,11 +394,7 @@ function storyBlock(ch) {
         '</textarea>'
     ) +
     storyListHtml(s, 'traits') +
-    storyListHtml(
-      s,
-      'flaws',
-      'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.'
-    ) +
+    storyListHtml(s, 'flaws', STORY_FLAW_HINT) +
     '<h3>Aussehen</h3><div class="storylook">' +
     STORY_LOOK.map(([k, l]) => field(l, storyInput('story.look.' + k, lk[k], ''))).join('') +
     '</div>' +
@@ -264,6 +446,16 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   document.addEventListener('change', (ev) => {
     const t = ev.target;
     if (!t || !t.dataset || !t.dataset.storyAdd || !t.value) return;
+    /* Vorlage «Angst vor …»: Anfang ins eigene Feld, dort fertig schreiben */
+    if (t.value.startsWith('tpl:')) {
+      const el = document.getElementById('storyOwn_' + t.dataset.storyAdd);
+      if (el) {
+        el.value = t.value.slice(4);
+        el.focus();
+      }
+      t.value = '';
+      return;
+    }
     const ch = cur();
     if (ch && storyAddItem(ch, t.dataset.storyAdd, t.value)) commit(true);
   });

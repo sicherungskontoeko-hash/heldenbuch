@@ -1518,6 +1518,7 @@ function gearBlock(c, inBuilder) {
             (d.wpn && (x.w === '' || x.w == null) ? ' <em>Wähle die Waffe, damit der Bonus wirkt.</em>' : '') +
             '</small></div><div class="chips">' +
             ctl +
+            giveBtn('it', x.uid) +
             '<button class="x" data-act="itDel" data-arg="' +
             esc(x.uid) +
             '" aria-label="Entfernen">×</button></div></div>'
@@ -1575,7 +1576,9 @@ function gearBlock(c, inBuilder) {
             esc(i) +
             '" data-d="1" aria-label="einen dazu">+</button></div><label class="kg">' +
             num('inv.' + i + '.kg', g.kg || 0, 'step="0.1" min="0" aria-label="Gewicht pro Stück in kg"') +
-            '<span>kg</span></label><button class="x" data-act="invDel" data-arg="' +
+            '<span>kg</span></label>' +
+            giveBtn('inv', i) +
+            '<button class="x" data-act="invDel" data-arg="' +
             esc(i) +
             '" aria-label="Entfernen">×</button></div></div>'
         )
@@ -3591,6 +3594,219 @@ function npcState(x) {
   return p >= 1 ? 'unverletzt' : p > 0.5 ? 'leicht verletzt' : p > 0.25 ? 'schwer verletzt' : 'am Ende';
 }
 
+/* ---------- Gegenstand übergeben (PL-05/FC-04, PO 12.12.) ----------
+   Ein Spieler gibt Ausrüstung oder einen magischen Gegenstand einem Mitspieler am Tisch. Die Übergabe reist im Spielerdokument
+   des Gebers (Feld `give`, höchstens 10, 24 h); das Gerät des Empfängers nimmt sie genau einmal auf (gemerkt je Gerät und Held).
+   Beim Geber ist der Gegenstand sofort weg; ↶ und «Zug zurückspulen» reichen danach nicht über die Übergabe zurück. */
+const GIVE_MS = 24 * 3600e3,
+  GIVE_SEEN = 'hb_givein';
+function giveTargets() {
+  return S.camp && DB ? players().filter(([u, p]) => u !== UID && p && p.char && p.char !== '?') : [];
+}
+function giveBtn(kind, ref) {
+  return giveTargets().length
+    ? '<button class="x give" data-act="giveOpen" data-kind="' +
+        kind +
+        '" data-arg="' +
+        esc(ref) +
+        '" aria-label="An Mitspieler übergeben" title="An Mitspieler übergeben">⇄</button>'
+    : '';
+}
+function giveItemOf(ch, kind, ref) {
+  if (kind === 'it') return (ch.items || []).find((y) => y && y.uid === ref) || null;
+  const i = Number(ref);
+  const x = kind === 'inv' && ref !== '' && Number.isInteger(i) && i >= 0 ? (ch.inv || [])[i] : null;
+  return x && typeof x === 'object' ? x : null;
+}
+function giveName(g) {
+  return g.k === 'it' || g.mi
+    ? ownKey(MAGIC_ITEMS, g.mi || g.id)
+      ? MAGIC_ITEMS[g.mi || g.id].name
+      : 'Gegenstand'
+    : String(g.n || 'Gegenstand');
+}
+function giveOpenAct(t, a) {
+  const ch = cur(),
+    kind = t?.dataset?.kind;
+  const x = ch && giveItemOf(ch, kind, a);
+  if (!x) return;
+  const ps = giveTargets();
+  if (!ps.length) {
+    bannerToast('Niemand am Tisch', 'Übergeben geht nur an Mitspieler, die gerade am Tisch sind.');
+    return;
+  }
+  const name = kind === 'it' ? giveName({ mi: x.id }) : giveName(x);
+  const have = Math.max(1, Math.floor(+x.qty || 1));
+  S.modal = 'give';
+  const m = $('#modal');
+  m.innerHTML =
+    '<div class="dlg" role="dialog" aria-modal="true" aria-label="Gegenstand übergeben"><h2>' +
+    esc(name) +
+    ' übergeben</h2>' +
+    (have > 1
+      ? '<label class="fld">Anzahl (von ' +
+        have +
+        ') <input type="number" id="giveQty" min="1" max="' +
+        have +
+        '" value="1" inputmode="numeric"></label>'
+      : '') +
+    '<p class="hint">An wen? Der Gegenstand verschwindet hier und erscheint beim Mitspieler. Zurückholen geht nur, indem er ihn dir wieder gibt.</p><div class="chips">' +
+    ps
+      .map(
+        ([u, p]) =>
+          '<button class="btn" data-act="giveGo" data-arg="' +
+          esc(u) +
+          '" data-kind="' +
+          esc(kind) +
+          '" data-ref="' +
+          esc(a) +
+          '" data-name="' +
+          esc(name) +
+          '">' +
+          esc(typeof tableCharLabel === 'function' ? tableCharLabel(u, p) : p.char) +
+          '</button>'
+      )
+      .join('') +
+    '</div><div class="chips end"><button class="btn ghost" data-act="closeModal">Abbrechen</button></div></div>';
+  m.hidden = false;
+}
+function giveGoAct(t, a) {
+  const ch = cur(),
+    kind = t?.dataset?.kind,
+    ref = t?.dataset?.ref ?? '';
+  const x = ch && giveItemOf(ch, kind, ref);
+  const close = () => {
+    S.modal = null;
+    $('#modal').hidden = true;
+  };
+  const name = x ? (kind === 'it' ? giveName({ mi: x.id }) : giveName(x)) : '';
+  if (!x || name !== t.dataset.name) {
+    close();
+    bannerToast('Nicht übergeben', 'Der Gegenstand hat sich inzwischen verändert. Bitte noch einmal wählen.');
+    return;
+  }
+  const p = (S.table || {})[a];
+  if (!p || a === UID || !giveTargets().some(([u]) => u === a)) {
+    close();
+    bannerToast('Nicht übergeben', 'Der Mitspieler ist nicht mehr am Tisch.');
+    return;
+  }
+  const have = Math.max(1, Math.floor(+x.qty || 1));
+  const n = Math.max(1, Math.min(have, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
+  if (g.k === 'it') g.mi = x.id;
+  else {
+    g.n = String(x.n || 'Gegenstand').slice(0, 200);
+    g.kg = Math.max(0, +x.kg || 0);
+  }
+  if (n >= have) {
+    const L = g.k === 'it' ? ch.items : ch.inv;
+    L.splice(L.indexOf(x), 1);
+  } else x.qty = have - n;
+  const P = ch.play;
+  P.giveOut = (Array.isArray(P.giveOut) ? P.giveOut : [])
+    .filter((o) => o && Date.now() - (+o.t || 0) < GIVE_MS)
+    .concat([g])
+    .slice(-10);
+  close();
+  const what = name + (n > 1 ? ' ×' + n : '');
+  pushLog({ cid: ch.id, label: 'Übergeben an ' + p.char, total: '⇄', detail: what, share: true });
+  bannerToast('Übergeben', what + ' an ' + p.char + '.');
+  /* Kein ↶ über die Übergabe hinweg: sonst gäbe es den Gegenstand zweimal */
+  setTimeout(() => {
+    S.undo = (S.undo || []).filter((u) => u.id !== ch.id);
+    S.redo = (S.redo || []).filter((u) => u.id !== ch.id);
+    if (S.turnSnap) delete S.turnSnap[ch.id];
+    if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
+  }, 80);
+  commitChar(ch);
+}
+function giveSeen() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GIVE_SEEN) || '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch (e) {
+    return [];
+  }
+}
+function giveCollect(table) {
+  const ch = cur();
+  if (!ch || !S.camp) return;
+  const P = ch.play;
+  const seen = new Set(giveSeen().concat(Array.isArray(P.giveIn) ? P.giveIn : []));
+  const got = [],
+    ids = [];
+  for (const [u, p] of Object.entries(table || {})) {
+    if (u === UID) continue;
+    for (const g of p.give || []) {
+      if (g.to !== UID || seen.has(g.id)) continue;
+      seen.add(g.id);
+      ids.push(g.id);
+      if (Date.now() - g.t > GIVE_MS) continue;
+      if (g.k === 'it') {
+        if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
+        ch.items = ch.items || [];
+        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+      } else {
+        ch.inv = ch.inv || [];
+        ch.inv.push({ n: g.n || 'Gegenstand', qty: g.qty, kg: +g.kg || 0 });
+      }
+      got.push(giveName(g) + (g.qty > 1 ? ' ×' + g.qty : '') + ' von ' + p.char);
+    }
+  }
+  if (!ids.length) return;
+  P.giveIn = (Array.isArray(P.giveIn) ? P.giveIn : []).concat(ids).slice(-200);
+  try {
+    localStorage.setItem(GIVE_SEEN, JSON.stringify(giveSeen().concat(ids).slice(-300)));
+  } catch (e) {}
+  if (got.length) {
+    bannerToast('Gegenstand erhalten', got.join(', '));
+    pushLog({ cid: ch.id, label: 'Erhalten', total: '⇄', detail: got.join(', ') });
+  }
+  commitChar(ch, S.view !== 'camp');
+}
+
+/* PL-06 (PO 12.12.): Übersicht für die SL nach einer Gruppenrast – wer sie bekommen hat, TP, Trefferwürfel, Zauberplätze */
+function restOverview() {
+  const R = S.meta && S.meta.rest;
+  const ps = players().filter(([, p]) => p && p.char);
+  if (!R || !ps.length) return '';
+  const ago = Math.max(0, Math.round((Date.now() - (+R.t || 0)) / 60000));
+  return (
+    '<div class="restov"><small>Letzte Gruppenrast: <b>' +
+    (R.kind === 'long' ? 'lang' : 'kurz') +
+    '</b>, vor ' +
+    (ago < 1 ? 'weniger als einer Minute' : ago === 1 ? '1 Minute' : ago + ' Minuten') +
+    '</small><ul>' +
+    ps
+      .map(([u, p]) => {
+        const rs = p.rs || {};
+        const sl = (rs.s || []).reduce((a, e) => [a[0] + e[1], a[1] + e[2]], [0, 0]);
+        const st = p.rest === undefined ? '?' : p.rest === R.id ? '✓' : '…';
+        return (
+          '<li><b>' +
+          esc(p.char) +
+          '</b> <span class="rst' +
+          (st === '✓' ? ' ok' : '') +
+          '" title="' +
+          (st === '✓' ? 'Rast erhalten' : st === '…' ? 'Rast noch nicht erhalten' : 'ältere App-Version') +
+          '">' +
+          st +
+          '</span> · TP ' +
+          esc(p.hp ?? '–') +
+          '/' +
+          esc(p.hpMax ?? '–') +
+          (rs.h ? ' · TW ' + esc(rs.h[0]) + '/' + esc(rs.h[1]) : '') +
+          (sl[1] ? ' · Plätze ' + sl[0] + '/' + sl[1] : '') +
+          (rs.p ? ' · Pakt ' + esc(rs.p[0]) + '/' + esc(rs.p[1]) : '') +
+          '</li>'
+        );
+      })
+      .join('') +
+    '</ul></div>'
+  );
+}
+
 /* ---------- Spielleitung: Gruppenrast, Handouts, Beute & EP ---------- */
 function dmTools() {
   if (!S.camp) return '';
@@ -3607,7 +3823,9 @@ function dmTools() {
     h +=
       '<details class="fgrp dmd" data-k="rest"' +
       dmo('rest', false) +
-      '><summary><b>Rast für die ganze Gruppe</b></summary><p class="hint">Kurze Rast: Jeder Spieler wird gefragt, ob er Trefferwürfel ausgibt. Lange Rast: alles zurück.</p><div class="chips"><button class="btn sm ghost" data-act="grpRest" data-arg="short">Kurze Rast</button><button class="btn sm ghost" data-act="grpRest" data-arg="long">Lange Rast</button></div></details>';
+      '><summary><b>Rast für die ganze Gruppe</b></summary><p class="hint">Kurze Rast: Jeder Spieler wird gefragt, ob er Trefferwürfel ausgibt. Lange Rast: alles zurück.</p><div class="chips"><button class="btn sm ghost" data-act="grpRest" data-arg="short">Kurze Rast</button><button class="btn sm ghost" data-act="grpRest" data-arg="long">Lange Rast</button></div>' +
+      restOverview() +
+      '</details>';
     const G = S.gPre || {};
     const gv = (k) => (G[k] != null && G[k] !== '' ? ' value="' + esc(G[k]) + '"' : '');
     h +=
@@ -4542,6 +4760,8 @@ const XA = {
     ch.inv.splice(i, 1);
     commitChar(ch);
   },
+  giveOpen: (t, a) => giveOpenAct(t, a) /* PL-05 */,
+  giveGo: (t, a) => giveGoAct(t, a),
   invNew: (t, a, p, ch) => {
     ch.inv = ch.inv || [];
     ch.inv.push({ n: 'Neuer Gegenstand', qty: 1, kg: 0 });
@@ -4596,6 +4816,7 @@ const XA = {
             name: (s.name + ' (' + ch.name.replace(/^Beispiel:\s*/, '') + ')').slice(0, 200),
             v: r + b,
             dex: b,
+            ac: s.ac,
             ally: true,
             compId,
             compHero: ch.id,
@@ -5029,12 +5250,7 @@ const NAV_ICON = {
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 function bnavHtml() {
-  const main = [
-    ['heroes', 'Helden'],
-    ['sheet', 'Bogen'],
-    ['build', 'Erschaffen'],
-    ['camp', 'Tisch']
-  ];
+  const main = [['heroes', 'Helden'], ['sheet', 'Bogen'], ...navBuild(), ['camp', 'Tisch']];
   const moreOn = ['spells', 'adv', 'mobs', 'hb', 'help'].includes(S.view);
   const viewBtn = (k, l) =>
     '<button class="' + (S.view === k ? 'on' : '') + '" data-act="view" data-arg="' + esc(k) + '">' + l + '</button>';
@@ -5122,7 +5338,8 @@ function helpView() {
     hlPanel('help') +
     '</section>' +
     sec('Helden erschaffen', [
-      'Unter <b>Erschaffen</b> gehst du Schritt für Schritt durch Klasse, Herkunft, Attribute, Fertigkeiten, Zauber und Ausrüstung.',
+      'Unter <b>Helden → Neuen Helden erschaffen</b> gehst du Schritt für Schritt durch Klasse, Herkunft, Attribute, Fertigkeiten, Zauber, Ausrüstung und Geschichte. Mit «Losspielen» ist der Held fertig.',
+      'Danach änderst du ihn im Bogen über <b>Rast · ⋯ → ✎ Held bearbeiten</b>. Eine neue Stufe holst du dir mit <b>Stufenaufstieg</b> (bei den EP im Bogen): Die App führt dich durch Trefferpunkte, neue Fähigkeiten und deine Wahlen.',
       'Rote Hinweise rechts (auf dem Handy oben) zeigen, was noch fehlt – antippen bringt dich direkt zum richtigen Feld.',
       'Alle Werte (RK, TP, Angriffe, Zauber-SG, Plätze) rechnet die App automatisch.',
       'Helden aus <b>D&amp;D Beyond</b>: dort den Charakter als PDF exportieren, dann unter <b>Helden → Sicherung oder Held laden</b> das PDF wählen. Die App zeigt vorher, was übernommen und angeglichen wird. Inhalte ausserhalb des SRD legt sie als Hausregel nur auf deinem Gerät an.'
@@ -5294,6 +5511,8 @@ XA.txSend = (t, a, p, ch) => {
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];
   S.txCode = c;
   HBDB.doc('transfer/' + c).set({ heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() });
+  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now() }));
+  txOutWatch();
   pushLog({ label: 'Übertragung bereit', total: c, detail: 'Gib diesen Code auf dem anderen Gerät ein.' });
   render();
 };
@@ -5353,6 +5572,84 @@ XA.txRecv = () => {
   if (done && off) stop();
 };
 let txRecvStop = null;
+/* PO 12.12.: Übertragung verschiebt. Das Sendegerät merkt sich den offenen Code (hb_txOut, höchstens 7 Tage) und wartet
+   auf die Bestätigung des Empfängers (transfer/<Code>/got). Dann fragt es, ob der Held hier entfernt werden soll –
+   sonst gibt es ihn zweimal, und am Tisch taucht er doppelt auf. */
+const TX_OUT = 'hb_txOut',
+  TX_OUT_MS = 7 * 864e5;
+let txOutOff = null;
+function txOutClear() {
+  try {
+    localStorage.removeItem(TX_OUT);
+  } catch (e) {}
+}
+function txOutGet() {
+  try {
+    const o = JSON.parse(hbLs.get(TX_OUT, 'null'));
+    if (o && typeof o.code === 'string' && /^[A-Z0-9]{4,12}$/.test(o.code) && typeof o.id === 'string') return o;
+  } catch (e) {}
+  return null;
+}
+function txOutWatch() {
+  const o = txOutGet();
+  if (txOutOff) {
+    const f = txOutOff;
+    txOutOff = null;
+    f();
+  }
+  if (!o) return;
+  if (!(Date.now() - (+o.t || 0) < TX_OUT_MS) || !S.chars[o.id]) {
+    txOutClear();
+    return;
+  }
+  const r = HBDB.doc('transfer/' + o.code + '/got');
+  const off = r.onSnapshot((snap) => {
+    if (!snap.exists || txOutOff !== off) return;
+    txOutOff = null;
+    setTimeout(off, 0);
+    txOutClear();
+    r.delete();
+    txOutDone(o);
+  });
+  txOutOff = off;
+}
+function txOutDone(o) {
+  const ch = S.chars[o.id];
+  if (S.txCode === o.code) S.txCode = '';
+  if (!ch) return;
+  const name = ch.name || 'Held';
+  pushLog({ label: 'Übertragung', total: '✓', detail: name + ' ist auf dem anderen Gerät angekommen.' });
+  ynShow(
+    name +
+      ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
+      name +
+      ' zweimal, und am Tisch taucht der Held doppelt auf.',
+    (yes) => {
+      if (!yes || !S.chars[o.id]) {
+        render();
+        return;
+      }
+      const wasCur = S.cur === o.id,
+        atTable = wasCur && !!S.camp;
+      if (atTable) leaveCamp();
+      delete S.chars[o.id];
+      persist('c', o.id);
+      if (wasCur) S.cur = Object.keys(S.chars)[0] || null;
+      if (!S.cur && (S.view === 'sheet' || S.view === 'build')) S.view = 'heroes';
+      render();
+      bannerToast(
+        'Übertragen',
+        name + ' ist jetzt nur noch auf dem anderen Gerät.' + (atTable ? ' Du hast den Tisch hier verlassen.' : '')
+      );
+    }
+  );
+}
+if (typeof window !== 'undefined')
+  setTimeout(() => {
+    try {
+      txOutWatch();
+    } catch (e) {}
+  }, 1500);
 const TX_RECV_MS = 120000;
 /* FC-002: Übertragung erst löschen, wenn die lokale Speicherung bestätigt ist; sonst bleibt der Code gültig */
 function txSettle(d, st, t0 = Date.now()) {
@@ -5366,6 +5663,8 @@ function txSettle(d, st, t0 = Date.now()) {
   }
   if (st === 'ok') {
     d.delete();
+    /* PO 12.12.: Empfang bestätigen, damit das Sendegerät seine Kopie entfernen kann (verschieben statt kopieren) */
+    HBDB.doc(d.path + '/got').set({ t: Date.now() });
     S.txCode = '';
     return;
   }

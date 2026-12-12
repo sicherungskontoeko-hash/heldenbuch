@@ -156,6 +156,7 @@ const ROOT = path.resolve(__dirname, '..', 'app', 'www');
   await SL.p.fill('#chrN', 'Die Helden haben Prunella die Wahrheit gesagt'); await SL.p.press('#chrN', 'Enter'); await w(150);
   T('Chronik: eigene Notiz per Enter', await SL.p.evaluate(() => chrList().slice(-1)[0].k === 'notiz' && /Prunella/.test(document.querySelector('.chr').textContent)));
   const n0 = await SL.p.evaluate(() => chrList().length); await SL.p.evaluate(() => [...document.querySelectorAll('.chr .ce [data-act="chrDel"]')].pop().click()); await w(100);
+  await SL.p.evaluate(() => document.querySelector('#ynDlg [data-yn="1"]').click()); await w(100); /* Rückfrage seit 12.12. mit Ja beantworten */
   T('Chronik: Eintrag löschen', await SL.p.evaluate((n) => chrList().length === n - 1, n0));
   await SL.p.evaluate(() => document.querySelector('[data-act="chrRecap"]').click()); await w(200);
   T('«Was bisher geschah» geht mit Chronik an Claude', await SL.p.evaluate(() => S.modal === 'slh' && /Was bisher geschah/.test($('#slQ').value) && /## Chronik/.test(slLage($('#slQ').value)) && /Kampf vorbei/.test(slLage(''))));

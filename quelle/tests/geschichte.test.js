@@ -56,11 +56,42 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t('Schwäche aus der Liste wählen: gespeichert, mit Erklärung angezeigt', () => {
     const h = mk();
     const s = document.querySelector('select[data-story-add="flaws"]');
-    s.value = 'Spielsüchtig';
+    s.value = 'Ein unbedachter Schwur';
     s.dispatchEvent(new Event('change', { bubbles: true }));
     const li = document.querySelector('[data-story="flaws"] .storyitems li');
     return (
-      (h.story.flaws[0] === 'Spielsüchtig' && /setzt man mehr, als man hat/.test(li?.textContent || '')) || h.story
+      (h.story.flaws[0] === 'Ein unbedachter Schwur' && /einer Fee etwas versprochen/.test(li?.textContent || '')) || h.story
+    );
+  });
+  await t('Schwäche aus der alten Liste (bis 1.9.89): Erklärung bleibt, wird nicht mehr angeboten', () => {
+    const h = mk();
+    h.story = { flaws: ['Spielsüchtig'] };
+    render();
+    const li = document.querySelector('[data-story="flaws"] .storyitems li');
+    const opts = [...document.querySelectorAll('select[data-story-add="flaws"] option')].map((o) => o.value);
+    return (/setzt man mehr, als man hat/.test(li?.textContent || '') && !opts.includes('Spielsüchtig') && opts.includes('Würfel im Blut')) || { li: li?.textContent, n: opts.length };
+  });
+  await t('Schwächen: Gruppen im Auswahlfeld, SL-Hinweis, Vorlage «Angst vor …» füllt das eigene Feld', () => {
+    const h = mk();
+    const sel = document.querySelector('select[data-story-add="flaws"]');
+    const groups = [...sel.querySelectorAll('optgroup')].map((g) => g.label);
+    sel.value = 'tpl:Angst vor ';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const own = document.getElementById('storyOwn_flaws');
+    const filled = own.value === 'Angst vor ' && !(h.story && h.story.flaws && h.story.flaws.length);
+    own.value = 'Angst vor Eulen';
+    document.querySelector('[data-act="storyAdd"][data-arg="flaws"]').click();
+    const li = document.querySelector('[data-story="flaws"] .storyitems li');
+    const sl = li && li.querySelector('.storysl');
+    const roll = STORY_LISTS.flaws.list().every(([n]) => !/…/.test(n));
+    return (
+      (['Ängste', 'Süchte', 'Macken', 'Charakter', 'Vergangenheit', 'Selbst ergänzen'].every((g) => groups.includes(g)) &&
+        filled &&
+        h.story.flaws[0] === 'Angst vor Eulen' &&
+        /kostet dich Überwindung/.test(li.textContent) &&
+        !!sl &&
+        /^SL: /.test(sl.textContent) &&
+        roll) || { groups, filled, flaws: h.story && h.story.flaws, li: li && li.textContent }
     );
   });
   await t('Eigene Stärke eintragen, Eintrag entfernen, Würfeln gibt je einen neuen', () => {
@@ -189,7 +220,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t('Heldenbau-Abschluss verweist auf «Geschichte»', () => {
     mk();
     S.view = 'build';
-    S.step = 6;
+    S.step = STEPS.length - 1; /* seit 12.12. steht «Geschichte» als eigener Schritt vor dem Abschluss */
     render();
     return /unter Geschichte ein/.test(document.querySelector('.storyhint')?.textContent || '') || 'kein Hinweis';
   });

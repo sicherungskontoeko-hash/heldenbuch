@@ -66,7 +66,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     /* Fremder Wurf am Tisch im fremden Design */
     await p.evaluate(() => miniToast({ char: 'Lyra', cls: 'wiz' }, { label: 'Angriff', total: 21, sides: 20, nat: 20, crit: true, dset: 'chaosprisma' }));
     T(dev.n + ': Wurf anderer Spieler erscheint mit ihrem Würfel', await p.evaluate(() => !!document.querySelector('#mini .mdie svg')));
-    T(dev.n + ': Abschluss-Schritt zeigt Würfel-Set', await p.evaluate(() => { S.view = 'build'; S.step = 6; render(); return !!document.querySelector('.d3row'); }));
+    T(dev.n + ': Abschluss-Schritt zeigt Würfel-Set', await p.evaluate(() => { S.view = 'build'; S.step = STEPS.length - 1; render(); return !!document.querySelector('.d3row'); }));
     T(dev.n + ': keine waagrechte Scrollleiste', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await ctx.close();
   }

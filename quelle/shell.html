@@ -751,6 +751,7 @@ i.kb{background:var(--arcane)}i.kr{background:var(--ember)}i.kf{background:var(-
 .story h2{display:flex;align-items:center;justify-content:space-between;gap:8px}.story h3{margin:16px 0 6px}
 .storyitems{list-style:none;padding:0;margin:0 0 8px}.storyitems li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .storyitems li b{flex:1 1 auto;min-width:0}.storyitems li small{flex-basis:100%;order:3;color:var(--muted)}.storyitems li .x{order:2;min-width:44px;min-height:44px}
+.storyitems li .storysl{display:block;font-style:normal;color:var(--gold-t,var(--gold));opacity:.85;margin-top:2px}
 .storyadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.storyadd select,.storyadd input{flex:1 1 180px;min-width:0}
 .storylook{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 10px}
 .story .btn.sm,.story select,.story input[type=text]{min-height:44px}.storydlg .x{min-width:44px;min-height:44px}
@@ -1273,6 +1274,7 @@ body:has(#modal:not([hidden])) #undoBar,body:has(#prompt:not([hidden])) #undoBar
 .pchp{width:60px;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;flex:none}.pchp i{display:block;height:100%;background:#7fbf7f}.pchp.low i{background:#e0b15a}.pchp.crit i,.pchp.down i{background:#d0634f}
 details.invbar{margin:6px 0 0}details.invbar summary{cursor:pointer;color:var(--gold-t,var(--gold));font-size:.88rem}details.invbar[open]{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dmd>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}.dmd>summary::-webkit-details-marker{display:none}.dmd>summary::before{content:'▸';color:var(--gold-t,var(--gold));transition:transform .15s}.dmd[open]>summary::before{transform:rotate(90deg)}.dmd[open]>summary{margin-bottom:8px}
+.restov{margin-top:8px}.restov ul{margin:4px 0 0;padding-left:18px;font-size:.85rem}.restov li{margin:2px 0}.restov .rst{color:var(--muted)}.restov .rst.ok{color:var(--moss)}
 /* Chronik und Ansagen */
 .chrdlg{max-width:620px}.chr{list-style:none;margin:6px 0 10px;padding:0;max-height:52vh;overflow:auto;border-top:1px solid var(--line)}
 .chr .cabend{position:sticky;top:0;z-index:1;background:var(--raised);padding:7px 4px;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-t,var(--gold))}
@@ -1575,6 +1577,8 @@ body{margin:0}
   .build>.steps button span{width:28px;height:28px}
   .build>.steps button em{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .build>.steps button.on{background:none;border-color:transparent}
+  /* acht Schritte seit 12.12. (Geschichte): auf 320 px Breite enger, damit alle in einer Zeile bleiben */
+  @media (max-width:340px){ .build>.steps{gap:1px} .build>.steps button{padding:2px} }
   /* Zusammenfassung eingeklappt: eine Zeile mit Name, Kurzwerten, ⚠ und Aufklappen */
   .summary:not(.open){grid-template-columns:32px minmax(0,1fr) auto auto;column-gap:8px;row-gap:0;align-items:center;padding:7px 10px}
   .summary:not(.open) .shd{display:contents}

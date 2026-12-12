@@ -57,7 +57,19 @@ function setP(o, p, v) {
   t[ks[ks.length - 1]] = v;
 }
 const RESET_DE = { short: 'kurze Rast', long: 'lange Rast' };
-const STEPS = ['Klasse', 'Herkunft', 'Attribute', 'Fertigkeiten und Talente', 'Zauber', 'Ausrüstung', 'Abschluss'];
+const STEPS = [
+  'Klasse',
+  'Herkunft',
+  'Attribute',
+  'Fertigkeiten und Talente',
+  'Zauber',
+  'Ausrüstung',
+  'Geschichte',
+  'Abschluss'
+];
+/* PO 12.12.: eigener Schritt «Geschichte» vor dem Abschluss; Abschluss bleibt der letzte Schritt */
+const STEP_STORY = STEPS.indexOf('Geschichte'),
+  STEP_END = STEPS.length - 1;
 
 /* ---------- Speicherung ---------- */
 let DB = null,
@@ -3307,15 +3319,17 @@ function navPaint(el, html) {
   el.innerHTML = html;
   NAV_MARKUP.set(el, html);
 }
+/* PO 12.12.: Erschaffen findet einmal statt. Der Reiter erscheint nur, solange der aktive Held im Bau ist (oder kein Held
+   da ist); einen fertigen Helden bearbeitet man über den Bogen («✎ Held bearbeiten», «Stufenaufstieg»), dann heisst er
+   «Bearbeiten». Helden ohne Feld «building» (alle bisherigen) gelten als fertig. */
+function navBuild() {
+  const ch = cur();
+  if (!ch || ch.building) return [['build', 'Erschaffen']];
+  return S.view === 'build' ? [['build', 'Bearbeiten']] : [];
+}
 function renderTop() {
   const ch = cur();
-  const tabs = [
-    ['heroes', 'Helden'],
-    ['sheet', 'Bogen'],
-    ['build', 'Erschaffen'],
-    ['camp', 'Tisch'],
-    ['spells', 'Zauberbuch']
-  ];
+  const tabs = [['heroes', 'Helden'], ['sheet', 'Bogen'], ...navBuild(), ['camp', 'Tisch'], ['spells', 'Zauberbuch']];
   const more = [
     ['adv', 'Abenteuer'],
     ['mobs', 'Bestiarium'],
@@ -3423,8 +3437,26 @@ function renderHeroes() {
       : '') +
     '<div class="heroes">';
   /* UX09-01: Der aktive, darstellbare Held steht vor «Neuen Helden erschaffen»; ohne Helden bleibt Erschaffen die Hauptaktion. */
+  /* PO 12.12. (Fehltipps): Am Tisch sehen alle den aktiven Helden – Wechsel nur nach Rückfrage */
+  const swCf = (toName, toId) => {
+    const ch0 = cur();
+    if (!S.camp || !ch0 || toId === ch0.id) return '';
+    return (
+      ' data-confirm="' +
+      esc(
+        'Am Tisch spielst du gerade ' +
+          ch0.name +
+          '. Danach sehen alle ' +
+          toName +
+          (S.combat && S.combat.active ? ', auch im laufenden Kampf.' : '.')
+      ) +
+      '"'
+    );
+  };
   const newHero =
-    '<button class="newhero" data-act="newChar"><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
+    '<button class="newhero" data-act="newChar"' +
+    swCf('den neuen Helden', '') +
+    '><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
   let first = '',
     rest = '';
   for (const id of ids) {
@@ -3469,9 +3501,15 @@ function renderHeroes() {
       (c.warn.length ? '<p class="warnline">' + c.warn.length + ' Auswahl(en) offen</p>' : '') +
       '<div class="acts"><button class="btn" data-act="play" data-arg="' +
       esc(id) +
-      '">Spielen</button><button class="btn ghost" data-act="edit" data-arg="' +
+      '"' +
+      swCf(ch.name, id) +
+      '>Spielen</button><button class="btn ghost" data-act="edit" data-arg="' +
       esc(id) +
-      '">Bearbeiten</button></div>' +
+      '"' +
+      swCf(ch.name, id) +
+      '>' +
+      (ch.building ? 'Weiter erschaffen' : 'Bearbeiten') +
+      '</button></div>' +
       '<div class="acts2"><button data-act="exportOne" data-arg="' +
       esc(id) +
       '">Exportieren</button><button data-act="dupChar" data-arg="' +
@@ -4473,7 +4511,7 @@ function buildOpen(c) {
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
   /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
   const langN = langList(ch).filter((n) => n !== 'Gemeinsprache').length;
-  if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: 6 });
+  if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: STEP_END });
   return out;
 }
 function buildOpenHtml(c, list) {
@@ -4508,7 +4546,7 @@ function renderBuild(c) {
   let body = '';
   const st = S.step;
   const openHere = buildOpen(c).filter((o) => o.st === st);
-  if (openHere.length && st !== 6)
+  if (openHere.length && st !== STEP_END)
     body += '<div class="stepopen"><b>Hier noch offen:</b><ul>' + buildOpenHtml(c, openHere) + '</ul></div>';
   if (st === 0) {
     body +=
@@ -4549,6 +4587,13 @@ function renderBuild(c) {
       '</div>' +
       homeToggle() +
       flavBox(c.cls.name, c.cls.flavor, 'cls', ch.cls);
+    if (!ch.building && c.level < 20)
+      body +=
+        '<p class="hint lvhint">Neue Stufe erreicht? <button class="btn sm" data-act="lvlUp">⬆ Stufenaufstieg</button> führt dich durch Trefferpunkte, neue Fähigkeiten und deine Wahlen. Die Zahl unten änderst du nur zum Korrigieren.</p>';
+    /* Start auf höherer Stufe (PO 12.12.): Die Wahlen dieser Stufen führt «Hier noch offen» mit Sprung zum passenden Schritt */
+    if (ch.building)
+      body +=
+        '<p class="hint lvhint">Beginnt eure Runde auf einer höheren Stufe? Stelle sie hier ein. Was dadurch dazukommt (Unterklasse, Attributserhöhung, Zauber, Expertise …), steht danach oben unter «Hier noch offen» – antippen führt zum richtigen Schritt.</p>';
     body +=
       '<div class="row">' +
       field(
@@ -5555,9 +5600,10 @@ function renderBuild(c) {
       '</div>';
     body += gearBlock(c, true) + '</details>';
   }
-  if (st === 6) {
+  if (st === STEP_STORY && typeof storyBuildHtml === 'function') body += storyBuildHtml(ch);
+  if (st === STEP_END) {
     body +=
-      '<h2>Abschluss</h2><p class="hint">Gib deinem Helden einen Namen und eine Geschichte. Danach kannst du ihn sichern und losspielen.</p><div class="row">' +
+      '<h2>Abschluss</h2><p class="hint">Name, Bild und Sprachen. Danach kannst du deinen Helden sichern und losspielen.</p><div class="row">' +
       field(
         'Name',
         txt('name', ch.name === 'Neuer Held' ? '' : ch.name, 'z. B. Brakk Eisenfaust', 'autocomplete="off"')
@@ -5571,7 +5617,7 @@ function renderBuild(c) {
       '<div class="row">' +
       field('Sprachen', txt('languages', ch.languages)) +
       '</div>' +
-      '<p class="hint storyhint">📜 Vorgeschichte, Aussehen, Stärken und Schwächen trägst du im Bogen unter <b>Geschichte</b> ein – jetzt oder später. Die Spielleitung sieht sie am Tisch.</p>' +
+      '<p class="hint storyhint">📜 Aussehen und weitere Fragen zur Vorgeschichte trägst du im Bogen unter <b>Geschichte</b> ein – jetzt oder später. Die Spielleitung sieht sie am Tisch.</p>' +
       field('Notizen', area('notes', ch.notes, 'Kampagnennotizen …', 6));
     body +=
       '<div class="finish"><h3>' +
@@ -5583,7 +5629,7 @@ function renderBuild(c) {
       '</p>' +
       (buildOpen(c).length ? '<ul class="openlist">' + buildOpenHtml(c, buildOpen(c)) + '</ul>' : '') +
       /* B-07 (Audit 9.12.): am Spielabend zuerst losspielen; Datei-Sicherung ist der zweite Schritt */
-      '<div class="chips"><button class="btn big" data-act="view" data-arg="sheet">Losspielen →</button><button class="btn big ghost" data-act="exportOne" data-arg="' +
+      '<div class="chips"><button class="btn big" data-act="view" data-arg="sheet" data-done="1">Losspielen →</button><button class="btn big ghost" data-act="exportOne" data-arg="' +
       esc(ch.id) +
       '" title="Als Datei sichern, um den Helden später wieder zu laden oder weiterzugeben">Als Datei sichern</button></div></div>';
   }
@@ -5594,7 +5640,7 @@ function renderBuild(c) {
       : '<span></span>') +
     (st < STEPS.length - 1
       ? '<button class="btn" data-act="step" data-arg="' + (st + 1) + '">' + STEPS[st + 1] + ' →</button>'
-      : '<button class="btn" data-act="view" data-arg="sheet">Losspielen →</button>') +
+      : '<button class="btn" data-act="view" data-arg="sheet" data-done="1">Losspielen →</button>') +
     '</div>';
   /* FC-22 Charaktereditor: bestehender Held, direkt zur Kategorie springen; Verwerfen stellt nur die Konfiguration wieder her */
   const edBar =
@@ -6192,7 +6238,11 @@ function renderSheet(c) {
     echtField() +
     '<details class="mnu smore"><summary class="btn ghost" aria-label="Rast und weitere Aktionen" title="Rast und weitere Aktionen">Rast · ⋯</summary><div class="mnul"><button data-act="rest" data-arg="short">Kurze Rast</button><button data-act="rest" data-arg="long" data-confirm="Lange Rast: TP, Trefferwürfel, Zauberplätze und alle Ressourcen werden zurückgesetzt.">Lange Rast</button><hr><button data-act="exportOne" data-arg="' +
     esc(ch.id) +
-    '">Exportieren</button><button data-act="print">Drucken</button><button data-act="renameHero">Namen ändern</button><button data-act="diceOpen">Würfel-Set</button><hr><button data-act="turnBack">⟲ Zug zurückspulen</button><button data-act="histOpen">Würfelverlauf</button><button data-act="hlOpen">Hilfen: ' +
+    '">Exportieren</button><button data-act="print">Drucken</button><button data-act="renameHero">Namen ändern</button><button data-act="edit" data-arg="' +
+    esc(ch.id) +
+    '">✎ Held bearbeiten</button>' +
+    (c.level < 20 ? '<button data-act="lvlUp">⬆ Stufenaufstieg</button>' : '') +
+    '<button data-act="diceOpen">Würfel-Set</button><hr><button data-act="turnBack">⟲ Zug zurückspulen</button><button data-act="histOpen">Würfelverlauf</button><button data-act="hlOpen">Hilfen: ' +
     hlLabel() +
     '</button><button data-act="stOpen">💬 Rückmeldung</button><button data-act="explain">Rechenweg ' +
     (explainOn() ? 'ausblenden' : 'anzeigen') +
@@ -8438,6 +8488,7 @@ function resSummary(c, P) {
     .filter((r) => r.max > 0 && r.max < 100 && !r.pool)
     .slice(0, 8)
     .map((r) => [String(r.n).slice(0, 40), left(r.max, (P.res || {})[r.k]), r.max]);
+  if (c.level > 0) o.h = [left(c.level, P.hdUsed), c.level]; /* PL-06: Trefferwürfel */
   return o;
 }
 function meDoc() {
@@ -8478,6 +8529,11 @@ function meDoc() {
     fb: typeof stMine === 'function' ? stMine() : [],
     /* PO 8.12.: Profil mit Geschichte und Werten für die Spielleitung (geschichte.js) */
     prof: typeof storyProf === 'function' ? storyProf(ch, c) : undefined,
+    /* PL-06/PL-05: zuletzt erhaltene Gruppenrast in diesem Raum, offene Übergaben an Mitspieler */
+    rest: (S.camp && nvPlain(ch.play.restBy) && ch.play.restBy[S.camp]) || '',
+    give: Array.isArray(ch.play.giveOut)
+      ? ch.play.giveOut.filter((g) => g && Date.now() - (+g.t || 0) < 24 * 3600e3).slice(-10)
+      : [],
     t: Date.now()
   };
 }
@@ -8591,8 +8647,29 @@ function playerDoc(v) {
     };
     if (Array.isArray(x.p) && n(x.p[0], 0, 9) != null && n(x.p[1], 0, 9) != null && n(x.p[2], 1, 9) != null)
       o.p = [x.p[0], x.p[1], x.p[2]];
+    if (Array.isArray(x.h) && n(x.h[0], 0, 99) != null && n(x.h[1], 1, 99) != null) o.h = [x.h[0], x.h[1]];
     return o;
   });
+  take('rest', (x) => (typeof x === 'string' && x.length <= 60 ? x : undefined));
+  take('give', (x, q) =>
+    NV.arr(
+      NV.obj(
+        {
+          id: NV_I,
+          to: NV_U,
+          k: NV.en(['it', 'inv']),
+          mi: NV.text(80),
+          n: NV.text(200),
+          qty: NV.num(1, 9999),
+          kg: NV.num(0, 1e4),
+          t: NV_T
+        },
+        ['id', 'to', 'k', 'qty', 't'],
+        false
+      ),
+      10
+    )(x, q)
+  );
   take('chk', (x, q) =>
     NV.arr(
       NV.obj({ id: NV_I, total: (v, p) => (v === '–' ? v : NV.num(-100, 200)(v, p)), t: NV_T }, ['id'], false),
@@ -8706,6 +8783,9 @@ function joinCamp(v, silent) {
       hpCheckPeers();
       try {
         if (typeof fbCollect === 'function') fbCollect(table);
+      } catch (e) {}
+      try {
+        if (typeof giveCollect === 'function') giveCollect(table); /* PL-05 */
       } catch (e) {}
       paintCamp();
     },
@@ -8846,6 +8926,66 @@ function combatRepublish() {
       .set(hpWire(c, !!DB?.hpTransactions))
       .catch(() => {});
   } catch (e) {}
+}
+/* C-01 (PO 12.12.): Öffentliche Server verlieren manchmal gespeicherte Nachrichten. Lädt die SL dann neu, wäre sie nicht
+   mehr Spielleitung und der Kampf weg (nachgestellt). Das SL-Gerät sichert deshalb je Raum den letzten Rundenstand und
+   den laufenden Kampf (hb_slbak:<Raum>, höchstens 12 h). Hat der Server keinen Rundenstand mehr, stellt es ihn wieder her
+   (nur wenn dieses Gerät die SL war und niemand sonst übernommen hat), danach den laufenden Kampf. */
+const SL_BAK = 'hb_slbak:',
+  SL_BAK_MS = 12 * 3600e3;
+function slBakGet(room) {
+  try {
+    const o = JSON.parse(localStorage.getItem(SL_BAK + room) || 'null');
+    return o && typeof o === 'object' && o.uid === UID && Date.now() - (+o.t || 0) < SL_BAK_MS ? o : null;
+  } catch (e) {
+    return null;
+  }
+}
+function slBakPut(part, doc) {
+  if (!S.camp || !UID) return;
+  try {
+    const o = slBakGet(S.camp) || { uid: UID };
+    o.t = Date.now();
+    if (part === 'combat' && !(doc && doc.active)) delete o.combat;
+    else o[part] = doc;
+    localStorage.setItem(SL_BAK + S.camp, JSON.stringify(o));
+  } catch (e) {}
+}
+function slBakDrop() {
+  try {
+    localStorage.removeItem(SL_BAK + S.camp);
+  } catch (e) {}
+}
+let slRestoreTm = 0;
+function slRestoreSoon(tries = 4, ms = 3000) {
+  clearTimeout(slRestoreTm);
+  const room = S.camp;
+  slRestoreTm = setTimeout(() => {
+    slRestoreTm = 0;
+    if (!room || S.camp !== room || !DB) return;
+    const o = slBakGet(room);
+    if (!o) return;
+    if (S.metaMissing && o.meta && o.meta.dm === UID) {
+      metaRef()
+        .set(o.meta)
+        .catch(() => {});
+      bannerToast('Spielleitung wiederhergestellt', 'Der Server hatte den Rundenstand verloren. Du leitest wieder.');
+      if (o.combat) slRestoreSoon(tries, 1200);
+      return;
+    }
+    if (!o.combat || !o.combat.active || S.combat || S.combatRemote || hpAwaitSnapshot) return;
+    if (!isDM()) {
+      if (tries > 0) slRestoreSoon(tries - 1, 1200);
+      return;
+    }
+    combatRef()
+      .set(o.combat)
+      .catch(() => {});
+    bannerToast(
+      'Kampf wiederhergestellt',
+      'Der Server hatte den laufenden Kampf verloren. Runde ' + (o.combat.round || 1) + '.'
+    );
+  }, ms);
 }
 function leaveCamp() {
   if (campUnsub) {
@@ -9113,7 +9253,9 @@ function renderCamp() {
       !S.share ? 'Verdeckt würfeln' : S.secret ? 'Würfe nur bei der SL' : 'Würfe teilen: an',
       'data-act="campShare" title="Antippen zum Wechseln: alle sehen – nur bei der Spielleitung angezeigt – niemand sieht. Hinweis: Im Raum sind die Würfe verschlüsselt, aber nicht vor Mitspielern mit eigener Technik geschützt. Für echte Geheimnisse verdeckt würfeln."'
     ) +
-    '<button class="btn ghost" data-act="view" data-arg="sheet">Zum Bogen</button><button class="btn ghost" data-act="campLeave">Verlassen</button></div></header>' +
+    '<button class="btn ghost" data-act="view" data-arg="sheet">Zum Bogen</button><button class="btn ghost" data-act="campLeave" data-confirm="Tisch verlassen? Zurück kommst du nur mit dem Raumcode «' +
+    esc(S.camp) +
+    '».">Verlassen</button></div></header>' +
     (players().length
       ? '<details class="invbar small"><summary>Mitspieler einladen</summary>' + inviteHtml() + '</details>'
       : '<div class="invbar"><span class="hint" style="margin:0">Mitspieler einladen:</span>' +
@@ -9292,6 +9434,10 @@ function subMeta() {
         }
         const wasDm = isDM();
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
+        S.metaMissing = !(snap && snap.exists);
+        if (chk.doc && S.meta.dm === UID) slBakPut('meta', snap.data());
+        else if (chk.doc && S.meta.dm) slBakDrop();
+        else if (S.metaMissing) slRestoreSoon();
         /* B-01: die bisherige SL erfährt, dass jemand anderes übernommen hat */
         if (wasDm && S.meta.dm && S.meta.dm !== UID) {
           const np = S.table[S.meta.dm];
@@ -9411,7 +9557,7 @@ function dmHtml() {
     p = dm && S.table[dm];
   if (isDM())
     return (
-      '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop"' +
+      '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop" data-confirm="Spielleitung abgeben? Danach kann jemand anderes am Tisch sie übernehmen."' +
       (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
       '>abgeben</button> · <label class="chk dmplay" title="Nur wenn du als Spielleitung auch einen eigenen Helden im Kampf führst"><input type="checkbox" id="dmPlays"' +
       (S.meta.dmPlays ? ' checked' : '') +
@@ -10454,6 +10600,11 @@ function subCombat() {
           nvWarn('Kampfstand');
           return;
         }
+        if (typeof slBakPut === 'function') {
+          /* Teilstück-Tests laden subCombat ohne SL-Sicherung */
+          if (chk.doc && isDM()) slBakPut('combat', snap.data());
+          else if (!chk.doc) slRestoreSoon();
+        }
         hpAcceptCombat(chk.doc);
       },
       () => {}
@@ -10707,6 +10858,7 @@ function order() {
         dex: +n.dex || 0,
         npc: true,
         ally: !!n.ally,
+        compOwner: (n.compId && n.compOwner) || '',
         hp: n.hp,
         hpMax: n.hpMax,
         ac: n.ac,
@@ -11110,6 +11262,8 @@ function paintTurn() {
   const o = order(),
     cur = curEntry();
   const mine = cur && cur.key === 'p:' + UID;
+  /* Begleiterzüge: Ist der eigene Begleiter am Zug, beendet der Besitzer dessen Zug (nicht nur die SL) */
+  const myComp = !!(cur && cur.npc && cur.ally && UID && cur.compOwner === UID);
   let next = null;
   if (cur) {
     const i = o.findIndex((x) => x.key === cur.key);
@@ -11127,17 +11281,19 @@ function paintTurn() {
     '</span>' +
     (mine
       ? '<b class="tbme">Du bist am Zug!</b>'
-      : cur
-        ? '<span>Am Zug: <b>' +
-          esc(cur.name) +
-          '</b>' +
-          (next
-            ? next.key === 'p:' + UID
-              ? ' · <b class="tbnext">danach du</b>'
-              : ' · danach ' + esc(next.name)
-            : '') +
-          '</span>'
-        : '<span>Kampf beginnt – Initiative würfeln</span>') +
+      : myComp
+        ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
+        : cur
+          ? '<span>Am Zug: <b>' +
+            esc(cur.name) +
+            '</b>' +
+            (next
+              ? next.key === 'p:' + UID
+                ? ' · <b class="tbnext">danach du</b>'
+                : ' · danach ' + esc(next.name)
+              : '') +
+            '</span>'
+          : '<span>Kampf beginnt – Initiative würfeln</span>') +
     '<span class="tbsp"></span>' +
     (meAway
       ? '<span class="tbaway">Du bist noch nicht im Kampf</span><button class="btn sm" data-act="initRoll">Eingreifen</button>'
@@ -11146,22 +11302,32 @@ function paintTurn() {
         : '') +
     (mine
       ? '<button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>'
-      : cur && (!S.meta.dm || isDM())
-        ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
-        : '') +
+      : myComp
+        ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
+          esc(cur.key) +
+          '">Begleiterzug beenden</button>'
+        : cur && (!S.meta.dm || isDM())
+          ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
+          : '') +
     (S.view !== 'camp' ? '<button class="link" data-act="view" data-arg="camp">Reihenfolge</button>' : '') +
     '</div>';
   document.body.classList.toggle('myturn', !!mine);
-  if (mine && !wasMyTurn && S.chars[S.cur] && typeof turnReset === 'function') {
-    const me = S.chars[S.cur];
+  /* F6: Der Zug ist am Helden vermerkt (Kampf, Runde, Zugplatz). Nach Neuladen, Wiederverbinden oder Heldenwechsel
+     mitten im eigenen Zug bleibt verbraucht, was verbraucht ist, und Zugbeginn-Effekte laufen nicht ein zweites Mal. */
+  const turnAt = (c.id || '') + '|' + (c.round || 1) + '|' + c.turn;
+  const meNow = S.chars[S.cur];
+  const sameTurn = !!(mine && !wasMyTurn && meNow && meNow.play.turn && meNow.play.turn.at === turnAt);
+  if (mine && !wasMyTurn && meNow && !sameTurn && typeof turnReset === 'function') {
+    const me = meNow;
     setTimeout(() => {
       turnReset(me);
+      me.play.turn.at = turnAt;
       if (S.chars[S.cur] === me) commit();
     }, 0);
   }
-  if (mine && !wasMyTurn && typeof vfxTurn === 'function')
+  if (mine && !wasMyTurn && !sameTurn && typeof vfxTurn === 'function')
     setTimeout(vfxTurn, 0); /* goldener Impuls; Vibration nur mit Einwilligung */
-  if (mine && !wasMyTurn) turnCall(c.round || 1);
+  if (mine && !wasMyTurn && !sameTurn) turnCall(c.round || 1);
   turnPill(!!mine);
   wasMyTurn = !!mine;
 }
@@ -11250,7 +11416,7 @@ function warnTarget(c, w) {
   if (/^Keine Übung mit/.test(w))
     return Object.values(ARMOR).some((a) => w.includes(a.name)) || /Schild/.test(w) ? [5, 'a-armor'] : [5, 'a-weapons'];
   if (/Ordnung wählen/.test(w)) return [0, 'a-order'];
-  if (/^Sprachen/.test(w)) return [6, 'a-lang'];
+  if (/^Sprachen/.test(w)) return [STEP_END, 'a-lang'];
   if (/^Zauber «.+» doppelt/.test(w)) return [4, 'a-cantrips'];
   if (/: Zauber wählen/.test(w)) {
     const x = c.feats.find((f) => f.f.mi && w.startsWith(f.f.name));
@@ -11461,6 +11627,9 @@ function render0() {
     window.scrollTo(0, y);
     return;
   }
+  /* PO 12.12.: ein fertiger Held kommt nur im Bearbeiten-Modus in die Erschaffen-Schritte (Fertig / Verwerfen) */
+  if (S.view === 'build' && cur() && !cur().building && !(S.edit && S.edit.id === cur().id))
+    S.edit = { id: cur().id, snap: JSON.parse(JSON.stringify(cur())) };
   const c = cur() && ['sheet', 'build'].includes(S.view) ? derive(cur(), S.hb) : null;
   const saved = y > 0 ? cvKeep(v) : null;
   v.innerHTML =
@@ -11735,6 +11904,12 @@ document.addEventListener('click', (ev) => {
   if (/^lu(?:[A-Z]|$)/.test(act) && !t.isConnected) return;
   const A = {
     view: () => {
+      /* PO 12.12.: «Losspielen» schliesst das Erschaffen ab; danach Bearbeiten und Stufenaufstieg über den Bogen */
+      if (t.dataset.done && ch) {
+        delete ch.building;
+        if (S.edit && S.edit.id === ch.id) S.edit = null;
+        persist('c', ch.id);
+      }
       S.view = arg;
       S.confirm = null;
       S.more = false;
@@ -11760,6 +11935,7 @@ document.addEventListener('click', (ev) => {
     },
     newChar: () => {
       const n = newChar({ name: 'Neuer Held' });
+      n.building = true; /* PO 12.12.: im Bau, bis «Losspielen» */
       S.chars[n.id] = n;
       S.cur = n.id;
       S.view = 'build';
@@ -11817,9 +11993,10 @@ document.addEventListener('click', (ev) => {
     edit: () => {
       S.cur = arg;
       const c0 = S.chars[arg];
-      S.edit = c0 ? { id: arg, snap: JSON.parse(JSON.stringify(c0)) } : null;
+      const bau = !!(c0 && c0.building);
+      S.edit = c0 && !bau ? { id: arg, snap: JSON.parse(JSON.stringify(c0)) } : null;
       S.view = 'build';
-      S.step = c0 ? STEPS.length - 1 : 0;
+      S.step = c0 && !bau ? STEPS.length - 1 : 0;
       S.confirm = null;
       lsSet([]);
       render();
@@ -12328,6 +12505,11 @@ document.addEventListener('click', (ev) => {
         hpRetryEnd();
         return;
       }
+      if (t?.dataset?.comp) {
+        /* Begleiterzug: nur solange genau dieser Begleiter am Zug ist; der eigene Zugstand bleibt */
+        if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
+        return;
+      }
       nextTurn();
       /* Grosstest 8.12. (R1-02): SL ohne eigenen Helden – nichts zurückzusetzen */
       if (ch && typeof turnReset === 'function') {
@@ -12396,6 +12578,10 @@ document.addEventListener('click', (ev) => {
     },
     npcDel: () => {
       if (!npcModalOK(t, arg)) return;
+      /* PO 12.12. (Fehltipps): «Entfernen» steht neben «Duplizieren»; TP und Zustände wären weg */
+      const nm = (S.combat.npcs || []).find((x) => x.id === arg);
+      if (!confirm('«' + ((nm && nm.name) || 'Gegner') + '» aus dem Kampf entfernen?\nTP und Zustände gehen verloren.'))
+        return;
       S.npcEdit = null;
       if (S.modal === 'npc') {
         S.modal = null;

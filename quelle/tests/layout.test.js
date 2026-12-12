@@ -44,7 +44,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
     await tap('.smore .mnul button[data-act="exportOne"]'); T(dev.n + ': Exportieren aus dem Menü öffnet Export, Menü zu', await p.evaluate(() => S.modal === 'export' && !document.querySelector('.smore[open]')));
     await p.evaluate(() => { S.modal = null; $('#modal').hidden = true; });
     if (!dev.m) {
-      T('desktop: Hauptmenü hat 5 Punkte + „Mehr“', await p.evaluate(() => document.querySelectorAll('.tabs > button').length === 5 && !!document.querySelector('.tabs .tmore')));
+      T('desktop: Hauptmenü hat 4 Punkte + „Mehr“ (fertiger Held: «Erschaffen» nur im Bau, PO 12.12.)', await p.evaluate(() => document.querySelectorAll('.tabs > button').length === (cur() && !cur().building ? 4 : 5) && !document.querySelector('.tabs [data-arg="build"]') && !!document.querySelector('.tabs .tmore')));
       await tap('.tmore summary'); await tap('.tmore .mnul button[data-arg="mobs"]'); T('desktop: „Mehr“ → Bestiarium, Menü zeigt aktive Seite', await p.evaluate(() => S.view === 'mobs' && /Bestiarium/.test(document.querySelector('.tmore summary').textContent) && !document.querySelector('.tmore[open]')));
       T('desktop: Menüleiste passt in 1280 px (nichts abgeschnitten)', await p.evaluate(() => { const t = document.querySelector('.tabs'); return t.scrollWidth <= t.clientWidth + 1; }));
     }

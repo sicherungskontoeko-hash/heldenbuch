@@ -890,6 +890,8 @@ function charShapeErrors(o) {
     for (const k of ['condManual', 'effCond', 'effOwn'])
       listOf(P, k, q, (v) => typeof v === 'string' && ownKey(COND, v), 'gültiger Zustand');
     listOf(P, 'gifts', q, (v) => typeof v === 'string', 'Text');
+    listOf(P, 'giveIn', q, (v) => typeof v === 'string', 'Text');
+    listOf(P, 'giveOut', q, rec, 'ein Objekt');
     recOf(P, 'slots', q, usedCount, 'eine nichtnegative ganze Zahl');
     recOf(P, 'res', q, usedCount, 'eine nichtnegative ganze Zahl');
     recOf(P, 'camps', q, isNumS, 'eine Zahl');
@@ -921,6 +923,7 @@ function validateChar(o) {
           e.push('Attribut ' + AB_K[k] + ' ungültig (' + o.base[k] + ').');
       }
   }
+  if (o.building !== undefined && typeof o.building !== 'boolean') e.push('„building“ muss ja/nein sein.');
   if (o.species !== undefined && !nvOwn(SPECIES, o.species))
     e.push('Unbekannte Spezies „' + String(o.species).slice(0, 40) + '“.');
   for (const k of [

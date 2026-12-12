@@ -999,7 +999,15 @@ function npcTargets() {
       out.unshift({ k: 'me', name: ch.name, ac: derive(ch, S.hb).ac });
     } catch (e) {}
   }
+  /* Begleiterzüge: Begleiter in der Initiative sind Ziele; der Treffer geht an den Besitzer (TP im Begleiterbogen) */
+  for (const n of (S.combat?.active && S.combat.npcs) || [])
+    if (n.ally && !n.reserve && n.compId && n.compOwner)
+      out.push({ k: 'c:' + n.id, name: n.name, ac: +n.ac || 0, comp: n.compId, owner: n.compOwner });
   return out;
+}
+/* Held, dem der Begleiter gehört (auf diesem Gerät) */
+function compHeroOf(compId) {
+  return Object.values(S.chars).find((ch) => (ch.comps || []).some((x) => x.compId === compId)) || null;
 }
 function critExpr(expr) {
   return String(expr).replace(/(\d*)W(\d+)/g, (m, n, s) => 2 * (+n || 1) + 'W' + s);
@@ -1186,7 +1194,21 @@ XA.npcHit = () => {
     rider: o.riderOn ? o.rider : null,
     t: Date.now()
   };
-  const uid = o.tgt === 'me' ? UID : o.tgt.slice(2);
+  const ct = o.tgt.startsWith('c:') ? npcTargets().find((q) => q.k === o.tgt) : null;
+  if (o.tgt.startsWith('c:') && !ct) {
+    bannerToast('Kein Ziel gewählt', 'Der Begleiter ist nicht mehr in der Initiative. Schaden am Tisch ansagen.');
+    return;
+  }
+  if (ct) h.comp = ct.comp;
+  const uid = ct ? ct.owner : o.tgt === 'me' ? UID : o.tgt.slice(2);
+  if (uid === UID && ct) {
+    const hero = compHeroOf(ct.comp);
+    if (!hero) return;
+    h.cid = hero.id;
+    setTimeout(() => hitPrompt(h), 200);
+    hitFlush();
+    return;
+  }
   if (uid === UID) {
     h.cid = S.cur;
     setTimeout(() => hitPrompt(h), typeof d3fx === 'function' && d3fx() === 'voll' ? 1100 : 200);
@@ -1199,12 +1221,15 @@ XA.npcHit = () => {
     Object.assign({}, c, {
       hits: (c.hits || []).concat([Object.assign({ to: uid }, h)]).slice(-20),
       t: Date.now(),
-      log: clog(c, o.name + ' trifft ' + ((S.table[uid] || {}).char || 'einen Helden') + ': ' + amt + ' ' + o.dtype)
+      log: clog(
+        c,
+        o.name + ' trifft ' + (ct ? ct.name : (S.table[uid] || {}).char || 'einen Helden') + ': ' + amt + ' ' + o.dtype
+      )
     })
   );
   bannerToast(
     'Schaden zugestellt',
-    ((S.table[uid] || {}).char || 'Der Held') + ' bekommt ' + amt + ' Schaden zum Eintragen angezeigt.'
+    (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') + ' bekommt ' + amt + ' Schaden zum Eintragen angezeigt.'
   );
   hitFlush();
 };
@@ -1239,6 +1264,36 @@ function hitPrompt(h) {
     hitDone(h);
     bannerToast('Abgefangen', 'Der Treffer (' + String(h.by || '') + ') wurde vollständig abgefangen.');
     hitFlush();
+    return;
+  }
+  if (h.comp) {
+    const x = (ch.comps || []).find((y) => y.compId === h.comp);
+    if (!x) {
+      S.hitPend = null;
+      hitDone(h);
+      hitFlush();
+      return;
+    }
+    const s = compStat(derive(ch, S.hb), x);
+    orbPrompt(
+      '<div class="pr"><b>' +
+        esc(h.by) +
+        ' trifft ' +
+        esc(s.name) +
+        ': ' +
+        esc(h.amount) +
+        ' ' +
+        esc(h.dtype || '') +
+        (h.crit ? ' (kritisch)' : '') +
+        '</b><p>Begleiter von ' +
+        esc(ch.name) +
+        ', jetzt ' +
+        esc(compHpValue(x, s)) +
+        ' / ' +
+        esc(s.hpMax) +
+        ' TP. Eintragen?</p><div class="chips end"><button class="btn ghost" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn ghost" data-act="hitApply" data-arg="0.5">Halbiert</button><button class="btn" data-act="hitApply" data-arg="1">Eintragen</button></div></div>'
+    );
+    hitStamp(h);
     return;
   }
   if (h.heal) {
@@ -1304,6 +1359,32 @@ XA.hitApply = (t, a) => {
   hitDone(h);
   if (hitStale(h)) {
     bannerToast('Kampf beendet', 'Dieser Schaden gehörte zu einem beendeten Kampf und wird nicht mehr eingetragen.');
+    return;
+  }
+  if (h.comp) {
+    const x = (ch.comps || []).find((y) => y.compId === h.comp);
+    const n = Math.floor(h.amount * +a);
+    if (!x || n <= 0) return;
+    const s = compStat(derive(ch, S.hb), x),
+      old = compHpValue(x, s);
+    x.hp = Math.max(0, old - n);
+    pushLog({
+      cid: ch.id,
+      label: s.name + ': Schaden erhalten',
+      total: n,
+      detail:
+        h.by +
+        ' · ' +
+        (h.dtype || '') +
+        (+a < 1 ? ' (halbiert)' : '') +
+        (old > 0 && x.hp === 0
+          ? x.t === 'steed'
+            ? ' · Das Ross verschwindet, bis du Ross finden erneut wirkst.'
+            : ' · bei 0 TP'
+          : ''),
+      share: true
+    });
+    commitChar(ch);
     return;
   }
   if (h.heal) {
@@ -1556,8 +1637,9 @@ function hitCheck() {
   const h = mine[mine.length - 1];
   S.hitSeen[c.id] = h.t;
   mine.forEach((x) => {
-    x.cid = S.cur;
-    icptLoad(c.id, x);
+    const hero = x.comp ? compHeroOf(x.comp) : null;
+    x.cid = hero ? hero.id : S.cur;
+    if (!x.comp) icptLoad(c.id, x);
   });
   hitPrompt(mine[0]);
   if (mine.length > 1) S.hitQ = (S.hitQ || []).concat(mine.slice(1));

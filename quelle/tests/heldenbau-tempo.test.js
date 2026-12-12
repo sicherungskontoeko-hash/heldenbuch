@@ -134,7 +134,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
   await t('R1-07: fehlende Sprachen als weicher Punkt, verschwindet nach der Wahl', () => {
     const h = fresh();
-    const a = buildOpen(derive(h, S.hb)).some((o) => /^Sprachen: noch 2 wählen/.test(o.t) && o.st === 6);
+    const a = buildOpen(derive(h, S.hb)).some((o) => /^Sprachen: noch 2 wählen/.test(o.t) && o.st === STEP_END); /* Abschluss, seit 12.12. nach dem Schritt Geschichte */
     const warnBefore = derive(h, S.hb).warn.some((x) => /Sprachen/.test(x));
     h.languages = 'Gemeinsprache, Elfisch, Zwergisch';
     const bOk = !buildOpen(derive(h, S.hb)).some((o) => /^Sprachen/.test(o.t));
