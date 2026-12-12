@@ -633,6 +633,8 @@ function ansModal() {
 Object.assign(XA, {
   chrOpen: () => chrOpen(),
   chrDel: (t, a) => {
+    /* PO 12.12. (Fehltipps): × löscht sonst ohne Rückfrage; Ja/Nein über der Chronik, sie bleibt offen */
+    if (!confirm('Diesen Eintrag aus der Chronik löschen?')) return;
     const w = chrWhere();
     const d = chrDb();
     d[w.key] = (d[w.key] || []).filter((e) => e.id !== a);

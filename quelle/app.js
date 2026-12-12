@@ -3437,8 +3437,26 @@ function renderHeroes() {
       : '') +
     '<div class="heroes">';
   /* UX09-01: Der aktive, darstellbare Held steht vor «Neuen Helden erschaffen»; ohne Helden bleibt Erschaffen die Hauptaktion. */
+  /* PO 12.12. (Fehltipps): Am Tisch sehen alle den aktiven Helden – Wechsel nur nach Rückfrage */
+  const swCf = (toName, toId) => {
+    const ch0 = cur();
+    if (!S.camp || !ch0 || toId === ch0.id) return '';
+    return (
+      ' data-confirm="' +
+      esc(
+        'Am Tisch spielst du gerade ' +
+          ch0.name +
+          '. Danach sehen alle ' +
+          toName +
+          (S.combat && S.combat.active ? ', auch im laufenden Kampf.' : '.')
+      ) +
+      '"'
+    );
+  };
   const newHero =
-    '<button class="newhero" data-act="newChar"><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
+    '<button class="newhero" data-act="newChar"' +
+    swCf('den neuen Helden', '') +
+    '><span class="plus">+</span><b>Neuen Helden erschaffen</b><span>Schritt für Schritt, alles wird für dich berechnet.</span></button>';
   let first = '',
     rest = '';
   for (const id of ids) {
@@ -3483,9 +3501,13 @@ function renderHeroes() {
       (c.warn.length ? '<p class="warnline">' + c.warn.length + ' Auswahl(en) offen</p>' : '') +
       '<div class="acts"><button class="btn" data-act="play" data-arg="' +
       esc(id) +
-      '">Spielen</button><button class="btn ghost" data-act="edit" data-arg="' +
+      '"' +
+      swCf(ch.name, id) +
+      '>Spielen</button><button class="btn ghost" data-act="edit" data-arg="' +
       esc(id) +
-      '">' +
+      '"' +
+      swCf(ch.name, id) +
+      '>' +
       (ch.building ? 'Weiter erschaffen' : 'Bearbeiten') +
       '</button></div>' +
       '<div class="acts2"><button data-act="exportOne" data-arg="' +
@@ -9137,7 +9159,9 @@ function renderCamp() {
       !S.share ? 'Verdeckt würfeln' : S.secret ? 'Würfe nur bei der SL' : 'Würfe teilen: an',
       'data-act="campShare" title="Antippen zum Wechseln: alle sehen – nur bei der Spielleitung angezeigt – niemand sieht. Hinweis: Im Raum sind die Würfe verschlüsselt, aber nicht vor Mitspielern mit eigener Technik geschützt. Für echte Geheimnisse verdeckt würfeln."'
     ) +
-    '<button class="btn ghost" data-act="view" data-arg="sheet">Zum Bogen</button><button class="btn ghost" data-act="campLeave">Verlassen</button></div></header>' +
+    '<button class="btn ghost" data-act="view" data-arg="sheet">Zum Bogen</button><button class="btn ghost" data-act="campLeave" data-confirm="Tisch verlassen? Zurück kommst du nur mit dem Raumcode «' +
+    esc(S.camp) +
+    '».">Verlassen</button></div></header>' +
     (players().length
       ? '<details class="invbar small"><summary>Mitspieler einladen</summary>' + inviteHtml() + '</details>'
       : '<div class="invbar"><span class="hint" style="margin:0">Mitspieler einladen:</span>' +
@@ -9435,7 +9459,7 @@ function dmHtml() {
     p = dm && S.table[dm];
   if (isDM())
     return (
-      '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop"' +
+      '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop" data-confirm="Spielleitung abgeben? Danach kann jemand anderes am Tisch sie übernehmen."' +
       (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
       '>abgeben</button> · <label class="chk dmplay" title="Nur wenn du als Spielleitung auch einen eigenen Helden im Kampf führst"><input type="checkbox" id="dmPlays"' +
       (S.meta.dmPlays ? ' checked' : '') +
@@ -12431,6 +12455,10 @@ document.addEventListener('click', (ev) => {
     },
     npcDel: () => {
       if (!npcModalOK(t, arg)) return;
+      /* PO 12.12. (Fehltipps): «Entfernen» steht neben «Duplizieren»; TP und Zustände wären weg */
+      const nm = (S.combat.npcs || []).find((x) => x.id === arg);
+      if (!confirm('«' + ((nm && nm.name) || 'Gegner') + '» aus dem Kampf entfernen?\nTP und Zustände gehen verloren.'))
+        return;
       S.npcEdit = null;
       if (S.modal === 'npc') {
         S.modal = null;
