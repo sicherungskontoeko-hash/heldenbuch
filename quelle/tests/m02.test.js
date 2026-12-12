@@ -53,7 +53,7 @@ const lage = () => { const box = (s) => { const e = document.querySelector(s); i
         q('.summary .swarn') ? q('.summary .swarn').click() : null; await wait(150); res.warnListe = !!document.querySelector('#warnfab .wpan li') || innerWidth > 820;
         const li = document.querySelector('#warnfab .wpan li button'); if (li) { li.click(); await wait(150); } res.warnSprung = !li || S.view === 'build';
         S.warnOpen = false; render();
-        for (let i = 0; i < 7; i++) { S.step = i; render(); await wait(20); } res.alleSchritte = S.step === 6 && !!q('.stepnav [data-act="view"][data-arg="sheet"]');
+        for (let i = 0; i < STEPS.length; i++) { S.step = i; render(); await wait(20); } res.alleSchritte = S.step === STEPS.length - 1 && !!q('.stepnav [data-act="view"][data-arg="sheet"]');
         res.datenErhalten = cur().name === 'Mira Sturmklinge' && cur().cls === 'fig' && cur().level === 5;
         return res; });
       Object.entries(r).forEach(([n, v]) => T(k + ': bedienbar – ' + n, v === true, v));

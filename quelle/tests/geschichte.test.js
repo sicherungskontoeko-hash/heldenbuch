@@ -197,7 +197,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t('Heldenbau-Abschluss verweist auf «Geschichte»', () => {
     mk();
     S.view = 'build';
-    S.step = 6;
+    S.step = STEPS.length - 1; /* seit 12.12. steht «Geschichte» als eigener Schritt vor dem Abschluss */
     render();
     return /unter Geschichte ein/.test(document.querySelector('.storyhint')?.textContent || '') || 'kein Hinweis';
   });

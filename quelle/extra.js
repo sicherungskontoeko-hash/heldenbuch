@@ -5029,12 +5029,7 @@ const NAV_ICON = {
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 function bnavHtml() {
-  const main = [
-    ['heroes', 'Helden'],
-    ['sheet', 'Bogen'],
-    ['build', 'Erschaffen'],
-    ['camp', 'Tisch']
-  ];
+  const main = [['heroes', 'Helden'], ['sheet', 'Bogen'], ...navBuild(), ['camp', 'Tisch']];
   const moreOn = ['spells', 'adv', 'mobs', 'hb', 'help'].includes(S.view);
   const viewBtn = (k, l) =>
     '<button class="' + (S.view === k ? 'on' : '') + '" data-act="view" data-arg="' + esc(k) + '">' + l + '</button>';
@@ -5122,7 +5117,8 @@ function helpView() {
     hlPanel('help') +
     '</section>' +
     sec('Helden erschaffen', [
-      'Unter <b>Erschaffen</b> gehst du Schritt für Schritt durch Klasse, Herkunft, Attribute, Fertigkeiten, Zauber und Ausrüstung.',
+      'Unter <b>Helden → Neuen Helden erschaffen</b> gehst du Schritt für Schritt durch Klasse, Herkunft, Attribute, Fertigkeiten, Zauber, Ausrüstung und Geschichte. Mit «Losspielen» ist der Held fertig.',
+      'Danach änderst du ihn im Bogen über <b>Rast · ⋯ → ✎ Held bearbeiten</b>. Eine neue Stufe holst du dir mit <b>Stufenaufstieg</b> (bei den EP im Bogen): Die App führt dich durch Trefferpunkte, neue Fähigkeiten und deine Wahlen.',
       'Rote Hinweise rechts (auf dem Handy oben) zeigen, was noch fehlt – antippen bringt dich direkt zum richtigen Feld.',
       'Alle Werte (RK, TP, Angriffe, Zauber-SG, Plätze) rechnet die App automatisch.',
       'Helden aus <b>D&amp;D Beyond</b>: dort den Charakter als PDF exportieren, dann unter <b>Helden → Sicherung oder Held laden</b> das PDF wählen. Die App zeigt vorher, was übernommen und angeglichen wird. Inhalte ausserhalb des SRD legt sie als Hausregel nur auf deinem Gerät an.'

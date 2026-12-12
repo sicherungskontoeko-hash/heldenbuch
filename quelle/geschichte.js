@@ -309,6 +309,31 @@ function storyListHtml(s, k, hint) {
         '">Hinzufügen</button></div>')
   );
 }
+const STORY_FLAW_HINT =
+  'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.';
+/* PO 12.12.: Schritt «Geschichte» im Heldenbau – das Wichtigste für den ersten Abend; Aussehen und übrige Fragen im Bogen */
+function storyBuildHtml(ch) {
+  const s = ch && storyRec(ch.story) ? ch.story : {};
+  const h = s.hooks || {};
+  const q = (k) => (STORY_HOOKS.find(([x]) => x === k) || [])[1] || '';
+  return (
+    '<section class="story storybuild"><h2>Geschichte <button class="btn sm ghost" data-act="storyRoll" title="Je eine Stärke und Schwäche würfeln">🎲 Würfeln</button></h2>' +
+    '<p class="hint">Alles freiwillig. Eine Stärke, eine Schwäche und ein Ziel reichen für den ersten Abend. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen. Aussehen und weitere Fragen findest du später im Bogen unter <b>Geschichte</b>.</p>' +
+    storyListHtml(s, 'traits') +
+    storyListHtml(s, 'flaws', STORY_FLAW_HINT) +
+    field(esc(q('goal')), storyInput('story.hooks.goal', h.goal, 'z. B. «Den Mörder meiner Lehrerin finden»')) +
+    field(esc(q('who')), storyInput('story.hooks.who', h.who, '')) +
+    field(
+      'Vorgeschichte <small>(ein paar Sätze reichen)</small>',
+      '<textarea data-bind="story.text" data-norender rows="4" maxlength="' +
+        STORY_MAX.text +
+        '" placeholder="Woher kommst du, und warum ziehst du los?">' +
+        esc(s.text || '') +
+        '</textarea>'
+    ) +
+    '</section>'
+  );
+}
 function storyBlock(ch) {
   const s = ch && storyRec(ch.story) ? ch.story : {};
   const h = s.hooks || {},
@@ -331,11 +356,7 @@ function storyBlock(ch) {
         '</textarea>'
     ) +
     storyListHtml(s, 'traits') +
-    storyListHtml(
-      s,
-      'flaws',
-      'Wähle eine Schwäche, die du gern spielst. Sie soll dich in Schwierigkeiten bringen, nicht die Gruppe sprengen. Spielst du sie aus, kann dir die SL Heldeninspiration geben.'
-    ) +
+    storyListHtml(s, 'flaws', STORY_FLAW_HINT) +
     '<h3>Aussehen</h3><div class="storylook">' +
     STORY_LOOK.map(([k, l]) => field(l, storyInput('story.look.' + k, lk[k], ''))).join('') +
     '</div>' +

@@ -253,6 +253,7 @@ run "Grossrunde-Korrekturen: verschluckter Tipp, Treffer ohne Ziel, TP-Tippfehle
 run "Vor dem Spielabend: Todesrettungswurf, Schwächen, ↶ Monsterschaden, Bardische Inspiration, Abfangen, halboffene Verbindung (vorabend-fixes.test.js)" node tests/vorabend-fixes.test.js
 run "Geschichte: Vorgeschichte, Stärken, Schwächen, SL-Ansicht und Export (geschichte.test.js)" node tests/geschichte.test.js
 run "Geschichte in der App (geschichte.test.js app)" node tests/geschichte.test.js app/Heldenbuch.html
+run "Erschaffen einmal: im Bau bis Losspielen, Bearbeiten und Stufenaufstieg im Bogen, Schritt Geschichte (erschaffen-einmal.test.js)" node tests/erschaffen-einmal.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js

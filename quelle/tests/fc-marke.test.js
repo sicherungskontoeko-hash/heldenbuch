@@ -62,7 +62,7 @@ const rd = (f) => fs.readFileSync(f, 'utf8');
       const s = sampleChar(); S.chars[s.id] = s; S.cur = s.id; persist('c', s.id);
       const seen = []; const views = [['heroes'], ['sheet', 'kampf'], ['sheet', 'werte'], ['sheet', 'zauber'], ['sheet', 'gear'], ['sheet', 'faehig'], ['sheet', 'notiz'], ['build'], ['camp'], ['spells'], ['mobs'], ['hb'], ['help'], ['adv']];
       for (const [v, mg] of views) { S.view = v; if (mg) S.mg = mg; S.step = 0; render(); const tx = document.body.innerText; const m = tx.match(/.{0,40}Heldenbuch.{0,40}/g); if (m) seen.push(v + (mg ? '/' + mg : '') + ': ' + m.join(' | ')); }
-      S.view = 'build'; for (let i = 0; i < 7; i++) { S.step = i; render(); const m = document.body.innerText.match(/.{0,40}Heldenbuch.{0,40}/g); if (m) seen.push('build/' + i + ': ' + m.join(' | ')); }
+      S.view = 'build'; for (let i = 0; i < STEPS.length; i++) { S.step = i; render(); const m = document.body.innerText.match(/.{0,40}Heldenbuch.{0,40}/g); if (m) seen.push('build/' + i + ': ' + m.join(' | ')); }
       S.view = 'help'; render(); const help = /So funktioniert Fablecrown/.test(document.body.innerText);
       S.view = 'heroes'; render(); const br = document.querySelector('#top .brand'); const img = br && br.querySelector('img.mark');
       return { seen, help, title: document.title, brand: br && br.textContent.trim(), img: !!img && img.getAttribute('src') === hdr && img.complete && img.naturalWidth === 96, svg: !!(br && br.querySelector('svg')), file: fileName(s), all: 'Fablecrown_Sicherung.json', invite: typeof inviteText === 'function' ? inviteText() : '' };
