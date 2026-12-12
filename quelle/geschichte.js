@@ -321,7 +321,7 @@ function storyBuildHtml(ch) {
     '<p class="hint">Alles freiwillig. Eine Stärke, eine Schwäche und ein Ziel reichen für den ersten Abend. Die Spielleitung sieht es am Tisch und kann es ins Abenteuer einbauen. Aussehen und weitere Fragen findest du später im Bogen unter <b>Geschichte</b>.</p>' +
     storyListHtml(s, 'traits') +
     storyListHtml(s, 'flaws', STORY_FLAW_HINT) +
-    field(esc(q('goal')), storyInput('story.hooks.goal', h.goal, 'z. B. «Den Mörder meiner Lehrerin finden»')) +
+    field(esc(q('goal')), storyInput('story.hooks.goal', h.goal, 'z. B. «Meine Lehrerin rächen»')) +
     field(esc(q('who')), storyInput('story.hooks.who', h.who, '')) +
     field(
       'Vorgeschichte <small>(ein paar Sätze reichen)</small>',
