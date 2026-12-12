@@ -8893,6 +8893,66 @@ function combatRepublish() {
       .catch(() => {});
   } catch (e) {}
 }
+/* C-01 (PO 12.12.): Öffentliche Server verlieren manchmal gespeicherte Nachrichten. Lädt die SL dann neu, wäre sie nicht
+   mehr Spielleitung und der Kampf weg (nachgestellt). Das SL-Gerät sichert deshalb je Raum den letzten Rundenstand und
+   den laufenden Kampf (hb_slbak:<Raum>, höchstens 12 h). Hat der Server keinen Rundenstand mehr, stellt es ihn wieder her
+   (nur wenn dieses Gerät die SL war und niemand sonst übernommen hat), danach den laufenden Kampf. */
+const SL_BAK = 'hb_slbak:',
+  SL_BAK_MS = 12 * 3600e3;
+function slBakGet(room) {
+  try {
+    const o = JSON.parse(localStorage.getItem(SL_BAK + room) || 'null');
+    return o && typeof o === 'object' && o.uid === UID && Date.now() - (+o.t || 0) < SL_BAK_MS ? o : null;
+  } catch (e) {
+    return null;
+  }
+}
+function slBakPut(part, doc) {
+  if (!S.camp || !UID) return;
+  try {
+    const o = slBakGet(S.camp) || { uid: UID };
+    o.t = Date.now();
+    if (part === 'combat' && !(doc && doc.active)) delete o.combat;
+    else o[part] = doc;
+    localStorage.setItem(SL_BAK + S.camp, JSON.stringify(o));
+  } catch (e) {}
+}
+function slBakDrop() {
+  try {
+    localStorage.removeItem(SL_BAK + S.camp);
+  } catch (e) {}
+}
+let slRestoreTm = 0;
+function slRestoreSoon(tries = 4, ms = 3000) {
+  clearTimeout(slRestoreTm);
+  const room = S.camp;
+  slRestoreTm = setTimeout(() => {
+    slRestoreTm = 0;
+    if (!room || S.camp !== room || !DB) return;
+    const o = slBakGet(room);
+    if (!o) return;
+    if (S.metaMissing && o.meta && o.meta.dm === UID) {
+      metaRef()
+        .set(o.meta)
+        .catch(() => {});
+      bannerToast('Spielleitung wiederhergestellt', 'Der Server hatte den Rundenstand verloren. Du leitest wieder.');
+      if (o.combat) slRestoreSoon(tries, 1200);
+      return;
+    }
+    if (!o.combat || !o.combat.active || S.combat || S.combatRemote || hpAwaitSnapshot) return;
+    if (!isDM()) {
+      if (tries > 0) slRestoreSoon(tries - 1, 1200);
+      return;
+    }
+    combatRef()
+      .set(o.combat)
+      .catch(() => {});
+    bannerToast(
+      'Kampf wiederhergestellt',
+      'Der Server hatte den laufenden Kampf verloren. Runde ' + (o.combat.round || 1) + '.'
+    );
+  }, ms);
+}
 function leaveCamp() {
   if (campUnsub) {
     try {
@@ -9340,6 +9400,10 @@ function subMeta() {
         }
         const wasDm = isDM();
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
+        S.metaMissing = !(snap && snap.exists);
+        if (chk.doc && S.meta.dm === UID) slBakPut('meta', snap.data());
+        else if (chk.doc && S.meta.dm) slBakDrop();
+        else if (S.metaMissing) slRestoreSoon();
         /* B-01: die bisherige SL erfährt, dass jemand anderes übernommen hat */
         if (wasDm && S.meta.dm && S.meta.dm !== UID) {
           const np = S.table[S.meta.dm];
@@ -10502,6 +10566,11 @@ function subCombat() {
           nvWarn('Kampfstand');
           return;
         }
+        if (typeof slBakPut === 'function') {
+          /* Teilstück-Tests laden subCombat ohne SL-Sicherung */
+          if (chk.doc && isDM()) slBakPut('combat', snap.data());
+          else if (!chk.doc) slRestoreSoon();
+        }
         hpAcceptCombat(chk.doc);
       },
       () => {}
@@ -11200,16 +11269,22 @@ function paintTurn() {
     (S.view !== 'camp' ? '<button class="link" data-act="view" data-arg="camp">Reihenfolge</button>' : '') +
     '</div>';
   document.body.classList.toggle('myturn', !!mine);
-  if (mine && !wasMyTurn && S.chars[S.cur] && typeof turnReset === 'function') {
-    const me = S.chars[S.cur];
+  /* F6: Der Zug ist am Helden vermerkt (Kampf, Runde, Zugplatz). Nach Neuladen, Wiederverbinden oder Heldenwechsel
+     mitten im eigenen Zug bleibt verbraucht, was verbraucht ist, und Zugbeginn-Effekte laufen nicht ein zweites Mal. */
+  const turnAt = (c.id || '') + '|' + (c.round || 1) + '|' + c.turn;
+  const meNow = S.chars[S.cur];
+  const sameTurn = !!(mine && !wasMyTurn && meNow && meNow.play.turn && meNow.play.turn.at === turnAt);
+  if (mine && !wasMyTurn && meNow && !sameTurn && typeof turnReset === 'function') {
+    const me = meNow;
     setTimeout(() => {
       turnReset(me);
+      me.play.turn.at = turnAt;
       if (S.chars[S.cur] === me) commit();
     }, 0);
   }
-  if (mine && !wasMyTurn && typeof vfxTurn === 'function')
+  if (mine && !wasMyTurn && !sameTurn && typeof vfxTurn === 'function')
     setTimeout(vfxTurn, 0); /* goldener Impuls; Vibration nur mit Einwilligung */
-  if (mine && !wasMyTurn) turnCall(c.round || 1);
+  if (mine && !wasMyTurn && !sameTurn) turnCall(c.round || 1);
   turnPill(!!mine);
   wasMyTurn = !!mine;
 }
