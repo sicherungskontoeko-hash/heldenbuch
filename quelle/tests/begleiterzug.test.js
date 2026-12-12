@@ -1,4 +1,5 @@
 /* Begleiterzüge (PO 12.12., Liste «Nach dem Spielabend»): Ist der eigene Begleiter am Zug, beendet der Besitzer dessen Zug;
+   Ross und Wildgefährte teilen die Initiative des Besitzers und kommen direkt nach ihm;
    Monsterangriffe der SL können Begleiter in der Initiative treffen, der Treffer kommt beim Besitzer zum Eintragen auf den
    Begleiter (nicht auf den Helden). Lokaler Broker aedes, Ports 8960/8961.
    Voraussetzung: python3 build_app.py · Aufruf: node tests/begleiterzug.test.js */
@@ -71,6 +72,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const hp1 = await P.evaluate(() => ({ hero: cur().play.hp, comp: compHpValue(cur().comps[0], compStat(derive(cur(), S.hb), cur().comps[0])) }));
   T('Begleiter verliert 5 TP, Held nicht', hp1.comp === hp0.comp - 5 && hp1.hero === hp0.hero, { hp0, hp1 });
   T('Kein zweites Angebot nach Neuladen', await (async () => { await P.reload(); await until(P, () => typeof S !== 'undefined' && !!S.combat?.active); await sleep(1500); return !/trifft Grimm/.test(await P.evaluate(() => $('#prompt')?.innerText || '')); })());
+
+  /* PO 12.12.: Ross/Wildgefährte teilen die Initiative des Besitzers (SRD 5.2.1 Find Steed), kommen direkt nach ihm */
+  await P.evaluate(() => { const ch = cur(); ch.comps.push({ t: 'w-wolf', name: 'Fang', hp: null }); commit(false); S.view = 'sheet'; S.mg = 'begleiter'; render(); });
+  T('Hinweis «Teilt deine Initiative»', await P.evaluate(() => /Teilt deine Initiative/.test(document.getElementById('compBlk')?.innerText || '')));
+  await P.evaluate(() => [...document.querySelectorAll('[data-act="compInit"]')].find((b) => !b.disabled).click());
+  T('Wolf steht direkt nach dem Besitzer', await until(SL, () => { const o = order(); const i = o.findIndex((x) => /^Fang/.test(x.name)); return i > 0 && o[i - 1].key.startsWith('p:') && o[i].after === o[i - 1].key; }), await SL.evaluate(() => order().map((x) => x.name + ':' + x.v)));
+  T('… mit derselben Initiative, ohne eigenen Wurf', await SL.evaluate(() => { const o = order(); const i = o.findIndex((x) => /^Fang/.test(x.name)); return o[i].v === o[i - 1].v; }));
+  T('Eigener Begleiter (nicht geteilt) würfelt weiter selbst', await SL.evaluate(() => !S.combat.npcs.find((n) => /^Grimm/.test(n.name)).after));
 
   T('Keine JavaScript-Fehler', errs.length === 0, errs.slice(0, 5));
   await b.close(); web.close(); bsrv.close(); aedes.close();
