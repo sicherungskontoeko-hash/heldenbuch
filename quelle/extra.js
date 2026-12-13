@@ -2092,6 +2092,10 @@ function wildStat(c, size, speed, ab, an, at, tr) {
     ])
   };
 }
+/* PO 12.12. (SRD 5.2.1 «Find Steed»: «it shares your Initiative count»; Wildgefährte laut eigenem Text «handelt in deinem
+   Zug»): diese Begleiter würfeln keine eigene Initiative, sondern kommen direkt nach dem Besitzer dran (Feld `after`).
+   Vertraute (eigene Initiative laut SRD) und übrige Tiere würfeln weiter selbst. */
+const compShares = (t) => t === 'steed' || /^w-/.test(String(t || ''));
 function compStat(c, x) {
   const T = ownKey(COMPANIONS, x.t) ? COMPANIONS[x.t] : COMPANIONS.custom;
   const s = Object.assign({ name: x.name || T.name, type: T.name, from: T.from }, T.stat(c, x));
@@ -2216,6 +2220,8 @@ function compBlock(c) {
               : '') +
             '</div>';
           if (compLinked(ch, x)) b += '<p class="hint">In der Initiative. TP und RK weiterhin hier verwalten.</p>';
+          else if (S.camp && S.combat && S.combat.active && compShares(x.t))
+            b += '<p class="hint">Teilt deine Initiative: kommt im Kampf direkt nach dir dran.</p>';
           if (s.ab)
             b +=
               '<div class="cab">' +
@@ -4804,6 +4810,41 @@ const XA = {
       return false;
     const s = compStat(derive(ch, S.hb), x);
     if (compHpValue(x, s) <= 0 || compLinked(ch, x) || (c.npcs || []).length >= ENC_LIMIT) return false;
+    if (compShares(x.t)) {
+      const me = order().find((y) => y.key === 'p:' + UID);
+      if (!me) {
+        bannerToast('Erst deine Initiative', s.name + ' teilt deine Initiative. Würfle zuerst deine eigene.');
+        return false;
+      }
+      const compId = compIdentity(ch, x);
+      saveCombat(
+        Object.assign({}, c, {
+          npcs: (c.npcs || []).concat([
+            {
+              id: encNewId(),
+              name: (s.name + ' (' + ch.name.replace(/^Beispiel:\s*/, '') + ')').slice(0, 200),
+              v: me.v,
+              dex: me.dex,
+              ac: s.ac,
+              ally: true,
+              after: 'p:' + UID,
+              compId,
+              compHero: ch.id,
+              compOwner: UID || ''
+            }
+          ]),
+          t: Date.now()
+        })
+      );
+      pushLog({
+        cid: ch.id,
+        label: s.name + ': Initiative',
+        total: me.v,
+        detail: 'teilt deine Initiative, direkt nach dir'
+      });
+      commitChar(ch);
+      return true;
+    }
     const compId = compIdentity(ch, x);
     const b = s.ab ? mod(s.ab.dex) : 0;
     const ev = typeof echtTake === 'function' ? echtTake(20) : null;

@@ -10859,6 +10859,7 @@ function order() {
         npc: true,
         ally: !!n.ally,
         compOwner: (n.compId && n.compOwner) || '',
+        after: typeof n.after === 'string' ? n.after : '',
         hp: n.hp,
         hpMax: n.hpMax,
         ac: n.ac,
@@ -10866,7 +10867,16 @@ function order() {
         cond: npcConds(n),
         note: n.note || ''
       });
-  return list.sort(initCompare);
+  list.sort(initCompare);
+  /* Begleiter mit geteilter Initiative (Feld `after`) direkt hinter ihren Besitzer; fehlt der, gilt die Sortierung */
+  const out = list.filter((x) => !x.after || !list.some((y) => y.key === x.after && !y.after));
+  for (const x of list)
+    if (x.after && list.some((y) => y.key === x.after && !y.after)) {
+      let j = out.findIndex((y) => y.key === x.after) + 1;
+      while (j < out.length && out[j].after === x.after) j++;
+      out.splice(j, 0, x);
+    }
+  return out;
 }
 const notIn = (uid, p) => {
   const c = S.combat;
