@@ -8531,9 +8531,9 @@ function meDoc() {
     prof: typeof storyProf === 'function' ? storyProf(ch, c) : undefined,
     /* PL-06/PL-05: zuletzt erhaltene Gruppenrast in diesem Raum, offene Übergaben an Mitspieler */
     rest: (S.camp && nvPlain(ch.play.restBy) && ch.play.restBy[S.camp]) || '',
-    give: Array.isArray(ch.play.giveOut)
-      ? ch.play.giveOut.filter((g) => g && Date.now() - (+g.t || 0) < 24 * 3600e3).slice(-10)
-      : [],
+    give: typeof giveOutList === 'function' ? giveOutList(ch) : [],
+    /* App-Version für den Hinweis «ältere Version am Tisch» */
+    av: typeof window.HB_VER === 'string' ? window.HB_VER.slice(0, 20) : '',
     t: Date.now()
   };
 }
@@ -8651,6 +8651,7 @@ function playerDoc(v) {
     return o;
   });
   take('rest', (x) => (typeof x === 'string' && x.length <= 60 ? x : undefined));
+  take('av', (x) => (typeof x === 'string' && /^\d{1,4}(\.\d{1,6}){0,3}$/.test(x) ? x : undefined));
   take('give', (x, q) =>
     NV.arr(
       NV.obj(
@@ -8786,6 +8787,9 @@ function joinCamp(v, silent) {
       } catch (e) {}
       try {
         if (typeof giveCollect === 'function') giveCollect(table); /* PL-05 */
+      } catch (e) {}
+      try {
+        if (typeof verCheck === 'function') verCheck(table);
       } catch (e) {}
       paintCamp();
     },
@@ -9147,6 +9151,9 @@ function partyHtml() {
           esc(p.char) +
           plLabel(p) +
           (uid === UID ? ' <small>(du)</small>' : '') +
+          (typeof verDiff === 'function' && verDiff(uid, p) < 0
+            ? ' <small class="verold" title="Ältere App-Version: bitte aktualisieren">⚠ alte App</small>'
+            : '') +
           '</b><small>' +
           esc(p.clsName) +
           ' ' +
