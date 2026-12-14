@@ -8771,7 +8771,7 @@ function joinCamp(v, silent) {
             if (!seen.has(k)) {
               seen.add(k);
               if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
-                miniToast(p, r);
+                if (!(typeof mobRollQuiet === 'function' && mobRollQuiet(uid, r))) miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */

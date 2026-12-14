@@ -4116,10 +4116,12 @@ function applyMeta() {
     if (!P.dead) {
       if (M.rest.kind === 'short') shortRestOpen(ch);
       else doRest(ch, M.rest.kind, true);
-      bannerToast(
-        M.rest.kind === 'long' ? 'Lange Rast' : 'Kurze Rast',
-        'Die Spielleitung hat für alle eine Rast eingelegt.'
-      );
+      /* Meldung nur, wenn kein Rast-Fenster offen ist (das Fenster sagt es schon) */
+      if (S.modal !== 'srest')
+        bannerToast(
+          M.rest.kind === 'long' ? 'Lange Rast' : 'Kurze Rast',
+          'Die Spielleitung hat für alle eine Rast eingelegt.'
+        );
     }
     changed = true;
   }
@@ -4159,7 +4161,8 @@ function applyMeta() {
     }
     if (got.length) {
       bannerToast('Beute erhalten', got.join(', '));
-      pushLog({ label: 'Von der Spielleitung', total: '✦', detail: got.join(', ') });
+      /* nur in den Verlauf: die Meldung «Beute erhalten» steht schon da */
+      pushLog({ label: 'Von der Spielleitung', total: '✦', detail: got.join(', '), quiet: true });
     }
   }
   const nho = (M.handouts || []).length;

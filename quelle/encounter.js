@@ -1145,7 +1145,10 @@ XA.npcMiss = () => {
     orbPrompt('');
     return;
   }
-  pushLog({ label: o.name, total: 'verfehlt', detail: 'kein Schaden', share: true });
+  /* Ziel-ID: nur der angegriffene Spieler bekommt «verfehlt» als Meldung, alle anderen sehen es im Verlauf */
+  const ct = o.tgt && o.tgt.startsWith('c:') ? npcTargets().find((q) => q.k === o.tgt) : null;
+  const to = ct ? ct.owner : o.tgt && o.tgt.startsWith('p:') ? o.tgt.slice(2) : '';
+  pushLog(Object.assign({ label: o.name, total: 'verfehlt', detail: 'kein Schaden', share: true }, to ? { to } : {}));
   S.npcA = { tgt: o.tgt };
   orbPrompt('');
   hitFlush();
@@ -1233,6 +1236,14 @@ XA.npcHit = () => {
   );
   hitFlush();
 };
+/* Meldungsrauschen (PO 14.12.): Gegnerwürfe der SL (Bezeichnung «<Gegner>: …») erscheinen bei Spielern nur im Verlauf.
+   Wer getroffen wird, sieht die Schadensabfrage mit Angriff und Schaden; ein Fehlschlag mit Ziel-ID kommt beim Ziel an. */
+function mobRollQuiet(uid, r) {
+  if (!r || !S.meta || !S.meta.dm || String(uid) !== String(S.meta.dm) || isDM()) return false;
+  if (typeof r.to === 'string' && r.to === UID) return false;
+  const L = String(r.label || '');
+  return ((S.combat && S.combat.npcs) || []).some((n) => n && n.name && (L === n.name || L.startsWith(n.name + ': ')));
+}
 /* Treffer an meinen Helden: anzeigen und auf Wunsch eintragen (Resistenz usw. wählt der Spieler) */
 /* MA68-01: Treffer gehört dem Helden, der beim Eintreffen am Tisch war – nicht dem gerade geöffneten */
 let hitUiSeq = 0;
