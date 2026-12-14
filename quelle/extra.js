@@ -3709,11 +3709,7 @@ function giveGoAct(t, a) {
     const L = g.k === 'it' ? ch.items : ch.inv;
     L.splice(L.indexOf(x), 1);
   } else x.qty = have - n;
-  const P = ch.play;
-  P.giveOut = (Array.isArray(P.giveOut) ? P.giveOut : [])
-    .filter((o) => o && Date.now() - (+o.t || 0) < GIVE_MS)
-    .concat([g])
-    .slice(-10);
+  giveOutPut(g);
   close();
   const what = name + (n > 1 ? ' ×' + n : '');
   pushLog({ cid: ch.id, label: 'Übergeben an ' + p.char, total: '⇄', detail: what, share: true });
@@ -3726,6 +3722,47 @@ function giveGoAct(t, a) {
     if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
   }, 80);
   commitChar(ch);
+}
+/* Offene Übergaben liegen am Gerät (je Raum), nicht am Helden: wechselt der Geber den Helden, bevor der Empfänger
+   sie abgeholt hat, reisen sie weiter im Spielerdokument mit. Ohne Gerätespeicher bleiben sie bis zum Neuladen im Speicher. */
+const GIVE_OUT = 'hb_giveout';
+let giveOutMem = null;
+function giveOutAll() {
+  if (giveOutMem) return giveOutMem;
+  try {
+    const v = JSON.parse(localStorage.getItem(GIVE_OUT) || '[]');
+    return Array.isArray(v) ? v.filter((o) => o && typeof o === 'object' && typeof o.id === 'string') : [];
+  } catch (e) {
+    return [];
+  }
+}
+function giveOutPut(g) {
+  const all = giveOutAll()
+    .filter((o) => Date.now() - (+o.t || 0) < GIVE_MS)
+    .concat([Object.assign({ camp: S.camp }, g)]);
+  /* je Raum höchstens 10 (Grenze des Spielerdokuments) */
+  const keep = all.filter((o, i) => all.slice(i + 1).filter((y) => y.camp === o.camp).length < 10);
+  try {
+    localStorage.setItem(GIVE_OUT, JSON.stringify(keep));
+    giveOutMem = null;
+  } catch (e) {
+    giveOutMem = keep;
+  }
+}
+/* Für das Spielerdokument: offene Übergaben dieses Raums, dazu Altbestand am Helden (1.9.91) */
+function giveOutList(ch) {
+  const old = ch && Array.isArray(ch.play?.giveOut) ? ch.play.giveOut : [];
+  const ids = new Set();
+  return giveOutAll()
+    .filter((o) => o.camp === S.camp)
+    .concat(old)
+    .filter((o) => o && Date.now() - (+o.t || 0) < GIVE_MS && !ids.has(o.id) && ids.add(o.id))
+    .slice(-10)
+    .map((o) => {
+      const r = {};
+      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 't']) if (o[k] !== undefined) r[k] = o[k];
+      return r;
+    });
 }
 function giveSeen() {
   try {
@@ -3770,6 +3807,56 @@ function giveCollect(table) {
     pushLog({ cid: ch.id, label: 'Erhalten', total: '⇄', detail: got.join(', ') });
   }
   commitChar(ch, S.view !== 'camp');
+}
+
+/* Gemischte App-Versionen am Tisch (Vorabend 13.12.): Ältere Versionen kennen Übergaben, Begleitertreffer und die
+   Rast-Übersicht nicht und verlieren sie still. Nur veröffentlichte Versionen (1.9.<Lauf>) werden verglichen; ein
+   Spielerdokument ohne Version stammt von 1.9.91 oder älter. Jede Meldung einmal je Raum und Mitspieler-Version. */
+const verWarned = new Set();
+function verCmp(a, b) {
+  const x = String(a).split('.').map(Number),
+    y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+/* <0: Mitspieler hat eine ältere, >0: eine neuere veröffentlichte Version, 0: gleich oder nicht vergleichbar */
+function verDiff(u, p) {
+  const mine = typeof window.HB_VER === 'string' ? window.HB_VER : '';
+  if (!S.camp || !/^\d+\.\d+\.\d+$/.test(mine) || u === UID || !p) return 0;
+  if (Date.now() - (+p.t || 0) > 12 * 3600e3) return 0;
+  const av = typeof p.av === 'string' ? p.av : '';
+  if (av && !/^\d+\.\d+\.\d+$/.test(av)) return 0; /* Testfassung ohne Laufnummer */
+  return av ? Math.sign(verCmp(av, mine)) : -1;
+}
+function verCheck(table) {
+  const mine = typeof window.HB_VER === 'string' ? window.HB_VER : '';
+  const older = [];
+  let newer = '';
+  for (const [u, p] of Object.entries(table || {})) {
+    const d = verDiff(u, p);
+    const k = S.camp + '|' + u + '|' + (p && p.av);
+    if (!d || verWarned.has(k)) continue;
+    verWarned.add(k);
+    const who = p.char && p.char !== '?' ? p.char : p.pl || 'Spielleitung';
+    if (d < 0) older.push(who + (p.av ? ' (' + p.av + ')' : ''));
+    else if (!newer || verCmp(p.av, newer) > 0) newer = p.av;
+  }
+  if (older.length)
+    bannerToast(
+      'Ältere App-Version am Tisch',
+      older.join(', ') +
+        ' – bitte die App aktualisieren (neu laden). Sonst kommen Übergaben und Treffer auf Begleiter dort nicht an.'
+    );
+  if (newer)
+    bannerToast(
+      'Neuere App-Version am Tisch',
+      'Am Tisch läuft schon ' +
+        newer +
+        ', du hast ' +
+        mine +
+        '. Bitte aktualisiere deine App (neu laden), damit alles ankommt.'
+    );
 }
 
 /* PL-06 (PO 12.12.): Übersicht für die SL nach einer Gruppenrast – wer sie bekommen hat, TP, Trefferwürfel, Zauberplätze */
