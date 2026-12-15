@@ -7822,6 +7822,7 @@ function promptIdle() {
   if (promptOpen() || dpAwaiting()) return;
   if (typeof hitFlush === 'function') hitFlush();
   if (!promptOpen() && typeof reqCheck === 'function') reqCheck();
+  if (!promptOpen() && typeof dmgReqFlush === 'function') dmgReqFlush();
 }
 /* Chromatische Kugel: Wahl der Schadensart, einmalige Ziele und endliche Sequenz. */
 let orbUiSeq = 0;
@@ -8473,7 +8474,8 @@ function myRolls(onlyPub) {
       sides: e.sides || 0,
       nat: e.nat || 0,
       dset: e.dset || '',
-      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */
+      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */,
+      ...(e.nq ? { nq: e.nq } : {}) /* PO 15.12.: Schadensanfrage an die SL */
     }));
 }
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
@@ -8615,7 +8617,22 @@ function playerDoc(v) {
       sides: Number.isInteger(r.sides) && r.sides >= 0 && r.sides <= 100 ? r.sides : 0,
       nat: Number.isFinite(r.nat) ? r.nat : undefined,
       dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : '',
-      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {})
+      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {}),
+      ...(nvPlain(r.nq) &&
+      typeof r.nq.id === 'string' &&
+      /^[\w-]{1,60}$/.test(r.nq.id) &&
+      Number.isSafeInteger(r.nq.a) &&
+      r.nq.a >= 0 &&
+      r.nq.a <= 99999
+        ? {
+            nq: {
+              id: r.nq.id,
+              f: typeof r.nq.f === 'string' ? r.nq.f.slice(0, 80) : '',
+              a: r.nq.a,
+              ty: typeof r.nq.ty === 'string' ? r.nq.ty.slice(0, 40) : ''
+            }
+          }
+        : {})
     }));
   for (const k of ['hp', 'hpMax', 'temp']) take(k, NV.num(0, 1e6, true));
   if (p.hp !== undefined && p.hpMax !== undefined && p.hp > p.hpMax) delete p.hp;
@@ -8773,6 +8790,7 @@ function joinCamp(v, silent) {
               if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
                 if (!(typeof mobRollQuiet === 'function' && mobRollQuiet(uid, r))) miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
+                if (r.nq && typeof dmgReqIncoming === 'function') dmgReqIncoming(p, r); /* PO 15.12. */
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
                 if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
@@ -10987,6 +11005,13 @@ function nextTurn() {
   }
   if (mf && typeof mobTurnNote === 'function') mobTurnNote(c, mf, o[ni].key);
 }
+/* PO 15.12.: Spieler sehen im Kampfverlauf keine Gegner-TP (nur die SL bzw. ein Tisch ohne SL) */
+function clogView(x) {
+  if (isDM() || !S.meta.dm) return x;
+  return String(x)
+    .replace(/ \(↶, TP -?\d+\)/g, ' (↶)')
+    .replace(/ \(TP -?\d+\)/g, '');
+}
 function clog(c, x) {
   return ((c && c.log) || []).concat([{ t: Date.now(), x }]).slice(-25);
 }
@@ -11192,7 +11217,7 @@ function fightHtml() {
             '<li><span>' +
             new Date(e.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) +
             '</span>' +
-            esc(e.x) +
+            esc(clogView(e.x)) +
             '</li>'
         )
         .join('') +

@@ -3483,6 +3483,22 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
     if (cb) cb();
     return false;
   }
+  /* PO 15.12.: Mit Spielleitung am Tisch trägt die SL den Schaden ein (Spieler sehen keine Gegner-TP, RK, Resistenzen).
+     Der Spieler schickt eine Anfrage (Verlaufseintrag nur an die SL, Feld nq); die SL wählt Verfehlt/Halb/Voll/Doppelt. */
+  if (S.meta?.dm && !isDM() && onlineFight() && !t.ally) {
+    pushLog({
+      label: String(label || 'Schaden'),
+      total: amount,
+      detail: amount + ' Schaden' + (dtype ? ' (' + dtype + ')' : '') + ' auf ' + t.name + ' → die SL trägt ein',
+      share: true,
+      pub: 'sl',
+      nq: { id: tgt.slice(2), f: S.combat.id, a: amount, ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '' }
+    });
+    if (typeof queueMe === 'function') queueMe();
+    orbPrompt(next || '');
+    if (cb) cb();
+    return true;
+  }
   const parts = Array.isArray(split?.parts)
     ? split.parts
     : split && !split.manual

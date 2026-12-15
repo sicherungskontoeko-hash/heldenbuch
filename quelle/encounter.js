@@ -1491,6 +1491,90 @@ function healIncoming(p, r) {
     t: r.t
   });
 }
+/* PO 15.12.: Schaden eines Spielers an einem Gegner kommt als Anfrage bei der SL an (Feld nq im Verlaufseintrag);
+   die SL sieht Angriffswurf, RK und TP und trägt mit einem Tipp ein. Mehrere Anfragen warten in S.dmgQ. */
+function dmgReqNpc(h) {
+  const c = S.combat;
+  return c?.active && c.id === h.f ? (c.npcs || []).find((x) => x.id === h.id && !x.reserve) || null : null;
+}
+function dmgReqIncoming(p, r) {
+  if (!isDM() || !r || !nvPlain(r.nq)) return;
+  const q = r.nq;
+  const h = {
+    id: q.id,
+    f: q.f,
+    a: q.a,
+    ty: q.ty || '',
+    by: String(p.char || p.pl || 'Mitspieler'),
+    label: String(r.label || ''),
+    t: r.t
+  };
+  if (!dmgReqNpc(h)) return;
+  /* letzter W20 desselben Spielers kurz davor: der Angriffswurf */
+  const atk = (p.rolls || [])
+    .filter((x) => x.sides === 20 && x.t <= r.t && r.t - x.t < 120000)
+    .sort((x, y) => y.t - x.t)[0];
+  h.atk = atk ? atk.total : null;
+  S.dmgQ = (S.dmgQ || []).concat([h]).slice(-20);
+  if (!promptOpen()) dmgReqFlush();
+}
+function dmgReqFlush() {
+  const q = S.dmgQ || [];
+  if (!q.length || !isDM() || promptOpen()) return;
+  const h = q[0],
+    n = dmgReqNpc(h);
+  if (!n) {
+    q.shift();
+    return dmgReqFlush();
+  }
+  S.dmgPend = h;
+  orbPrompt(
+    '<div class="pr"><b>' +
+      esc(h.by) +
+      ': ' +
+      esc(h.a) +
+      ' Schaden' +
+      (h.ty ? ' (' + esc(h.ty) + ')' : '') +
+      ' auf ' +
+      esc(n.name) +
+      '</b><p>' +
+      esc(h.label) +
+      (h.atk != null ? ' · Angriff ' + esc(h.atk) + (n.ac ? ' gegen RK ' + esc(n.ac) : '') : '') +
+      (n.hpMax ? ' · TP ' + esc(n.hp) + '/' + esc(n.hpMax) : '') +
+      (q.length > 1 ? ' · noch ' + (q.length - 1) + ' weitere' : '') +
+      '</p><div class="chips end"><button class="btn ghost" data-act="dmgReq" data-arg="x">Verfehlt / nicht</button><button class="btn ghost" data-act="dmgReq" data-arg="0.5">Halb (' +
+      Math.floor(h.a / 2) +
+      ')</button><button class="btn" data-act="dmgReq" data-arg="1">Voll (' +
+      esc(h.a) +
+      ')</button><button class="btn ghost" data-act="dmgReq" data-arg="2" title="Verwundbarkeit">Doppelt (' +
+      h.a * 2 +
+      ')</button></div></div>',
+    { noRoll: true }
+  );
+}
+XA.dmgReq = (t, a) => {
+  const h = S.dmgPend;
+  if (!h || !isDM() || !['x', '0.5', '1', '2'].includes(String(a))) return;
+  S.dmgPend = null;
+  S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
+  const c = S.combat,
+    n = a !== 'x' ? dmgReqNpc(h) : null;
+  if (n && Number.isSafeInteger(n.hp)) {
+    const dmg = Math.floor(h.a * Number(a)),
+      hp = Math.max(0, n.hp - dmg);
+    const npcs = c.npcs.map((x) => (x.id === h.id ? Object.assign({}, x, { hp }) : x));
+    hpSaveCombat(
+      Object.assign({}, c, {
+        npcs,
+        effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
+        t: Date.now(),
+        log: clog(c, n.name + ' erleidet ' + dmg + ' Schaden von ' + h.by + ' (TP ' + hp + ')')
+      }),
+      [{ target: h.id, kind: 'delta', value: -dmg }]
+    );
+  }
+  orbPrompt('');
+};
 /* R1-02 (Grossrunde 7.12.): Bardische Inspiration an einen Mitspieler. Wie F3 ein geteilter Verlaufseintrag
    («Inspiration für <Name> · W6 …»); das Gerät des Empfängers merkt sich den Würfel (play.binsp, 1 Stunde) und bietet
    ihn unter «Wurf verbessern» nach einem misslungenen W20-Wurf an. Kein neues Netzformat. */

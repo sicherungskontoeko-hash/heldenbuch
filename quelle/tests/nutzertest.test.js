@@ -82,6 +82,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.evaluate((id) => { S.tgt = (order().find((x) => x.npc && x.key.includes(id)) || {}).key || ''; }, ids[0]);
   const tg = await until(P, () => S.combat.npcs.some((n) => +n.hp <= 0), 8000) && (await P.evaluate((id) => { const h = tgtSelect(); return { has: h.includes('value="' + (order().find((x) => x.npc && x.key.includes(id)) || {}).key + '"'), tgt: S.tgt, keys: order().map((x) => x.key) }; }, ids[0]));
   T('Besiegter Gegner nicht mehr in der Zielliste, gewähltes Ziel fällt weg', tg && !tg.has && !tg.tgt, tg);
+  /* 5b (PO 15.12.): Spielerschaden an Gegnern trägt die SL ein; Spieler sehen keine Gegner-TP im Verlauf */
+  const hp0 = await SL.evaluate((id) => S.combat.npcs.find((x) => x.id === id).hp, ids[1]);
+  const sent = await P.evaluate((id) => { const r = applyPrompt('n:' + id, 3, 'Langschwert', '', null, null, 'Hieb'); return { r, own: !!document.querySelector('#prompt [data-act="applyDmg"]') }; }, ids[1]);
+  T('Spieler: kein eigenes Eintragen, Anfrage geht an die SL', sent.r === true && !sent.own, sent);
+  const got = await until(SL, () => !!document.querySelector('#prompt [data-act="dmgReq"]'), 10000);
+  T('SL: Anfrage mit Voll/Halb/Verfehlt erscheint', got, await SL.evaluate(() => $('#prompt')?.innerText));
+  await SL.evaluate(() => document.querySelector('#prompt [data-act="dmgReq"][data-arg="1"]')?.click());
+  await sleep(800);
+  const hp1 = await SL.evaluate((id) => S.combat.npcs.find((x) => x.id === id).hp, ids[1]);
+  T('SL «Voll»: Gegner verliert 3 TP', hp1 === hp0 - 3, { hp0, hp1 });
+  T('Spieler: Kampfverlauf ohne Gegner-TP', await P.evaluate(() => clogView('Goblin erleidet 3 Schaden von Ilva (TP 4)') === 'Goblin erleidet 3 Schaden von Ilva'));
+  T('SL: Kampfverlauf mit TP', await SL.evaluate(() => /TP 4/.test(clogView('Goblin erleidet 3 Schaden (TP 4)'))));
   /* 6: Zweiter Atem über den Punkt heilt */
   const sw = await P.evaluate(() => { const ch = cur(); const c = derive(ch, S.hb); ch.play.hp = 3; ch.play.res.sw = 0; commit(false); render(); const pip = document.createElement('button'); pip.dataset.act = 'pip'; pip.dataset.path = 'res.sw'; pip.dataset.arg = '1'; $('#view').appendChild(pip); pip.click(); pip.remove(); return { pip: true, hp: cur().play.hp, used: cur().play.res.sw, max: c.hpMax }; });
   T('Zweiter Atem über den Punkt: Nutzung verbraucht und TP geheilt', sw.pip && sw.used === 1 && sw.hp > 3, sw);
