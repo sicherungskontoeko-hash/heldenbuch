@@ -240,6 +240,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const pills = [];
   for (const w of [320, 360, 390]) { await P.setViewportSize({ width: w, height: 740 }); pills.push(await P.evaluate(() => { turnPill(true); const t = $('#turnpill'); t.classList.add('on'); const r = t.getBoundingClientRect(); const ok = r.left >= 0 && r.right <= innerWidth; turnPill(false); return ok; })); }
   T('Zugleiste am Handy ganz sichtbar (320/360/390 px)', pills.every(Boolean), pills);
+  /* 37–40: Nutzertests Runde 2 (Haiku/Sonnet) */
+  await P.setViewportSize({ width: 1000, height: 800 });
+  await SL.evaluate((m) => { saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); encInsert([{ mid: m, n: 2 }], 'Test', { groupInit: true, rollHp: false, surprised: false, reserve: false }); S.dmgQ = []; S.dmgPend = null; orbPrompt(''); }, mid);
+  await until(P, () => !!S.combat?.active && (S.combat.npcs || []).length === 2);
+  await P.evaluate(() => { const il = Object.values(S.chars).find((c) => c.name === 'Ilva'); S.cur = il.id; S.view = 'sheet'; S.modal = null; $('#modal').hidden = true; S.sv = null; S.dp = null; S.healPend = null; orbPrompt(''); render(); });
+  const ar = await P.evaluate(() => { saveDmg({ expr: '3W6', label: 'Brennende Hände', ab: 'GES', dc: 13, half: true, type: 'Feuer', areaMax: 40 }); const sel = [...document.querySelectorAll('#prompt select[id^="svArea"]')]; sel.forEach((x) => (x.value = 'sl')); const n = sel.length; document.querySelector('#prompt [data-act="svRes"][data-arg="areaSl"]')?.click(); return { n, open: !!S.sv }; });
+  const arOk = await until(SL, () => ((S.dmgQ || []).length + (document.querySelector('#prompt [data-act="dmgReq"]') ? 1 : 0)) >= 2 && /RW SG 13/.test($('#prompt')?.innerText || ''), 10000);
+  T('Flächenzauber mit SL: Spieler wählt Gegner, je Gegner eine Anfrage mit Rettungswurf an die SL', ar.n >= 2 && !ar.open && arOk, { ar, sl: await SL.evaluate(() => ({ q: (S.dmgQ || []).length, p: $('#prompt')?.innerText })) });
+  await SL.evaluate(() => { S.dmgQ = []; document.querySelector('#prompt [data-act="dmgReq"][data-arg="x"]')?.click(); orbPrompt(''); });
+  const nh = await SL.evaluate(async () => { $('#mini').innerHTML = ''; const n0 = S.log.length; S.npcA = { name: 'Testgegner: Biss', dmg: '1W6', dtype: 'Stich', nat: 12, total: 15, tgt: '', fightId: S.combat.id }; XA.npcHit(); await new Promise((r) => setTimeout(r, 150)); return { toast: $('#mini').innerText, rolled: S.log.length !== n0, still: !!S.npcA?.name }; });
+  T('Gegnerangriff ohne Ziel: erst Ziel wählen, nichts gewürfelt', /Kein Ziel gewählt/.test(nh.toast) && !nh.rolled && nh.still, nh);
+  await SL.evaluate(() => { S.npcA = null; orbPrompt(''); });
+  const lp = await P.evaluate(() => { S.modal = null; $('#modal').hidden = true; const n = normChar(newChar({ name: 'Offen', cls: 'wiz' })); n.building = true; S.chars[n.id] = n; S.cur = n.id; S.view = 'build'; S.step = STEP_END; render(); const w = derive(n, S.hb).warn.length; let q = 0; window.confirm = () => (q++, false); document.querySelector('.finish [data-act="view"][data-done]').click(); const b1 = !!n.building; window.confirm = () => (q++, true); S.view = 'build'; render(); document.querySelector('.finish [data-act="view"][data-done]').click(); return { w, q, b1, b2: !!n.building }; });
+  T('«Losspielen» mit offenen Pflichtpunkten fragt nach', lp.w > 0 && lp.q === 2 && lp.b1 && !lp.b2, lp);
+  const lb = await P.evaluate(() => { const n = normChar(newChar({ name: 'Kämpe', cls: 'fig' })); n.building = true; n.weapons = [{ w: 'greatsword', bonus: 0, mastery: false, ab: 'auto' }]; S.chars[n.id] = n; S.cur = n.id; XA.kitTake(null, 'cls:0', null, n); n.weapons.forEach((x) => (x.mastery = false)); S.view = 'build'; S.step = 5; render(); const tx = $('#view').innerText; return { plus: /＋ Meisterschaft/.test(tx), kit: /Stattdessen dieses/.test(tx) && /✓ Übernommen/.test(tx) }; });
+  T('Meisterschaft ungewählt mit «＋», Startpaket «✓ Übernommen» / «Stattdessen dieses»', lb.plus && lb.kit, lb);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

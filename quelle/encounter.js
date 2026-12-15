@@ -1204,6 +1204,11 @@ XA.npcHit = () => {
     orbPrompt('');
     return;
   }
+  /* Nutzertest 15.12. (Runde 2): erst das Ziel, dann würfeln – sonst ist der Schaden gewürfelt und der Angriff verbraucht */
+  if (!o.tgt && npcTargets().length) {
+    bannerToast('Kein Ziel gewählt', 'Tippe oben auf den Helden, den der Angriff trifft – dann «Treffer».');
+    return;
+  }
   if (
     npcClearMiss(o) &&
     !window.confirm(

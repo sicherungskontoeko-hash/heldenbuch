@@ -1325,11 +1325,11 @@ function kitBlock(ch, c) {
             '</span>' +
             (taken !== null
               ? on
-                ? '<b class="okc">Übernommen</b>'
+                ? '<b class="okc">✓ Übernommen</b>'
                 : ch.building
                   ? '<button class="btn sm ghost" data-act="kitTake" data-arg="' +
                     esc(src + ':' + i) +
-                    '">Stattdessen</button>'
+                    '">Stattdessen dieses</button>'
                   : ''
               : '<button class="btn sm" data-act="kitTake" data-arg="' + esc(src + ':' + i) + '">Übernehmen</button>') +
             '</div>'
