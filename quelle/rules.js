@@ -2856,6 +2856,7 @@ function grazeMiss(ch) {
         'schaden (gilt auch bei einer natürlichen 1)',
       share: true
     });
+  return v ? { v, tgt: d.tgt || '', label: a.name + ': Streifen', dtype: a.dtype || '' } : null;
 }
 
 /* ---------- Treffsicherheit ---------- */
@@ -3517,7 +3518,13 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
       detail: amount + ' Schaden' + (dtype ? ' (' + dtype + ')' : '') + ' auf ' + t.name + ' → die SL trägt ein',
       share: true,
       pub: 'sl',
-      nq: { id: tgt.slice(2), f: S.combat.id, a: amount, ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '' }
+      nq: {
+        id: tgt.slice(2),
+        f: S.combat.id,
+        a: amount,
+        ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '',
+        ...(options && options.save ? { sv: options.save } : {})
+      }
     });
     if (typeof queueMe === 'function') queueMe();
     orbPrompt(next || '');

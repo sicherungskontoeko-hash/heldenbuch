@@ -992,7 +992,8 @@ document.addEventListener('change', (ev) => {
 function npcTargets() {
   const out = [];
   for (const [uid, p] of players())
-    if (p && p.char && !p.dead) out.push({ k: 'p:' + uid, name: p.char, ac: +p.ac || 0 });
+    if (p && p.char && !p.dead)
+      out.push({ k: 'p:' + uid, name: p.char, ac: +p.ac || 0, down: p.hp !== undefined && +p.hp <= 0 });
   const ch = cur();
   if (ch && !dmOut(UID) && !out.some((t) => t.k === 'p:' + UID)) {
     try {
@@ -1080,7 +1081,7 @@ function npcPrompt() {
             .map((x) =>
               chip(
                 o.tgt === x.k,
-                esc(x.name) + (x.ac ? ' · RK ' + x.ac : ''),
+                esc(x.name) + (x.ac ? ' · RK ' + x.ac : '') + (x.down ? ' · 0 TP' : ''),
                 'data-act="npcTgt" data-arg="' + esc(x.k) + '"'
               )
             )
@@ -1144,7 +1145,13 @@ XA.npcAtk = (t, a) => {
     pair: !!(e && e.pair),
     rider: rd,
     riderOn: !!rd && !rd.charge,
-    tgt: S.npcA && tg.some((q) => q.k === S.npcA.tgt) ? S.npcA.tgt : tg.length === 1 ? tg[0].k : ''
+    /* Nutzertest 15.12.: ein inzwischen gefallenes Ziel nicht still vorauswählen */
+    tgt:
+      S.npcA && tg.some((q) => q.k === S.npcA.tgt && !q.down)
+        ? S.npcA.tgt
+        : tg.length === 1 && !tg[0].down
+          ? tg[0].k
+          : ''
   };
   const pending = S.npcA;
   setTimeout(
@@ -1533,7 +1540,8 @@ function dmgReqIncoming(p, r) {
     ty: q.ty || '',
     by: String(p.char || p.pl || 'Mitspieler'),
     label: String(r.label || ''),
-    t: r.t
+    t: r.t,
+    ...(nvPlain(q.sv) ? { sv: q.sv } : {})
   };
   if (!dmgReqNpc(h)) return;
   /* letzter W20 desselben Spielers kurz davor: der Angriffswurf */
@@ -1580,7 +1588,14 @@ function dmgReqFlush() {
   }
   S.dmgPend = h;
   const { cl, sug: sg } = npcDmgMod(n.mid, h.ty);
-  const sug = sg === '0' ? 'x' : sg;
+  let sug = sg === '0' ? 'x' : sg;
+  /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
+  if (h.sv && h.svr === undefined)
+    h.svr = typeof npcSaveResult === 'function' ? npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null : null;
+  if (h.sv && h.svr) {
+    const okMul = h.sv.h ? '0.5' : 'x';
+    sug = h.svr.save === 'fail' ? (sug === '0.5' ? '0.5' : sug === '2' ? '2' : '1') : sug === 'x' ? 'x' : okMul;
+  }
   const bc = (k) => (k === sug ? 'btn' : 'btn ghost');
   orbPrompt(
     '<div class="pr"><b>' +
@@ -1593,7 +1608,18 @@ function dmgReqFlush() {
       esc(n.name) +
       '</b><p>' +
       esc(h.label) +
-      (h.atk != null ? ' · Angriff ' + esc(h.atk) + (n.ac ? ' gegen RK ' + esc(n.ac) : '') : '') +
+      (h.sv
+        ? ' · ' +
+          esc(h.sv.ab) +
+          '-RW SG ' +
+          esc(h.sv.dc) +
+          (h.svr ? ': ' + esc(h.svr.detail) : ': selbst würfeln') +
+          ' (geschafft: ' +
+          (h.sv.h ? 'Halb' : 'kein Schaden') +
+          ')'
+        : h.atk != null
+          ? ' · Angriff ' + esc(h.atk) + (n.ac ? ' gegen RK ' + esc(n.ac) : '')
+          : '') +
       (n.hpMax ? ' · TP ' + esc(n.hp) + '/' + esc(n.hpMax) : '') +
       (q.length > 1 ? ' · noch ' + (q.length - 1) + ' weitere' : '') +
       '</p>' +

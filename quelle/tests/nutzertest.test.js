@@ -120,6 +120,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* 16: Initiative 999 und 999 temporäre TP nur nach Rückfrage */
   const pl = await P.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); const i0 = S.myInit && S.myInit.v; let im = $('#initMan'), t1 = false; if (!im) { im = document.createElement('input'); im.id = 'initMan'; document.body.appendChild(im); t1 = true; } im.value = '999'; const b = document.createElement('button'); b.dataset.act = 'initSet'; document.body.appendChild(b); b.click(); b.remove(); if (t1) im.remove(); const i1 = S.myInit && S.myInit.v; let ha = $('#hpAmt'), t2 = false; if (!ha) { ha = document.createElement('input'); ha.id = 'hpAmt'; document.body.appendChild(ha); t2 = true; } ha.value = '999'; const tp0 = cur().play.temp || 0; const b2 = document.createElement('button'); b2.dataset.act = 'hp'; b2.dataset.arg = 'temp'; document.body.appendChild(b2); b2.click(); b2.remove(); if (t2) ha.remove(); return { cf: window.__cf, init: i1 === i0, temp: (cur().play.temp || 0) === tp0 }; });
   T('Initiative 999 und 999 temp. TP: Rückfrage, «Nein» übernimmt nichts', pl.cf >= 2 && pl.init && pl.temp, pl);
+  /* 21: Streifen-Schaden kommt als Anfrage bei der SL an */
+  await SL.evaluate(() => { S.dmgQ = []; S.dmgPend = null; orbPrompt(''); });
+  const gz = await P.evaluate((id) => { const ch = cur(); ch.weapons = [{ w: 'greatsword', bonus: 0, mastery: true, ab: 'auto' }]; ch.masteries = ['greatsword']; commit(false); turnReset(ch, true); S.tgt = 'n:' + id; const c = derive(ch, S.hb); const i = c.attacks.findIndex((a) => a.mastery === 'graze'); if (i < 0) return { i, m: c.attacks.map((a) => a.name + ':' + a.mastery) }; weaponAttack(ch, i); return { i, dp: !!S.dp, n: S.dp && S.dp.a ? S.dp.a.name : c.attacks[i].name }; }, ids[1]);
+  await sleep(1200);
+  await P.evaluate(() => document.querySelector('#prompt [data-act="dpMiss"]')?.click());
+  const gzOk = await until(SL, () => /Streifen/.test($('#prompt')?.innerText || '') && !!document.querySelector('#prompt [data-act="dmgReq"]'), 10000);
+  T('Streifen bei Fehlschlag: Schaden geht als Anfrage an die SL', gzOk, { gz, sl: await SL.evaluate(() => $('#prompt')?.innerText), p: await P.evaluate(() => S.log.slice(0, 3).map((e) => e.label)) });
+  await SL.evaluate(() => document.querySelector('#prompt [data-act="dmgReq"][data-arg="x"]')?.click());
+  /* 22: Rettungswurf eines Gegners würfelt die SL */
+  await P.evaluate((id) => { S.sv = null; orbPrompt(''); saveDmg({ expr: '2W6', label: 'Testzauber', ab: 'GES', dc: 13, half: true, tgt: 'n:' + id, type: 'Feuer' }); }, ids[1]);
+  const svp = await P.evaluate(() => ({ sl: !!document.querySelector('#prompt [data-act="svRes"][data-arg="sl"]'), ok: !!document.querySelector('#prompt [data-act="svRes"][data-arg="ok"]') }));
+  T('Spieler: kein «Geschafft/Misslungen», nur «Schaden würfeln – an die SL»', svp.sl && !svp.ok, svp);
+  await P.evaluate(() => document.querySelector('#prompt [data-act="svRes"][data-arg="sl"]')?.click());
+  const svs = await until(SL, () => /GES-RW SG 13/.test($('#prompt')?.innerText || ''), 10000);
+  T('SL: Anfrage mit GES-RW SG 13 (digital gewürfelt oder selbst)', svs, await SL.evaluate(() => $('#prompt')?.innerText));
+  await SL.evaluate(() => document.querySelector('#prompt [data-act="dmgReq"][data-arg="x"]')?.click());
+  /* 23: gefallenes Ziel wird beim Monsterangriff nicht still vorausgewählt */
+  await P.evaluate(() => { cur().play.hp = 0; commit(false); queueMe(); });
+  await until(SL, () => Object.values(S.table).some((p) => p.char === 'Ilva' && +p.hp === 0), 10000);
+  await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, pu);
+  await atk(ids[1]);
+  await sleep(500);
+  const dn = await SL.evaluate(() => ({ tgt: S.npcA?.tgt, txt: $('#prompt')?.innerText || '' }));
+  T('Monsterangriff: Ziel mit 0 TP nicht vorausgewählt, als «0 TP» markiert', dn.tgt === '' && /0 TP/.test(dn.txt), dn);
+  await SL.evaluate(() => XA.npcMiss());
+  await P.evaluate(() => { const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.play.dead = false; ch.play.stable = false; ch.play.ds = [0, 0]; if (typeof wakeUp === 'function') wakeUp(ch.play); commit(false); queueMe(); });
   /* 10: Kampfende beendet den Kampfrausch */
   await P.evaluate(() => { cur().play.raging = true; commit(false); });
   await SL.evaluate(() => saveCombat({ id: '', active: false, t: Date.now() }));
@@ -149,6 +175,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* 20: eingefügte Einladung im Heldenimport wird erkannt */
   const iv = await P.evaluate(() => { openModal('import'); $('#imText').value = 'Komm an den Tisch!\nRaumcode: test-abc123'; window.__cf = 0; window.confirm = () => (window.__cf++, false); $('#modal [data-act="doImport"]').click(); const r = { cf: window.__cf, err: !$('#imErr').hidden }; S.modal = null; $('#modal').hidden = true; return r; });
   T('Einladung im Heldenimport: Frage «beitreten?» statt Fehlermeldung', iv.cf === 1 && !iv.err, iv);
+  /* 24 (PO 15.12.): Magie-Eingeweihter – Zauberattribut ohne Wahl nach Liste */
+  const mi = await P.evaluate(() => { const d = (f) => derive(normChar(newChar({ cls: 'fig', level: 4, asi: { 4: { feat: f } }, mi: { asi4: { spell: f === 'mi-wiz' ? 'shield' : 'cure-wounds', cantrips: [] } } })), S.hb).extraSpells.map((e) => e.ab); return { wiz: d('mi-wiz'), cle: d('mi-cle') }; });
+  T('Magie-Eingeweihter: Magier INT, Kleriker WEI', mi.wiz.length && mi.wiz.every((a) => a === 'int') && mi.cle.length && mi.cle.every((a) => a === 'wis'), mi);
+  /* 25: «Hier noch offen» wächst – der Inhalt darunter bleibt unter dem Finger */
+  await P.setViewportSize({ width: 390, height: 700 });
+  const jp = await P.evaluate(async () => { S.modal = null; $('#modal').hidden = true; const n = newChar({ name: 'Neuer Held' }); n.building = true; S.chars[n.id] = n; S.cur = n.id; S.view = 'build'; S.step = 1; render(); window.scrollTo(0, 400); await new Promise((r) => setTimeout(r, 50)); const ref = [...document.querySelectorAll('#view .panel *')].find((e) => e.getBoundingClientRect().top > 300); const y0 = ref ? ref.getBoundingClientRect().top : null; const bo = buildOpen; buildOpen = (c) => bo(c).concat([{ st: 1, t: 'Test eins' }, { st: 1, t: 'Test zwei' }]); render(); await new Promise((r) => setTimeout(r, 50)); buildOpen = bo; const ref2 = ref && [...document.querySelectorAll('#view .panel *')].find((e) => e.isEqualNode(ref)); return { y0, y1: ref2 ? ref2.getBoundingClientRect().top : null }; });
+  T('«Hier noch offen» verschiebt den Inhalt darunter nicht', jp.y0 !== null && Math.abs(jp.y1 - jp.y0) < 2, jp);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

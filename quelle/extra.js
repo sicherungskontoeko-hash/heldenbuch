@@ -5102,7 +5102,8 @@ const XA = {
       bannerToast(
         a === 'long' ? 'Lange Rast für alle' : 'Kurze Rast für alle',
         a === 'long'
-          ? 'Alle Helden setzen TP, Trefferwürfel und Zauber zurück.'
+          ? /* Nutzertest 15.12.: nicht «alle», wenn jemand bei 0 TP liegt – die Übersicht zeigt, wer sie erhalten hat */
+            'Die Helden setzen TP, Trefferwürfel und Zauber zurück – ausser wer bei 0 TP liegt. Wer die Rast erhalten hat, siehst du unter «Rast für die ganze Gruppe».'
           : 'Jeder Spieler bekommt die Frage, ob er Trefferwürfel ausgibt.'
       );
   },

@@ -1242,7 +1242,7 @@ function derive(ch, hb) {
   c.feats.forEach((x) => {
     if (x.f.mi) {
       const m = ch.mi[x.slot === 'asi' ? 'asi' + x.lv : x.slot] || {};
-      const ab = m.ability || 'wis';
+      const ab = m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
       (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab }));
       if (m.spell && x.f.miSpell !== false) {
         extra.push({ id: m.spell, src: x.f.name, ab });
@@ -1840,3 +1840,8 @@ function rollExpr(expr) {
   return { total, detail: parts.join(' '), groups };
 }
 if (typeof module !== 'undefined') module.exports = { derive, newChar, rollExpr, getSpell, spellList };
+
+/* PO 15.12. (Nutzertest): Magie-Eingeweihter – Zauberattribut ohne eigene Wahl nach der Liste (Magier INT, sonst WEI) */
+function miAbDefault(list) {
+  return list === 'wiz' ? 'int' : 'wis';
+}

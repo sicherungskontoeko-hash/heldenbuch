@@ -5744,7 +5744,10 @@ function miPicker(c, slot) {
     '"><h4>' +
     esc(x.f.name) +
     '</h4><div class="row">' +
-    field('Zauberattribut', sel('mi.' + slot + '.ability', m.ability || 'wis', abOpts(['int', 'wis', 'cha']))) +
+    field(
+      'Zauberattribut',
+      sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
+    ) +
     (x.f.miSpell === false
       ? ''
       : field(
@@ -8662,7 +8665,15 @@ function playerDoc(v) {
               id: r.nq.id,
               f: typeof r.nq.f === 'string' ? r.nq.f.slice(0, 80) : '',
               a: r.nq.a,
-              ty: typeof r.nq.ty === 'string' ? r.nq.ty.slice(0, 40) : ''
+              ty: typeof r.nq.ty === 'string' ? r.nq.ty.slice(0, 40) : '',
+              /* Rettungswurf, den die SL für den Gegner würfelt */
+              ...(nvPlain(r.nq.sv) &&
+              typeof r.nq.sv.ab === 'string' &&
+              Number.isSafeInteger(r.nq.sv.dc) &&
+              r.nq.sv.dc >= 1 &&
+              r.nq.sv.dc <= 40
+                ? { sv: { ab: r.nq.sv.ab.slice(0, 12), dc: r.nq.sv.dc, h: r.nq.sv.h ? 1 : 0 } }
+                : {})
             }
           }
         : {})
@@ -11611,6 +11622,7 @@ document.addEventListener(
   },
   true
 );
+const RENDERED = { view: '', step: -1 };
 function render() {
   if (PTR_CHG.chg) {
     PTR_CHG.deferred = true;
@@ -11618,11 +11630,24 @@ function render() {
   }
   if (rendering) return;
   rendering = true;
+  /* Nutzertest 15.12.: «Hier noch offen» oben im Schritt wächst/schrumpft – den Rest nicht unter dem Finger verschieben */
+  const soView = S.view,
+    soStep = S.step,
+    soEl = soView === 'build' ? document.querySelector('.stepopen') : null,
+    soH = soEl ? soEl.offsetHeight + 14 : 0,
+    soWas = soView === 'build' && RENDERED.view === 'build' && RENDERED.step === soStep;
   try {
     render0();
   } finally {
     rendering = false;
   }
+  if (soWas && S.view === 'build' && S.step === soStep && window.scrollY > 0) {
+    const so1 = document.querySelector('.stepopen'),
+      d = (so1 ? so1.offsetHeight + 14 : 0) - soH;
+    if (d && Math.abs(d) < 2000) window.scrollBy(0, d);
+  }
+  RENDERED.view = S.view;
+  RENDERED.step = S.step;
   resumeSave();
   {
     const fa = document.querySelector('.foot.srdattr');
@@ -12867,9 +12892,12 @@ document.addEventListener('click', (ev) => {
     },
     dpMiss: () => {
       if (!pendingOwnerOK(S.dp, 'Schadenswurf') || !damagePendingOK(S.dp, ch)) return;
-      grazeMiss(ch);
+      const gz = grazeMiss(ch);
       S.dp = null;
       orbPrompt('');
+      /* Nutzertest 15.12.: Streifen-Schaden kommt am Gegner an (am Tisch über die SL, sonst zum Eintragen) */
+      if (gz && gz.tgt && typeof applyPrompt === 'function')
+        applyPrompt(gz.tgt, gz.v, gz.label, '', null, null, gz.dtype);
     },
     dpCancel: () => {
       dpDiscard(S.dp);
