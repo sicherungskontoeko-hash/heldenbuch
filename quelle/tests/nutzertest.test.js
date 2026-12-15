@@ -236,6 +236,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   T('Doppelte Wahl meldet sich sofort', /Doppelt gewählt/.test(er.toast), er.toast);
   T('Suche: «RK» findet Rüstungsklasse, «Angriff» die Aktionen', er.rk === 'RK – Rüstungsklasse' && er.ang, er);
   T('«Du bist am Zug» führt zu Angriff und Aktionen; Stufenaufstieg meldet sich beim Erreichen', er.tg && er.up === 2 && er.up2 === 0, er);
+  /* 36: Zugleiste passt auch mit «Angriff · Aktionen» auf schmale Handys */
+  const pills = [];
+  for (const w of [320, 360, 390]) { await P.setViewportSize({ width: w, height: 740 }); pills.push(await P.evaluate(() => { turnPill(true); const t = $('#turnpill'); t.classList.add('on'); const r = t.getBoundingClientRect(); const ok = r.left >= 0 && r.right <= innerWidth; turnPill(false); return ok; })); }
+  T('Zugleiste am Handy ganz sichtbar (320/360/390 px)', pills.every(Boolean), pills);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

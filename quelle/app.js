@@ -11566,7 +11566,7 @@ function turnPill(mine) {
     p.id = 'turnpill';
     /* Nutzertest 15.12.: in der Tisch-Ansicht fehlte der Weg zum Angriff */
     p.innerHTML =
-      '<b>⚔ Du bist am Zug</b><button class="btn sm ghost" data-act="turnGo">Angriff · Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
+      '<b>⚔<span class="tpx"> Du bist am Zug</span></b><button class="btn sm ghost" data-act="turnGo" aria-label="Angriff und Aktionen"><span class="tpx">Angriff · </span>Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
     document.body.appendChild(p);
   }
   turnPillVis();
