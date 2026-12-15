@@ -234,7 +234,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   T('Attributsmethode wechseln: Punktekauf bleibt erhalten', er.pb.str === 15 && er.pb.dex === 14, er.pb);
   T('Zaubertrick aus dem Talent ist in der Auswahl markiert', /hast du schon/.test(er.mark), er.mark);
   T('Doppelte Wahl meldet sich sofort', /Doppelt gewählt/.test(er.toast), er.toast);
-  T('Suche: «RK» findet Rüstungsklasse, «Angriff» die Aktionen', er.rk === 'Rüstungsklasse (RK)' && er.ang, er);
+  T('Suche: «RK» findet Rüstungsklasse, «Angriff» die Aktionen', er.rk === 'RK – Rüstungsklasse' && er.ang, er);
   T('«Du bist am Zug» führt zu Angriff und Aktionen; Stufenaufstieg meldet sich beim Erreichen', er.tg && er.up === 2 && er.up2 === 0, er);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);

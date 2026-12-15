@@ -64,9 +64,9 @@ const RULES = [
     'Ritual',
     'Ein Zauber mit Ritual-Kennzeichen kann 10 Minuten länger gewirkt werden und verbraucht dann keinen Zauberplatz (er muss vorbereitet sein, ausser beim Magier).'
   ],
-  /* Nutzertest 15.12.: «RK», «Angriff», «Aktion», «Rettungswurf» führten zu keiner Grundregel (hinten angehängt: IDs r0… bleiben) */
+  /* Nutzertest 15.12.: «RK», «Angriff», «Aktion», «Rettungswurf» führten zu keiner Grundregel (hinten angehängt: IDs r0… bleiben; «RK» vorne im Namen, damit es vor «Arkane …» steht – Bewertung unverändert, CLEAN-06) */
   [
-    'Rüstungsklasse (RK)',
+    'RK – Rüstungsklasse',
     'Wie schwer du zu treffen bist. Ein Angriff trifft, wenn sein Wurf (W20 + Boni) deine RK erreicht oder übertrifft. Ohne Rüstung 10 + GES-Modifikator; Rüstung, Schild und manche Fähigkeiten ändern den Wert.'
   ],
   [
@@ -354,9 +354,7 @@ function srchRun(q, cat, src) {
     let score = 0,
       ok = true;
     for (const w of words) {
-      /* ganzes Wort im Namen zuerst (z. B. «RK» → Rüstungsklasse (RK), nicht «Arkane …») */
-      if ((' ' + e.fn.replace(/[^a-z0-9]+/g, ' ') + ' ').includes(' ' + w + ' ')) score += 12;
-      else if (e.fn.startsWith(w)) score += 10;
+      if (e.fn.startsWith(w)) score += 10;
       else if (e.fn.includes(w)) score += 6;
       else if (e.fe.includes(w)) score += 5;
       else if (e.ft.includes(w)) score += 1;
