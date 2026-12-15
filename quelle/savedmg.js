@@ -547,8 +547,10 @@ XA.svRes = (t, a) => {
     if (!o.slArea || !o.areaKeys) return;
     const live = new Set(damageTableTargets().map((x) => x.key));
     const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.value === 'sl');
-    if (!keys.length || keys.length > o.areaMax || keys.some((k) => !live.has(k))) {
-      bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + o.areaMax + ' Gegner.');
+    /* GT-02: höchstens 25 Anfragen auf einmal (Verlauf und Spielerdokument tragen die letzten 30 Einträge) */
+    const max = Math.min(o.areaMax, 25);
+    if (!keys.length || keys.length > max || keys.some((k) => !live.has(k))) {
+      bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + max + ' Gegner.');
       return;
     }
     S.sv = null;

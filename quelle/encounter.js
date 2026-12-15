@@ -1550,16 +1550,79 @@ function dmgReqIncoming(p, r) {
     by: String(p.char || p.pl || 'Mitspieler'),
     label: String(r.label || ''),
     t: r.t,
-    ...(nvPlain(q.sv) ? { sv: q.sv } : {})
+    k: dmgReqKey(p, r),
+    ...(nvPlain(q.sv) ? { sv: q.sv } : {}),
+    ...(dmgReqParts(q.p, q.a) ? { p: dmgReqParts(q.p, q.a) } : {})
   };
-  if (!dmgReqNpc(h)) return;
-  /* letzter W20 desselben Spielers kurz davor: der Angriffswurf */
-  const atk = (p.rolls || [])
+  if (!dmgReqNpc(h) || dmgDoneHas(h.k) || (S.dmgQ || []).some((x) => x.k === h.k)) return;
+  /* W20 desselben Spielers kurz davor: der Angriffswurf – einer mit demselben Namen (Waffe) vor dem jüngsten (GT-07) */
+  const w20 = (p.rolls || [])
     .filter((x) => x.sides === 20 && x.t <= r.t && r.t - x.t < 120000)
-    .sort((x, y) => y.t - x.t)[0];
+    .sort((x, y) => y.t - x.t);
+  const atk = w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) || w20[0];
   h.atk = atk ? atk.total : null;
-  S.dmgQ = (S.dmgQ || []).concat([h]).slice(-20);
+  S.dmgQ = (S.dmgQ || []).concat([h]).slice(-100);
   if (!promptOpen()) dmgReqFlush();
+}
+/* Grosstest GT (ChatGPT 15.12.): Schlüssel je Anfrage (Gerät + Zeitstempel). Erledigte Anfragen merkt sich das SL-Gerät je Raum,
+   damit eine nach dem Neuladen der SL nachgereichte Anfrage ankommt, eine erledigte aber nicht zweimal (GT-05). */
+function dmgReqKey(p, r) {
+  return String(p.uid || p.char || '') + ':' + r.t;
+} /* p.uid: vom Empfang mitgegeben */
+function dmgDoneLoad() {
+  const k = 'hb_dmgdone_' + (S.camp || '');
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(k) || 'null');
+  } catch (e) {}
+  if (!d || !Number.isFinite(d.c) || !Array.isArray(d.k)) {
+    d = { c: Date.now(), k: [] };
+    try {
+      localStorage.setItem(k, JSON.stringify(d));
+    } catch (e) {}
+  }
+  return d;
+}
+function dmgDoneHas(key) {
+  return dmgDoneLoad().k.includes(key);
+}
+function dmgDoneAdd(key) {
+  if (!key) return;
+  const d = dmgDoneLoad();
+  if (d.k.includes(key)) return;
+  d.k = d.k.concat([key]).slice(-300);
+  try {
+    localStorage.setItem('hb_dmgdone_' + (S.camp || ''), JSON.stringify(d));
+  } catch (e) {}
+}
+/* nach dem Beitritt: Anfragen aus den letzten 10 Minuten nachholen, aber nur solche nach dem ersten Start dieses Merkers */
+function dmgReqLate(r) {
+  return !!(r && nvPlain(r.nq) && Number.isFinite(r.t) && Date.now() - r.t < 600000 && r.t > dmgDoneLoad().c);
+}
+/* GT-04: getrennte Schadensarten (z. B. Waffe + Feuer) – höchstens 8 Teile, Summe = Betrag */
+function dmgReqParts(p, a) {
+  if (!Array.isArray(p) || p.length < 2 || p.length > 8) return null;
+  const ok = p.every(
+    (x) =>
+      nvPlain(x) && typeof x.type === 'string' && x.type.length <= 40 && Number.isSafeInteger(x.amount) && x.amount >= 0
+  );
+  return ok && p.reduce((s, x) => s + x.amount, 0) === a ? p.map((x) => ({ type: x.type, amount: x.amount })) : null;
+}
+/* Vorschlag als Betrag: Rettungswurf (halbiert/0) zuerst, danach Resistenz/Immunität/Verwundbarkeit je Schadensart */
+function dmgReqSuggest(h, n) {
+  const saveMul = h.sv && h.svr ? (h.svr.save === 'fail' ? 1 : h.sv.h ? 0.5 : 0) : 1;
+  const parts = h.p || [{ type: h.ty, amount: h.a }];
+  const notes = [];
+  let total = 0,
+    mod = false;
+  for (const x of parts) {
+    const m = npcDmgMod(n.mid, x.type);
+    notes.push(...m.cl);
+    const mul = Number(m.sug);
+    if (mul !== 1) mod = true;
+    total += Math.floor(Math.floor(x.amount * saveMul) * mul);
+  }
+  return { total, mod, notes: [...new Set(notes)], known: !h.sv || !!h.svr };
 }
 /* Nutzertest 15.12.: Verwundbarkeit/Resistenz/Immunität aus den Merkmalen eines Bestiarium-Gegners zur Schadensart
    (Freitext, daher nur Vorschlag): Fundstellen und Vorschlag '0' | '0.5' | '1' | '2' */
@@ -1592,19 +1655,20 @@ function dmgReqFlush() {
   const h = q[0],
     n = dmgReqNpc(h);
   if (!n) {
-    q.shift();
+    dmgDoneAdd(q.shift().k);
     return dmgReqFlush();
   }
   S.dmgPend = h;
-  const { cl, sug: sg } = npcDmgMod(n.mid, h.ty);
-  let sug = sg === '0' ? 'x' : sg;
   /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
   if (h.sv && h.svr === undefined)
     h.svr = typeof npcSaveResult === 'function' ? npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null : null;
-  if (h.sv && h.svr) {
-    const okMul = h.sv.h ? '0.5' : 'x';
-    sug = h.svr.save === 'fail' ? (sug === '0.5' ? '0.5' : sug === '2' ? '2' : '1') : sug === 'x' ? 'x' : okMul;
-  }
+  const sg = dmgReqSuggest(h, n),
+    cl = sg.notes;
+  const std = { x: 0, 0.5: Math.floor(h.a / 2), 1: h.a, 2: h.a * 2 };
+  /* Vorschlag: der passende Standardknopf, sonst ein eigener Knopf mit dem errechneten Betrag (z. B. RW geschafft + Resistenz) */
+  let sug = !sg.known && !sg.mod ? '' : Object.keys(std).find((k) => std[k] === sg.total) || 'adj';
+  if (sug === 'x' && sg.total === 0 && !sg.mod && !(h.sv && h.svr)) sug = '';
+  h.adj = sg.total;
   const bc = (k) => (k === sug ? 'btn' : 'btn ghost');
   orbPrompt(
     '<div class="pr"><b>' +
@@ -1612,7 +1676,11 @@ function dmgReqFlush() {
       ': ' +
       esc(h.a) +
       ' Schaden' +
-      (h.ty ? ' (' + esc(h.ty) + ')' : '') +
+      (h.p
+        ? ' (' + h.p.map((x) => esc(x.amount) + ' ' + esc(x.type)).join(' + ') + ')'
+        : h.ty
+          ? ' (' + esc(h.ty) + ')'
+          : '') +
       ' auf ' +
       esc(n.name) +
       '</b><p>' +
@@ -1633,7 +1701,11 @@ function dmgReqFlush() {
       (q.length > 1 ? ' · noch ' + (q.length - 1) + ' weitere' : '') +
       '</p>' +
       (cl.length ? '<p class="badc">⚠ ' + esc(cl.join(' · ')) + '</p>' : '') +
-      '<div class="chips end"><button class="' +
+      '<div class="chips end">' +
+      (sug === 'adj'
+        ? '<button class="btn" data-act="dmgReq" data-arg="adj">Vorschlag (' + esc(sg.total) + ')</button>'
+        : '') +
+      '<button class="' +
       bc('x') +
       '" data-act="dmgReq" data-arg="x">Verfehlt / nicht</button><button class="' +
       bc('0.5') +
@@ -1653,16 +1725,16 @@ function dmgReqFlush() {
 }
 XA.dmgReq = (t, a) => {
   const h = S.dmgPend;
-  if (!h || !isDM() || !['x', '0.5', '1', '2'].includes(String(a))) return;
+  if (!h || !isDM() || !['x', '0.5', '1', '2', 'adj'].includes(String(a))) return;
+  if (a === 'adj' && !Number.isSafeInteger(h.adj)) return;
   S.dmgPend = null;
-  S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   const c = S.combat,
     n = a !== 'x' ? dmgReqNpc(h) : null;
-  if (n && Number.isSafeInteger(n.hp)) {
-    const dmg = Math.floor(h.a * Number(a)),
-      hp = Math.max(0, n.hp - dmg);
+  const dmg = a === 'adj' ? h.adj : Math.floor(h.a * Number(a));
+  if (n && Number.isSafeInteger(n.hp) && dmg > 0) {
+    const hp = Math.max(0, n.hp - dmg);
     const npcs = c.npcs.map((x) => (x.id === h.id ? Object.assign({}, x, { hp }) : x));
-    hpSaveCombat(
+    const ok = hpSaveCombat(
       Object.assign({}, c, {
         npcs,
         effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
@@ -1671,8 +1743,17 @@ XA.dmgReq = (t, a) => {
       }),
       [{ target: h.id, kind: 'delta', value: -dmg }]
     );
+    /* GT-03: nicht gespeichert → Anfrage bleibt offen */
+    if (ok === false) {
+      orbPrompt('');
+      bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
+      return;
+    }
   }
+  S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
+  dmgDoneAdd(h.k);
   orbPrompt('');
+  setTimeout(() => dmgReqFlush(), 0);
 };
 /* R1-02 (Grossrunde 7.12.): Bardische Inspiration an einen Mitspieler. Wie F3 ein geteilter Verlaufseintrag
    («Inspiration für <Name> · W6 …»); das Gerät des Empfängers merkt sich den Würfel (play.binsp, 1 Stunde) und bietet
