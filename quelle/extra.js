@@ -3974,7 +3974,7 @@ function dmTools() {
     const gv = (k) => (G[k] != null && G[k] !== '' ? ' value="' + esc(G[k]) + '"' : '');
     h +=
       '<details class="fgrp gift dmd" data-k="gift"' +
-      (S.gPre ? ' open' : dmo('gift', false)) +
+      (S.gPre || S.loot ? ' open' : dmo('gift', false)) +
       '><summary><b>Beute und Erfahrung verteilen</b></summary>' +
       (typeof lootBox === 'function' ? lootBox() : '') +
       '<div class="row">' +
@@ -5129,14 +5129,20 @@ const XA = {
     if (
       to === 'all' &&
       nAll > 1 &&
-      (g.item || g.text) &&
+      /* Notizen wie «Sieg über …» dürfen an alle; nachgefragt wird bei Gegenstand und Wertsachen aus der Beute */
+      (g.item || (g.text && S.gPre && S.gPre.lootText && g.text === S.gPre.lootText)) &&
       !confirm(
         'Gegenstand und Notiz an jeden Helden einzeln geben (' +
           nAll +
           '×)?\nNein: nur EP, Gold und Inspiration an alle; den Gegenstand gibst du danach einem Helden.'
       )
     ) {
-      S.gKeep = { to: '', item: g.item, text: g.text }; /* bleibt im Formular (loot.js) */
+      S.gKeep = {
+        to: '',
+        item: g.item,
+        text: g.text,
+        lootText: S.gPre && S.gPre.lootText
+      }; /* bleibt im Formular (loot.js) */
       delete g.item;
       delete g.text;
       bannerToast('Helden wählen', 'Wähle unter «An», wer den Gegenstand bekommt, und tippe nochmals «Verteilen».');

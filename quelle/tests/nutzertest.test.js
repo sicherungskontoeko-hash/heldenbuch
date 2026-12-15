@@ -182,6 +182,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.setViewportSize({ width: 390, height: 700 });
   const jp = await P.evaluate(async () => { S.modal = null; $('#modal').hidden = true; const n = newChar({ name: 'Neuer Held' }); n.building = true; S.chars[n.id] = n; S.cur = n.id; S.view = 'build'; S.step = 1; render(); window.scrollTo(0, 400); await new Promise((r) => setTimeout(r, 50)); const ref = [...document.querySelectorAll('#view .panel *')].find((e) => e.getBoundingClientRect().top > 300); const y0 = ref ? ref.getBoundingClientRect().top : null; const bo = buildOpen; buildOpen = (c) => bo(c).concat([{ st: 1, t: 'Test eins' }, { st: 1, t: 'Test zwei' }]); render(); await new Promise((r) => setTimeout(r, 50)); buildOpen = bo; const ref2 = ref && [...document.querySelectorAll('#view .panel *')].find((e) => e.isEqualNode(ref)); return { y0, y1: ref2 ? ref2.getBoundingClientRect().top : null }; });
   T('«Hier noch offen» verschiebt den Inhalt darunter nicht', jp.y0 !== null && Math.abs(jp.y1 - jp.y0) < 2, jp);
+  /* 26: SL-Ablauf – «Beute würfeln» zeigt das Ergebnis (Bereich geht auf) */
+  const lr = await SL.evaluate(async () => { S.modal = null; $('#modal').hidden = true; S.view = 'camp'; S.loot = null; S.gPre = null; render(); const det0 = document.querySelector('details.gift'); if (det0) det0.open = false; if (!lootFoes().list.length) S.lastFoes = [{ mid: Object.keys(BESTIARY).find((k) => CR_XP[BESTIARY[k][1]] > 0) }]; XA.lootRoll(); await new Promise((r) => setTimeout(r, 300)); const d = document.querySelector('details.gift'); return { loot: !!S.loot, open: !!d && d.open, res: !!document.querySelector('.lootres') }; });
+  T('Beute würfeln: Ergebnis sichtbar (Bereich offen)', lr.loot && lr.open && lr.res, lr);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

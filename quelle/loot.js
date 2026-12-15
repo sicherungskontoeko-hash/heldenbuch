@@ -201,6 +201,11 @@ Object.assign(XA, {
     S.loot = L;
     S.lootSel = L.items[0] || null;
     paintCamp(true);
+    /* Nutzertest 15.12.: Ergebnis zeigen – es steht im (sonst zugeklappten) Bereich «Beute und Erfahrung verteilen» */
+    setTimeout(() => {
+      const r = $('.lootres');
+      if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 60);
   },
   lootItem: (t, a) => {
     S.lootSel = S.lootSel === a ? null : a;
@@ -224,7 +229,8 @@ Object.assign(XA, {
       xp: Math.floor(L.xp / nh) || '',
       gm: Math.floor(L.gm / nh) || '',
       item: S.lootSel || '',
-      text: rest.join(', ')
+      text: rest.join(', '),
+      lootText: rest.join(', ')
     };
     paintCamp(true);
     setTimeout(() => {
