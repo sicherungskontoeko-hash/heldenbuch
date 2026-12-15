@@ -48,7 +48,12 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('… erscheint danach', await p.evaluate(() => /Feueratem: GES-Rettungswurf SG 13/.test(pr())), await p.evaluate(() => pr()));
   await p.evaluate(() => { window.__q = [0.9]; click('reqRoll', 'r1'); }); await wait(400);
 
-  /* P03: Ziel beim Auslösen festhalten */
+  /* P03: Ziel beim Auslösen festhalten. PO 15.12.: Mit fremder SL schickt der Spieler eine Schadensanfrage (Ziel in nq);
+     das Eintragen selbst prüft dieser Abschnitt auf dem Gerät der SL (S.meta.dm = eigenes Gerät). */
+  await p.evaluate(() => { orbPrompt(''); turnFresh(); S.tgt = 'n:A'; castSpell(cur(), 'fireball', 3, 'slot'); });
+  await p.evaluate(() => { S.tgt = 'n:B'; window.__q = [0.99]; click('svRes', 'fail'); }); await wait(400);
+  T('Fremde SL: Zielwechsel nach dem Auslösen, Anfrage nennt trotzdem Goblin A', await p.evaluate(() => S.log[0]?.nq?.id === 'A' && S.log[0].nq.a > 0 && !S.applyPend && S.combat.npcs[0].hp === 40), await p.evaluate(() => S.log[0]));
+  await p.evaluate(() => { S.meta.dm = 'u2'; });
   await p.evaluate(() => { orbPrompt(''); turnFresh(); S.tgt = 'n:A'; castSpell(cur(), 'fireball', 3, 'slot'); });
   T('Feuerball nennt das Ziel (Goblin A)', await p.evaluate(() => /würfelt Goblin A/.test(pr())));
   await p.evaluate(() => { S.tgt = 'n:B'; window.__q = [0.99]; click('svRes', 'fail'); }); await wait(400);
@@ -65,7 +70,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('… Feuerpfeil: nur Goblin B verliert TP', await p.evaluate(hp => S.combat.npcs[0].hp === hp[0] && S.combat.npcs[1].hp < hp[1], beforeBolt));
 
   /* P10: Rückgängig betrifft nur den eigenen Helden */
-  await p.evaluate(() => { orbPrompt(''); S.undo = []; const hp0 = cur().play.hp; window.__hp0 = hp0; window.__npc0 = S.combat.npcs[1].hp; const i = document.createElement('input'); i.id = 'tmpHp'; document.body.appendChild(i); });
+  await p.evaluate(() => { S.meta.dm = 'dm1'; orbPrompt(''); S.undo = []; const hp0 = cur().play.hp; window.__hp0 = hp0; window.__npc0 = S.combat.npcs[1].hp; const i = document.createElement('input'); i.id = 'tmpHp'; document.body.appendChild(i); });
   await p.evaluate(() => { S.view = 'sheet'; render(); const inp = document.querySelector('.hpctl input'); inp.value = '3'; document.querySelector('.hpctl [data-act="hp"][data-arg="dmg"]').click(); });
   await wait(100);
   await p.evaluate(() => { S.combat.npcs[1].hp = 7; click('undo'); });
