@@ -104,8 +104,14 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     await t('«Losspielen» schliesst ab: kein «building», Bogen, Reiter «Erschaffen» weg', () => {
       S.step = STEP_END;
       render();
+      /* Nutzertests Runde 2: offene Pflichtwahlen (hier Kampfstil, Fertigkeiten) – «Losspielen» fragt, «Ja» schliesst ab */
+      const oc = window.confirm;
+      let asked = '';
+      window.confirm = (m) => ((asked = m), true);
       document.querySelector('.finish [data-act="view"][data-done]').click();
-      return (cur().building === undefined && S.view === 'sheet' && !navTabs().some((x) => x.startsWith('build:'))) || {
+      window.confirm = oc;
+      return (/^Noch offen: .*Trotzdem losspielen\?/s.test(asked) && cur().building === undefined && S.view === 'sheet' && !navTabs().some((x) => x.startsWith('build:'))) || {
+        asked,
         b: cur().building,
         v: S.view,
         tabs: navTabs()

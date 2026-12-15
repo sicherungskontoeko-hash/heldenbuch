@@ -54,9 +54,9 @@ function svAreaRender(o) {
     orbPrompt(
       '<div class="pr resolution-card sv-area"><b>' +
         esc(o.label) +
-        ' · ' +
+        ': ' +
         esc(o.ab) +
-        '-RW SG ' +
+        '-Rettungswurf SG ' +
         o.dc +
         '</b><p>Welche Gegner trifft der Zauber (höchstens ' +
         o.areaMax +
@@ -68,7 +68,9 @@ function svAreaRender(o) {
               esc(x.name) +
               '</span><select id="svArea' +
               i +
-              '"><option value="">Nicht betroffen</option><option value="sl">Betroffen</option></select></label>'
+              '"><option value="">Nicht betroffen</option><option value="sl"' +
+              (x.key === o.tgt ? ' selected' : '') +
+              '>Betroffen</option></select></label>'
           )
           .join('') +
         '</div><div class="chips end"><button class="link" data-act="svRes" data-arg="none">Ohne Schaden weiter</button><button class="btn" data-act="svRes" data-arg="areaSl">Schaden würfeln (' +

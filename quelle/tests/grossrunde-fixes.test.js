@@ -31,6 +31,8 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   await p.evaluate(() => { $('#mini').innerHTML = ''; S.npcA = { name: 'Goblin: Krummsäbel', dmg: '1W6+2', dtype: 'Hieb', nat: 12, total: 15, tgt: '' }; XA.npcHit(); });
   await W(100);
   T('R4-02: Treffer ohne Ziel meldet «Kein Ziel gewählt»', /Kein Ziel gewählt/.test(await mini()), await mini());
+  /* Nutzertests Runde 2: ohne Ziel bleibt der Gegnerangriff offen (Ziel wählen, dann «Treffer») – künstlich gesetzten Angriff hier schliessen */
+  await p.evaluate(() => { S.npcA = null; });
 
   /* ---- R4-01: Tippfehler im TP-Feld ---- */
   await fresh();
