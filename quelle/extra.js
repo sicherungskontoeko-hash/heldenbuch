@@ -1326,7 +1326,11 @@ function kitBlock(ch, c) {
             (taken !== null
               ? on
                 ? '<b class="okc">Übernommen</b>'
-                : ''
+                : ch.building
+                  ? '<button class="btn sm ghost" data-act="kitTake" data-arg="' +
+                    esc(src + ':' + i) +
+                    '">Stattdessen</button>'
+                  : ''
               : '<button class="btn sm" data-act="kitTake" data-arg="' + esc(src + ':' + i) + '">Übernehmen</button>') +
             '</div>'
           );
@@ -4191,8 +4195,11 @@ function applyMeta() {
     if (g.t < P.camps[S.camp]) continue;
     const got = [];
     if (+g.xp) {
-      ch.xp = (+ch.xp || 0) + +g.xp;
+      const x0 = +ch.xp || 0;
+      ch.xp = x0 + +g.xp;
       got.push(g.xp + ' EP');
+      const up = xpCrossed(ch, x0);
+      if (up) got.push('Stufe ' + up + ' erreicht – «⬆ Stufenaufstieg» im Bogen unter «Rast · ⋯»');
     }
     if (+g.gm) {
       const co = coinsOf(ch);
@@ -4354,6 +4361,12 @@ function doRest(ch, kind, silent, fromDialog) {
 }
 
 /* ---------- Erfahrung & Stufenaufstieg ---------- */
+/* Nutzertest 15.12.: Der Hinweis stand nur unter «Werte» – beim Überschreiten der Schwelle sagt die App es direkt */
+function xpCrossed(ch, before) {
+  const L = derive(ch, S.hb).level;
+  const nx = XP_LV[L] ?? null;
+  return nx != null && before < nx && (+ch.xp || 0) >= nx ? L + 1 : 0;
+}
 function xpLine(c) {
   const ch = c.char;
   const xp = +ch.xp || 0;
@@ -4680,10 +4693,12 @@ const XA = {
   kitTake: (t, a, p, ch) => {
     ch = ch || cur();
     const [src, i] = String(a).split(':');
-    if (!ch || !['cls', 'bg'].includes(src) || kitTaken(ch, src) !== null) return;
+    const was = ch ? kitTaken(ch, src) : null;
+    /* Nutzertest 15.12.: beim Erschaffen lässt sich ein Fehltipp umschalten (altes Paket heraus, neues hinein) */
+    if (!ch || !['cls', 'bg'].includes(src) || (was !== null && (!ch.building || was === String(+i)))) return;
     const k = (kitOptions(ch, src) || [])[+i];
     if (!k) return;
-    if (kitStale(ch, src)) kitUndo(ch, src); /* PL-03: altes Paket zuerst heraus, keine Verdoppelung */
+    if (was !== null || kitStale(ch, src)) kitUndo(ch, src); /* PL-03: altes Paket zuerst heraus, keine Verdoppelung */
     kitApply(ch, k);
     ch.startKit = Object.assign({}, ch.startKit && typeof ch.startKit === 'object' ? ch.startKit : {}, {
       [src]: (src === 'cls' ? ch.cls : ch.bg) + ':' + i

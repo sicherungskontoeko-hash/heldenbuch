@@ -5410,7 +5410,8 @@ function renderBuild(c) {
               chosenC,
               info.path + 'cantrips',
               info.cantripN,
-              info.always
+              info.always,
+              Object.fromEntries((c.extraSpells || []).map((e) => [e.id, e.src]))
             );
         body +=
           '<h3' +
@@ -5788,7 +5789,9 @@ function miPicker(c, slot) {
     '</div></div>'
   );
 }
-function spellPicker(list, chosen, path, max, always) {
+const METHOD_MEM = {};
+/* Nutzertest 15.12.: Zauber, die der Held schon aus einer anderen Quelle kennt (Volk, Talent …), sind in der Auswahl markiert */
+function spellPicker(list, chosen, path, max, always, known) {
   const by = {};
   list.forEach((s) => (by[s.lvl] = by[s.lvl] || []).push(s));
   const full = chosen.filter((id) => !always.includes(id)).length >= max;
@@ -5803,7 +5806,12 @@ function spellPicker(list, chosen, path, max, always) {
               ? ''
               : chipI(
                   chosen.includes(s.id),
-                  esc(s.name) + (s.conc ? ' <i>K</i>' : '') + (s.ritual ? ' <i>R</i>' : ''),
+                  esc(s.name) +
+                    (s.conc ? ' <i>K</i>' : '') +
+                    (s.ritual ? ' <i>R</i>' : '') +
+                    (known && known[s.id] && !chosen.includes(s.id)
+                      ? ' <small>· hast du schon (' + esc(known[s.id]) + ')</small>'
+                      : ''),
                   'data-act="toggle" data-path="' + esc(path) + '" data-val="' + esc(s.id) + '"',
                   full,
                   'sp1',
@@ -6277,7 +6285,11 @@ function renderSheet(c) {
     '">Exportieren</button><button data-act="print">Drucken</button><button data-act="renameHero">Namen ändern</button><button data-act="edit" data-arg="' +
     esc(ch.id) +
     '">✎ Held bearbeiten</button>' +
-    (c.level < 20 ? '<button data-act="lvlUp">⬆ Stufenaufstieg</button>' : '') +
+    (c.level < 20
+      ? '<button data-act="lvlUp">⬆ Stufenaufstieg' +
+        (XP_LV[c.level] != null && (+ch.xp || 0) >= XP_LV[c.level] ? ' möglich!' : '') +
+        '</button>'
+      : '') +
     '<button data-act="diceOpen">Würfel-Set</button><hr><button data-act="turnBack">⟲ Zug zurückspulen</button><button data-act="histOpen">Würfelverlauf</button><button data-act="hlOpen">Hilfen: ' +
     hlLabel() +
     '</button><button data-act="stOpen">💬 Rückmeldung</button><button data-act="explain">Rechenweg ' +
@@ -11552,11 +11564,24 @@ function turnPill(mine) {
   if (!p) {
     p = document.createElement('div');
     p.id = 'turnpill';
-    p.innerHTML = '<b>⚔ Du bist am Zug</b><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
+    /* Nutzertest 15.12.: in der Tisch-Ansicht fehlte der Weg zum Angriff */
+    p.innerHTML =
+      '<b>⚔ Du bist am Zug</b><button class="btn sm ghost" data-act="turnGo">Angriff · Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
     document.body.appendChild(p);
   }
   turnPillVis();
 }
+XA.turnGo = () => {
+  if (S.view !== 'sheet') {
+    S.view = 'sheet';
+    render();
+  }
+  setTimeout(() => {
+    const tb = $('#turnbar');
+    if (tb) tb.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    turnPillVis();
+  }, 30);
+};
 function turnPillVis() {
   const p = $('#turnpill');
   if (!p) return;
@@ -12372,9 +12397,14 @@ document.addEventListener('click', (ev) => {
       commit();
     },
     method: () => {
+      /* Nutzertest 15.12.: Hin- und Herschalten löscht den Punktekauf bzw. freie Werte nicht (Merker bis zum Neuladen) */
+      const mem = (METHOD_MEM[ch.id] = METHOD_MEM[ch.id] || {});
+      if (ch.method === 'pointbuy' || ch.method === 'manual') mem[ch.method] = { ...ch.base };
+      const back = (arg === 'pointbuy' || arg === 'manual') && ch.method !== arg ? mem[arg] : null;
       ch.method = arg;
       if (arg === 'standard') ch.base = abilAuto(ch, ch.cls); /* PO 9.12.: Standardwerte nach Empfehlung der Klasse */
-      if (arg === 'pointbuy') ch.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'pointbuy') ch.base = back ? { ...back } : { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'manual' && back) ch.base = { ...back };
       if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
       commit();
     },
@@ -12437,6 +12467,9 @@ document.addEventListener('click', (ev) => {
       }
       const v = t.dataset.val,
         i = a.indexOf(v);
+      /* Nutzertest 15.12.: die Warnung «doppelt» steht oben im Schritt, oft ausserhalb des Bildschirms – neu entstandene direkt melden */
+      const dup = () => derive(ch, S.hb).warn.filter((w) => /doppelt/.test(w));
+      const d0 = i < 0 ? dup() : null;
       if (i >= 0) a.splice(i, 1);
       else {
         const mx = +t.dataset.max || 99;
@@ -12444,6 +12477,10 @@ document.addEventListener('click', (ev) => {
         a.push(v);
       }
       commit();
+      if (d0) {
+        const nw = dup().filter((w) => !d0.includes(w));
+        if (nw.length) bannerToast('Doppelt gewählt', nw[0]);
+      }
     },
     rmW: () => removeWeapon(ch, +arg),
     mode: () => {

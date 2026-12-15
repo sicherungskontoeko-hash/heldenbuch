@@ -1273,8 +1273,12 @@ XA.npcHit = () => {
     })
   );
   bannerToast(
-    'Schaden zugestellt',
-    (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') + ' bekommt ' + amt + ' Schaden zum Eintragen angezeigt.'
+    /* Nutzertest 15.12.: «zugestellt» versprach mehr, als die App weiss – ob das Gerät gerade verbunden ist, sieht die SL nicht */
+    'Schaden gesendet',
+    (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') +
+      ' bekommt ' +
+      amt +
+      ' Schaden zum Eintragen angezeigt, sobald das Gerät verbunden ist.'
   );
   hitFlush();
 };
