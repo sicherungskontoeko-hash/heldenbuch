@@ -9442,16 +9442,16 @@ function subMeta() {
         const wasDm = isDM();
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
         S.metaMissing = !(snap && snap.exists);
-        if (chk.doc && S.meta.dm === UID) slBakPut('meta', snap.data());
-        else if (chk.doc && S.meta.dm) slBakDrop();
+        if (chk.doc && S.meta.dm === UID) {
+          slBakPut('meta', snap.data());
+          /* bestehende Runden: Namen der SL nachtragen, damit Spieler nicht «unbekannt» sehen */
+          const nm = dmOwnName();
+          if (nm && S.meta.dmName !== nm) setTimeout(() => isDM() && saveMeta({ dmName: nm }), 0);
+        } else if (chk.doc && S.meta.dm) slBakDrop();
         else if (S.metaMissing) slRestoreSoon();
         /* B-01: die bisherige SL erfährt, dass jemand anderes übernommen hat */
         if (wasDm && S.meta.dm && S.meta.dm !== UID) {
-          const np = S.table[S.meta.dm];
-          bannerToast(
-            'Spielleitung gewechselt',
-            (np ? np.pl || np.char : 'Ein anderes Gerät') + ' leitet jetzt die Runde.'
-          );
+          bannerToast('Spielleitung gewechselt', dmLabel('Ein anderes Gerät') + ' leitet jetzt die Runde.');
         }
         S.combatMetaReady = true;
         const waiting = S.combatMetaWait || [];
@@ -9478,6 +9478,8 @@ async function saveMeta(patch) {
   }
   const next = Object.assign({}, S.meta, patch);
   if (next.dm === undefined) next.dm = null;
+  /* Nutzertest 15.12.: eine SL ohne eigenen Helden schreibt kein Spielerdokument – ihr Name steht darum in meta */
+  if (Object.hasOwn(patch, 'dm')) next.dmName = patch.dm === UID ? dmOwnName() : '';
   if (!next.mercy) next.mercy = {};
   S.meta = next;
   paintCamp();
@@ -9558,10 +9560,19 @@ function decide(uid, d) {
     detail: d === 'mercy' ? 'Kehrt mit 1 TP zurück' : 'Der Tod ist endgültig'
   });
 }
-function dmHtml() {
-  if (!S.camp) return '';
+function dmOwnName() {
+  const ch = cur();
+  return String((typeof myName === 'function' && myName()) || (ch && ch.name) || '').slice(0, 60);
+}
+/* Anzeigename der Spielleitung: Spielerdokument, sonst der in meta gespeicherte Name */
+function dmLabel(fallback) {
   const dm = S.meta.dm,
     p = dm && S.table[dm];
+  return (p && p.pl) || S.meta.dmName || (p && p.char) || fallback;
+}
+function dmHtml() {
+  if (!S.camp) return '';
+  const dm = S.meta.dm;
   if (isDM())
     return (
       '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop" data-confirm="Spielleitung abgeben? Danach kann jemand anderes am Tisch sie übernehmen."' +
@@ -9572,7 +9583,7 @@ function dmHtml() {
     );
   return (
     '<span class="dmlbl">Spielleitung: ' +
-    (dm ? esc(p ? p.pl || p.char : 'unbekannt') : 'noch niemand') +
+    (dm ? esc(dmLabel('unbekannt')) : 'noch niemand') +
     '</span> <button class="link" data-act="dmTake"' +
     (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
     '>' +
@@ -11267,12 +11278,16 @@ function fightHtml() {
 }
 function paintTurn() {
   const el = $('#turnbar');
-  if (!el) return;
+  if (!el) {
+    if (!S.camp || !S.combat?.active) turnPill(false); /* Kampfende in einer anderen Ansicht */
+    return;
+  }
   dpRefreshTurn();
   const c = S.combat;
   if (!S.camp || !c || !c.active) {
     el.innerHTML = '';
     document.body.classList.remove('myturn');
+    turnPill(false); /* Nutzertest 15.12.: schwebendes «Du bist am Zug» nach Kampfende entfernen */
     wasMyTurn = false;
     return;
   }
@@ -12278,6 +12293,9 @@ document.addEventListener('click', (ev) => {
       if (rule('hdrest') || c.hdPool.length > 1) return shortRestOpen(ch);
       const pools = hdPools(c, ch.play);
       const p = pools.find((x) => x.used < x.n);
+      const hpNow = ch.play.hp == null ? c.hpMax : ch.play.hp;
+      if (p && hpNow >= c.hpMax && !confirm('Du hast volle TP. Trefferwürfel trotzdem ausgeben?\nEr heilt nichts.'))
+        return;
       if (p && spendHdDie(ch, p.d)) commit();
     },
     deathRoll: () => {
@@ -12379,9 +12397,13 @@ document.addEventListener('click', (ev) => {
         if (v >= 3) fall(P);
       } else if (path === 'pact' && c.spell.pact && v <= c.spell.pact.n) P.pact = v;
       else if (/^slots\.[1-9]$/.test(path) && v <= (c.spell.slots[+path.slice(6) - 1] || 0)) P.slots[path.slice(6)] = v;
-      else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max))
+      else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max)) {
+        const was = +P.res[path.slice(4)] || 0;
         P.res[path.slice(4)] = v;
-      else return;
+        /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
+        if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)
+          tHealSelf(ch, c, '1W10+' + c.lv('fig'), 'Zweiter Atem');
+      } else return;
       commitChar(ch);
     },
     campJoin: () => {
@@ -12410,13 +12432,12 @@ document.addEventListener('click', (ev) => {
     doom: () => decide(arg, 'death'),
     dmTake: () => {
       /* B-01 (Audit 9.12.): Übernahme einer bestehenden Spielleitung nur nach Rückfrage, ein Fehltipp kostet sonst die SL-Werkzeuge */
-      const dm = S.meta.dm,
-        p = dm && S.table[dm];
+      const dm = S.meta.dm;
       if (
         dm &&
         dm !== UID &&
         !window.confirm(
-          (p ? p.pl || p.char : 'Jemand anderes') +
+          dmLabel('Jemand anderes') +
             ' leitet die Runde. Wirklich selbst übernehmen?\nDie bisherige Spielleitung verliert dann ihre SL-Werkzeuge. Nur tun, wenn ihr das am Tisch so abgemacht habt.'
         )
       )

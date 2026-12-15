@@ -1012,6 +1012,15 @@ function compHeroOf(compId) {
 function critExpr(expr) {
   return String(expr).replace(/(\d*)W(\d+)/g, (m, n, s) => 2 * (+n || 1) + 'W' + s);
 }
+/* Nutzertest 15.12.: Fehlschlag laut RK des gewählten Ziels (natürliche 1 oder Summe unter RK, ohne erzwungenen Krit) */
+function npcClearMiss(o) {
+  if (!o?.name) return false;
+  if (o.nat === 1) return true;
+  if (o.nat === 20 || o.forceCrit) return false;
+  const t = npcTargets().find((x) => x.k === o.tgt);
+  const ac = t && t.ac ? t.ac + (+o.cover || 0) : 0;
+  return !!ac && Number(o.total) < ac;
+}
 function npcPrompt() {
   const o = S.npcA;
   if (!o?.name) return orbPrompt('');
@@ -1096,6 +1105,8 @@ XA.npcAtk = (t, a) => {
   const i = Number(t?.dataset?.j);
   if (!M || !Number.isInteger(i) || i < 0 || !M[7]?.[i]) return;
   const at = M[7][i];
+  /* ein offener, laut RK klar verfehlter Angriff wird beim nächsten Angriff still als «verfehlt» abgeschlossen */
+  if (S.npcA?.name && S.npcA.fightId === (S.combat?.id || '') && npcClearMiss(S.npcA)) XA.npcMiss();
   if (S.npcA?.name && S.npcA.fightId === (S.combat?.id || '')) {
     bannerToast('Angriff läuft', 'Schliesse zuerst den offenen Monsterangriff ab.');
     return;
@@ -1169,6 +1180,13 @@ XA.npcHit = () => {
     orbPrompt('');
     return;
   }
+  if (
+    npcClearMiss(o) &&
+    !window.confirm(
+      'Laut RK verfehlt (' + o.total + '). Trotzdem als Treffer werten?\nNur, wenn die SL das so entscheidet.'
+    )
+  )
+    return;
   const crit = o.nat === 20 || !!o.forceCrit;
   if (rollDmg(crit ? critExpr(o.dmg) : o.dmg, o.name + (crit ? ' · kritisch' : '') + ' (' + o.dtype + ')') === false) {
     bannerToast('Schaden nicht gewürfelt', 'Ungültiger Schadensausdruck.');

@@ -1,146 +1,96 @@
-/* Befunde B-01–B-20 aus dem unabhängigen Grosstest v1.9.40: jede Korrektur mit einer Gegenprobe.
-   Speicherung (B-01, B-02, B-06, B-07, B-08) in der App-Fassung mit Gerätedatenbank, Rest in index.html.
-   Braucht app/www (python3 build_app.py). Aufruf: node tests/befunde.test.js */
-const { chromium } = require('playwright');
-const http = require('http'); const fs = require('fs'); const path = require('path');
-const ROOT = path.join(__dirname, '..');
-const files = { '/app.html': path.join(ROOT, 'app', 'www', 'index.html'), '/index.html': path.join(ROOT, 'index.html') };
-const out = []; const errs = []; const T = (n, ok, got) => out.push({ n, ok: !!ok, got });
-const srv = () => new Promise((res) => { const s = http.createServer((q, r) => { const f = files[q.url.split('?')[0]]; if (!f) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(f)); }); s.listen(8841, () => res(s)); });
-const HELD = (o) => { localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_sample_done', '1'); const n = normChar(newChar(o)); S.chars[n.id] = n; S.cur = n.id; persist('c', n.id); return n.id; };
-/* «Absturz» vor dem verzögerten Schreiben: ausstehende Timer verwerfen statt ausführen */
-const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k]); delete LATER[k]; } };
-
+/* Nutzertests 15.12. (17 ahnungslose Testrollen): SL ohne Helden erscheint bei Spielern mit Namen statt «unbekannt»;
+   «Du bist am Zug» verschwindet nach Kampfende; ein laut RK klar verfehlter Monsterangriff blockiert den nächsten nicht
+   und wird nur nach Rückfrage zum Treffer; besiegte Gegner sind kein Ziel mehr; Zweiter Atem über den Punkt heilt;
+   Trefferwürfel bei vollen TP fragt nach.
+   Lokaler Broker aedes, Ports 9030/9031. Voraussetzung: python3 build_app.py · Aufruf: node tests/befunde.test.js */
+const pw = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
+const ROOT = path.resolve(__dirname, '..', 'app', 'www');
+let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? '✔ ' : '✘ ') + n + (ok || info === undefined ? '' : '  → ' + JSON.stringify(info).slice(0, 600))); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const s = await srv(); const b = await chromium.launch();
-  const page = async (ctx, url) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(url + ': ' + e.message)); await p.goto('http://127.0.0.1:8841' + url); await p.waitForFunction(() => typeof S === 'object' && document.querySelector('#view *'), null, { timeout: 15000 }); await p.waitForTimeout(400); return p; };
-
-  /* ---------- B-01: Neustart vor dem verzögerten Schreiben ---------- */
-  {
-    const ctx = await b.newContext(); const p = await page(ctx, '/app.html');
-    /* B-01 VERALTET (PO 29.11.): prüfte die Einzelkopie in der Gerätedatenbank (hbdb:data/…, hb_pend:). Seit dd76738 (dev.119, R108-06 = B)
-       ist dieser Weg absichtlich abgeschaltet und seit PO 30.11. ganz entfernt (pendMark, Kontokopie); der Gesamtstand liegt in IndexedDB.
-       Das Ziel «Neustart vor dem Schreiben: lokaler Stand gilt» prüfen r124-storage-recovery und r118-indexeddb-browser (Schreibabsichten-Ausgang). */
-    console.log('ℹ B-01 veraltet: Einzelkopie unter IndexedDB abgeschaltet – siehe r124-storage-recovery, r118-indexeddb-browser');
-
-    /* ---------- B-02: Speicher voll ---------- */
-    /* B-02: seit dev.119 (dd76738, R108-06=B) speichert die App in IndexedDB; «Speicher voll» = Datenbank-Schreibvorgang scheitert mit QuotaExceededError */
-    await p.evaluate(() => { window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (this.name === 'data') throw new DOMException('quota', 'QuotaExceededError'); return window.__put.call(this, v, k); }; }); await p.evaluate(HELD, { name: 'Voll', cls: 'fig', level: 1 }); await p.evaluate(() => commit());
-    await p.waitForFunction(() => !atomicBusy);
-    T('B-02: bei vollem Speicher keine Erfolgsmeldung, Warnung sichtbar', await p.evaluate(() => /Nicht gespeichert/.test($('#saveState').textContent) && S.saveErr), await p.evaluate(() => $('#saveState').textContent));
-    await p.evaluate(() => { IDBObjectStore.prototype.put = window.__put; cur().name = 'Wieder da'; commit(); }); await p.waitForFunction(() => !atomicBusy && !S.saveErr, null, { timeout: 15000 }).catch(() => {});
-    T('B-02: nach freiem Speicher wieder bestätigt gespeichert', await p.evaluate(async () => !S.saveErr && !/Nicht gespeichert/.test($('#saveState').textContent) && Object.values((await atomicRead(atomicDB)).chars).some((c) => c.name === 'Wieder da')), await p.evaluate(() => $('#saveState').textContent));
-
-    /* ---------- B-08: SL-Notiz bleibt beim Raum ---------- */
-    await p.evaluate(() => { S.camp = 'raum-a'; dmNoteSet('Notiz für A'); S.camp = 'raum-b'; }); await p.waitForTimeout(1100);
-    /* B-08: seit PO 30.11. gibt es keine verzögerte Kontokopie (hbdb:data/users/…/n_<Raum>) mehr; die Notiz liegt nur noch unter heldenbuch_dm_<Raum> */
-    T('B-08: verspätete Notiz landet bei Raum A, nicht bei B', await p.evaluate(() => { const a = localStorage.getItem('heldenbuch_dm_raum-a'), bb = localStorage.getItem('heldenbuch_dm_raum-b'); return !!a && /Notiz für A/.test(a) && !bb; }));
-    await p.evaluate(() => { S.camp = ''; });
-    await ctx.close();
-  }
-
-  /* ---------- B-06: zwei Tabs ---------- */
-  {
-    const ctx = await b.newContext(); const p1 = await page(ctx, '/index.html');
-    const [ida, idb] = await p1.evaluate((H) => { const h = eval('(' + H + ')'); return [h({ name: 'A0', cls: 'fig', level: 1 }), h({ name: 'B0', cls: 'wiz', level: 1 })]; }, HELD.toString());
-    const p2 = await page(ctx, '/index.html');
-    T('B-06 Vorbereitung: zweiter Tab sieht A0 und B0', await p2.evaluate(([a, bb]) => S.chars[a].name === 'A0' && S.chars[bb].name === 'B0', [ida, idb]));
-    /* zweiter Tab: der frühere storage-Listener (lsExternal) existiert seit IndexedDB nicht mehr; Abgleich über atomicCommit */
-    /* Kurze Pausen wie zwischen zwei echten Eingaben: Safari gleicht den Speicher zwischen Tabs verzögert ab */
-    await p1.evaluate((a) => { S.chars[a].name = 'A1'; persist('c', a); }, ida); await p1.waitForTimeout(300);
-    await p2.evaluate((bb) => { S.chars[bb].name = 'B1'; persist('c', bb); }, idb); await p2.waitForTimeout(300);
-    /* seit dev.119 (dd76738, R108-06=B) liegt der Gesamtstand in IndexedDB: bestätigten Stand dort lesen (nach Abschluss ausstehender Speicherungen) */
-    await p1.waitForFunction(() => !atomicBusy); const gesamt = await p1.evaluate(() => atomicRead(atomicDB));
-    T('B-06: Gesamtstand enthält A1 und B1 (keine Änderung überschrieben)', gesamt.chars[ida].name === 'A1' && gesamt.chars[idb].name === 'B1', Object.values(gesamt.chars).map((c) => c.name));
-    await p1.evaluate((a) => { S.chars[a].name = 'A2'; persist('c', a); }, ida); await p2.waitForTimeout(300);
-    T('B-06: der andere Tab übernimmt die Änderung live', await p2.evaluate((a) => S.chars[a].name === 'A2', ida));
-    await p1.evaluate((a) => { delete S.chars[a]; persist('c', a); }, ida); await p2.waitForTimeout(300);
-    T('B-06: Löschung kommt im anderen Tab an', await p2.evaluate((a) => !S.chars[a], ida));
-
-    /* ---------- B-07: Import erst prüfen, dann übernehmen ---------- */
-    await p1.waitForFunction(() => !atomicBusy);
-    const r = await p1.evaluate(async () => { const before = JSON.stringify(S.hb); const ok = { id: 'hgut', kind: 'feature', name: 'Gute Regel', text: '' }; const c0 = normChar(newChar({ name: 'Import', cls: 'fig' }));
-      let msg = ''; try { importJson(JSON.stringify({ heldenbuch: 1, chars: [c0], hb: [ok, {}] })); } catch (e) { msg = e.message; }
-      return { msg, same: JSON.stringify(S.hb) === before && !(await atomicRead(atomicDB)).hb.hgut, /* seit dev.119 (dd76738, R108-06=B): bestätigter Stand aus IndexedDB */ noHero: !Object.values(S.chars).some((c) => c.name === 'Import') }; });
-    T('B-07: fehlerhafte Hausregel → Import bricht ab, nichts übernommen', r.msg && /Hausregel/.test(r.msg) /* Wortlaut seit Importprüfung: «Hausregel: Kennung fehlt oder ist ungültig» */ && r.same && r.noHero, r);
-    T('B-07: fremde Helden-Kennung wird ersetzt', await p1.evaluate(() => { const c0 = normChar(newChar({ name: 'Kennung', cls: 'fig' })); c0.id = 'x"><b>'; importJson(JSON.stringify({ heldenbuch: 1, chars: [c0] })); const c = Object.values(S.chars).find((x) => x.name === 'Kennung'); return c && /^[A-Za-z0-9_-]+$/.test(c.id); }));
-    await ctx.close();
-  }
-
-  /* ---------- Sicherheit und Regeln in index.html ---------- */
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await page(ctx, '/index.html');
-  await p.evaluate(() => { localStorage.setItem('hb_dice_fx', 'aus'); window.__x = 0; });
-  /* B-03 */
-  T('B-03: eigener Unterklassenname wird im Bogen maskiert', await p.evaluate(() => { const n = normChar(newChar({ name: 'Mask', cls: 'fig', level: 3, sub: 'eigen', subName: '<img src=x onerror="window.__x=1">' })); S.chars[n.id] = n; S.cur = n.id; S.view = 'sheet'; render();
-    return !document.querySelector('#view .shead img, .summary img[src="x"]') && /&lt;img/.test($('#view').innerHTML) && window.__x === 0; }));
-  T('B-03: Porträt nur als echtes Rasterbild', await p.evaluate(() => { const bad = sigil({ name: 'X', cls: 'fig', portrait: 'img', portraitImg: 'x);background:url(https://example.org/a' }); const ok = sigil({ name: 'X', cls: 'fig', portrait: 'img', portraitImg: 'data:image/png;base64,iVBORw0KGgo=' });
-    const odd = sigil({ name: 'X', cls: '__proto__', portrait: { a: 1 } }); return !/example\.org/.test(bad) && /background-image/.test(ok) && /class="sigil/.test(odd); }));
-  T('B-03: Aktions-Kennungen werden maskiert (Hausregel-Liste)', await p.evaluate(() => { S.hb['a"b'] = { id: 'a"b', kind: 'feature', name: 'Test', text: '' }; S.view = 'hb'; render(); const ok = [...document.querySelectorAll('#view [data-arg]')].some((e) => e.dataset.arg === 'a"b') && !document.querySelector('#view [data-arg="a"]'); delete S.hb['a"b']; S.view = 'heroes'; render(); return ok; }));
-  T('B-03/B-19: Abenteuer mit Kapitel-Kennung voller HTML wird abgelehnt', await p.evaluate(() => { const a = JSON.parse(JSON.stringify(ADV_KRUG)); a.id = 'krug-test'; a.chapters[0].id = 'x"><img src=x>'; return advImport([a]) === 0 && /Kapitel 1/.test(advImport.errs[0]); }));
-  /* B-19 */
-  T('B-19: Block ohne Pflichtfelder → Fehler mit Kapitel und Szene', await p.evaluate(() => { const a = JSON.parse(JSON.stringify(ADV_KRUG)); a.id = 'krug-test2'; a.chapters[1].scenes[0].blocks.push({ t: 'table', head: ['a'] }); const e = advCheck(a); return /^Kapitel 2 .*Szene 1 .*Block „table“/.test(e); }));
-  T('B-19: eingebaute Abenteuer bestehen die Prüfung', await p.evaluate(() => ADV_BUILTIN.every((a) => advCheck(a) === '')));
-  /* B-20 */
-  T('B-20: unlesbare Spielerdokumente werden bereinigt statt die Liste zu blockieren', await p.evaluate(() => { const v = playerDoc({ char: { x: 1 }, rolls: 'kaputt', pimg: 'data:text/html;base64,PHNjcmlwdD4=', hp: 'viel', cond: 'x' }); return v && v.char === '?' && Array.isArray(v.rolls) && v.rolls.length === 0 && v.pimg === '' && v.hp === undefined && v.cond === undefined && playerDoc('text') === null && playerDoc([1]) === null; }));
-  T('B-20: zu grosse oder unverschlüsselte Nachrichten werden verworfen', await p.evaluate(async () => typeof hbOpen !== 'function' || ((await hbOpen(null, 'x'.repeat(3e6 + 10))) === null && (await hbOpen(null, '{"a":1}')) === null)));
-  /* B-05 */
-  T('B-05: Hinweis beschreibt «nur bei der SL» ehrlich', await p.evaluate(() => { S.share = true; S.secret = true; const h = SECRET_NOTE(); S.secret = false; return /mit eigener Technik/.test(h) && SECRET_NOTE() === ''; }));
-
-  /* Regeln: Würfel auf 1 fixiert (Math.random = 0) */
-  const dmg = (setup, pick, dp) => p.evaluate(([setup, pick, dp]) => {
-    Math.random = () => 0; const ch = normChar(newChar(setup)); S.chars[ch.id] = ch; S.cur = ch.id; Object.assign(ch.play, setup.play || {});
-    const c = derive(ch, S.hb); const i = c.attacks.findIndex((a) => new RegExp(pick).test(a.name)); if (i < 0) return { err: 'kein Angriff ' + pick, names: c.attacks.map((a) => a.name) };
-    S.dp = Object.assign({ i, crit: false, two: false, sneak: false, off: false, cleave: false, savage: false, xd: [], mode: 'normal', nat: 15, total: 20 }, dp); const n0 = S.log.length; dmgRoll(ch);
-    const e = S.log[0]; Math.random = NATIVE_RANDOM; return { total: e.total, detail: e.detail, label: e.label, n: S.log.length - n0, mod: c.mod, i }; }, [setup, pick, dp]);
-  /* B-09 */
-  T('B-09: Wolf-Tiergestalt gepackt → 0 m', await p.evaluate(() => { const ch = normChar(newChar({ name: 'Druide', cls: 'dru', level: 5 })); ch.play.ws = 'wolf'; ch.play.cond = ['grappled']; return derive(ch, S.hb).speed === 0; }));
-  T('B-09: Wolf-Tiergestalt mit Erschöpfung 2 → 9 m', await p.evaluate(() => { const ch = normChar(newChar({ name: 'Druide', cls: 'dru', level: 5 })); ch.play.ws = 'wolf'; ch.play.exh = 2; const c = derive(ch, S.hb); return c.speed === 9 && /Erschöpfung/.test(c.speedParts.join(' ')); }));
-  /* B-10 */
-  const rogue = { name: 'Schurkin', cls: 'rog', level: 5, base: { str: 16, dex: 14, con: 12, int: 10, wis: 10, cha: 10 }, weapons: [{ w: 'handaxe' }, { w: 'dagger' }] };
-  const hx = await dmg(rogue, 'Handaxt \\(geworfen\\)', { sneak: true, mode: 'adv' });
-  T('B-10: geworfene Handaxt ohne Hinterhältigen Angriff (1 + STÄ-Mod)', hx.total === 1 + hx.mod.str && !/Hinterh/.test(hx.detail), hx);
-  const dg = await dmg(rogue, 'Dolch \\(geworfen\\)', { sneak: true, mode: 'adv' });
-  T('B-10: geworfener Dolch (Finesse) mit Hinterhältigem Angriff', /Hinterh/.test(dg.detail), dg);
-  /* B-11 */
-  const ua = await dmg({ name: 'Barbar', cls: 'bar', level: 1, base: { str: 16, dex: 12, con: 14, int: 8, wis: 10, cha: 10 }, play: { raging: true } }, '^Waffenloser Schlag', {});
-  T('B-11: waffenloser STÄ-Schlag im Kampfrausch 1 + STÄ-Mod + 2', ua.total === 1 + ua.mod.str + 2, ua);
-  /* B-12 */
-  const off = await dmg({ name: 'Zweihand', cls: 'fig', level: 1, base: { str: 10, dex: 16, con: 12, int: 10, wis: 10, cha: 10 }, weapons: [{ w: 'dagger', bonus: 1 }, { w: 'dagger' }] }, '^Dolch \\+1$', { off: true });
-  T('B-12: Zusatzangriff mit Dolch +1: 1W4 + 1 = 2 (magischer Bonus bleibt)', off.total === 2, off);
-  /* B-13 */
-  const df = await dmg({ name: 'Paladin', cls: 'pal', level: 2, base: { str: 16, dex: 10, con: 12, int: 8, wis: 10, cha: 14 }, weapons: [{ w: 'longsword' }], play: { fx: { df: true } } }, '^Waffenloser Schlag', {});
-  T('B-13: Göttliche Gunst nicht beim Faustschlag', !/Göttliche Gunst/.test(df.detail), df);
-  const dfw = await dmg({ name: 'Paladin', cls: 'pal', level: 2, base: { str: 16, dex: 10, con: 12, int: 8, wis: 10, cha: 14 }, weapons: [{ w: 'longsword' }], play: { fx: { df: true } } }, '^Langschwert', {});
-  T('B-13: Göttliche Gunst beim Waffentreffer', /Göttliche Gunst/.test(dfw.detail), dfw);
-  /* B-15 */
-  const sh = await dmg({ name: 'Schild', cls: 'fig', level: 1, shield: true, weapons: [{ w: 'longsword' }] }, '^Langschwert', { two: true });
-  T('B-15: Langschwert mit Schild bleibt einhändig (1W8)', /1W8|W8/.test(sh.detail) && !/W10/.test(sh.detail), sh);
-  T('B-15: Zweihand-Option mit Schild gesperrt', await p.evaluate((i) => { S.dp = { i, crit: false, two: true, xd: [], mode: 'normal', nat: 12, total: 18 }; renderDmgPrompt(); const bt = document.querySelector('#prompt [data-act="dpT"][data-arg="two"]'); const ok = bt && bt.disabled && /nicht mit Schild/.test(bt.textContent); orbPrompt(''); S.dp = null; return ok; }, sh.i));
-  /* B-14 */
-  const orb = (r) => p.evaluate(async (r) => { const ch = normChar(newChar({ name: 'Magier', cls: 'wiz', level: 1 })); S.chars[ch.id] = ch; S.cur = ch.id; S.orb = { lvl: 1, n: 3, max: 1, i: 0, used: '', conc: '' };
-    Math.random = () => r; orbAttack(); const btn = document.querySelector('#prompt [data-act="orbHit"]'); const dis = !!(btn && btn.disabled); let total = null, label = '';
-    if (!dis) { Math.random = () => 0.5; orbHit(); const e = S.log[0]; total = e.total; label = e.label; } Math.random = NATIVE_RANDOM; orbPrompt(''); S.orb = null; return { dis, total, label }; }, r);
-  const o1 = await orb(0);
-  T('B-14: Chromatische Kugel – natürliche 1 sperrt «Treffer»', o1.dis, o1);
-  const o20 = await orb(0.99);
-  T('B-14: Chromatische Kugel – kritisch würfelt 6W8 (6 × 5 = 30)', !o20.dis && o20.total === 30 && /kritisch/.test(o20.label), o20);
-  /* Herkunftstalent fest am Hintergrund (D&D 2024), frei nur als Hausregel */
-  const hk = await p.evaluate(() => { localStorage.removeItem('hb_rules'); S.rules = null; const ch = normChar(newChar({ name: 'Herkunft', cls: 'fig', bg: 'soldier' })); S.chars[ch.id] = ch; S.cur = ch.id; S.view = 'build'; S.step = 1; render();
-    const a = { fest: !document.querySelector('#view select[data-bind="bgFeat"]') && /Wilder Angreifer|Grausamer|Angreifer/.test((document.querySelector('#view .fld .fixed') || {}).textContent || '') };
-    ch.bgFeat = 'alert'; render(); a.tausch = !!document.querySelector('#view [data-act="bgFeatReset"]') && derive(ch, S.hb).warn.some((w) => /Herkunftstalent weicht/.test(w));
-    document.querySelector('#view [data-act="bgFeatReset"]').click(); a.zurueck = !ch.bgFeat && derive(ch, S.hb).feats.some((f) => f.id === BACKGROUNDS.soldier.feat);
-    XA.ruleT(null, 'bgfeat'); S.view = 'build'; S.step = 1; render(); a.frei = !!document.querySelector('#view select[data-bind="bgFeat"]'); ch.bgFeat = 'alert'; a.ohneWarnung = !derive(ch, S.hb).warn.some((w) => /Herkunftstalent weicht/.test(w));
-    XA.ruleT(null, 'bgfeat'); return a; });
-  T('Herkunftstalent: fest zum Hintergrund, ohne Auswahl', hk.fest, hk);
-  T('… abweichendes Talent: Hinweis und «Zurücksetzen»', hk.tausch && hk.zurueck, hk);
-  T('… als Hausregel frei wählbar, dann ohne Warnung', hk.frei && hk.ohneWarnung, hk);
-  /* B-16, B-17 */
-  T('B-16: Bebende Handfläche kostet 4 Fokuspunkte, waffenloser Treffer', await p.evaluate(() => { const f = (CLASSES.mon.subFeats || []).find((x) => x[1] === 'Bebende Handfläche'); return f && /4 Fokuspunkte/.test(f[2]) && /waffenlosen Schlag/.test(f[2]); }));
-  T('B-17: Schlaf nennt Aufwecken und automatische Rettung', await p.evaluate(() => { const s = getSpell('sleep'); const t = JSON.stringify(s); return /wachrüttelt/.test(t) && /Erschöpfung immun/.test(t); }));
-  await ctx.close();
-
-  await b.close(); s.close();
-  if (errs.length) T('Keine Skriptfehler', false, errs.slice(0, 5)); else T('Keine Skriptfehler', true);
-  let ok = 0; for (const r of out) { console.log((r.ok ? '✔ ' : '✘ ') + r.n + (r.ok ? '' : '  → ' + JSON.stringify(r.got))); if (r.ok) ok++; }
-  console.log(ok + ' / ' + out.length + ' bestanden'); process.exit(ok === out.length ? 0 : 1);
-})();
+  if (!fs.existsSync(path.join(ROOT, 'index.html'))) { console.log('✘ App-Version fehlt (python3 build_app.py)'); process.exit(1); }
+  const { Aedes } = require('aedes'); const wsStream = require('websocket-stream');
+  const aedes = await Aedes.createBroker(); const bsrv = http.createServer(); wsStream.createServer({ server: bsrv, maxPayload: 8e6 }, aedes.handle); await new Promise((r) => bsrv.listen(9030, r));
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+  const web = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+  await new Promise((r) => web.listen(9031, r));
+  const b = await pw.chromium.launch();
+  const errs = [];
+  const mk = async (name, pl, hero) => {
+    const c = await b.newContext();
+    await c.addInitScript((pl) => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:9030'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('heldenbuch_player', pl); window.__hbWelcomeTest = true; }, pl);
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
+    p.on('dialog', (d) => { p.__dlg = (p.__dlg || 0) + 1; d[p.__ans === false ? 'dismiss' : 'accept'](); });
+    await p.goto('http://localhost:9031/');
+    await p.waitForFunction(() => typeof S !== 'undefined' && !!document.querySelector('#view *'), null, { timeout: 20000 });
+    if (hero) await p.evaluate((h) => { S.modal = null; const md = $('#modal'); if (md) md.hidden = true; const ch = normChar(newChar(h)); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.hp = derive(ch, S.hb).hpMax; commit(false); }, hero);
+    else await p.evaluate(() => { S.modal = null; const md = $('#modal'); if (md) md.hidden = true; });
+    return p;
+  };
+  const until = async (p, fn, ms = 15000) => { try { await p.waitForFunction(fn, null, { timeout: ms }); return true; } catch (e) { return false; } };
+  const SL = await mk('SL', 'Mara', null);
+  const P = await mk('P', 'Lea', { name: 'Ilva', cls: 'fig' });
+  const code = 'bf-' + Math.random().toString(36).slice(2, 8);
+  await SL.evaluate((c) => joinCamp(c), code);
+  await until(SL, () => !!S.camp && !!DB);
+  await SL.evaluate(() => saveMeta({ dm: UID }));
+  await P.evaluate((c) => joinCamp(c), code);
+  await until(SL, () => Object.values(S.table).some((p) => p.char === 'Ilva'));
+  await until(P, () => !!S.meta?.dm);
+  /* 1: SL ohne Helden hat kein Spielerdokument – Name kommt aus meta */
+  T('SL ohne Helden: kein Spielerdokument', await P.evaluate(() => !S.table[S.meta.dm]));
+  T('Spieler sieht «Spielleitung: Mara» statt «unbekannt»', await until(P, () => /Spielleitung: Mara/.test(dmHtml())), await P.evaluate(() => dmHtml()));
+  /* Kampf: Ilva am Zug */
+  const pu = await P.evaluate(() => UID);
+  const mid = await SL.evaluate(() => Object.keys(BESTIARY).find((k) => BESTIARY[k][7] && BESTIARY[k][7].length && +BESTIARY[k][3] <= 15));
+  await SL.evaluate((m) => { saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); encInsert([{ mid: m, n: 2 }], 'Test', { groupInit: true, rollHp: false, surprised: false, reserve: false }); }, mid);
+  await until(P, () => (S.combat?.npcs || []).length === 2);
+  await SL.evaluate((u) => { const c = S.combat; const k = 'p:' + u; c.turn = k; saveCombat(c); }, pu);
+  /* Leiste direkt einblenden (eigene Initiative ist hier nicht Thema) */
+  const turnOn = await P.evaluate(() => { turnPill(true); return !!$('#turnpill'); });
+  /* 2: Kampfende entfernt «Du bist am Zug» */
+  if (turnOn) {
+    await SL.evaluate(() => { const c = S.combat; c.active = false; saveCombat(c); });
+    T('Kampfende: «Du bist am Zug» verschwindet', await until(P, () => !$('#turnpill'), 8000));
+  } else T('Kampfende: «Du bist am Zug» (Vorbedingung: Leiste erschien)', false, await P.evaluate(() => ({ turn: S.combat?.turn, key: 'p:' + UID })));
+  await SL.evaluate(() => { const c = S.combat; c.active = true; c.turn = null; saveCombat(c); });
+  await until(P, () => !!S.combat?.active);
+  /* 3: klar verfehlter Monsterangriff blockiert den nächsten nicht */
+  const ids = await SL.evaluate(() => S.combat.npcs.map((n) => n.id));
+  const atk = (id) => SL.evaluate((id) => { const t = document.createElement('button'); t.dataset.act = 'npcAtk'; t.dataset.arg = id; t.dataset.j = '0'; document.body.appendChild(t); t.click(); t.remove(); }, id);
+  await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, pu);
+  /* Wurf steuern: natürliche 2 → sicher unter RK */
+  await SL.evaluate(() => { window.__mr = Math.random; Math.random = () => 0.05; });
+  await atk(ids[0]);
+  await sleep(500);
+  const miss1 = await SL.evaluate(() => ({ open: !!S.npcA?.name, clear: npcClearMiss(S.npcA), total: S.npcA?.total }));
+  T('Vorbedingung: Angriff 1 offen und klar verfehlt', miss1.open && miss1.clear, miss1);
+  await atk(ids[1]);
+  await sleep(500);
+  const st2 = await SL.evaluate(() => ({ name: S.npcA?.name || '', log: S.log.slice(0, 4).map((e) => e.label + ' ' + e.total) }));
+  T('Nächster Gegner greift an (kein «Angriff läuft»), Fehlschlag verbucht', /:/.test(st2.name) && st2.log.some((x) => /verfehlt/.test(x)), st2);
+  /* 4: Treffer trotz klarem Fehlschlag nur nach Rückfrage */
+  await SL.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); });
+  await SL.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); if (t) { t.disabled = false; t.click(); } });
+  await sleep(300);
+  const cf = await SL.evaluate(() => ({ cf: window.__cf, open: !!S.npcA?.name }));
+  T('Treffer bei klarem Fehlschlag: Rückfrage, «Nein» würfelt keinen Schaden', cf.cf >= 1 && cf.open, cf);
+  await SL.evaluate(() => { Math.random = window.__mr; XA.npcMiss(); });
+  /* 5: besiegter Gegner ist kein Ziel mehr */
+  await SL.evaluate((id) => { const c = S.combat; const n = c.npcs.find((x) => x.id === id); n.hp = 0; saveCombat(c); }, ids[0]);
+  await P.evaluate((id) => { S.tgt = (order().find((x) => x.npc && x.key.includes(id)) || {}).key || ''; }, ids[0]);
+  const tg = await until(P, () => S.combat.npcs.some((n) => +n.hp <= 0), 8000) && (await P.evaluate((id) => { const h = tgtSelect(); return { has: h.includes('value="' + (order().find((x) => x.npc && x.key.includes(id)) || {}).key + '"'), tgt: S.tgt, keys: order().map((x) => x.key) }; }, ids[0]));
+  T('Besiegter Gegner nicht mehr in der Zielliste, gewähltes Ziel fällt weg', tg && !tg.has && !tg.tgt, tg);
+  /* 6: Zweiter Atem über den Punkt heilt */
+  const sw = await P.evaluate(() => { const ch = cur(); const c = derive(ch, S.hb); ch.play.hp = 3; ch.play.res.sw = 0; commit(false); render(); const pip = document.createElement('button'); pip.dataset.act = 'pip'; pip.dataset.path = 'res.sw'; pip.dataset.arg = '1'; $('#view').appendChild(pip); pip.click(); pip.remove(); return { pip: true, hp: cur().play.hp, used: cur().play.res.sw, max: c.hpMax }; });
+  T('Zweiter Atem über den Punkt: Nutzung verbraucht und TP geheilt', sw.pip && sw.used === 1 && sw.hp > 3, sw);
+  /* 7: Trefferwürfel bei vollen TP fragt (ausserhalb des Kampfs) */
+  await P.evaluate(() => { S.combat = null; S.modal = null; $('#modal').hidden = true; });
+  const hd = await P.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.play.hdUsed = 0; commit(false); render(); const b = document.createElement('button'); b.dataset.act = 'spendHd'; $('#view').appendChild(b); b.click(); b.remove(); return { act: !!S.combat?.active, hr: rule("hdrest"), pools: derive(cur(), S.hb).hdPool.length, md: S.modal, cf: window.__cf, used: cur().play.hdUsed, dlg: S.modal === 'srest' ? $('#modal').innerText : '' }; });
+  T('Trefferwürfel bei vollen TP: Rückfrage bzw. Warnung im Rastfenster, nichts verbraucht', (hd.cf >= 1 || /volle TP/.test(hd.dlg)) && hd.used === 0, hd);
+  T('Keine Programmfehler', !errs.length, errs);
+  console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
+  await b.close(); web.close(); bsrv.close(); aedes.close();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

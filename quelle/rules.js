@@ -341,7 +341,8 @@ function tgtAutoCrit(a) {
 }
 function tgtSelect(c) {
   if (!onlineFight()) return '';
-  const o = order().filter((x) => x.key !== 'p:' + UID);
+  /* Nutzertest 15.12.: besiegte Gegner (0 TP) sind kein Ziel mehr, ein gewähltes fällt weg */
+  const o = order().filter((x) => x.key !== 'p:' + UID && !(x.npc && x.hpMax && +x.hp <= 0));
   if (!o.length) return '';
   if (S.tgt && !o.some((x) => x.key === S.tgt)) S.tgt = '';
   return (
@@ -1979,6 +1980,7 @@ const nvCombat = NV.obj(
 const nvMeta = NV.obj(
   {
     dm: NV.nul(NV_U),
+    dmName: NV.text(60),
     dmPlays: NV.bool,
     mercy: NV.rec(
       NV_UID,
@@ -2607,9 +2609,12 @@ function shortRestOpen(ch, keep = false) {
       })
       .join('') +
     '<p class="hint">' +
-    (avg
-      ? 'Erwartete Heilung ≈ ' + Math.round(avg) + ' TP.'
-      : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') +
+    /* Nutzertest 15.12.: bei vollen TP keine Heilung versprechen */
+    (hpNow >= c.hpMax
+      ? '<b class="badc">Du hast volle TP – Trefferwürfel heilen jetzt nichts und wären verschwendet.</b>'
+      : avg
+        ? 'Erwartete Heilung ≈ ' + Math.min(Math.round(avg), Math.max(0, c.hpMax - hpNow)) + ' TP.'
+        : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') +
     ' Bricht die Rast ab, verfallen nur die Würfel-Auswahl – nichts wird verbraucht.</p>' +
     '<div class="chips end"><button class="btn ghost" data-act="srCancel">Rast abbrechen</button><button class="btn" data-act="srDone">Rast abschliessen</button></div></div>';
   m.querySelectorAll('[data-act^=sr]').forEach((b) => (b.dataset.srToken = S.sr.token));

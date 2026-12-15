@@ -262,6 +262,7 @@ run "Begleiterzüge: Besitzer beendet den Zug, Monsterangriff auf Begleiter (beg
 run "PL-05/PL-06: Gegenstand übergeben, Rast-Übersicht der SL (uebergeben.test.js)" node tests/uebergeben.test.js
 run "Vorabend 2: Versionshinweis, Übergabe über Heldenwechsel (vorabend2.test.js)" node tests/vorabend2.test.js
 run "Meldungen: Gegnerwürfe nur beim Ziel, keine Doppelmeldungen (meldungen.test.js)" node tests/meldungen.test.js
+run "Nutzertests 15.12.: SL-Name, Zugleiste, Fehlschlag, Ziele, Zweiter Atem, Trefferwürfel (befunde.test.js)" node tests/befunde.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js
