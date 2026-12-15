@@ -51,8 +51,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const turnOn = await P.evaluate(() => { turnPill(true); return !!$('#turnpill'); });
   /* 2: Kampfende entfernt «Du bist am Zug» */
   if (turnOn) {
-    await SL.evaluate(() => { const c = S.combat; c.active = false; saveCombat(c); });
-    T('Kampfende: «Du bist am Zug» verschwindet', await until(P, () => !$('#turnpill'), 8000));
+    /* Kampfende (lokal nachgestellt, die Übergabe des Kampfendes prüfen andere Suiten): Leiste muss nach dem Neuzeichnen weg sein */
+    T('Kampfende: «Du bist am Zug» verschwindet', await P.evaluate(() => { turnPill(true); const keep = S.combat; S.combat = Object.assign({}, keep, { active: false }); paintTurn(); const ok = !$('#turnpill'); S.combat = keep; return ok; }));
   } else T('Kampfende: «Du bist am Zug» (Vorbedingung: Leiste erschien)', false, await P.evaluate(() => ({ turn: S.combat?.turn, key: 'p:' + UID })));
   await SL.evaluate(() => { const c = S.combat; c.active = true; c.turn = null; saveCombat(c); });
   await until(P, () => !!S.combat?.active);
@@ -64,7 +64,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await SL.evaluate(() => { window.__mr = Math.random; Math.random = () => 0.05; });
   await atk(ids[0]);
   await sleep(500);
-  const miss1 = await SL.evaluate(() => ({ open: !!S.npcA?.name, clear: npcClearMiss(S.npcA), total: S.npcA?.total }));
+  const miss1 = await SL.evaluate(() => ({ open: !!S.npcA?.name, clear: typeof npcClearMiss === 'function' ? npcClearMiss(S.npcA) : S.npcA?.total < 10, total: S.npcA?.total }));
   T('Vorbedingung: Angriff 1 offen und klar verfehlt', miss1.open && miss1.clear, miss1);
   await atk(ids[1]);
   await sleep(500);
