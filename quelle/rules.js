@@ -2634,12 +2634,14 @@ XA.srHd = (t, a, p, ch) => {
 };
 XA.srCancel = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
+  if (typeof srestMark === 'function') srestMark('');
   S.sr = null;
   S.modal = null;
   $('#modal').hidden = true;
 };
 XA.srDone = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
+  if (typeof srestMark === 'function') srestMark('');
   const want = S.sr.want;
   S.sr = null;
   S.modal = null;
@@ -2985,6 +2987,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
       '</button></div></div>'
   );
   resolutionStamp(S.healPend, 'healGo');
+  if (typeof openSave === 'function') openSave('heal', healSnap(S.healPend));
 }
 XA.healGo = (t, a, p, ch) => {
   const h = S.healPend;

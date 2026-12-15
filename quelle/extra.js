@@ -4165,8 +4165,11 @@ function applyMeta() {
     P.restSeen = M.rest.id;
     P.restBy[S.camp] = M.rest.id;
     if (!P.dead) {
-      if (M.rest.kind === 'short') shortRestOpen(ch);
-      else doRest(ch, M.rest.kind, true);
+      if (M.rest.kind === 'short') {
+        shortRestOpen(ch);
+        /* Nutzertest 15.12.: offenes Rastfenster übersteht Neuladen (dieser Tab) */
+        if (S.modal === 'srest') srestMark(M.rest.id + '|' + ch.id);
+      } else doRest(ch, M.rest.kind, true);
       /* Meldung nur, wenn kein Rast-Fenster offen ist (das Fenster sagt es schon) */
       if (S.modal !== 'srest')
         bannerToast(
@@ -4175,6 +4178,9 @@ function applyMeta() {
         );
     }
     changed = true;
+  } else if (M.rest && M.rest.kind === 'short' && !srestResumed && !S.modal && !P.dead) {
+    srestResumed = true;
+    if (srestMark() === M.rest.id + '|' + ch.id) shortRestOpen(ch);
   }
   P.gifts = P.gifts || [];
   for (const g of M.gifts || []) {
@@ -4227,6 +4233,16 @@ function applyMeta() {
 }
 
 /* ---------- Rast (gemeinsam für Knopf und Spielleitung) ---------- */
+let srestResumed = false;
+function srestMark(v) {
+  const k = 'hb_open_srest_' + S.camp;
+  try {
+    if (v === undefined) return sessionStorage.getItem(k) || '';
+    if (v) sessionStorage.setItem(k, v);
+    else sessionStorage.removeItem(k);
+  } catch (e) {}
+  return '';
+}
 function doRest(ch, kind, silent, fromDialog) {
   if (!ch || S.chars[ch.id] !== ch || ch.play.dead || !['short', 'long'].includes(kind)) return false;
   const c = derive(ch, S.hb);
@@ -4234,6 +4250,7 @@ function doRest(ch, kind, silent, fromDialog) {
   if (!fromDialog && typeof restGate === 'function' && !restGate(ch, kind)) return;
   if (S.sr?.owner === ch) {
     S.sr = null;
+    srestMark('');
     if (S.modal === 'srest') {
       S.modal = null;
       $('#modal').hidden = true;

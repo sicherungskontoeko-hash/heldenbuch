@@ -1456,6 +1456,7 @@ function renderDmgPrompt() {
   if (!d) return orbPrompt('');
   const ch = S.chars[d.cid] || (!d.cid ? cur() : null);
   if (!damagePendingOK(d, ch)) return;
+  if (ch) openSave('dp', d);
   const c = derive(ch, S.hb);
   const a = d.a || c.attacks[d.i];
   const P = ch.play;
@@ -7720,6 +7721,7 @@ function orbPrompt(html, options = {}) {
   orbPrompt.rev = (orbPrompt.rev || 0) + 1;
   const p = $('#prompt');
   if (!html) {
+    if (openLive.size) setTimeout(openTrack, 0); /* abgeschlossene Auswertung nicht nach Neuladen zurückholen */
     p.hidden = true;
     p.innerHTML = '';
     clearTimeout(orbPrompt.idle);
@@ -7853,6 +7855,93 @@ function outgoingResolutionOpen() {
     resolutionLive('vampPend', 'vampHeal') ||
     orbLive()
   );
+}
+/* Nutzertest 15.12. (Neuladen mitten im Ablauf): Platz und Aktion sind beim Wirken/Angreifen schon verbraucht. Eine offene
+   Zielwahl der Heilung und die Schadensauswertung eines Angriffs überstehen deshalb ein Neuladen im selben Tab
+   (sessionStorage, 10 Minuten, nur derselbe Raum, Held und Kampf). Kein neues Speicherformat. */
+const OPEN_BOOT = Date.now() + '-' + Math.random();
+const openLive = new Set();
+function openSave(kind, data) {
+  try {
+    sessionStorage.setItem(
+      'hb_open_' + kind,
+      JSON.stringify({ boot: OPEN_BOOT, t: Date.now(), camp: S.camp || '', data }, (k, v) =>
+        k === 'owner' || k === 'turnRef' || k === 'concRef' ? undefined : v
+      )
+    );
+    openLive.add(kind);
+  } catch (e) {}
+}
+function openDrop(kind) {
+  openLive.delete(kind);
+  try {
+    sessionStorage.removeItem('hb_open_' + kind);
+  } catch (e) {}
+}
+function healSnap(h) {
+  return {
+    cid: h.cid,
+    amount: h.pool !== null ? h.pool : h.amount,
+    name: h.name,
+    multi: h.multi,
+    prayer: h.prayer,
+    allowSelf: h.allowSelf,
+    pool: h.pool !== null,
+    full: h.full,
+    cures: h.cures,
+    conc: !!h.concRef,
+    done: h.done,
+    combatId: h.combatId
+  };
+}
+/* nach jedem Neuzeichnen: erledigte Abläufe vergessen, Fortschritt der Heilung (erledigte Ziele, Pool) nachführen */
+function openTrack() {
+  if (openLive.has('heal')) {
+    if (!S.healPend) openDrop('heal');
+    else openSave('heal', healSnap(S.healPend));
+  }
+  if (openLive.has('dp') && !S.dp) openDrop('dp');
+}
+function openResume(n = 0) {
+  for (const kind of ['dp', 'heal']) {
+    let r = null;
+    try {
+      r = JSON.parse(sessionStorage.getItem('hb_open_' + kind) || 'null');
+    } catch (e) {}
+    if (!nvPlain(r) || r.boot === OPEN_BOOT) continue;
+    const d = r.data;
+    const ch = nvPlain(d) && typeof d.cid === 'string' && nvOwn(S.chars, d.cid) ? S.chars[d.cid] : null;
+    const fight = S.combat?.active ? S.combat.id : null;
+    /* Raum und Kampf kommen erst über das Netz – kurz warten */
+    if (ch && r.camp && (!DB || !S.meta || (d.combatId && fight !== d.combatId)) && n < 24)
+      return setTimeout(() => openResume(n + 1), 500);
+    openDrop(kind);
+    if (!ch || ch !== cur() || !(Date.now() - r.t < 600000) || r.camp !== (S.camp || '')) continue;
+    if ((d.combatId || null) !== fight || promptOpen() || outgoingResolutionOpen() || S.dp) continue;
+    try {
+      if (kind === 'heal') {
+        if (d.conc && !ch.play.conc) continue;
+        healPrompt(ch, d.amount, d.name, d.multi, {
+          allowSelf: d.allowSelf,
+          prayer: d.prayer,
+          pool: d.pool,
+          full: d.full,
+          cures: d.cures,
+          concRef: d.conc ? ch.play.conc : null
+        });
+        if (S.healPend && Array.isArray(d.done)) S.healPend.done = d.done.filter((x) => typeof x === 'string');
+      } else {
+        const x = Object.assign(d, { owner: ch, turnRef: turnSt(ch), promptRev: orbPrompt.rev || 0 });
+        delete x.ui;
+        if (x.turnKey !== turnKeyNow(ch)) x.leftTurn = true;
+        S.dp = x;
+        renderDmgPrompt();
+        if (S.dp !== x) continue;
+      }
+      bannerToast('Fortgesetzt', 'Die offene Auswertung von vor dem Neuladen ist wieder da.');
+    } catch (e) {}
+    return;
+  }
 }
 function promptIdle() {
   if (promptOpen() || dpAwaiting()) return;
@@ -11638,6 +11727,7 @@ function render() {
     soWas = soView === 'build' && RENDERED.view === 'build' && RENDERED.step === soStep;
   try {
     render0();
+    openTrack();
   } finally {
     rendering = false;
   }
@@ -13349,6 +13439,7 @@ Object.assign(XA, {
   if (typeof welcomeNeeded === 'function' && welcomeNeeded()) welcomeOpen();
   embers();
   connectDb();
+  setTimeout(openResume, 300);
 })();
 /* Leerlauf: Monsterbilder vorab in Blob-Adressen umwandeln, damit das erste Öffnen des Bestiariums nicht stockt */
 (function imgWarm() {
