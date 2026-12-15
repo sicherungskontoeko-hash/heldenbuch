@@ -5572,7 +5572,8 @@ function renderBuild(c) {
             (c.masteryN
               ? chip(
                   w.mastery,
-                  'Meisterschaft: ' + MASTERY[W[6]][0],
+                  /* Nutzertest 15.12. (Runde 2): ungewählt sah wie schon eingetragen aus */
+                  (w.mastery ? '✓ ' : '＋ ') + 'Meisterschaft: ' + MASTERY[W[6]][0],
                   'data-act="flip" data-path="weapons.' + i + '.mastery" title="' + esc(MASTERY[W[6]][1]) + '"'
                 )
               : '') +
@@ -12145,6 +12146,18 @@ document.addEventListener('click', (ev) => {
     view: () => {
       /* PO 12.12.: «Losspielen» schliesst das Erschaffen ab; danach Bearbeiten und Stufenaufstieg über den Bogen */
       if (t.dataset.done && ch) {
+        /* Nutzertest 15.12. (Runde 2): offene Pflichtpunkte (Zauber, Fertigkeiten …) beim ersten Losspielen nachfragen */
+        const wo = ch.building ? derive(ch, S.hb).warn : [];
+        if (
+          wo.length &&
+          !confirm(
+            'Noch offen: ' +
+              wo[0] +
+              (wo.length > 1 ? ' (und ' + (wo.length - 1) + ' weitere)' : '') +
+              '\nTrotzdem losspielen? Nachholen kannst du es später unter «Bearbeiten».'
+          )
+        )
+          return;
         delete ch.building;
         if (S.edit && S.edit.id === ch.id) S.edit = null;
         persist('c', ch.id);

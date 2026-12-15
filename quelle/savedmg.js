@@ -40,12 +40,47 @@ function damageTableTargets() {
   return onlineFight() ? order().filter((x) => x.npc && Number.isSafeInteger(x.hp) && x.hp > 0) : [];
 }
 function svAreaRender(o) {
-  const targets = damageTableTargets().filter((x) => !ongoingAlready(cur(), o.ongoingId, x.key));
+  const targets = damageTableTargets().filter(
+    (x) => !ongoingAlready(cur(), o.ongoingId, x.key) && !(o.slArea && x.ally)
+  );
   if (!targets.length) {
     bannerToast('Keine neuen Ziele', 'Alle verfügbaren NSC wurden in diesem Zug bereits ausgewertet.');
     return false;
   }
   o.areaKeys = targets.map((x) => x.key);
+  /* Nutzertest 15.12. (Runde 2): Flächenzauber mit SL am Tisch – Spieler wählt nur die betroffenen Gegner,
+     die SL würfelt deren Rettungswürfe (je Ziel eine Anfrage mit RW/SG, wie beim Einzelziel) */
+  if (o.slArea) {
+    orbPrompt(
+      '<div class="pr resolution-card sv-area"><b>' +
+        esc(o.label) +
+        ': ' +
+        esc(o.ab) +
+        '-Rettungswurf SG ' +
+        o.dc +
+        '</b><p>Welche Gegner trifft der Zauber (höchstens ' +
+        o.areaMax +
+        ')? Du würfelst den Schaden einmal; die SL würfelt für jeden Gegner den Rettungswurf und trägt ein.</p><div class="sv-area-list">' +
+        targets
+          .map(
+            (x, i) =>
+              '<label class="sv-area-row"><span>' +
+              esc(x.name) +
+              '</span><select id="svArea' +
+              i +
+              '"><option value="">Nicht betroffen</option><option value="sl"' +
+              (x.key === o.tgt ? ' selected' : '') +
+              '>Betroffen</option></select></label>'
+          )
+          .join('') +
+        '</div><div class="chips end"><button class="link" data-act="svRes" data-arg="none">Ohne Schaden weiter</button><button class="btn" data-act="svRes" data-arg="areaSl">Schaden würfeln (' +
+        esc(o.expr.replace(/-/g, '−')) +
+        ') – an die SL</button></div></div>',
+      { noRoll: true }
+    );
+    resolutionStamp(o, 'svRes');
+    return true;
+  }
   orbPrompt(
     '<div class="pr resolution-card sv-area"><b>' +
       esc(o.label) +
@@ -298,6 +333,18 @@ function saveDmg(o) {
     !o.areaMax &&
     !o.ongoingId
   );
+  o.slArea = !!(
+    !o.slSv &&
+    S.meta?.dm &&
+    !isDM() &&
+    onlineFight() &&
+    o.areaMax &&
+    !o.failConds?.length &&
+    !o.ongoingId &&
+    damageTableTargets().some((x) => !x.ally)
+  );
+  if (o.slArea && svAreaRender(o)) return true;
+  o.slArea = false;
   if (o.slSv) {
     orbPrompt(
       '<div class="pr svp resolution-card"><b>' +
@@ -477,11 +524,66 @@ XA.svRes = (t, a) => {
   const o = S.sv;
   if (
     !o ||
-    !['none', 'ok', 'fail', 'failNoCond', 'multi', 'area', 'areaGo', 'back', 'roll', 'areaRoll', 'sl'].includes(a) ||
+    ![
+      'none',
+      'ok',
+      'fail',
+      'failNoCond',
+      'multi',
+      'area',
+      'areaGo',
+      'back',
+      'roll',
+      'areaRoll',
+      'sl',
+      'areaSl'
+    ].includes(a) ||
     !resolutionButtonOK(t, o, 'svRes')
   )
     return;
   if (!resolutionLive('sv', 'svRes') || !pendingOwnerOK(o, 'Rettungswurf-Schaden')) return;
+  if (o.slArea && a === 'none') delete o.areaKeys;
+  if (a === 'areaSl') {
+    if (!o.slArea || !o.areaKeys) return;
+    const live = new Set(damageTableTargets().map((x) => x.key));
+    const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.value === 'sl');
+    if (!keys.length || keys.length > o.areaMax || keys.some((k) => !live.has(k))) {
+      bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + o.areaMax + ' Gegner.');
+      return;
+    }
+    S.sv = null;
+    orbPrompt('');
+    if (o.concRef && cur()?.play.conc !== o.concRef) return;
+    const r = rollExpr(o.expr.replace(/−/g, '-'));
+    if (r.invalid) {
+      pushLog({ label: o.label, total: '✗', detail: r.detail });
+      return;
+    }
+    r.total = Math.max(0, r.total);
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      groups: r.groups,
+      total: r.total,
+      detail:
+        r.detail +
+        ' · ' +
+        o.ab +
+        '-RW SG ' +
+        o.dc +
+        ': würfelt die SL (' +
+        keys.length +
+        (keys.length === 1 ? ' Ziel)' : ' Ziele)') +
+        (o.type ? ' ' + o.type : '') +
+        (o.tail ? ' · ' + o.tail : '')
+    });
+    if (r.total > 0)
+      for (const k of keys)
+        applyPrompt(k, r.total, o.label, '', null, null, o.type, {
+          save: { ab: String(o.ab).slice(0, 12), dc: o.dc, h: o.half ? 1 : 0 }
+        });
+    return;
+  }
   if (a === 'area') {
     if (o.areaMax) svAreaRender(o);
     return;

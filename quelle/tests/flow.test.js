@@ -28,7 +28,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* P02: eingehender Treffer während eigener Entscheidung */
   await p.evaluate(() => { S.tgt = ''; castSpell(cur(), 'fireball', 3, 'slot'); S.combat.hits.push({ to: 'u2', by: 'Goblin A: Krummsäbel', amount: 5, dtype: 'Hieb', t: Date.now() }); hitCheck(); });
   T('Treffer kommt während der Feuerball-Abfrage: Feuerball bleibt offen', await p.evaluate(() => /Feuerball: GES-Rettungswurf/.test(pr()) && (S.hitQ || []).length === 1));
-  await p.evaluate(() => click('svRes', 'fail')); await wait(500);
+  /* Nutzertests Runde 2: Flächenzauber mit fremder SL – Spieler wählt die Gegner, die SL würfelt deren Rettungswürfe */
+  await p.evaluate(() => { $('#svArea0').value = 'sl'; click('svRes', 'areaSl'); }); await wait(500);
   T('… nach der Entscheidung erscheint der Treffer', await p.evaluate(() => /Goblin A: Krummsäbel trifft Ilva: 5 Schaden/.test(pr()) && S.log.slice(0,2).some(e => /Feuerball/.test(e.label))), await p.evaluate(() => pr()));
   /* eigene Aktion während offener Treffer-Abfrage */
   await p.evaluate(() => { turnFresh(); castSpell(cur(), 'hold-person', 2, 'slot'); });
@@ -51,7 +52,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* P03: Ziel beim Auslösen festhalten. PO 15.12.: Mit fremder SL schickt der Spieler eine Schadensanfrage (Ziel in nq);
      das Eintragen selbst prüft dieser Abschnitt auf dem Gerät der SL (S.meta.dm = eigenes Gerät). */
   await p.evaluate(() => { orbPrompt(''); turnFresh(); S.tgt = 'n:A'; castSpell(cur(), 'fireball', 3, 'slot'); });
-  await p.evaluate(() => { S.tgt = 'n:B'; window.__q = [0.99]; click('svRes', 'fail'); }); await wait(400);
+  await p.evaluate(() => { S.tgt = 'n:B'; window.__q = [0.99]; click('svRes', 'areaSl'); }); await wait(400);
   T('Fremde SL: Zielwechsel nach dem Auslösen, Anfrage nennt trotzdem Goblin A', await p.evaluate(() => S.log[0]?.nq?.id === 'A' && S.log[0].nq.a > 0 && !S.applyPend && S.combat.npcs[0].hp === 40), await p.evaluate(() => S.log[0]));
   await p.evaluate(() => { S.meta.dm = 'u2'; });
   await p.evaluate(() => { orbPrompt(''); turnFresh(); S.tgt = 'n:A'; castSpell(cur(), 'fireball', 3, 'slot'); });
