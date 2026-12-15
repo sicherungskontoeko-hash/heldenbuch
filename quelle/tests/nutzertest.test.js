@@ -1,0 +1,96 @@
+/* Nutzertests 15.12. (17 ahnungslose Testrollen): SL ohne Helden erscheint bei Spielern mit Namen statt «unbekannt»;
+   «Du bist am Zug» verschwindet nach Kampfende; ein laut RK klar verfehlter Monsterangriff blockiert den nächsten nicht
+   und wird nur nach Rückfrage zum Treffer; besiegte Gegner sind kein Ziel mehr; Zweiter Atem über den Punkt heilt;
+   Trefferwürfel bei vollen TP fragt nach.
+   Lokaler Broker aedes, Ports 9030/9031. Voraussetzung: python3 build_app.py · Aufruf: node tests/nutzertest.test.js */
+const pw = require('playwright'); const path = require('path'); const fs = require('fs'); const http = require('http');
+const ROOT = path.resolve(__dirname, '..', 'app', 'www');
+let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? '✔ ' : '✘ ') + n + (ok || info === undefined ? '' : '  → ' + JSON.stringify(info).slice(0, 600))); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  if (!fs.existsSync(path.join(ROOT, 'index.html'))) { console.log('✘ App-Version fehlt (python3 build_app.py)'); process.exit(1); }
+  const { Aedes } = require('aedes'); const wsStream = require('websocket-stream');
+  const aedes = await Aedes.createBroker(); const bsrv = http.createServer(); wsStream.createServer({ server: bsrv, maxPayload: 8e6 }, aedes.handle); await new Promise((r) => bsrv.listen(9030, r));
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+  const web = http.createServer((q, s) => { let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+  await new Promise((r) => web.listen(9031, r));
+  const b = await pw.chromium.launch();
+  const errs = [];
+  const mk = async (name, pl, hero) => {
+    const c = await b.newContext();
+    await c.addInitScript((pl) => { localStorage.setItem('hb_server', 'custom'); localStorage.setItem('hb_server_url', 'ws://localhost:9030'); localStorage.setItem('hb_dice_fx', 'aus'); localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('heldenbuch_player', pl); window.__hbWelcomeTest = true; }, pl);
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
+    p.on('dialog', (d) => { p.__dlg = (p.__dlg || 0) + 1; d[p.__ans === false ? 'dismiss' : 'accept'](); });
+    await p.goto('http://localhost:9031/');
+    await p.waitForFunction(() => typeof S !== 'undefined' && !!document.querySelector('#view *'), null, { timeout: 20000 });
+    if (hero) await p.evaluate((h) => { S.modal = null; const md = $('#modal'); if (md) md.hidden = true; const ch = normChar(newChar(h)); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.hp = derive(ch, S.hb).hpMax; commit(false); }, hero);
+    else await p.evaluate(() => { S.modal = null; const md = $('#modal'); if (md) md.hidden = true; });
+    return p;
+  };
+  const until = async (p, fn, ms = 15000) => { try { await p.waitForFunction(fn, null, { timeout: ms }); return true; } catch (e) { return false; } };
+  const SL = await mk('SL', 'Mara', null);
+  const P = await mk('P', 'Lea', { name: 'Ilva', cls: 'fig' });
+  const code = 'bf-' + Math.random().toString(36).slice(2, 8);
+  await SL.evaluate((c) => joinCamp(c), code);
+  await until(SL, () => !!S.camp && !!DB);
+  await SL.evaluate(() => saveMeta({ dm: UID }));
+  await P.evaluate((c) => joinCamp(c), code);
+  await until(SL, () => Object.values(S.table).some((p) => p.char === 'Ilva'));
+  await until(P, () => !!S.meta?.dm);
+  /* 1: SL ohne Helden hat kein Spielerdokument – Name kommt aus meta */
+  T('SL ohne Helden: kein Spielerdokument', await P.evaluate(() => !S.table[S.meta.dm]));
+  T('Spieler sieht «Spielleitung: Mara» statt «unbekannt»', await until(P, () => /Spielleitung: Mara/.test(dmHtml())), await P.evaluate(() => dmHtml()));
+  /* Kampf: Ilva am Zug */
+  const pu = await P.evaluate(() => UID);
+  const mid = await SL.evaluate(() => Object.keys(BESTIARY).find((k) => BESTIARY[k][7] && BESTIARY[k][7].length && +BESTIARY[k][3] <= 15));
+  await SL.evaluate((m) => { saveCombat({ id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() }); encInsert([{ mid: m, n: 2 }], 'Test', { groupInit: true, rollHp: false, surprised: false, reserve: false }); }, mid);
+  await until(P, () => (S.combat?.npcs || []).length === 2);
+  await SL.evaluate((u) => { const c = S.combat; const k = 'p:' + u; c.turn = k; saveCombat(c); }, pu);
+  /* Leiste direkt einblenden (eigene Initiative ist hier nicht Thema) */
+  const turnOn = await P.evaluate(() => { turnPill(true); return !!$('#turnpill'); });
+  /* 2: Kampfende entfernt «Du bist am Zug» */
+  if (turnOn) {
+    await SL.evaluate(() => { const c = S.combat; c.active = false; saveCombat(c); });
+    T('Kampfende: «Du bist am Zug» verschwindet', await until(P, () => !$('#turnpill'), 8000));
+  } else T('Kampfende: «Du bist am Zug» (Vorbedingung: Leiste erschien)', false, await P.evaluate(() => ({ turn: S.combat?.turn, key: 'p:' + UID })));
+  await SL.evaluate(() => { const c = S.combat; c.active = true; c.turn = null; saveCombat(c); });
+  await until(P, () => !!S.combat?.active);
+  /* 3: klar verfehlter Monsterangriff blockiert den nächsten nicht */
+  const ids = await SL.evaluate(() => S.combat.npcs.map((n) => n.id));
+  const atk = (id) => SL.evaluate((id) => { const t = document.createElement('button'); t.dataset.act = 'npcAtk'; t.dataset.arg = id; t.dataset.j = '0'; document.body.appendChild(t); t.click(); t.remove(); }, id);
+  await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, pu);
+  /* Wurf steuern: natürliche 2 → sicher unter RK */
+  await SL.evaluate(() => { window.__mr = Math.random; Math.random = () => 0.05; });
+  await atk(ids[0]);
+  await sleep(500);
+  const miss1 = await SL.evaluate(() => ({ open: !!S.npcA?.name, clear: npcClearMiss(S.npcA), total: S.npcA?.total }));
+  T('Vorbedingung: Angriff 1 offen und klar verfehlt', miss1.open && miss1.clear, miss1);
+  await atk(ids[1]);
+  await sleep(500);
+  const st2 = await SL.evaluate(() => ({ name: S.npcA?.name || '', log: S.log.slice(0, 4).map((e) => e.label + ' ' + e.total) }));
+  T('Nächster Gegner greift an (kein «Angriff läuft»), Fehlschlag verbucht', /:/.test(st2.name) && st2.log.some((x) => /verfehlt/.test(x)), st2);
+  /* 4: Treffer trotz klarem Fehlschlag nur nach Rückfrage */
+  await SL.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); });
+  await SL.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); if (t) { t.disabled = false; t.click(); } });
+  await sleep(300);
+  const cf = await SL.evaluate(() => ({ cf: window.__cf, open: !!S.npcA?.name }));
+  T('Treffer bei klarem Fehlschlag: Rückfrage, «Nein» würfelt keinen Schaden', cf.cf >= 1 && cf.open, cf);
+  await SL.evaluate(() => { Math.random = window.__mr; XA.npcMiss(); });
+  /* 5: besiegter Gegner ist kein Ziel mehr */
+  await SL.evaluate((id) => { const c = S.combat; const n = c.npcs.find((x) => x.id === id); n.hp = 0; saveCombat(c); }, ids[0]);
+  await P.evaluate((id) => { S.tgt = (order().find((x) => x.npc && x.key.includes(id)) || {}).key || ''; }, ids[0]);
+  const tg = await until(P, () => S.combat.npcs.some((n) => +n.hp <= 0), 8000) && (await P.evaluate((id) => { const h = tgtSelect(); return { has: h.includes('value="' + (order().find((x) => x.npc && x.key.includes(id)) || {}).key + '"'), tgt: S.tgt, keys: order().map((x) => x.key) }; }, ids[0]));
+  T('Besiegter Gegner nicht mehr in der Zielliste, gewähltes Ziel fällt weg', tg && !tg.has && !tg.tgt, tg);
+  /* 6: Zweiter Atem über den Punkt heilt */
+  const sw = await P.evaluate(() => { const ch = cur(); const c = derive(ch, S.hb); ch.play.hp = 3; ch.play.res.sw = 0; commit(false); render(); const pip = document.createElement('button'); pip.dataset.act = 'pip'; pip.dataset.path = 'res.sw'; pip.dataset.arg = '1'; $('#view').appendChild(pip); pip.click(); pip.remove(); return { pip: true, hp: cur().play.hp, used: cur().play.res.sw, max: c.hpMax }; });
+  T('Zweiter Atem über den Punkt: Nutzung verbraucht und TP geheilt', sw.pip && sw.used === 1 && sw.hp > 3, sw);
+  /* 7: Trefferwürfel bei vollen TP fragt (ausserhalb des Kampfs) */
+  await P.evaluate(() => { S.combat = null; S.modal = null; $('#modal').hidden = true; });
+  const hd = await P.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.play.hdUsed = 0; commit(false); render(); const b = document.createElement('button'); b.dataset.act = 'spendHd'; $('#view').appendChild(b); b.click(); b.remove(); return { act: !!S.combat?.active, hr: rule("hdrest"), pools: derive(cur(), S.hb).hdPool.length, md: S.modal, cf: window.__cf, used: cur().play.hdUsed, dlg: S.modal === 'srest' ? $('#modal').innerText : '' }; });
+  T('Trefferwürfel bei vollen TP: Rückfrage bzw. Warnung im Rastfenster, nichts verbraucht', (hd.cf >= 1 || /volle TP/.test(hd.dlg)) && hd.used === 0, hd);
+  T('Keine Programmfehler', !errs.length, errs);
+  console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
+  await b.close(); web.close(); bsrv.close(); aedes.close();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
