@@ -815,6 +815,18 @@ function echtTake(sides, lo, hi) {
   if (!echtOn()) return null;
   const raw = String(S.echtV || '').trim();
   if (!raw) return null;
+  /* Nutzertest 15.12.: ein vergessener Wert von vor Minuten zählt nicht still für einen ganz anderen Wurf */
+  if (S.echtT && Date.now() - S.echtT > 180000) {
+    S.echtV = '';
+    const el0 = document.getElementById('echtIn');
+    if (el0) el0.value = '';
+    if (typeof bannerToast === 'function')
+      setTimeout(
+        () => bannerToast('Alter Wurf verworfen', raw + ' stand seit Minuten im Feld. Die App hat selbst gewürfelt.'),
+        50
+      );
+    return null;
+  }
   const v = echtVals(raw);
   const ok = echtOk(sides, lo, hi, v);
   if (!ok && echtAbortable())
@@ -850,6 +862,7 @@ document.addEventListener('input', (ev) => {
   if (ev.target && ev.target.id === 'echtIn') {
     ev.target.value = ev.target.value.replace(/[^0-9 /,]/g, '');
     S.echtV = ev.target.value;
+    S.echtT = Date.now();
   }
 });
 let fcRollSeq = 0;
@@ -1077,7 +1090,11 @@ function rollParts(parts, flat) {
         ' (' +
         dz.map((p) => p.n + 'W' + p.s + ' ' + p.tag).join(' + ') +
         ')' +
-        (flat ? ' ' + sgn(flat) : '')
+        (flat ? ' ' + sgn(flat) : '') +
+        /* Nutzertest 15.12.: bei der Augensumme kennt die App die einzelnen Würfel nicht */
+        (dz.some((p) => p.gwf)
+          ? ' · grosse Waffen: gewürfelte 1 und 2 als 3 zählen (in der Summe selbst anrechnen)'
+          : '')
     };
   }
   for (const p of parts) {
@@ -4445,6 +4462,12 @@ function openModal(kind, data) {
       '<div class="dlg" role="dialog" aria-modal="true" aria-label="Beschädigte Rohdaten sichern"><h2>Beschädigte Rohdaten sichern</h2><p class="hint">Dies ist keine vollständige Sicherung und kann nicht regulär importiert werden. Kopiere die unveränderten Rohdaten in eine separate Datei zur Datenrettung. Lösche die Originaldaten nicht.</p><textarea id="exText" readonly>' +
       esc(data) +
       '</textarea><div class="chips"><button class="btn ghost" data-act="closeModal">Schliessen</button><button class="btn" data-act="copyEx">Text kopieren</button></div></div>';
+  else if (kind === 'invite')
+    /* Nutzertest 15.12.: Einladung (Kopieren gesperrt) nicht unter dem Titel «Helden exportieren» */
+    m.innerHTML =
+      '<div class="dlg" role="dialog" aria-modal="true" aria-label="Einladung"><h2>Einladung</h2><p class="hint">Kopieren ging hier nicht direkt. Markiere den Text und schick ihn deinen Mitspielern.</p><textarea id="exText" readonly>' +
+      esc(data) +
+      '</textarea><div class="chips"><button class="btn ghost" data-act="closeModal">Schliessen</button><button class="btn" data-act="copyEx">Text kopieren</button></div></div>';
   else if (kind === 'export')
     m.innerHTML =
       '<div class="dlg" role="dialog" aria-modal="true" aria-label="Helden exportieren"><h2>Helden exportieren</h2><p class="hint">Der direkte Download ist hier nicht verfügbar. Kopiere den Text und speichere ihn als Datei (z. B. <b>held.json</b>) oder schick ihn dir selbst. Über „Text einfügen“ lädst du ihn später wieder.</p><textarea id="exText" readonly>' +
@@ -5595,7 +5618,16 @@ function renderBuild(c) {
         ['hp', 'TP-Maximum'],
         ['speed', 'Bewegung (m)']
       ]
-        .map(([k, l]) => field(l, num('misc.' + k, ch.misc[k] || 0)))
+        .map(([k, l]) =>
+          field(
+            l,
+            num(
+              'misc.' + k,
+              ch.misc[k] || 0,
+              k === 'hp' ? 'min="-200" max="500"' : k === 'speed' ? 'min="-30" max="60"' : 'min="-20" max="20"'
+            )
+          )
+        )
         .join('') +
       '</div>';
     body += gearBlock(c, true) + '</details>';
@@ -8681,6 +8713,7 @@ function playerDoc(v) {
           n: NV.text(200),
           qty: NV.num(1, 9999),
           kg: NV.num(0, 1e4),
+          cur: NV.en(['pm', 'gm', 'em', 'sm', 'km']),
           t: NV_T
         },
         ['id', 'to', 'k', 'qty', 't'],
@@ -12114,6 +12147,17 @@ document.addEventListener('click', (ev) => {
       }
     },
     doImport: () => {
+      /* Nutzertest 15.12.: eine eingefügte Einladung ist kein Held – direkt dem Tisch beitreten */
+      const raw = $('#imText').value || '';
+      if (!/^\s*[{[]/.test(raw) && /[#&?]raum=|Raumcode:/i.test(raw) && campSlug(campCodeFrom(raw))) {
+        if (!confirm('Das ist eine Einladung zum Spieltisch. Jetzt beitreten?')) return;
+        S.modal = null;
+        $('#modal').hidden = true;
+        S.view = 'camp';
+        joinCamp(raw);
+        render();
+        return;
+      }
       try {
         importJson($('#imText').value);
         $('#modal').hidden = true;
@@ -12316,6 +12360,14 @@ document.addEventListener('click', (ev) => {
               ch.name +
               ' stirbt sofort. Bei einem Tippfehler «Nein» wählen. OK = Ja eintragen, Abbrechen = Nein'
           )
+        )
+          return;
+      }
+      if (arg === 'temp') {
+        const mx = derive(ch, S.hb).hpMax;
+        if (
+          n > Math.max(50, mx) &&
+          !confirm(n + ' temporäre TP eintragen?\nDas ist mehr als dein TP-Maximum (' + mx + ').')
         )
           return;
       }
@@ -12584,6 +12636,20 @@ document.addEventListener('click', (ev) => {
         if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
         return;
       }
+      /* Nutzertest 15.12.: bei 0 TP gehört der Todesrettungswurf zum Zug – nicht still überspringen */
+      if (
+        ch &&
+        S.combat?.active &&
+        S.combat.turn === 'p:' + UID &&
+        ch.play.hp === 0 &&
+        !ch.play.dead &&
+        !ch.play.stable &&
+        !turnSt(ch).ds &&
+        !confirm(
+          'Todesrettungswurf noch nicht gewürfelt. Zug trotzdem beenden?\nBei 0 TP würfelst du zu Beginn jedes Zuges einen.'
+        )
+      )
+        return;
       nextTurn();
       /* Grosstest 8.12. (R1-02): SL ohne eigenen Helden – nichts zurückzusetzen */
       if (ch && typeof turnReset === 'function') {
@@ -12631,6 +12697,12 @@ document.addEventListener('click', (ev) => {
         $('#initMan').focus();
         return;
       }
+      /* Nutzertest 15.12.: Tippfehler (999) nicht ohne Rückfrage übernehmen */
+      if (
+        !Number.isFinite(+v) ||
+        ((+v < -10 || +v > 40) && !confirm('Initiative ' + v + ' eintragen?\nÜblich sind Werte zwischen 1 und 30.'))
+      )
+        return;
       setMyInit(+v);
       pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });
     },
@@ -12942,6 +13014,21 @@ function onBind(ev) {
   if (!t.dataset || !t.dataset.bind || !t.isConnected) return;
   let v = t.value;
   if (t.dataset.type === 'num') v = v === '' ? 0 : +v;
+  /* Nutzertest 15.12.: Zahlenfelder halten ihre Grenzen ein (z. B. Magiebonus 999 ergab RK 1016, INT 0 zeigte 0 und rechnete 8) */
+  if (t.dataset.type === 'num' && ev.type === 'change') {
+    const lo = t.min !== '' ? +t.min : -Infinity,
+      hi = t.max !== '' ? +t.max : Infinity;
+    const w = !Number.isFinite(v) ? (Number.isFinite(lo) ? lo : 0) : Math.min(hi, Math.max(lo, v));
+    if (w !== v) {
+      v = w;
+      t.value = String(w);
+      if (typeof bannerToast === 'function')
+        bannerToast(
+          'Wert angepasst',
+          'Erlaubt ist ' + (Number.isFinite(lo) ? lo : '…') + ' bis ' + (Number.isFinite(hi) ? hi : '…') + '.'
+        );
+    }
+  }
   const p = t.dataset.bind;
   if (p.startsWith('hbe.')) {
     S.hbEdit[p.slice(4)] = v;

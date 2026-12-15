@@ -1544,6 +1544,31 @@ function dmgReqIncoming(p, r) {
   S.dmgQ = (S.dmgQ || []).concat([h]).slice(-20);
   if (!promptOpen()) dmgReqFlush();
 }
+/* Nutzertest 15.12.: Verwundbarkeit/Resistenz/Immunität aus den Merkmalen eines Bestiarium-Gegners zur Schadensart
+   (Freitext, daher nur Vorschlag): Fundstellen und Vorschlag '0' | '0.5' | '1' | '2' */
+function npcDmgMod(mid, dtype) {
+  const M = BESTIARY[mid];
+  const ty = String(dtype || '')
+    .trim()
+    .replace(/[^A-Za-zÄÖÜäöü]/g, '');
+  const cl =
+    ty && M && typeof M[8] === 'string'
+      ? M[8]
+          .split(/[.;]|,\s*(?=[A-Za-zÄÖÜäöü]+ gegen )/)
+          .map((x) => x.trim())
+          .filter(
+            (x) => / gegen /i.test(x) && new RegExp('(^|[^A-Za-zÄÖÜäöü])' + ty + '($|[^A-Za-zÄÖÜäöü])', 'i').test(x)
+          )
+      : [];
+  const sug = cl.some((x) => /immun/i.test(x))
+    ? '0'
+    : cl.some((x) => /verwundbar|empfindlich/i.test(x))
+      ? '2'
+      : cl.some((x) => /resist/i.test(x))
+        ? '0.5'
+        : '1';
+  return { cl, sug };
+}
 function dmgReqFlush() {
   const q = S.dmgQ || [];
   if (!q.length || !isDM() || promptOpen()) return;
@@ -1554,6 +1579,9 @@ function dmgReqFlush() {
     return dmgReqFlush();
   }
   S.dmgPend = h;
+  const { cl, sug: sg } = npcDmgMod(n.mid, h.ty);
+  const sug = sg === '0' ? 'x' : sg;
+  const bc = (k) => (k === sug ? 'btn' : 'btn ghost');
   orbPrompt(
     '<div class="pr"><b>' +
       esc(h.by) +
@@ -1568,11 +1596,21 @@ function dmgReqFlush() {
       (h.atk != null ? ' · Angriff ' + esc(h.atk) + (n.ac ? ' gegen RK ' + esc(n.ac) : '') : '') +
       (n.hpMax ? ' · TP ' + esc(n.hp) + '/' + esc(n.hpMax) : '') +
       (q.length > 1 ? ' · noch ' + (q.length - 1) + ' weitere' : '') +
-      '</p><div class="chips end"><button class="btn ghost" data-act="dmgReq" data-arg="x">Verfehlt / nicht</button><button class="btn ghost" data-act="dmgReq" data-arg="0.5">Halb (' +
+      '</p>' +
+      (cl.length ? '<p class="badc">⚠ ' + esc(cl.join(' · ')) + '</p>' : '') +
+      '<div class="chips end"><button class="' +
+      bc('x') +
+      '" data-act="dmgReq" data-arg="x">Verfehlt / nicht</button><button class="' +
+      bc('0.5') +
+      '" data-act="dmgReq" data-arg="0.5">Halb (' +
       Math.floor(h.a / 2) +
-      ')</button><button class="btn" data-act="dmgReq" data-arg="1">Voll (' +
+      ')</button><button class="' +
+      bc('1') +
+      '" data-act="dmgReq" data-arg="1">Voll (' +
       esc(h.a) +
-      ')</button><button class="btn ghost" data-act="dmgReq" data-arg="2" title="Verwundbarkeit">Doppelt (' +
+      ')</button><button class="' +
+      bc('2') +
+      '" data-act="dmgReq" data-arg="2" title="Verwundbarkeit">Doppelt (' +
       h.a * 2 +
       ')</button></div></div>',
     { noRoll: true }

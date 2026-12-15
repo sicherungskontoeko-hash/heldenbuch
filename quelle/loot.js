@@ -215,7 +215,9 @@ Object.assign(XA, {
       .map((k) => MAGIC_ITEMS[k].name)
       .concat(
         L.scroll ? [L.scroll] : [],
-        L.vals.map((v) => v.n + ' (' + v.v + ' GM)')
+        L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
+        /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
+        nh > 1 && L.gm % nh ? ['Rest ' + (L.gm % nh) + ' GM'] : []
       );
     S.gPre = {
       to: 'all',
@@ -313,9 +315,15 @@ Object.assign(XA, {
 /* Nach dem Verteilen: Vorbelegung und Beute leeren */
 const _gift0 = XA.gift;
 XA.gift = function () {
+  S.gKeep = null;
   const r = _gift0.apply(this, arguments);
-  S.gPre = null;
-  S.loot = null;
-  S.lootSel = null;
+  /* Nutzertest 15.12.: Gegenstand nicht an alle – bleibt für einen Helden im Formular */
+  const keep = S.gKeep;
+  S.gKeep = null;
+  S.gPre = keep;
+  if (!keep) {
+    S.loot = null;
+    S.lootSel = null;
+  } else paintCamp(true);
   return r;
 };

@@ -2782,14 +2782,33 @@ function masteryHit(ch, c, a, d) {
         (tg ? ' (wird automatisch angewendet)' : '')
     };
   }
-  if (m === 'cleave' && a.melee && !d.cleave && !onceUsed(ch, 'cleave'))
+  if (m === 'cleave' && a.melee && !d.cleave && !onceUsed(ch, 'cleave')) {
+    /* Nutzertest 15.12.: das zweite Ziel ist eine andere Kreatur – am Tisch hier wählen, nicht das erste Ziel noch einmal */
+    const other = onlineFight()
+      ? order().filter((x) => x.npc && !x.ally && x.key !== tg && !(x.hpMax && +x.hp <= 0))
+      : null;
+    const btn = (k, l) =>
+      '<button class="btn' +
+      (k ? ' ghost' : '') +
+      '" data-act="cleave" data-arg="' +
+      esc(d.i) +
+      '"' +
+      (k ? ' data-tgt="' + esc(k) + '"' : '') +
+      '>' +
+      esc(l) +
+      '</button>';
     return {
       note: 'Durchspalten möglich',
       prompt:
-        '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button><button class="btn" data-act="cleave" data-arg="' +
-        esc(d.i) +
-        '">Zweites Ziel angreifen</button></div></div>'
+        '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button>' +
+        (other
+          ? other.length
+            ? other.map((x) => btn(x.key, x.name)).join('')
+            : '<span class="hint">Kein weiteres Ziel am Tisch.</span>'
+          : btn('', 'Zweites Ziel angreifen')) +
+        '</div></div>'
     };
+  }
   return {};
 }
 XA.mastNo = () => orbPrompt('');
@@ -2809,6 +2828,11 @@ XA.mastProne = (t, a) => {
   );
 };
 XA.cleave = (t, a, p, ch) => {
+  const k = t && t.dataset ? t.dataset.tgt : '';
+  if (k) {
+    if (!order().some((x) => x.key === k)) return;
+    S.tgt = k;
+  }
   orbPrompt('');
   onceMark(ch, 'cleave');
   weaponAttack(ch, +a, { cleave: true, bonusPaid: true });
@@ -3573,7 +3597,14 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
       (t.hpMax ? ' (' + esc(t.hp) + '/' + esc(t.hpMax) + ' TP)' : '') +
       '</b><p>Eintragen? Resistenzen kennt die Spielleitung. ' +
       slTag() +
-      '</p><div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' +
+      '</p>' +
+      (() => {
+        /* Nutzertest 15.12.: Hinweis aus den Merkmalen des Gegners (z. B. Skelett: verwundbar gegen Wucht) */
+        const nn = (S.combat?.npcs || []).find((x) => 'n:' + x.id === tgt);
+        const mm = nn && typeof npcDmgMod === 'function' ? npcDmgMod(nn.mid, dtype) : null;
+        return mm && mm.cl.length ? '<p class="badc">⚠ ' + esc(mm.cl.join(' · ')) + '</p>' : '';
+      })() +
+      '<div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' +
       Math.floor(amount / 2) +
       ')</button><button class="btn" data-act="applyDmg" data-arg="1">Voll (' +
       amount +

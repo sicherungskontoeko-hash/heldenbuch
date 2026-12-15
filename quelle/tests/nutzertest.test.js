@@ -106,6 +106,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* 9: Schaden von Hand eingetragen, danach kommt derselbe Treffer an (Offline-Fall) – Warnung statt stillem Doppelschaden */
   const dd = await P.evaluate(() => { S.hitPend = null; orbPrompt(''); let i = $('#hpAmt'), tmp = false; if (!i) { i = document.createElement('input'); i.id = 'hpAmt'; document.body.appendChild(i); tmp = true; } i.value = '4'; const b = document.createElement('button'); b.dataset.act = 'hp'; b.dataset.arg = 'dmg'; document.body.appendChild(b); const hp0 = cur().play.hp; b.click(); b.remove(); if (tmp) i.remove(); const hp = cur().play.hp; hitPrompt({ by: 'Goblin: Krummsäbel', amount: 4, dtype: 'Hieb', t: Date.now() - 60000, fight: S.combat.id, cid: cur().id }); const txt = $('#prompt')?.innerText || ''; S.hitPend = null; orbPrompt(''); return { hp0, hp, txt }; });
   T('Später eintreffender Treffer warnt vor doppeltem Schaden', dd.hp === dd.hp0 - 4 && /schon selbst 4 Schaden/.test(dd.txt), dd);
+  /* 13: Todesrettungswurf lässt sich nicht still mit «Zug beenden» überspringen */
+  await SL.evaluate((u) => { const c = S.combat; c.turn = 'p:' + u; saveCombat(c); }, pu);
+  await until(P, () => S.combat?.turn === 'p:' + UID, 8000);
+  const ds = await P.evaluate(() => { const ch = cur(); const hp = ch.play.hp; ch.play.hp = 0; ch.play.stable = false; ch.play.dead = false; turnSt(ch).ds = false; window.__cf = 0; window.confirm = () => (window.__cf++, false); const turn0 = S.combat.turn; const b = document.createElement('button'); b.dataset.act = 'turnEnd'; document.body.appendChild(b); b.click(); b.remove(); const r = { cf: window.__cf, same: S.combat.turn === turn0 }; ch.play.hp = hp; commit(false); return r; });
+  T('Bei 0 TP: «Zug beenden» fragt nach dem Todesrettungswurf, «Nein» bleibt am Zug', ds.cf >= 1 && ds.same, ds);
+  /* 14: Durchspalten bietet nur andere, lebende Gegner an */
+  const clv = await P.evaluate((ids) => { const ch = cur(); const r = masteryHit(ch, derive(ch, S.hb), { mastery: 'cleave', melee: true, name: 'Test' }, { i: 0, tgt: 'n:' + ids[1] }); const h = r.prompt || ''; return { other: h.includes('data-tgt="n:' + ids[0]) || h.includes('data-tgt="n:' + ids[1]), any: /data-act="cleave"/.test(h) || /Kein weiteres Ziel/.test(h), h: h.slice(0, 300) }; }, ids);
+  T('Durchspalten: weder erstes noch besiegtes Ziel wählbar', !clv.other && clv.any, clv);
+  /* 15: Skelett verwundbar gegen Wucht – Hinweis und Vorschlag «Doppelt» */
+  const sk = await SL.evaluate(() => ({ w: npcDmgMod('skeleton', 'Wucht'), h: npcDmgMod('skeleton', 'Hieb').sug }));
+  T('Skelett: Wucht → Doppelt vorgeschlagen, Hieb → Voll', sk.w.sug === '2' && sk.w.cl.length === 1 && sk.h === '1', sk);
+  /* 16: Initiative 999 und 999 temporäre TP nur nach Rückfrage */
+  const pl = await P.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); const i0 = S.myInit && S.myInit.v; let im = $('#initMan'), t1 = false; if (!im) { im = document.createElement('input'); im.id = 'initMan'; document.body.appendChild(im); t1 = true; } im.value = '999'; const b = document.createElement('button'); b.dataset.act = 'initSet'; document.body.appendChild(b); b.click(); b.remove(); if (t1) im.remove(); const i1 = S.myInit && S.myInit.v; let ha = $('#hpAmt'), t2 = false; if (!ha) { ha = document.createElement('input'); ha.id = 'hpAmt'; document.body.appendChild(ha); t2 = true; } ha.value = '999'; const tp0 = cur().play.temp || 0; const b2 = document.createElement('button'); b2.dataset.act = 'hp'; b2.dataset.arg = 'temp'; document.body.appendChild(b2); b2.click(); b2.remove(); if (t2) ha.remove(); return { cf: window.__cf, init: i1 === i0, temp: (cur().play.temp || 0) === tp0 }; });
+  T('Initiative 999 und 999 temp. TP: Rückfrage, «Nein» übernimmt nichts', pl.cf >= 2 && pl.init && pl.temp, pl);
   /* 10: Kampfende beendet den Kampfrausch */
   await P.evaluate(() => { cur().play.raging = true; commit(false); });
   await SL.evaluate(() => saveCombat({ id: '', active: false, t: Date.now() }));
@@ -123,6 +137,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* 12: Heiltrank bei vollen TP fragt, «Nein» verbraucht nichts */
   const pt = await P.evaluate(() => { const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.items = [{ uid: 'pt1', id: 'potion-heal', att: false, eq: false, qty: 2, w: '' }]; commit(false); window.__cf = 0; window.confirm = () => (window.__cf++, false); const b = document.createElement('button'); b.dataset.act = 'itDrink'; b.dataset.arg = 'pt1'; $('#view').appendChild(b); b.click(); b.remove(); return { cf: window.__cf, qty: cur().items[0]?.qty }; });
   T('Heiltrank bei vollen TP: Rückfrage, nichts verbraucht', pt.cf >= 1 && pt.qty === 2, pt);
+  /* 17: Zahlenfelder halten ihre Grenzen (Magiebonus 999, GES −5) */
+  const nb = await P.evaluate(() => { const mk = (bind, v, mn, mx) => { const i = document.createElement('input'); i.type = 'number'; i.dataset.bind = bind; i.dataset.type = 'num'; i.min = mn; i.max = mx; i.value = v; $('#view').appendChild(i); i.dispatchEvent(new Event('change', { bubbles: true })); i.remove(); }; mk('armorBonus', '999', '0', '3'); mk('base.dex', '-5', '1', '20'); return { ab: cur().armorBonus, dex: cur().base.dex }; });
+  T('Magiebonus 999 → 3, GES −5 → 1', nb.ab === 3 && nb.dex === 1, nb);
+  /* 18: Stufenaufstieg zeigt den tatsächlichen TP-Zuwachs (Zwerg +1 je Stufe) */
+  const lu = await P.evaluate(() => { const ch = cur(); ch.species = 'dwarf'; ch.hpMode = 'avg'; commit(false); render(); S.modal = null; const b = document.createElement('button'); b.dataset.act = 'lvlUp'; $('#view').appendChild(b); b.click(); b.remove(); const txt = $('#modal .luhpv b')?.textContent || ''; const pv = luPreview(ch, ch.cls, null); S.modal = null; $('#modal').hidden = true; return { txt, diff: pv.a.hpMax - pv.b.hpMax }; });
+  T('Stufenaufstieg: angezeigter TP-Zuwachs = tatsächlicher', new RegExp('^\\+' + lu.diff + ' TP').test(lu.txt), lu);
+  /* 19: «Aktiven Helden senden» ohne Held: kein Programmfehler */
+  await SL.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'txSend'; document.body.appendChild(b); b.click(); b.remove(); });
+  await sleep(300);
+  /* 20: eingefügte Einladung im Heldenimport wird erkannt */
+  const iv = await P.evaluate(() => { openModal('import'); $('#imText').value = 'Komm an den Tisch!\nRaumcode: test-abc123'; window.__cf = 0; window.confirm = () => (window.__cf++, false); $('#modal [data-act="doImport"]').click(); const r = { cf: window.__cf, err: !$('#imErr').hidden }; S.modal = null; $('#modal').hidden = true; return r; });
+  T('Einladung im Heldenimport: Frage «beitreten?» statt Fehlermeldung', iv.cf === 1 && !iv.err, iv);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

@@ -72,6 +72,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.evaluate(() => [...document.querySelectorAll('#prompt [data-act="healGo"]')].find((b) => /Kerr/.test(b.textContent)).click());
   T('… Kerr bekommt die Heilung zum Eintragen', await until(Q, () => /Heilung|heilt|TP/.test($('#prompt')?.innerText || '') && !!S.hitPend?.heal, 10000), await Q.evaluate(() => $('#prompt')?.innerText));
   await Q.evaluate(() => { S.hitPend = null; orbPrompt(''); });
+  /* Nutzertest 15.12.: Münzen übergeben */
+  const gq0 = await Q.evaluate(() => +coinsOf(cur()).gm || 0);
+  await P.evaluate(() => { coinsOf(cur()).gm = 33; commit(false); render(); document.querySelector('[data-act="giveOpen"][data-kind="coin"][data-arg="gm"]').click(); });
+  await P.evaluate(() => { document.getElementById('giveQty').value = '10'; document.querySelector('#modal [data-act="giveGo"]').click(); });
+  T('Gold: Geber hat 10 GM weniger', await P.evaluate(() => coinsOf(cur()).gm === 23));
+  T('… Empfänger 10 GM mehr, nicht im Gepäck', await Q.waitForFunction((g) => +coinsOf(cur()).gm === g + 10 && !(cur().inv || []).some((x) => /Goldmünzen/.test(x.n)), gq0, { timeout: 10000 }).then(() => true, () => false), await Q.evaluate(() => ({ gm: coinsOf(cur()).gm, inv: cur().inv })));
+  /* Nutzertest 15.12.: Beute «Alle am Tisch» vervielfacht keinen Gegenstand; Rest beim Teilen bleibt sichtbar */
+  const lt = await SL.evaluate(() => { S.loot = { xp: 0, gm: 34, items: [], vals: [], scroll: null }; XA.lootFill(); const rest = 34 % lootHeroes(); return { text: S.gPre.text, rest }; });
+  T('Beute teilen: Rest-GM als Notiz', lt.rest === 0 || new RegExp('Rest ' + lt.rest + ' GM').test(lt.text), lt);
+  const gi = await SL.evaluate(() => { S.view = 'camp'; S.gPre = null; render(); const k = Object.keys(MAGIC_ITEMS)[0]; const det = document.querySelector('details.gift'); if (det) det.open = true; $('#gTo').value = 'all'; $('#gXp').value = '50'; const sel = $('#gItem'); if (![...sel.options].some((o) => o.value === k)) sel.add(new Option('x', k)); sel.value = k; window.__cf = 0; window.confirm = () => (window.__cf++, false); const n0 = (S.meta.gifts || []).length; document.querySelector('[data-act="gift"]').click(); const g = (S.meta.gifts || []).slice(n0); return { cf: window.__cf, gifts: g.map((x) => ({ to: x.to, xp: x.xp, item: x.item || '' })), keep: S.gPre && S.gPre.item === k }; });
+  T('Beute an alle mit Gegenstand: Rückfrage, «Nein» gibt nur EP an alle, Gegenstand bleibt im Formular', gi.cf === 1 && gi.gifts.length === 1 && gi.gifts[0].xp === 50 && !gi.gifts[0].item && gi.keep, gi);
   await Q.reload();
   await until(Q, () => typeof S !== 'undefined' && !!S.camp && Object.keys(S.table || {}).length >= 2);
   await sleep(2500);

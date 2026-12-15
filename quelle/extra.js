@@ -1551,7 +1551,21 @@ function gearBlock(c, inBuilder) {
     (Math.round(COIN.reduce((s, [k, , v]) => s + (+co[k] || 0) * v, 0) * 100) / 100).toString().replace('.', ',') +
     ' GM</small></h2><div class="row coins">' +
     COIN.map(([k, l]) => field(l, num('coins.' + k, co[k] || 0, 'min="0"'))).join('') +
-    '</div>';
+    '</div>' +
+    (!inBuilder && giveTargets().length && COIN.some(([k]) => +co[k] >= 1)
+      ? '<div class="chips">' +
+        COIN.filter(([k]) => +co[k] >= 1)
+          .map(
+            ([k, l]) =>
+              '<button class="btn sm ghost" data-act="giveOpen" data-kind="coin" data-arg="' +
+              k +
+              '" title="An Mitspieler übergeben">⇄ ' +
+              l +
+              ' übergeben</button>'
+          )
+          .join('') +
+        '</div>'
+      : '');
   h +=
     '<h2>Ausrüstung <small class="' +
     (over ? 'badtxt' : '') +
@@ -3628,7 +3642,20 @@ function giveBtn(kind, ref) {
 function giveWeaponId(n) {
   return Object.keys(WEAPONS).find((id) => WEAPONS[id][0] === n) || '';
 }
+/* Nutzertest 15.12.: Münzen übergeben (als Gepäckstück mit Feld cur; ältere Versionen sehen «Goldmünzen (GM)» im Gepäck) */
+const COIN_NAME = {
+  pm: 'Platinmünzen',
+  gm: 'Goldmünzen',
+  em: 'Elektrummünzen',
+  sm: 'Silbermünzen',
+  km: 'Kupfermünzen'
+};
 function giveItemOf(ch, kind, ref) {
+  if (kind === 'coin') {
+    const co = ownKey(COIN_NAME, ref) ? coinsOf(ch) : null;
+    const q = co ? Math.floor(+co[ref] || 0) : 0;
+    return q >= 1 ? { n: COIN_NAME[ref] + ' (' + ref.toUpperCase() + ')', qty: q, kg: 0.01, coin: ref } : null;
+  }
   if (kind === 'it') return (ch.items || []).find((y) => y && y.uid === ref) || null;
   const i = Number(ref);
   const x = kind === 'inv' && ref !== '' && Number.isInteger(i) && i >= 0 ? (ch.inv || [])[i] : null;
@@ -3663,7 +3690,7 @@ function giveOpenAct(t, a) {
       ? '<label class="fld">Anzahl (von ' +
         have +
         ') <input type="number" id="giveQty" min="1" max="' +
-        have +
+        Math.min(have, 9999) +
         '" value="1" inputmode="numeric"></label>'
       : '') +
     '<p class="hint">An wen? Der Gegenstand verschwindet hier und erscheint beim Mitspieler. Zurückholen geht nur, indem er ihn dir wieder gibt.</p><div class="chips">' +
@@ -3708,14 +3735,16 @@ function giveGoAct(t, a) {
     return;
   }
   const have = Math.max(1, Math.floor(+x.qty || 1));
-  const n = Math.max(1, Math.min(have, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const n = Math.max(1, Math.min(have, 9999, Math.floor(+($('#giveQty') || {}).value || 1)));
   const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
   if (g.k === 'it') g.mi = x.id;
   else {
     g.n = String(x.n || 'Gegenstand').slice(0, 200);
     g.kg = Math.max(0, +x.kg || 0);
+    if (x.coin) g.cur = x.coin;
   }
-  if (n >= have) {
+  if (x.coin) coinsOf(ch)[x.coin] = Math.max(0, (+coinsOf(ch)[x.coin] || 0) - n);
+  else if (n >= have) {
     const L = g.k === 'it' ? ch.items : ch.inv;
     L.splice(L.indexOf(x), 1);
     /* letzte Waffe dieser Art weg: auch aus den Angriffen (sonst greift man mit einer Waffe an, die man nicht mehr hat) */
@@ -3773,7 +3802,7 @@ function giveOutList(ch) {
     .slice(-10)
     .map((o) => {
       const r = {};
-      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 't']) if (o[k] !== undefined) r[k] = o[k];
+      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 'cur', 't']) if (o[k] !== undefined) r[k] = o[k];
       return r;
     });
 }
@@ -3803,6 +3832,11 @@ function giveCollect(table) {
         if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
         ch.items = ch.items || [];
         ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+      } else if (g.cur && ownKey(COIN_NAME, g.cur)) {
+        const co = coinsOf(ch);
+        co[g.cur] = (+co[g.cur] || 0) + g.qty;
+        got.push(g.qty + ' ' + g.cur.toUpperCase() + ' von ' + p.char);
+        continue;
       } else {
         ch.inv = ch.inv || [];
         ch.inv.push({ n: g.n || 'Gegenstand', qty: g.qty, kg: +g.kg || 0 });
@@ -5089,6 +5123,24 @@ const XA = {
       $('#gXp').focus();
       return;
     }
+    /* Nutzertest 15.12.: «Alle am Tisch» gibt jedem Helden ein eigenes Stück – ein Gegenstand würde sich vervielfachen */
+    const nAll = players().filter(([u, p]) => u !== UID && p && p.char).length;
+    if (
+      to === 'all' &&
+      nAll > 1 &&
+      (g.item || g.text) &&
+      !confirm(
+        'Gegenstand und Notiz an jeden Helden einzeln geben (' +
+          nAll +
+          '×)?\nNein: nur EP, Gold und Inspiration an alle; den Gegenstand gibst du danach einem Helden.'
+      )
+    ) {
+      S.gKeep = { to: '', item: g.item, text: g.text }; /* bleibt im Formular (loot.js) */
+      delete g.item;
+      delete g.text;
+      bannerToast('Helden wählen', 'Wähle unter «An», wer den Gegenstand bekommt, und tippe nochmals «Verteilen».');
+      if (!g.xp && !g.gm && !g.insp) return;
+    }
     saveMeta({ gifts: (S.meta.gifts || []).concat([g]).slice(-30) });
     pushLog({
       label: 'Beute verteilt',
@@ -5124,7 +5176,7 @@ const XA = {
       await navigator.clipboard.writeText(inviteText());
       t.textContent = 'Kopiert ✓';
     } catch (e) {
-      openModal('export', inviteText());
+      openModal('invite', inviteText());
     }
   },
   xpAdd: (t, a, p, ch) => {
@@ -5676,6 +5728,11 @@ XA.srvSave = () => {
   render();
 };
 XA.txSend = (t, a, p, ch) => {
+  /* Nutzertest 15.12.: ohne Helden gibt es nichts zu senden (vorher Programmfehler) */
+  if (!ch || !S.chars[ch.id]) {
+    bannerToast('Kein Held', 'Wähle oder erschaffe zuerst einen Helden.');
+    return;
+  }
   const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let c = '';
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];

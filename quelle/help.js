@@ -5,7 +5,7 @@ const HELP = {
     [
       'Oben siehst du, was dir in diesem Zug noch bleibt: Aktion (A), Bonusaktion (B), Reaktion (R) und Bewegung.',
       'Tippe auf eine Aktionsschaltfläche, um alle passenden Möglichkeiten zu sehen – Angriffe, Zauber, Klassenmerkmale, Tränke und Standardaktionen. Mit dem Stern ★ legst du Favoriten an, die immer direkt sichtbar sind.',
-      'Angriffe und Zauber zählen automatisch mit. Im Kampf (am Tisch oder mit „⚔ Kampfmodus“) gelten die Zugregeln: Ist etwas verbraucht, blockiert die App die Aktion. Ausserhalb eines Kampfes zählt sie nur mit. Unter Hausregeln → Regeloptionen kannst du „Regeln streng durchsetzen“ ausschalten, dann warnt sie nur.',
+      'Angriffe und Zauber zählen automatisch mit. Im Kampf (am Tisch oder mit „⚔ Kampfmodus“) gelten die Zugregeln: Ist etwas verbraucht, warnt die App und vermerkt es für die Spielleitung. Ausserhalb eines Kampfes zählt sie nur mit. Unter Hausregeln → Regeloptionen kannst du „Regeln streng durchsetzen“ einschalten, dann hält sie die Aktion an und fragt nach („Trotzdem (SL erlaubt)“).',
       'D&D 2024: Pro Zug darfst du nur einen Zauberplatz zum Wirken eines Zaubers verbrauchen (Zaubertricks und Gratiswirkungen zählen nicht). Fähigkeiten „1× pro Zug“ wie Hinterhältiger Angriff oder Kolossjäger lassen sich nur einmal anwählen.',
       'Im Kampf am Tisch kannst du oben ein Ziel wählen. Dann wirken seine Zustände automatisch: z. B. Vorteil auf Angriffe aus höchstens 1,5 m gegen ein liegendes Ziel; Treffer aus höchstens 1,5 m gegen ein bewusstloses Ziel sind kritisch, Mal des Jägers nur gegen das markierte Ziel.',
       '„Neuer Zug“ setzt deine Zugressourcen zurück, etwa Aktion, Bonusaktion und Bewegung. Im Kampf am Tisch passiert das automatisch, wenn du an der Reihe bist.',

@@ -94,7 +94,8 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Formular bleibt nach Neuzeichnen vorbelegt', await p.evaluate(() => { paintCamp(); return $('#gXp').value === '50'; }));
   const hoard = await p.evaluate(() => { const a = []; for (let i = 0; i < 40; i++) a.push(lootGen([{ mid: 'adult-red' }], true)); return { gm: Math.min(...a.map((x) => x.gm)), items: a.filter((x) => x.items.length).length, tier: a[0].tier, bad: a.some((x) => x.items.some((k) => !MAGIC_ITEMS[k])) }; });
   T('Hort eines Drachen (HG 17): viel Gold, fast immer magische Gegenstände', hoard.gm >= 15000 && hoard.items >= 30 && hoard.tier === 3 && !hoard.bad, hoard);
-  await p.evaluate(() => { const m = saveMeta; window.saveMeta = (o) => { Object.assign(S.meta, o); }; document.querySelector('[data-act="gift"]').click(); });
+  /* seit 15.12.: Gegenstand/Notiz an «Alle am Tisch» fragt nach (sonst vervielfacht er sich) – hier bewusst «Ja» */
+  await p.evaluate(() => { const m = saveMeta; window.saveMeta = (o) => { Object.assign(S.meta, o); }; window.__cf0 = window.confirm; window.confirm = () => true; document.querySelector('[data-act="gift"]').click(); window.confirm = window.__cf0; });
   T('Verteilen: Geschenk erstellt, Vorbelegung geleert', await p.evaluate(() => (S.meta.gifts || []).some((g) => g.xp === 50) && !S.gPre && !S.loot));
   await p.evaluate(() => { const l = S.combat.npcs; document.dispatchEvent(new Event('x')); const btn = document.createElement('button'); btn.dataset.act = 'fightEnd'; document.body.appendChild(btn); btn.addEventListener('click', (e) => e.stopPropagation()); btn.click(); btn.remove(); S.combat = { active: false }; S.loot = null; render(); });
   T('Nach Kampfende: Beute aus dem letzten Kampf möglich', await p.evaluate(() => /letzter Kampf/.test(($('.lootbar') || {}).textContent || '') && S.lastFoes.length === 3));

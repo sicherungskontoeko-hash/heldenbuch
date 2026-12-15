@@ -142,6 +142,13 @@ function lvlUpOpen() {
     );
     const avg = C.hd / 2 + 1,
       con = c.mod.con;
+    /* Nutzertest 15.12.: tatsächlicher Zuwachs (Zäh, Volk, Unterklasse zählen mit), nicht nur Würfel + KON */
+    const pv = luPreview(ch, id, S.lu.roll);
+    const luTp = (base) => {
+      const tot = pv.a.hpMax - pv.b.hpMax,
+        more = tot - Math.max(1, base + con);
+      return '+' + tot + ' TP' + (more ? ' <small>(' + sgn(more) + ' aus Merkmalen)</small>' : '');
+    };
     body =
       '<div class="luhero">' +
       (typeof picOf === 'function' ? picOf('cls', id).replace('cpic', 'lupic') : '') +
@@ -171,9 +178,9 @@ function lvlUpOpen() {
             S.lu.roll +
             ' ' +
             sgn(con) +
-            ' KON</span><b>+' +
-            Math.max(1, S.lu.roll + con) +
-            ' TP</b></div>'
+            ' KON</span><b>' +
+            luTp(S.lu.roll) +
+            '</b></div>'
           : '<button class="btn big" data-act="luRoll">W' +
             C.hd +
             ' würfeln</button><p class="hint">Du hast „selbst gewürfelt“ eingestellt.</p>'
@@ -181,9 +188,9 @@ function lvlUpOpen() {
           avg +
           ' ' +
           sgn(con) +
-          ' KON</span><b>+' +
-          Math.max(1, avg + con) +
-          ' TP</b></div>') +
+          ' KON</span><b>' +
+          luTp(avg) +
+          '</b></div>') +
       '</div>';
     foot =
       '<button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn" data-act="luNext"' +
