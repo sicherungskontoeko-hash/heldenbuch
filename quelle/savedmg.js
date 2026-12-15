@@ -286,6 +286,37 @@ function saveDmg(o) {
   S.sv = o;
   const tn = typeof tgtNpc === 'function' ? tgtNpc(o.tgt) : null;
   const ok = o.half ? 'halber Schaden' : 'kein Schaden';
+  /* Nutzertest 15.12. (PO: Gegner sind Sache der SL): mit SL am Tisch würfelt sie den Rettungswurf des Gegners.
+     Der Spieler würfelt nur den Schaden; die Anfrage trägt RW und SG, die SL wählt Voll (misslungen) oder Halb/0 (geschafft). */
+  o.slSv = !!(
+    S.meta?.dm &&
+    !isDM() &&
+    onlineFight() &&
+    tn &&
+    !tn.ally &&
+    !o.failConds?.length &&
+    !o.areaMax &&
+    !o.ongoingId
+  );
+  if (o.slSv) {
+    orbPrompt(
+      '<div class="pr svp resolution-card"><b>' +
+        esc(o.label) +
+        ': ' +
+        esc(o.ab) +
+        '-Rettungswurf SG ' +
+        o.dc +
+        '</b><p>Die SL würfelt den Rettungswurf von ' +
+        esc(tn.name) +
+        ' und trägt ein. Geschafft: ' +
+        ok +
+        '.</p><div class="chips end"><button class="link" data-act="svRes" data-arg="none">Ohne Schaden weiter</button><button class="btn" data-act="svRes" data-arg="sl">Schaden würfeln (' +
+        esc(o.expr.replace(/-/g, '−')) +
+        ') – an die SL</button></div></div>'
+    );
+    resolutionStamp(o, 'svRes');
+    return true;
+  }
   orbPrompt(
     '<div class="pr svp resolution-card"><b>' +
       esc(o.label) +
@@ -446,7 +477,7 @@ XA.svRes = (t, a) => {
   const o = S.sv;
   if (
     !o ||
-    !['none', 'ok', 'fail', 'failNoCond', 'multi', 'area', 'areaGo', 'back', 'roll', 'areaRoll'].includes(a) ||
+    !['none', 'ok', 'fail', 'failNoCond', 'multi', 'area', 'areaGo', 'back', 'roll', 'areaRoll', 'sl'].includes(a) ||
     !resolutionButtonOK(t, o, 'svRes')
   )
     return;
@@ -483,6 +514,9 @@ XA.svRes = (t, a) => {
     return;
   }
   if (a === 'failNoCond' && !o.failConds?.length) return;
+  if (a === 'sl' && !o.slSv) return;
+  const toSl = a === 'sl';
+  if (toSl) a = 'fail';
   S.sv = null;
   orbPrompt('');
   if (o.concRef && cur()?.play.conc !== o.concRef) return;
@@ -555,7 +589,8 @@ XA.svRes = (t, a) => {
     sides: m ? +m[1] : 0,
     nat: g ? g[1].split(',').reduce((x, y) => x + +y, 0) : r.total
   };
-  if (a === 'fail') e.detail = r.detail + ' · Rettungswurf misslungen: voller Schaden' + ty + tail;
+  if (toSl) e.detail = r.detail + ' · ' + o.ab + '-RW SG ' + o.dc + ': würfelt die SL' + ty + tail;
+  else if (a === 'fail') e.detail = r.detail + ' · Rettungswurf misslungen: voller Schaden' + ty + tail;
   else if (a === 'ok') {
     e.label += ' (halbiert)';
     e.total = half;
@@ -579,7 +614,8 @@ XA.svRes = (t, a) => {
       '',
       null,
       parts ? { parts: e.damageParts } : Array.isArray(o.types) ? { manual: true } : null,
-      o.type
+      o.type,
+      toSl ? { save: { ab: String(o.ab).slice(0, 12), dc: o.dc, h: o.half ? 1 : 0 } } : {}
     );
 };
 /* Göttlicher Funke: Heilung oder Schaden wählen */

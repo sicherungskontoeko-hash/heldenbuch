@@ -341,7 +341,8 @@ function tgtAutoCrit(a) {
 }
 function tgtSelect(c) {
   if (!onlineFight()) return '';
-  const o = order().filter((x) => x.key !== 'p:' + UID);
+  /* Nutzertest 15.12.: besiegte Gegner (0 TP) sind kein Ziel mehr, ein gewähltes fällt weg */
+  const o = order().filter((x) => x.key !== 'p:' + UID && !(x.npc && x.hpMax && +x.hp <= 0));
   if (!o.length) return '';
   if (S.tgt && !o.some((x) => x.key === S.tgt)) S.tgt = '';
   return (
@@ -1979,6 +1980,7 @@ const nvCombat = NV.obj(
 const nvMeta = NV.obj(
   {
     dm: NV.nul(NV_U),
+    dmName: NV.text(60),
     dmPlays: NV.bool,
     mercy: NV.rec(
       NV_UID,
@@ -2607,9 +2609,12 @@ function shortRestOpen(ch, keep = false) {
       })
       .join('') +
     '<p class="hint">' +
-    (avg
-      ? 'Erwartete Heilung ≈ ' + Math.round(avg) + ' TP.'
-      : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') +
+    /* Nutzertest 15.12.: bei vollen TP keine Heilung versprechen */
+    (hpNow >= c.hpMax
+      ? '<b class="badc">Du hast volle TP – Trefferwürfel heilen jetzt nichts und wären verschwendet.</b>'
+      : avg
+        ? 'Erwartete Heilung ≈ ' + Math.min(Math.round(avg), Math.max(0, c.hpMax - hpNow)) + ' TP.'
+        : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') +
     ' Bricht die Rast ab, verfallen nur die Würfel-Auswahl – nichts wird verbraucht.</p>' +
     '<div class="chips end"><button class="btn ghost" data-act="srCancel">Rast abbrechen</button><button class="btn" data-act="srDone">Rast abschliessen</button></div></div>';
   m.querySelectorAll('[data-act^=sr]').forEach((b) => (b.dataset.srToken = S.sr.token));
@@ -2629,12 +2634,14 @@ XA.srHd = (t, a, p, ch) => {
 };
 XA.srCancel = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
+  if (typeof srestMark === 'function') srestMark('');
   S.sr = null;
   S.modal = null;
   $('#modal').hidden = true;
 };
 XA.srDone = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
+  if (typeof srestMark === 'function') srestMark('');
   const want = S.sr.want;
   S.sr = null;
   S.modal = null;
@@ -2642,6 +2649,7 @@ XA.srDone = (t, a, p, ch) => {
   if (!restGate(ch, 'short')) return;
   const c = derive(ch, S.hb);
   const P = ch.play;
+  if (P.raging) rageEnd(P, 'kurze Rast (1 Stunde)'); /* Nutzertest 15.12.: Kampfrausch dauert höchstens 10 Minuten */
   if (P.hp == null) P.hp = c.hpMax;
   const pools = hdPools(c, P);
   const det = [];
@@ -2776,14 +2784,33 @@ function masteryHit(ch, c, a, d) {
         (tg ? ' (wird automatisch angewendet)' : '')
     };
   }
-  if (m === 'cleave' && a.melee && !d.cleave && !onceUsed(ch, 'cleave'))
+  if (m === 'cleave' && a.melee && !d.cleave && !onceUsed(ch, 'cleave')) {
+    /* Nutzertest 15.12.: das zweite Ziel ist eine andere Kreatur – am Tisch hier wählen, nicht das erste Ziel noch einmal */
+    const other = onlineFight()
+      ? order().filter((x) => x.npc && !x.ally && x.key !== tg && !(x.hpMax && +x.hp <= 0))
+      : null;
+    const btn = (k, l) =>
+      '<button class="btn' +
+      (k ? ' ghost' : '') +
+      '" data-act="cleave" data-arg="' +
+      esc(d.i) +
+      '"' +
+      (k ? ' data-tgt="' + esc(k) + '"' : '') +
+      '>' +
+      esc(l) +
+      '</button>';
     return {
       note: 'Durchspalten möglich',
       prompt:
-        '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button><button class="btn" data-act="cleave" data-arg="' +
-        esc(d.i) +
-        '">Zweites Ziel angreifen</button></div></div>'
+        '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button>' +
+        (other
+          ? other.length
+            ? other.map((x) => btn(x.key, x.name)).join('')
+            : '<span class="hint">Kein weiteres Ziel am Tisch.</span>'
+          : btn('', 'Zweites Ziel angreifen')) +
+        '</div></div>'
     };
+  }
   return {};
 }
 XA.mastNo = () => orbPrompt('');
@@ -2803,6 +2830,11 @@ XA.mastProne = (t, a) => {
   );
 };
 XA.cleave = (t, a, p, ch) => {
+  const k = t && t.dataset ? t.dataset.tgt : '';
+  if (k) {
+    if (!order().some((x) => x.key === k)) return;
+    S.tgt = k;
+  }
   orbPrompt('');
   onceMark(ch, 'cleave');
   weaponAttack(ch, +a, { cleave: true, bonusPaid: true });
@@ -2826,6 +2858,7 @@ function grazeMiss(ch) {
         'schaden (gilt auch bei einer natürlichen 1)',
       share: true
     });
+  return v ? { v, tgt: d.tgt || '', label: a.name + ': Streifen', dtype: a.dtype || '' } : null;
 }
 
 /* ---------- Treffsicherheit ---------- */
@@ -2954,6 +2987,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
       '</button></div></div>'
   );
   resolutionStamp(S.healPend, 'healGo');
+  if (typeof openSave === 'function') openSave('heal', healSnap(S.healPend));
 }
 XA.healGo = (t, a, p, ch) => {
   const h = S.healPend;
@@ -3478,6 +3512,28 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
     if (cb) cb();
     return false;
   }
+  /* PO 15.12.: Mit Spielleitung am Tisch trägt die SL den Schaden ein (Spieler sehen keine Gegner-TP, RK, Resistenzen).
+     Der Spieler schickt eine Anfrage (Verlaufseintrag nur an die SL, Feld nq); die SL wählt Verfehlt/Halb/Voll/Doppelt. */
+  if (S.meta?.dm && !isDM() && onlineFight() && !t.ally) {
+    pushLog({
+      label: String(label || 'Schaden'),
+      total: amount,
+      detail: amount + ' Schaden' + (dtype ? ' (' + dtype + ')' : '') + ' auf ' + t.name + ' → die SL trägt ein',
+      share: true,
+      pub: 'sl',
+      nq: {
+        id: tgt.slice(2),
+        f: S.combat.id,
+        a: amount,
+        ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '',
+        ...(options && options.save ? { sv: options.save } : {})
+      }
+    });
+    if (typeof queueMe === 'function') queueMe();
+    orbPrompt(next || '');
+    if (cb) cb();
+    return true;
+  }
   const parts = Array.isArray(split?.parts)
     ? split.parts
     : split && !split.manual
@@ -3551,7 +3607,14 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
       (t.hpMax ? ' (' + esc(t.hp) + '/' + esc(t.hpMax) + ' TP)' : '') +
       '</b><p>Eintragen? Resistenzen kennt die Spielleitung. ' +
       slTag() +
-      '</p><div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' +
+      '</p>' +
+      (() => {
+        /* Nutzertest 15.12.: Hinweis aus den Merkmalen des Gegners (z. B. Skelett: verwundbar gegen Wucht) */
+        const nn = (S.combat?.npcs || []).find((x) => 'n:' + x.id === tgt);
+        const mm = nn && typeof npcDmgMod === 'function' ? npcDmgMod(nn.mid, dtype) : null;
+        return mm && mm.cl.length ? '<p class="badc">⚠ ' + esc(mm.cl.join(' · ')) + '</p>' : '';
+      })() +
+      '<div class="chips end"><button class="btn ghost" data-act="applyDmg" data-arg="x">Nicht</button><button class="btn ghost" data-act="applyDmg" data-arg="0.5">Halb (' +
       Math.floor(amount / 2) +
       ')</button><button class="btn" data-act="applyDmg" data-arg="1">Voll (' +
       amount +

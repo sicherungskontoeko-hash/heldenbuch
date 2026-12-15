@@ -815,6 +815,18 @@ function echtTake(sides, lo, hi) {
   if (!echtOn()) return null;
   const raw = String(S.echtV || '').trim();
   if (!raw) return null;
+  /* Nutzertest 15.12.: ein vergessener Wert von vor Minuten zählt nicht still für einen ganz anderen Wurf */
+  if (S.echtT && Date.now() - S.echtT > 180000) {
+    S.echtV = '';
+    const el0 = document.getElementById('echtIn');
+    if (el0) el0.value = '';
+    if (typeof bannerToast === 'function')
+      setTimeout(
+        () => bannerToast('Alter Wurf verworfen', raw + ' stand seit Minuten im Feld. Die App hat selbst gewürfelt.'),
+        50
+      );
+    return null;
+  }
   const v = echtVals(raw);
   const ok = echtOk(sides, lo, hi, v);
   if (!ok && echtAbortable())
@@ -850,6 +862,7 @@ document.addEventListener('input', (ev) => {
   if (ev.target && ev.target.id === 'echtIn') {
     ev.target.value = ev.target.value.replace(/[^0-9 /,]/g, '');
     S.echtV = ev.target.value;
+    S.echtT = Date.now();
   }
 });
 let fcRollSeq = 0;
@@ -1077,7 +1090,11 @@ function rollParts(parts, flat) {
         ' (' +
         dz.map((p) => p.n + 'W' + p.s + ' ' + p.tag).join(' + ') +
         ')' +
-        (flat ? ' ' + sgn(flat) : '')
+        (flat ? ' ' + sgn(flat) : '') +
+        /* Nutzertest 15.12.: bei der Augensumme kennt die App die einzelnen Würfel nicht */
+        (dz.some((p) => p.gwf)
+          ? ' · grosse Waffen: gewürfelte 1 und 2 als 3 zählen (in der Summe selbst anrechnen)'
+          : '')
     };
   }
   for (const p of parts) {
@@ -1439,6 +1456,7 @@ function renderDmgPrompt() {
   if (!d) return orbPrompt('');
   const ch = S.chars[d.cid] || (!d.cid ? cur() : null);
   if (!damagePendingOK(d, ch)) return;
+  if (ch) openSave('dp', d);
   const c = derive(ch, S.hb);
   const a = d.a || c.attacks[d.i];
   const P = ch.play;
@@ -4445,6 +4463,12 @@ function openModal(kind, data) {
       '<div class="dlg" role="dialog" aria-modal="true" aria-label="Beschädigte Rohdaten sichern"><h2>Beschädigte Rohdaten sichern</h2><p class="hint">Dies ist keine vollständige Sicherung und kann nicht regulär importiert werden. Kopiere die unveränderten Rohdaten in eine separate Datei zur Datenrettung. Lösche die Originaldaten nicht.</p><textarea id="exText" readonly>' +
       esc(data) +
       '</textarea><div class="chips"><button class="btn ghost" data-act="closeModal">Schliessen</button><button class="btn" data-act="copyEx">Text kopieren</button></div></div>';
+  else if (kind === 'invite')
+    /* Nutzertest 15.12.: Einladung (Kopieren gesperrt) nicht unter dem Titel «Helden exportieren» */
+    m.innerHTML =
+      '<div class="dlg" role="dialog" aria-modal="true" aria-label="Einladung"><h2>Einladung</h2><p class="hint">Kopieren ging hier nicht direkt. Markiere den Text und schick ihn deinen Mitspielern.</p><textarea id="exText" readonly>' +
+      esc(data) +
+      '</textarea><div class="chips"><button class="btn ghost" data-act="closeModal">Schliessen</button><button class="btn" data-act="copyEx">Text kopieren</button></div></div>';
   else if (kind === 'export')
     m.innerHTML =
       '<div class="dlg" role="dialog" aria-modal="true" aria-label="Helden exportieren"><h2>Helden exportieren</h2><p class="hint">Der direkte Download ist hier nicht verfügbar. Kopiere den Text und speichere ihn als Datei (z. B. <b>held.json</b>) oder schick ihn dir selbst. Über „Text einfügen“ lädst du ihn später wieder.</p><textarea id="exText" readonly>' +
@@ -5386,7 +5410,8 @@ function renderBuild(c) {
               chosenC,
               info.path + 'cantrips',
               info.cantripN,
-              info.always
+              info.always,
+              Object.fromEntries((c.extraSpells || []).map((e) => [e.id, e.src]))
             );
         body +=
           '<h3' +
@@ -5595,7 +5620,16 @@ function renderBuild(c) {
         ['hp', 'TP-Maximum'],
         ['speed', 'Bewegung (m)']
       ]
-        .map(([k, l]) => field(l, num('misc.' + k, ch.misc[k] || 0)))
+        .map(([k, l]) =>
+          field(
+            l,
+            num(
+              'misc.' + k,
+              ch.misc[k] || 0,
+              k === 'hp' ? 'min="-200" max="500"' : k === 'speed' ? 'min="-30" max="60"' : 'min="-20" max="20"'
+            )
+          )
+        )
         .join('') +
       '</div>';
     body += gearBlock(c, true) + '</details>';
@@ -5712,7 +5746,10 @@ function miPicker(c, slot) {
     '"><h4>' +
     esc(x.f.name) +
     '</h4><div class="row">' +
-    field('Zauberattribut', sel('mi.' + slot + '.ability', m.ability || 'wis', abOpts(['int', 'wis', 'cha']))) +
+    field(
+      'Zauberattribut',
+      sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
+    ) +
     (x.f.miSpell === false
       ? ''
       : field(
@@ -5752,7 +5789,9 @@ function miPicker(c, slot) {
     '</div></div>'
   );
 }
-function spellPicker(list, chosen, path, max, always) {
+const METHOD_MEM = {};
+/* Nutzertest 15.12.: Zauber, die der Held schon aus einer anderen Quelle kennt (Volk, Talent …), sind in der Auswahl markiert */
+function spellPicker(list, chosen, path, max, always, known) {
   const by = {};
   list.forEach((s) => (by[s.lvl] = by[s.lvl] || []).push(s));
   const full = chosen.filter((id) => !always.includes(id)).length >= max;
@@ -5767,7 +5806,12 @@ function spellPicker(list, chosen, path, max, always) {
               ? ''
               : chipI(
                   chosen.includes(s.id),
-                  esc(s.name) + (s.conc ? ' <i>K</i>' : '') + (s.ritual ? ' <i>R</i>' : ''),
+                  esc(s.name) +
+                    (s.conc ? ' <i>K</i>' : '') +
+                    (s.ritual ? ' <i>R</i>' : '') +
+                    (known && known[s.id] && !chosen.includes(s.id)
+                      ? ' <small>· hast du schon (' + esc(known[s.id]) + ')</small>'
+                      : ''),
                   'data-act="toggle" data-path="' + esc(path) + '" data-val="' + esc(s.id) + '"',
                   full,
                   'sp1',
@@ -6241,7 +6285,11 @@ function renderSheet(c) {
     '">Exportieren</button><button data-act="print">Drucken</button><button data-act="renameHero">Namen ändern</button><button data-act="edit" data-arg="' +
     esc(ch.id) +
     '">✎ Held bearbeiten</button>' +
-    (c.level < 20 ? '<button data-act="lvlUp">⬆ Stufenaufstieg</button>' : '') +
+    (c.level < 20
+      ? '<button data-act="lvlUp">⬆ Stufenaufstieg' +
+        (XP_LV[c.level] != null && (+ch.xp || 0) >= XP_LV[c.level] ? ' möglich!' : '') +
+        '</button>'
+      : '') +
     '<button data-act="diceOpen">Würfel-Set</button><hr><button data-act="turnBack">⟲ Zug zurückspulen</button><button data-act="histOpen">Würfelverlauf</button><button data-act="hlOpen">Hilfen: ' +
     hlLabel() +
     '</button><button data-act="stOpen">💬 Rückmeldung</button><button data-act="explain">Rechenweg ' +
@@ -6643,7 +6691,8 @@ function condBlock(P) {
       .map((k) =>
         chip(
           true,
-          COND[k].name + (manual.includes(k) ? ' ×' : ' · + manuell'),
+          /* Nutzertest 15.12.: «Liegend ×» wurde nicht als Aufstehen erkannt */
+          COND[k].name + (manual.includes(k) ? (k === 'prone' ? ' · aufstehen ×' : ' ×') : ' · + manuell'),
           'data-act="cond" data-arg="' +
             esc(k) +
             '" title="' +
@@ -7684,6 +7733,7 @@ function orbPrompt(html, options = {}) {
   orbPrompt.rev = (orbPrompt.rev || 0) + 1;
   const p = $('#prompt');
   if (!html) {
+    if (openLive.size) setTimeout(openTrack, 0); /* abgeschlossene Auswertung nicht nach Neuladen zurückholen */
     p.hidden = true;
     p.innerHTML = '';
     clearTimeout(orbPrompt.idle);
@@ -7818,10 +7868,98 @@ function outgoingResolutionOpen() {
     orbLive()
   );
 }
+/* Nutzertest 15.12. (Neuladen mitten im Ablauf): Platz und Aktion sind beim Wirken/Angreifen schon verbraucht. Eine offene
+   Zielwahl der Heilung und die Schadensauswertung eines Angriffs überstehen deshalb ein Neuladen im selben Tab
+   (sessionStorage, 10 Minuten, nur derselbe Raum, Held und Kampf). Kein neues Speicherformat. */
+const OPEN_BOOT = Date.now() + '-' + Math.random();
+const openLive = new Set();
+function openSave(kind, data) {
+  try {
+    sessionStorage.setItem(
+      'hb_open_' + kind,
+      JSON.stringify({ boot: OPEN_BOOT, t: Date.now(), camp: S.camp || '', data }, (k, v) =>
+        k === 'owner' || k === 'turnRef' || k === 'concRef' ? undefined : v
+      )
+    );
+    openLive.add(kind);
+  } catch (e) {}
+}
+function openDrop(kind) {
+  openLive.delete(kind);
+  try {
+    sessionStorage.removeItem('hb_open_' + kind);
+  } catch (e) {}
+}
+function healSnap(h) {
+  return {
+    cid: h.cid,
+    amount: h.pool !== null ? h.pool : h.amount,
+    name: h.name,
+    multi: h.multi,
+    prayer: h.prayer,
+    allowSelf: h.allowSelf,
+    pool: h.pool !== null,
+    full: h.full,
+    cures: h.cures,
+    conc: !!h.concRef,
+    done: h.done,
+    combatId: h.combatId
+  };
+}
+/* nach jedem Neuzeichnen: erledigte Abläufe vergessen, Fortschritt der Heilung (erledigte Ziele, Pool) nachführen */
+function openTrack() {
+  if (openLive.has('heal')) {
+    if (!S.healPend) openDrop('heal');
+    else openSave('heal', healSnap(S.healPend));
+  }
+  if (openLive.has('dp') && !S.dp) openDrop('dp');
+}
+function openResume(n = 0) {
+  for (const kind of ['dp', 'heal']) {
+    let r = null;
+    try {
+      r = JSON.parse(sessionStorage.getItem('hb_open_' + kind) || 'null');
+    } catch (e) {}
+    if (!nvPlain(r) || r.boot === OPEN_BOOT) continue;
+    const d = r.data;
+    const ch = nvPlain(d) && typeof d.cid === 'string' && nvOwn(S.chars, d.cid) ? S.chars[d.cid] : null;
+    const fight = S.combat?.active ? S.combat.id : null;
+    /* Raum und Kampf kommen erst über das Netz – kurz warten */
+    if (ch && r.camp && (!DB || !S.meta || (d.combatId && fight !== d.combatId)) && n < 24)
+      return setTimeout(() => openResume(n + 1), 500);
+    openDrop(kind);
+    if (!ch || ch !== cur() || !(Date.now() - r.t < 600000) || r.camp !== (S.camp || '')) continue;
+    if ((d.combatId || null) !== fight || promptOpen() || outgoingResolutionOpen() || S.dp) continue;
+    try {
+      if (kind === 'heal') {
+        if (d.conc && !ch.play.conc) continue;
+        healPrompt(ch, d.amount, d.name, d.multi, {
+          allowSelf: d.allowSelf,
+          prayer: d.prayer,
+          pool: d.pool,
+          full: d.full,
+          cures: d.cures,
+          concRef: d.conc ? ch.play.conc : null
+        });
+        if (S.healPend && Array.isArray(d.done)) S.healPend.done = d.done.filter((x) => typeof x === 'string');
+      } else {
+        const x = Object.assign(d, { owner: ch, turnRef: turnSt(ch), promptRev: orbPrompt.rev || 0 });
+        delete x.ui;
+        if (x.turnKey !== turnKeyNow(ch)) x.leftTurn = true;
+        S.dp = x;
+        renderDmgPrompt();
+        if (S.dp !== x) continue;
+      }
+      bannerToast('Fortgesetzt', 'Die offene Auswertung von vor dem Neuladen ist wieder da.');
+    } catch (e) {}
+    return;
+  }
+}
 function promptIdle() {
   if (promptOpen() || dpAwaiting()) return;
   if (typeof hitFlush === 'function') hitFlush();
   if (!promptOpen() && typeof reqCheck === 'function') reqCheck();
+  if (!promptOpen() && typeof dmgReqFlush === 'function') dmgReqFlush();
 }
 /* Chromatische Kugel: Wahl der Schadensart, einmalige Ziele und endliche Sequenz. */
 let orbUiSeq = 0;
@@ -8473,7 +8611,8 @@ function myRolls(onlyPub) {
       sides: e.sides || 0,
       nat: e.nat || 0,
       dset: e.dset || '',
-      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */
+      ...(e.to ? { to: e.to } : {}) /* GPT-01: Ziel-Gerät einer Mitteilung */,
+      ...(e.nq ? { nq: e.nq } : {}) /* PO 15.12.: Schadensanfrage an die SL */
     }));
 }
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
@@ -8615,7 +8754,30 @@ function playerDoc(v) {
       sides: Number.isInteger(r.sides) && r.sides >= 0 && r.sides <= 100 ? r.sides : 0,
       nat: Number.isFinite(r.nat) ? r.nat : undefined,
       dset: typeof r.dset === 'string' && typeof D3_SETS !== 'undefined' && ownKey(D3_SETS, r.dset) ? r.dset : '',
-      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {})
+      ...(typeof r.to === 'string' && r.to ? { to: r.to.slice(0, 80) } : {}),
+      ...(nvPlain(r.nq) &&
+      typeof r.nq.id === 'string' &&
+      /^[\w-]{1,60}$/.test(r.nq.id) &&
+      Number.isSafeInteger(r.nq.a) &&
+      r.nq.a >= 0 &&
+      r.nq.a <= 99999
+        ? {
+            nq: {
+              id: r.nq.id,
+              f: typeof r.nq.f === 'string' ? r.nq.f.slice(0, 80) : '',
+              a: r.nq.a,
+              ty: typeof r.nq.ty === 'string' ? r.nq.ty.slice(0, 40) : '',
+              /* Rettungswurf, den die SL für den Gegner würfelt */
+              ...(nvPlain(r.nq.sv) &&
+              typeof r.nq.sv.ab === 'string' &&
+              Number.isSafeInteger(r.nq.sv.dc) &&
+              r.nq.sv.dc >= 1 &&
+              r.nq.sv.dc <= 40
+                ? { sv: { ab: r.nq.sv.ab.slice(0, 12), dc: r.nq.sv.dc, h: r.nq.sv.h ? 1 : 0 } }
+                : {})
+            }
+          }
+        : {})
     }));
   for (const k of ['hp', 'hpMax', 'temp']) take(k, NV.num(0, 1e6, true));
   if (p.hp !== undefined && p.hpMax !== undefined && p.hp > p.hpMax) delete p.hp;
@@ -8663,6 +8825,7 @@ function playerDoc(v) {
           n: NV.text(200),
           qty: NV.num(1, 9999),
           kg: NV.num(0, 1e4),
+          cur: NV.en(['pm', 'gm', 'em', 'sm', 'km']),
           t: NV_T
         },
         ['id', 'to', 'k', 'qty', 't'],
@@ -8771,8 +8934,9 @@ function joinCamp(v, silent) {
             if (!seen.has(k)) {
               seen.add(k);
               if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
-                miniToast(p, r);
+                if (!(typeof mobRollQuiet === 'function' && mobRollQuiet(uid, r))) miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
+                if (r.nq && typeof dmgReqIncoming === 'function') dmgReqIncoming(p, r); /* PO 15.12. */
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
                 if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
@@ -9442,16 +9606,16 @@ function subMeta() {
         const wasDm = isDM();
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
         S.metaMissing = !(snap && snap.exists);
-        if (chk.doc && S.meta.dm === UID) slBakPut('meta', snap.data());
-        else if (chk.doc && S.meta.dm) slBakDrop();
+        if (chk.doc && S.meta.dm === UID) {
+          slBakPut('meta', snap.data());
+          /* bestehende Runden: Namen der SL nachtragen, damit Spieler nicht «unbekannt» sehen */
+          const nm = dmOwnName();
+          if (nm && S.meta.dmName !== nm) setTimeout(() => isDM() && saveMeta({ dmName: nm }), 0);
+        } else if (chk.doc && S.meta.dm) slBakDrop();
         else if (S.metaMissing) slRestoreSoon();
         /* B-01: die bisherige SL erfährt, dass jemand anderes übernommen hat */
         if (wasDm && S.meta.dm && S.meta.dm !== UID) {
-          const np = S.table[S.meta.dm];
-          bannerToast(
-            'Spielleitung gewechselt',
-            (np ? np.pl || np.char : 'Ein anderes Gerät') + ' leitet jetzt die Runde.'
-          );
+          bannerToast('Spielleitung gewechselt', dmLabel('Ein anderes Gerät') + ' leitet jetzt die Runde.');
         }
         S.combatMetaReady = true;
         const waiting = S.combatMetaWait || [];
@@ -9478,6 +9642,8 @@ async function saveMeta(patch) {
   }
   const next = Object.assign({}, S.meta, patch);
   if (next.dm === undefined) next.dm = null;
+  /* Nutzertest 15.12.: eine SL ohne eigenen Helden schreibt kein Spielerdokument – ihr Name steht darum in meta */
+  if (Object.hasOwn(patch, 'dm')) next.dmName = patch.dm === UID ? dmOwnName() : '';
   if (!next.mercy) next.mercy = {};
   S.meta = next;
   paintCamp();
@@ -9558,10 +9724,19 @@ function decide(uid, d) {
     detail: d === 'mercy' ? 'Kehrt mit 1 TP zurück' : 'Der Tod ist endgültig'
   });
 }
-function dmHtml() {
-  if (!S.camp) return '';
+function dmOwnName() {
+  const ch = cur();
+  return String((typeof myName === 'function' && myName()) || (ch && ch.name) || '').slice(0, 60);
+}
+/* Anzeigename der Spielleitung: Spielerdokument, sonst der in meta gespeicherte Name */
+function dmLabel(fallback) {
   const dm = S.meta.dm,
     p = dm && S.table[dm];
+  return (p && p.pl) || S.meta.dmName || (p && p.char) || fallback;
+}
+function dmHtml() {
+  if (!S.camp) return '';
+  const dm = S.meta.dm;
   if (isDM())
     return (
       '<span class="dmlbl">Du leitest die Runde</span> <button class="link" data-act="dmDrop" data-confirm="Spielleitung abgeben? Danach kann jemand anderes am Tisch sie übernehmen."' +
@@ -9572,7 +9747,7 @@ function dmHtml() {
     );
   return (
     '<span class="dmlbl">Spielleitung: ' +
-    (dm ? esc(p ? p.pl || p.char : 'unbekannt') : 'noch niemand') +
+    (dm ? esc(dmLabel('unbekannt')) : 'noch niemand') +
     '</span> <button class="link" data-act="dmTake"' +
     (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
     '>' +
@@ -10580,6 +10755,14 @@ function hpAcceptCombat(incoming) {
     if (typeof queueMe === 'function') queueMe();
   }
   hpRemoteDeath(prev, d);
+  /* Nutzertest 15.12.: ohne laufenden Kampf gibt es keinen Zug mehr, der den Kampfrausch aufrechterhält */
+  if (!d?.active && typeof rageEnd === 'function') {
+    const rc = typeof cur === 'function' ? cur() : null;
+    if (rc && rc.play && rc.play.raging && !rc.play.localFight) {
+      rageEnd(rc.play, 'Kampf beendet');
+      commitChar(rc);
+    }
+  }
   if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
   if (S.combat && S.combat.active && (!prev || !prev.active || prev.id !== S.combat.id)) {
     if (!S.myInit || S.myInit.cid !== S.combat.id) {
@@ -10976,6 +11159,13 @@ function nextTurn() {
   }
   if (mf && typeof mobTurnNote === 'function') mobTurnNote(c, mf, o[ni].key);
 }
+/* PO 15.12.: Spieler sehen im Kampfverlauf keine Gegner-TP (nur die SL bzw. ein Tisch ohne SL) */
+function clogView(x) {
+  if (isDM() || !S.meta.dm) return x;
+  return String(x)
+    .replace(/ \(↶, TP -?\d+\)/g, ' (↶)')
+    .replace(/ \(TP -?\d+\)/g, '');
+}
 function clog(c, x) {
   return ((c && c.log) || []).concat([{ t: Date.now(), x }]).slice(-25);
 }
@@ -11181,7 +11371,7 @@ function fightHtml() {
             '<li><span>' +
             new Date(e.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) +
             '</span>' +
-            esc(e.x) +
+            esc(clogView(e.x)) +
             '</li>'
         )
         .join('') +
@@ -11267,12 +11457,16 @@ function fightHtml() {
 }
 function paintTurn() {
   const el = $('#turnbar');
-  if (!el) return;
+  if (!el) {
+    if (!S.camp || !S.combat?.active) turnPill(false); /* Kampfende in einer anderen Ansicht */
+    return;
+  }
   dpRefreshTurn();
   const c = S.combat;
   if (!S.camp || !c || !c.active) {
     el.innerHTML = '';
     document.body.classList.remove('myturn');
+    turnPill(false); /* Nutzertest 15.12.: schwebendes «Du bist am Zug» nach Kampfende entfernen */
     wasMyTurn = false;
     return;
   }
@@ -11370,11 +11564,24 @@ function turnPill(mine) {
   if (!p) {
     p = document.createElement('div');
     p.id = 'turnpill';
-    p.innerHTML = '<b>⚔ Du bist am Zug</b><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
+    /* Nutzertest 15.12.: in der Tisch-Ansicht fehlte der Weg zum Angriff */
+    p.innerHTML =
+      '<b>⚔<span class="tpx"> Du bist am Zug</span></b><button class="btn sm ghost" data-act="turnGo" aria-label="Angriff und Aktionen"><span class="tpx">Angriff · </span>Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
     document.body.appendChild(p);
   }
   turnPillVis();
 }
+XA.turnGo = () => {
+  if (S.view !== 'sheet') {
+    S.view = 'sheet';
+    render();
+  }
+  setTimeout(() => {
+    const tb = $('#turnbar');
+    if (tb) tb.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    turnPillVis();
+  }, 30);
+};
 function turnPillVis() {
   const p = $('#turnpill');
   if (!p) return;
@@ -11529,6 +11736,7 @@ document.addEventListener(
   },
   true
 );
+const RENDERED = { view: '', step: -1 };
 function render() {
   if (PTR_CHG.chg) {
     PTR_CHG.deferred = true;
@@ -11536,11 +11744,25 @@ function render() {
   }
   if (rendering) return;
   rendering = true;
+  /* Nutzertest 15.12.: «Hier noch offen» oben im Schritt wächst/schrumpft – den Rest nicht unter dem Finger verschieben */
+  const soView = S.view,
+    soStep = S.step,
+    soEl = soView === 'build' ? document.querySelector('.stepopen') : null,
+    soH = soEl ? soEl.offsetHeight + 14 : 0,
+    soWas = soView === 'build' && RENDERED.view === 'build' && RENDERED.step === soStep;
   try {
     render0();
+    openTrack();
   } finally {
     rendering = false;
   }
+  if (soWas && S.view === 'build' && S.step === soStep && window.scrollY > 0) {
+    const so1 = document.querySelector('.stepopen'),
+      d = (so1 ? so1.offsetHeight + 14 : 0) - soH;
+    if (d && Math.abs(d) < 2000) window.scrollBy(0, d);
+  }
+  RENDERED.view = S.view;
+  RENDERED.step = S.step;
   resumeSave();
   {
     const fa = document.querySelector('.foot.srdattr');
@@ -12065,6 +12287,17 @@ document.addEventListener('click', (ev) => {
       }
     },
     doImport: () => {
+      /* Nutzertest 15.12.: eine eingefügte Einladung ist kein Held – direkt dem Tisch beitreten */
+      const raw = $('#imText').value || '';
+      if (!/^\s*[{[]/.test(raw) && /[#&?]raum=|Raumcode:/i.test(raw) && campSlug(campCodeFrom(raw))) {
+        if (!confirm('Das ist eine Einladung zum Spieltisch. Jetzt beitreten?')) return;
+        S.modal = null;
+        $('#modal').hidden = true;
+        S.view = 'camp';
+        joinCamp(raw);
+        render();
+        return;
+      }
       try {
         importJson($('#imText').value);
         $('#modal').hidden = true;
@@ -12164,9 +12397,14 @@ document.addEventListener('click', (ev) => {
       commit();
     },
     method: () => {
+      /* Nutzertest 15.12.: Hin- und Herschalten löscht den Punktekauf bzw. freie Werte nicht (Merker bis zum Neuladen) */
+      const mem = (METHOD_MEM[ch.id] = METHOD_MEM[ch.id] || {});
+      if (ch.method === 'pointbuy' || ch.method === 'manual') mem[ch.method] = { ...ch.base };
+      const back = (arg === 'pointbuy' || arg === 'manual') && ch.method !== arg ? mem[arg] : null;
       ch.method = arg;
       if (arg === 'standard') ch.base = abilAuto(ch, ch.cls); /* PO 9.12.: Standardwerte nach Empfehlung der Klasse */
-      if (arg === 'pointbuy') ch.base = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'pointbuy') ch.base = back ? { ...back } : { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
+      if (arg === 'manual' && back) ch.base = { ...back };
       if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
       commit();
     },
@@ -12229,6 +12467,9 @@ document.addEventListener('click', (ev) => {
       }
       const v = t.dataset.val,
         i = a.indexOf(v);
+      /* Nutzertest 15.12.: die Warnung «doppelt» steht oben im Schritt, oft ausserhalb des Bildschirms – neu entstandene direkt melden */
+      const dup = () => derive(ch, S.hb).warn.filter((w) => /doppelt/.test(w));
+      const d0 = i < 0 ? dup() : null;
       if (i >= 0) a.splice(i, 1);
       else {
         const mx = +t.dataset.max || 99;
@@ -12236,6 +12477,10 @@ document.addEventListener('click', (ev) => {
         a.push(v);
       }
       commit();
+      if (d0) {
+        const nw = dup().filter((w) => !d0.includes(w));
+        if (nw.length) bannerToast('Doppelt gewählt', nw[0]);
+      }
     },
     rmW: () => removeWeapon(ch, +arg),
     mode: () => {
@@ -12270,7 +12515,17 @@ document.addEventListener('click', (ev) => {
         )
           return;
       }
+      if (arg === 'temp') {
+        const mx = derive(ch, S.hb).hpMax;
+        if (
+          n > Math.max(50, mx) &&
+          !confirm(n + ' temporäre TP eintragen?\nDas ist mehr als dein TP-Maximum (' + mx + ').')
+        )
+          return;
+      }
       S.hpOpen = false;
+      /* Nutzertest 15.12.: von Hand eingetragener Schaden – ein später eintreffender Treffer fragt dann nach (Offline-Fall) */
+      if (arg === 'dmg') S.hpManual = { cid: ch.id, t: Date.now(), n };
       hpChange(ch, arg, n);
     },
     spendHd: () => {
@@ -12278,6 +12533,9 @@ document.addEventListener('click', (ev) => {
       if (rule('hdrest') || c.hdPool.length > 1) return shortRestOpen(ch);
       const pools = hdPools(c, ch.play);
       const p = pools.find((x) => x.used < x.n);
+      const hpNow = ch.play.hp == null ? c.hpMax : ch.play.hp;
+      if (p && hpNow >= c.hpMax && !confirm('Du hast volle TP. Trefferwürfel trotzdem ausgeben?\nEr heilt nichts.'))
+        return;
       if (p && spendHdDie(ch, p.d)) commit();
     },
     deathRoll: () => {
@@ -12379,9 +12637,13 @@ document.addEventListener('click', (ev) => {
         if (v >= 3) fall(P);
       } else if (path === 'pact' && c.spell.pact && v <= c.spell.pact.n) P.pact = v;
       else if (/^slots\.[1-9]$/.test(path) && v <= (c.spell.slots[+path.slice(6) - 1] || 0)) P.slots[path.slice(6)] = v;
-      else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max))
+      else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max)) {
+        const was = +P.res[path.slice(4)] || 0;
         P.res[path.slice(4)] = v;
-      else return;
+        /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
+        if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)
+          tHealSelf(ch, c, '1W10+' + c.lv('fig'), 'Zweiter Atem');
+      } else return;
       commitChar(ch);
     },
     campJoin: () => {
@@ -12410,13 +12672,12 @@ document.addEventListener('click', (ev) => {
     doom: () => decide(arg, 'death'),
     dmTake: () => {
       /* B-01 (Audit 9.12.): Übernahme einer bestehenden Spielleitung nur nach Rückfrage, ein Fehltipp kostet sonst die SL-Werkzeuge */
-      const dm = S.meta.dm,
-        p = dm && S.table[dm];
+      const dm = S.meta.dm;
       if (
         dm &&
         dm !== UID &&
         !window.confirm(
-          (p ? p.pl || p.char : 'Jemand anderes') +
+          dmLabel('Jemand anderes') +
             ' leitet die Runde. Wirklich selbst übernehmen?\nDie bisherige Spielleitung verliert dann ihre SL-Werkzeuge. Nur tun, wenn ihr das am Tisch so abgemacht habt.'
         )
       )
@@ -12527,6 +12788,20 @@ document.addEventListener('click', (ev) => {
         if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
         return;
       }
+      /* Nutzertest 15.12.: bei 0 TP gehört der Todesrettungswurf zum Zug – nicht still überspringen */
+      if (
+        ch &&
+        S.combat?.active &&
+        S.combat.turn === 'p:' + UID &&
+        ch.play.hp === 0 &&
+        !ch.play.dead &&
+        !ch.play.stable &&
+        !turnSt(ch).ds &&
+        !confirm(
+          'Todesrettungswurf noch nicht gewürfelt. Zug trotzdem beenden?\nBei 0 TP würfelst du zu Beginn jedes Zuges einen.'
+        )
+      )
+        return;
       nextTurn();
       /* Grosstest 8.12. (R1-02): SL ohne eigenen Helden – nichts zurückzusetzen */
       if (ch && typeof turnReset === 'function') {
@@ -12574,6 +12849,12 @@ document.addEventListener('click', (ev) => {
         $('#initMan').focus();
         return;
       }
+      /* Nutzertest 15.12.: Tippfehler (999) nicht ohne Rückfrage übernehmen */
+      if (
+        !Number.isFinite(+v) ||
+        ((+v < -10 || +v > 40) && !confirm('Initiative ' + v + ' eintragen?\nÜblich sind Werte zwischen 1 und 30.'))
+      )
+        return;
       setMyInit(+v);
       pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });
     },
@@ -12738,9 +13019,12 @@ document.addEventListener('click', (ev) => {
     },
     dpMiss: () => {
       if (!pendingOwnerOK(S.dp, 'Schadenswurf') || !damagePendingOK(S.dp, ch)) return;
-      grazeMiss(ch);
+      const gz = grazeMiss(ch);
       S.dp = null;
       orbPrompt('');
+      /* Nutzertest 15.12.: Streifen-Schaden kommt am Gegner an (am Tisch über die SL, sonst zum Eintragen) */
+      if (gz && gz.tgt && typeof applyPrompt === 'function')
+        applyPrompt(gz.tgt, gz.v, gz.label, '', null, null, gz.dtype);
     },
     dpCancel: () => {
       dpDiscard(S.dp);
@@ -12885,6 +13169,21 @@ function onBind(ev) {
   if (!t.dataset || !t.dataset.bind || !t.isConnected) return;
   let v = t.value;
   if (t.dataset.type === 'num') v = v === '' ? 0 : +v;
+  /* Nutzertest 15.12.: Zahlenfelder halten ihre Grenzen ein (z. B. Magiebonus 999 ergab RK 1016, INT 0 zeigte 0 und rechnete 8) */
+  if (t.dataset.type === 'num' && ev.type === 'change') {
+    const lo = t.min !== '' ? +t.min : -Infinity,
+      hi = t.max !== '' ? +t.max : Infinity;
+    const w = !Number.isFinite(v) ? (Number.isFinite(lo) ? lo : 0) : Math.min(hi, Math.max(lo, v));
+    if (w !== v) {
+      v = w;
+      t.value = String(w);
+      if (typeof bannerToast === 'function')
+        bannerToast(
+          'Wert angepasst',
+          'Erlaubt ist ' + (Number.isFinite(lo) ? lo : '…') + ' bis ' + (Number.isFinite(hi) ? hi : '…') + '.'
+        );
+    }
+  }
   const p = t.dataset.bind;
   if (p.startsWith('hbe.')) {
     S.hbEdit[p.slice(4)] = v;
@@ -13177,6 +13476,7 @@ Object.assign(XA, {
   if (typeof welcomeNeeded === 'function' && welcomeNeeded()) welcomeOpen();
   embers();
   connectDb();
+  setTimeout(openResume, 300);
 })();
 /* Leerlauf: Monsterbilder vorab in Blob-Adressen umwandeln, damit das erste Öffnen des Bestiariums nicht stockt */
 (function imgWarm() {

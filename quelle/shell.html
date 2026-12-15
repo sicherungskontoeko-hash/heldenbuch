@@ -372,6 +372,9 @@ td{font-family:var(--f-display);color:var(--gold-hi)}
 #turnpill b{font-family:var(--f-display);color:var(--gold-hi);text-shadow:0 0 12px rgba(var(--gold-rgb),.5)}
 #toast:not([hidden]) ~ #turnpill{opacity:0;pointer-events:none}
 @media (max-width:820px){#turnpill{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+/* Nutzertest 15.12.: mit dem Knopf «Angriff · Aktionen» wurde die Leiste am Handy breiter als der Bildschirm */
+@media (max-width:480px){#turnpill{gap:8px;padding-left:12px;max-width:calc(100vw - 12px)}#turnpill b .tpx{display:none}}
+@media (max-width:360px){#turnpill button .tpx{display:none}}
 .turncall{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:44;pointer-events:none;text-align:center;padding:18px 34px;border-radius:22px;background:radial-gradient(ellipse at center,rgba(var(--bg-rgb),.94),rgba(var(--bg-rgb),.84));border:1px solid rgba(var(--gold-rgb),.85);box-shadow:0 0 60px rgba(var(--gold-rgb),.45),0 20px 60px rgba(0,0,0,.6);animation:turncall 1.9s ease forwards}
 .turncall small{display:block;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:.75rem}
 .turncall b{display:block;font-family:var(--f-display);font-size:2rem;color:var(--gold-hi);text-shadow:0 0 18px rgba(var(--gold-rgb),.7);white-space:nowrap}

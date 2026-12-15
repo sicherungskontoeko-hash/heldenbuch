@@ -1326,7 +1326,11 @@ function kitBlock(ch, c) {
             (taken !== null
               ? on
                 ? '<b class="okc">Übernommen</b>'
-                : ''
+                : ch.building
+                  ? '<button class="btn sm ghost" data-act="kitTake" data-arg="' +
+                    esc(src + ':' + i) +
+                    '">Stattdessen</button>'
+                  : ''
               : '<button class="btn sm" data-act="kitTake" data-arg="' + esc(src + ':' + i) + '">Übernehmen</button>') +
             '</div>'
           );
@@ -1452,7 +1456,13 @@ function gearBlock(c, inBuilder) {
               esc(x.uid) +
               '">Trinken (' +
               d.drink.replace('W', 'W') +
-              ')</button>';
+              ')</button>' +
+              /* Nutzertest 15.12.: Trank einem Mitspieler einflössen (Ziel über den Heildialog) */
+              (giveTargets().length
+                ? '<button class="btn sm ghost" data-act="itDrink" data-give="1" data-arg="' +
+                  esc(x.uid) +
+                  '">Einflössen …</button>'
+                : '');
           else if (d.cons)
             ctl +=
               '<button class="btn sm ghost" data-act="itUse" data-arg="' +
@@ -1545,7 +1555,21 @@ function gearBlock(c, inBuilder) {
     (Math.round(COIN.reduce((s, [k, , v]) => s + (+co[k] || 0) * v, 0) * 100) / 100).toString().replace('.', ',') +
     ' GM</small></h2><div class="row coins">' +
     COIN.map(([k, l]) => field(l, num('coins.' + k, co[k] || 0, 'min="0"'))).join('') +
-    '</div>';
+    '</div>' +
+    (!inBuilder && giveTargets().length && COIN.some(([k]) => +co[k] >= 1)
+      ? '<div class="chips">' +
+        COIN.filter(([k]) => +co[k] >= 1)
+          .map(
+            ([k, l]) =>
+              '<button class="btn sm ghost" data-act="giveOpen" data-kind="coin" data-arg="' +
+              k +
+              '" title="An Mitspieler übergeben">⇄ ' +
+              l +
+              ' übergeben</button>'
+          )
+          .join('') +
+        '</div>'
+      : '');
   h +=
     '<h2>Ausrüstung <small class="' +
     (over ? 'badtxt' : '') +
@@ -3618,7 +3642,24 @@ function giveBtn(kind, ref) {
         '" aria-label="An Mitspieler übergeben" title="An Mitspieler übergeben">⇄</button>'
     : '';
 }
+/* Nutzertest 15.12.: Waffen im Gepäck (Name wie in WEAPONS) gehören auch in die Angriffsliste */
+function giveWeaponId(n) {
+  return Object.keys(WEAPONS).find((id) => WEAPONS[id][0] === n) || '';
+}
+/* Nutzertest 15.12.: Münzen übergeben (als Gepäckstück mit Feld cur; ältere Versionen sehen «Goldmünzen (GM)» im Gepäck) */
+const COIN_NAME = {
+  pm: 'Platinmünzen',
+  gm: 'Goldmünzen',
+  em: 'Elektrummünzen',
+  sm: 'Silbermünzen',
+  km: 'Kupfermünzen'
+};
 function giveItemOf(ch, kind, ref) {
+  if (kind === 'coin') {
+    const co = ownKey(COIN_NAME, ref) ? coinsOf(ch) : null;
+    const q = co ? Math.floor(+co[ref] || 0) : 0;
+    return q >= 1 ? { n: COIN_NAME[ref] + ' (' + ref.toUpperCase() + ')', qty: q, kg: 0.01, coin: ref } : null;
+  }
   if (kind === 'it') return (ch.items || []).find((y) => y && y.uid === ref) || null;
   const i = Number(ref);
   const x = kind === 'inv' && ref !== '' && Number.isInteger(i) && i >= 0 ? (ch.inv || [])[i] : null;
@@ -3653,7 +3694,7 @@ function giveOpenAct(t, a) {
       ? '<label class="fld">Anzahl (von ' +
         have +
         ') <input type="number" id="giveQty" min="1" max="' +
-        have +
+        Math.min(have, 9999) +
         '" value="1" inputmode="numeric"></label>'
       : '') +
     '<p class="hint">An wen? Der Gegenstand verschwindet hier und erscheint beim Mitspieler. Zurückholen geht nur, indem er ihn dir wieder gibt.</p><div class="chips">' +
@@ -3698,16 +3739,21 @@ function giveGoAct(t, a) {
     return;
   }
   const have = Math.max(1, Math.floor(+x.qty || 1));
-  const n = Math.max(1, Math.min(have, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const n = Math.max(1, Math.min(have, 9999, Math.floor(+($('#giveQty') || {}).value || 1)));
   const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
   if (g.k === 'it') g.mi = x.id;
   else {
     g.n = String(x.n || 'Gegenstand').slice(0, 200);
     g.kg = Math.max(0, +x.kg || 0);
+    if (x.coin) g.cur = x.coin;
   }
-  if (n >= have) {
+  if (x.coin) coinsOf(ch)[x.coin] = Math.max(0, (+coinsOf(ch)[x.coin] || 0) - n);
+  else if (n >= have) {
     const L = g.k === 'it' ? ch.items : ch.inv;
     L.splice(L.indexOf(x), 1);
+    /* letzte Waffe dieser Art weg: auch aus den Angriffen (sonst greift man mit einer Waffe an, die man nicht mehr hat) */
+    const wid = g.k === 'inv' ? giveWeaponId(g.n) : '';
+    if (wid && Array.isArray(ch.weapons)) ch.weapons = ch.weapons.filter((w) => w.w !== wid);
   } else x.qty = have - n;
   giveOutPut(g);
   close();
@@ -3760,7 +3806,7 @@ function giveOutList(ch) {
     .slice(-10)
     .map((o) => {
       const r = {};
-      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 't']) if (o[k] !== undefined) r[k] = o[k];
+      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 'cur', 't']) if (o[k] !== undefined) r[k] = o[k];
       return r;
     });
 }
@@ -3790,9 +3836,18 @@ function giveCollect(table) {
         if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
         ch.items = ch.items || [];
         ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+      } else if (g.cur && ownKey(COIN_NAME, g.cur)) {
+        const co = coinsOf(ch);
+        co[g.cur] = (+co[g.cur] || 0) + g.qty;
+        got.push(g.qty + ' ' + g.cur.toUpperCase() + ' von ' + p.char);
+        continue;
       } else {
         ch.inv = ch.inv || [];
         ch.inv.push({ n: g.n || 'Gegenstand', qty: g.qty, kg: +g.kg || 0 });
+        const wid = giveWeaponId(g.n);
+        ch.weapons = ch.weapons || [];
+        if (wid && !ch.weapons.some((w) => w.w === wid))
+          ch.weapons.push({ w: wid, bonus: 0, mastery: false, ab: 'auto' });
       }
       got.push(giveName(g) + (g.qty > 1 ? ' ×' + g.qty : '') + ' von ' + p.char);
     }
@@ -3923,7 +3978,7 @@ function dmTools() {
     const gv = (k) => (G[k] != null && G[k] !== '' ? ' value="' + esc(G[k]) + '"' : '');
     h +=
       '<details class="fgrp gift dmd" data-k="gift"' +
-      (S.gPre ? ' open' : dmo('gift', false)) +
+      (S.gPre || S.loot ? ' open' : dmo('gift', false)) +
       '><summary><b>Beute und Erfahrung verteilen</b></summary>' +
       (typeof lootBox === 'function' ? lootBox() : '') +
       '<div class="row">' +
@@ -4114,14 +4169,22 @@ function applyMeta() {
     P.restSeen = M.rest.id;
     P.restBy[S.camp] = M.rest.id;
     if (!P.dead) {
-      if (M.rest.kind === 'short') shortRestOpen(ch);
-      else doRest(ch, M.rest.kind, true);
-      bannerToast(
-        M.rest.kind === 'long' ? 'Lange Rast' : 'Kurze Rast',
-        'Die Spielleitung hat für alle eine Rast eingelegt.'
-      );
+      if (M.rest.kind === 'short') {
+        shortRestOpen(ch);
+        /* Nutzertest 15.12.: offenes Rastfenster übersteht Neuladen (dieser Tab) */
+        if (S.modal === 'srest') srestMark(M.rest.id + '|' + ch.id);
+      } else doRest(ch, M.rest.kind, true);
+      /* Meldung nur, wenn kein Rast-Fenster offen ist (das Fenster sagt es schon) */
+      if (S.modal !== 'srest')
+        bannerToast(
+          M.rest.kind === 'long' ? 'Lange Rast' : 'Kurze Rast',
+          'Die Spielleitung hat für alle eine Rast eingelegt.'
+        );
     }
     changed = true;
+  } else if (M.rest && M.rest.kind === 'short' && !srestResumed && !S.modal && !P.dead) {
+    srestResumed = true;
+    if (srestMark() === M.rest.id + '|' + ch.id) shortRestOpen(ch);
   }
   P.gifts = P.gifts || [];
   for (const g of M.gifts || []) {
@@ -4132,8 +4195,11 @@ function applyMeta() {
     if (g.t < P.camps[S.camp]) continue;
     const got = [];
     if (+g.xp) {
-      ch.xp = (+ch.xp || 0) + +g.xp;
+      const x0 = +ch.xp || 0;
+      ch.xp = x0 + +g.xp;
       got.push(g.xp + ' EP');
+      const up = xpCrossed(ch, x0);
+      if (up) got.push('Stufe ' + up + ' erreicht – «⬆ Stufenaufstieg» im Bogen unter «Rast · ⋯»');
     }
     if (+g.gm) {
       const co = coinsOf(ch);
@@ -4159,7 +4225,8 @@ function applyMeta() {
     }
     if (got.length) {
       bannerToast('Beute erhalten', got.join(', '));
-      pushLog({ label: 'Von der Spielleitung', total: '✦', detail: got.join(', ') });
+      /* nur in den Verlauf: die Meldung «Beute erhalten» steht schon da */
+      pushLog({ label: 'Von der Spielleitung', total: '✦', detail: got.join(', '), quiet: true });
     }
   }
   const nho = (M.handouts || []).length;
@@ -4173,6 +4240,16 @@ function applyMeta() {
 }
 
 /* ---------- Rast (gemeinsam für Knopf und Spielleitung) ---------- */
+let srestResumed = false;
+function srestMark(v) {
+  const k = 'hb_open_srest_' + S.camp;
+  try {
+    if (v === undefined) return sessionStorage.getItem(k) || '';
+    if (v) sessionStorage.setItem(k, v);
+    else sessionStorage.removeItem(k);
+  } catch (e) {}
+  return '';
+}
 function doRest(ch, kind, silent, fromDialog) {
   if (!ch || S.chars[ch.id] !== ch || ch.play.dead || !['short', 'long'].includes(kind)) return false;
   const c = derive(ch, S.hb);
@@ -4180,6 +4257,7 @@ function doRest(ch, kind, silent, fromDialog) {
   if (!fromDialog && typeof restGate === 'function' && !restGate(ch, kind)) return;
   if (S.sr?.owner === ch) {
     S.sr = null;
+    srestMark('');
     if (S.modal === 'srest') {
       S.modal = null;
       $('#modal').hidden = true;
@@ -4217,6 +4295,11 @@ function doRest(ch, kind, silent, fromDialog) {
     if (typeof hitDiscardStale === 'function' && ch === cur()) hitDiscardStale(true); /* R1-03 */
     if (P.conc) endConc(P);
     if (P.hp === 0 || P.condDown) wakeUp(P);
+    /* Nutzertest 15.12.: nach acht Stunden liegt niemand mehr am Boden */
+    if (Array.isArray(P.condManual) && P.condManual.includes('prone')) {
+      P.condManual = P.condManual.filter((k) => k !== 'prone');
+      condRebuild(P);
+    }
     P.hp = c.hpMax;
     P.temp = 0;
     P.hdUsed = 0;
@@ -4278,6 +4361,12 @@ function doRest(ch, kind, silent, fromDialog) {
 }
 
 /* ---------- Erfahrung & Stufenaufstieg ---------- */
+/* Nutzertest 15.12.: Der Hinweis stand nur unter «Werte» – beim Überschreiten der Schwelle sagt die App es direkt */
+function xpCrossed(ch, before) {
+  const L = derive(ch, S.hb).level;
+  const nx = XP_LV[L] ?? null;
+  return nx != null && before < nx && (+ch.xp || 0) >= nx ? L + 1 : 0;
+}
 function xpLine(c) {
   const ch = c.char;
   const xp = +ch.xp || 0;
@@ -4604,10 +4693,12 @@ const XA = {
   kitTake: (t, a, p, ch) => {
     ch = ch || cur();
     const [src, i] = String(a).split(':');
-    if (!ch || !['cls', 'bg'].includes(src) || kitTaken(ch, src) !== null) return;
+    const was = ch ? kitTaken(ch, src) : null;
+    /* Nutzertest 15.12.: beim Erschaffen lässt sich ein Fehltipp umschalten (altes Paket heraus, neues hinein) */
+    if (!ch || !['cls', 'bg'].includes(src) || (was !== null && (!ch.building || was === String(+i)))) return;
     const k = (kitOptions(ch, src) || [])[+i];
     if (!k) return;
-    if (kitStale(ch, src)) kitUndo(ch, src); /* PL-03: altes Paket zuerst heraus, keine Verdoppelung */
+    if (was !== null || kitStale(ch, src)) kitUndo(ch, src); /* PL-03: altes Paket zuerst heraus, keine Verdoppelung */
     kitApply(ch, k);
     ch.startKit = Object.assign({}, ch.startKit && typeof ch.startKit === 'object' ? ch.startKit : {}, {
       [src]: (src === 'cls' ? ch.cls : ch.bg) + ':' + i
@@ -4822,11 +4913,28 @@ const XA = {
     if (!x) return;
     const d = itemDef(x);
     if (!d.drink || !(Number(x.qty ?? 1) > 0) || ch.play.dead) return;
+    const give = !!(t && t.dataset && t.dataset.give === '1');
+    const c = derive(ch, S.hb);
+    const P = ch.play;
+    /* Nutzertest 15.12.: Rückfrage vor dem Verbrauch, solange noch nichts gebucht ist */
+    if (give && outgoingResolutionOpen()) {
+      bannerToast('Offene Auswertung', 'Schliesse den vorherigen Dialog zuerst ab.');
+      return;
+    }
+    if (
+      !give &&
+      (P.hp == null || P.hp >= c.hpMax) &&
+      !confirm('Du hast volle TP. Trank trotzdem trinken?\nEr heilt nichts.')
+    )
+      return;
     if (typeof tSpend === 'function' && !tSpend(ch, 'b', d.name)) return;
     const r = rollExpr(d.drink);
     if (r.invalid) return;
-    const c = derive(ch, S.hb);
-    const P = ch.play;
+    if (give) {
+      XA.itQty({ dataset: { d: -1 } }, a, p, ch);
+      healPrompt(ch, r.total, d.name, false, { allowSelf: false });
+      return;
+    }
     if (!hpChange(ch, 'heal', r.total)) return;
     pushLog({
       label: d.name,
@@ -5026,7 +5134,8 @@ const XA = {
       bannerToast(
         a === 'long' ? 'Lange Rast für alle' : 'Kurze Rast für alle',
         a === 'long'
-          ? 'Alle Helden setzen TP, Trefferwürfel und Zauber zurück.'
+          ? /* Nutzertest 15.12.: nicht «alle», wenn jemand bei 0 TP liegt – die Übersicht zeigt, wer sie erhalten hat */
+            'Die Helden setzen TP, Trefferwürfel und Zauber zurück – ausser wer bei 0 TP liegt. Wer die Rast erhalten hat, siehst du unter «Rast für die ganze Gruppe».'
           : 'Jeder Spieler bekommt die Frage, ob er Trefferwürfel ausgibt.'
       );
   },
@@ -5046,6 +5155,30 @@ const XA = {
     if (!g.xp && !g.gm && !g.item && !g.text && !g.insp) {
       $('#gXp').focus();
       return;
+    }
+    /* Nutzertest 15.12.: «Alle am Tisch» gibt jedem Helden ein eigenes Stück – ein Gegenstand würde sich vervielfachen */
+    const nAll = players().filter(([u, p]) => u !== UID && p && p.char).length;
+    if (
+      to === 'all' &&
+      nAll > 1 &&
+      /* Notizen wie «Sieg über …» dürfen an alle; nachgefragt wird bei Gegenstand und Wertsachen aus der Beute */
+      (g.item || (g.text && S.gPre && S.gPre.lootText && g.text === S.gPre.lootText)) &&
+      !confirm(
+        'Gegenstand und Notiz an jeden Helden einzeln geben (' +
+          nAll +
+          '×)?\nNein: nur EP, Gold und Inspiration an alle; den Gegenstand gibst du danach einem Helden.'
+      )
+    ) {
+      S.gKeep = {
+        to: '',
+        item: g.item,
+        text: g.text,
+        lootText: S.gPre && S.gPre.lootText
+      }; /* bleibt im Formular (loot.js) */
+      delete g.item;
+      delete g.text;
+      bannerToast('Helden wählen', 'Wähle unter «An», wer den Gegenstand bekommt, und tippe nochmals «Verteilen».');
+      if (!g.xp && !g.gm && !g.insp) return;
     }
     saveMeta({ gifts: (S.meta.gifts || []).concat([g]).slice(-30) });
     pushLog({
@@ -5082,7 +5215,7 @@ const XA = {
       await navigator.clipboard.writeText(inviteText());
       t.textContent = 'Kopiert ✓';
     } catch (e) {
-      openModal('export', inviteText());
+      openModal('invite', inviteText());
     }
   },
   xpAdd: (t, a, p, ch) => {
@@ -5634,6 +5767,11 @@ XA.srvSave = () => {
   render();
 };
 XA.txSend = (t, a, p, ch) => {
+  /* Nutzertest 15.12.: ohne Helden gibt es nichts zu senden (vorher Programmfehler) */
+  if (!ch || !S.chars[ch.id]) {
+    bannerToast('Kein Held', 'Wähle oder erschaffe zuerst einen Helden.');
+    return;
+  }
   const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let c = '';
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];

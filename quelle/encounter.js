@@ -992,7 +992,8 @@ document.addEventListener('change', (ev) => {
 function npcTargets() {
   const out = [];
   for (const [uid, p] of players())
-    if (p && p.char && !p.dead) out.push({ k: 'p:' + uid, name: p.char, ac: +p.ac || 0 });
+    if (p && p.char && !p.dead)
+      out.push({ k: 'p:' + uid, name: p.char, ac: +p.ac || 0, down: p.hp !== undefined && +p.hp <= 0 });
   const ch = cur();
   if (ch && !dmOut(UID) && !out.some((t) => t.k === 'p:' + UID)) {
     try {
@@ -1011,6 +1012,15 @@ function compHeroOf(compId) {
 }
 function critExpr(expr) {
   return String(expr).replace(/(\d*)W(\d+)/g, (m, n, s) => 2 * (+n || 1) + 'W' + s);
+}
+/* Nutzertest 15.12.: Fehlschlag laut RK des gewählten Ziels (natürliche 1 oder Summe unter RK, ohne erzwungenen Krit) */
+function npcClearMiss(o) {
+  if (!o?.name) return false;
+  if (o.nat === 1) return true;
+  if (o.nat === 20 || o.forceCrit) return false;
+  const t = npcTargets().find((x) => x.k === o.tgt);
+  const ac = t && t.ac ? t.ac + (+o.cover || 0) : 0;
+  return !!ac && Number(o.total) < ac;
 }
 function npcPrompt() {
   const o = S.npcA;
@@ -1071,7 +1081,7 @@ function npcPrompt() {
             .map((x) =>
               chip(
                 o.tgt === x.k,
-                esc(x.name) + (x.ac ? ' · RK ' + x.ac : ''),
+                esc(x.name) + (x.ac ? ' · RK ' + x.ac : '') + (x.down ? ' · 0 TP' : ''),
                 'data-act="npcTgt" data-arg="' + esc(x.k) + '"'
               )
             )
@@ -1096,11 +1106,30 @@ XA.npcAtk = (t, a) => {
   const i = Number(t?.dataset?.j);
   if (!M || !Number.isInteger(i) || i < 0 || !M[7]?.[i]) return;
   const at = M[7][i];
+  /* ein offener, laut RK klar verfehlter Angriff wird beim nächsten Angriff still als «verfehlt» abgeschlossen */
+  if (S.npcA?.name && S.npcA.fightId === (S.combat?.id || '') && npcClearMiss(S.npcA)) XA.npcMiss();
   if (S.npcA?.name && S.npcA.fightId === (S.combat?.id || '')) {
     bannerToast('Angriff läuft', 'Schliesse zuerst den offenen Monsterangriff ab.');
     return;
   }
-  const tot = rawD20(at[1], x.name + ': ' + at[0], true);
+  /* Nutzertest 15.12.: Nachteil des Gegners aus «Schwächen» (verbraucht sich mit diesem Angriff) und aus Zuständen */
+  const sap = (S.combat.effects || []).filter(
+    (f) => f.tgt === 'n:' + x.id && f.left > 0 && /^Geschwächt\b/.test(String(f.name || ''))
+  );
+  const why = condKeys(typeof npcConds === 'function' ? npcConds(x) : x.cond)
+    .filter((k) => COND[k]?.fx?.atk === 'dis')
+    .map((k) => COND[k].name)
+    .concat(sap.length ? ['Geschwächt'] : []);
+  const m0 = S.mode;
+  if (why.length) S.mode = m0 === 'adv' ? 'normal' : 'dis';
+  let tot;
+  try {
+    tot = rawD20(at[1], x.name + ': ' + at[0] + (why.length ? ' · Nachteil: ' + why.join(', ') : ''), true);
+  } finally {
+    S.mode = m0;
+  }
+  if (sap.length && typeof effSave === 'function')
+    effSave({ effects: (S.combat.effects || []).filter((f) => !sap.includes(f)) });
   const e = S.log[0];
   if (typeof npcAtkCount === 'function') npcAtkCount(x.id);
   const tg = npcTargets();
@@ -1116,7 +1145,13 @@ XA.npcAtk = (t, a) => {
     pair: !!(e && e.pair),
     rider: rd,
     riderOn: !!rd && !rd.charge,
-    tgt: S.npcA && tg.some((q) => q.k === S.npcA.tgt) ? S.npcA.tgt : tg.length === 1 ? tg[0].k : ''
+    /* Nutzertest 15.12.: ein inzwischen gefallenes Ziel nicht still vorauswählen */
+    tgt:
+      S.npcA && tg.some((q) => q.k === S.npcA.tgt && !q.down)
+        ? S.npcA.tgt
+        : tg.length === 1 && !tg[0].down
+          ? tg[0].k
+          : ''
   };
   const pending = S.npcA;
   setTimeout(
@@ -1145,7 +1180,10 @@ XA.npcMiss = () => {
     orbPrompt('');
     return;
   }
-  pushLog({ label: o.name, total: 'verfehlt', detail: 'kein Schaden', share: true });
+  /* Ziel-ID: nur der angegriffene Spieler bekommt «verfehlt» als Meldung, alle anderen sehen es im Verlauf */
+  const ct = o.tgt && o.tgt.startsWith('c:') ? npcTargets().find((q) => q.k === o.tgt) : null;
+  const to = ct ? ct.owner : o.tgt && o.tgt.startsWith('p:') ? o.tgt.slice(2) : '';
+  pushLog(Object.assign({ label: o.name, total: 'verfehlt', detail: 'kein Schaden', share: true }, to ? { to } : {}));
   S.npcA = { tgt: o.tgt };
   orbPrompt('');
   hitFlush();
@@ -1166,6 +1204,13 @@ XA.npcHit = () => {
     orbPrompt('');
     return;
   }
+  if (
+    npcClearMiss(o) &&
+    !window.confirm(
+      'Laut RK verfehlt (' + o.total + '). Trotzdem als Treffer werten?\nNur, wenn die SL das so entscheidet.'
+    )
+  )
+    return;
   const crit = o.nat === 20 || !!o.forceCrit;
   if (rollDmg(crit ? critExpr(o.dmg) : o.dmg, o.name + (crit ? ' · kritisch' : '') + ' (' + o.dtype + ')') === false) {
     bannerToast('Schaden nicht gewürfelt', 'Ungültiger Schadensausdruck.');
@@ -1228,11 +1273,23 @@ XA.npcHit = () => {
     })
   );
   bannerToast(
-    'Schaden zugestellt',
-    (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') + ' bekommt ' + amt + ' Schaden zum Eintragen angezeigt.'
+    /* Nutzertest 15.12.: «zugestellt» versprach mehr, als die App weiss – ob das Gerät gerade verbunden ist, sieht die SL nicht */
+    'Schaden gesendet',
+    (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') +
+      ' bekommt ' +
+      amt +
+      ' Schaden zum Eintragen angezeigt, sobald das Gerät verbunden ist.'
   );
   hitFlush();
 };
+/* Meldungsrauschen (PO 14.12.): Gegnerwürfe der SL (Bezeichnung «<Gegner>: …») erscheinen bei Spielern nur im Verlauf.
+   Wer getroffen wird, sieht die Schadensabfrage mit Angriff und Schaden; ein Fehlschlag mit Ziel-ID kommt beim Ziel an. */
+function mobRollQuiet(uid, r) {
+  if (!r || !S.meta || !S.meta.dm || String(uid) !== String(S.meta.dm) || isDM()) return false;
+  if (typeof r.to === 'string' && r.to === UID) return false;
+  const L = String(r.label || '');
+  return ((S.combat && S.combat.npcs) || []).some((n) => n && n.name && (L === n.name || L.startsWith(n.name + ': ')));
+}
 /* Treffer an meinen Helden: anzeigen und auf Wunsch eintragen (Resistenz usw. wählt der Spieler) */
 /* MA68-01: Treffer gehört dem Helden, der beim Eintreffen am Tisch war – nicht dem gerade geöffneten */
 let hitUiSeq = 0;
@@ -1312,6 +1369,8 @@ function hitPrompt(h) {
     return;
   }
   const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '' };
+  /* Nutzertest 15.12.: Treffer kam verspätet (z. B. nach Offline) und der Schaden wurde inzwischen von Hand eingetragen */
+  const man = S.hpManual && S.hpManual.cid === ch.id && Number.isFinite(h.t) && S.hpManual.t > h.t ? S.hpManual : null;
   orbPrompt(
     '<div class="pr' +
       (h.crit ? ' crit' : '') +
@@ -1328,13 +1387,20 @@ function hitPrompt(h) {
       '. Eintragen?' +
       (hx.half ? ' <b class="okc">' + esc(hx.half) + '.</b>' : '') +
       '</p>' +
+      (man
+        ? '<p class="badc">⚠ Du hast nach diesem Treffer schon selbst ' +
+          esc(man.n) +
+          ' Schaden eingetragen. Wenn das dieser Treffer war: «Nicht eintragen», sonst zählt er doppelt.</p>'
+        : '') +
       hx.html +
-      '<div class="chips end"><button class="btn ghost" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn' +
-      (hx.half ? ' rec' : ' ghost') +
+      '<div class="chips end"><button class="btn' +
+      (man ? ' rec' : ' ghost') +
+      '" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn' +
+      (hx.half && !man ? ' rec' : ' ghost') +
       '" data-act="hitApply" data-arg="0.5">Halb (' +
       esc(Math.floor(h.amount / 2)) +
       ')</button><button class="btn' +
-      (hx.half ? ' ghost' : '') +
+      (hx.half || man ? ' ghost' : '') +
       '" data-act="hitApply" data-arg="1">Voll (' +
       esc(h.amount) +
       ')</button></div></div>'
@@ -1462,6 +1528,147 @@ function healIncoming(p, r) {
     t: r.t
   });
 }
+/* PO 15.12.: Schaden eines Spielers an einem Gegner kommt als Anfrage bei der SL an (Feld nq im Verlaufseintrag);
+   die SL sieht Angriffswurf, RK und TP und trägt mit einem Tipp ein. Mehrere Anfragen warten in S.dmgQ. */
+function dmgReqNpc(h) {
+  const c = S.combat;
+  return c?.active && c.id === h.f ? (c.npcs || []).find((x) => x.id === h.id && !x.reserve) || null : null;
+}
+function dmgReqIncoming(p, r) {
+  if (!isDM() || !r || !nvPlain(r.nq)) return;
+  const q = r.nq;
+  const h = {
+    id: q.id,
+    f: q.f,
+    a: q.a,
+    ty: q.ty || '',
+    by: String(p.char || p.pl || 'Mitspieler'),
+    label: String(r.label || ''),
+    t: r.t,
+    ...(nvPlain(q.sv) ? { sv: q.sv } : {})
+  };
+  if (!dmgReqNpc(h)) return;
+  /* letzter W20 desselben Spielers kurz davor: der Angriffswurf */
+  const atk = (p.rolls || [])
+    .filter((x) => x.sides === 20 && x.t <= r.t && r.t - x.t < 120000)
+    .sort((x, y) => y.t - x.t)[0];
+  h.atk = atk ? atk.total : null;
+  S.dmgQ = (S.dmgQ || []).concat([h]).slice(-20);
+  if (!promptOpen()) dmgReqFlush();
+}
+/* Nutzertest 15.12.: Verwundbarkeit/Resistenz/Immunität aus den Merkmalen eines Bestiarium-Gegners zur Schadensart
+   (Freitext, daher nur Vorschlag): Fundstellen und Vorschlag '0' | '0.5' | '1' | '2' */
+function npcDmgMod(mid, dtype) {
+  const M = BESTIARY[mid];
+  const ty = String(dtype || '')
+    .trim()
+    .replace(/[^A-Za-zÄÖÜäöü]/g, '');
+  const cl =
+    ty && M && typeof M[8] === 'string'
+      ? M[8]
+          .split(/[.;]|,\s*(?=[A-Za-zÄÖÜäöü]+ gegen )/)
+          .map((x) => x.trim())
+          .filter(
+            (x) => / gegen /i.test(x) && new RegExp('(^|[^A-Za-zÄÖÜäöü])' + ty + '($|[^A-Za-zÄÖÜäöü])', 'i').test(x)
+          )
+      : [];
+  const sug = cl.some((x) => /immun/i.test(x))
+    ? '0'
+    : cl.some((x) => /verwundbar|empfindlich/i.test(x))
+      ? '2'
+      : cl.some((x) => /resist/i.test(x))
+        ? '0.5'
+        : '1';
+  return { cl, sug };
+}
+function dmgReqFlush() {
+  const q = S.dmgQ || [];
+  if (!q.length || !isDM() || promptOpen()) return;
+  const h = q[0],
+    n = dmgReqNpc(h);
+  if (!n) {
+    q.shift();
+    return dmgReqFlush();
+  }
+  S.dmgPend = h;
+  const { cl, sug: sg } = npcDmgMod(n.mid, h.ty);
+  let sug = sg === '0' ? 'x' : sg;
+  /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
+  if (h.sv && h.svr === undefined)
+    h.svr = typeof npcSaveResult === 'function' ? npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null : null;
+  if (h.sv && h.svr) {
+    const okMul = h.sv.h ? '0.5' : 'x';
+    sug = h.svr.save === 'fail' ? (sug === '0.5' ? '0.5' : sug === '2' ? '2' : '1') : sug === 'x' ? 'x' : okMul;
+  }
+  const bc = (k) => (k === sug ? 'btn' : 'btn ghost');
+  orbPrompt(
+    '<div class="pr"><b>' +
+      esc(h.by) +
+      ': ' +
+      esc(h.a) +
+      ' Schaden' +
+      (h.ty ? ' (' + esc(h.ty) + ')' : '') +
+      ' auf ' +
+      esc(n.name) +
+      '</b><p>' +
+      esc(h.label) +
+      (h.sv
+        ? ' · ' +
+          esc(h.sv.ab) +
+          '-RW SG ' +
+          esc(h.sv.dc) +
+          (h.svr ? ': ' + esc(h.svr.detail) : ': selbst würfeln') +
+          ' (geschafft: ' +
+          (h.sv.h ? 'Halb' : 'kein Schaden') +
+          ')'
+        : h.atk != null
+          ? ' · Angriff ' + esc(h.atk) + (n.ac ? ' gegen RK ' + esc(n.ac) : '')
+          : '') +
+      (n.hpMax ? ' · TP ' + esc(n.hp) + '/' + esc(n.hpMax) : '') +
+      (q.length > 1 ? ' · noch ' + (q.length - 1) + ' weitere' : '') +
+      '</p>' +
+      (cl.length ? '<p class="badc">⚠ ' + esc(cl.join(' · ')) + '</p>' : '') +
+      '<div class="chips end"><button class="' +
+      bc('x') +
+      '" data-act="dmgReq" data-arg="x">Verfehlt / nicht</button><button class="' +
+      bc('0.5') +
+      '" data-act="dmgReq" data-arg="0.5">Halb (' +
+      Math.floor(h.a / 2) +
+      ')</button><button class="' +
+      bc('1') +
+      '" data-act="dmgReq" data-arg="1">Voll (' +
+      esc(h.a) +
+      ')</button><button class="' +
+      bc('2') +
+      '" data-act="dmgReq" data-arg="2" title="Verwundbarkeit">Doppelt (' +
+      h.a * 2 +
+      ')</button></div></div>',
+    { noRoll: true }
+  );
+}
+XA.dmgReq = (t, a) => {
+  const h = S.dmgPend;
+  if (!h || !isDM() || !['x', '0.5', '1', '2'].includes(String(a))) return;
+  S.dmgPend = null;
+  S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
+  const c = S.combat,
+    n = a !== 'x' ? dmgReqNpc(h) : null;
+  if (n && Number.isSafeInteger(n.hp)) {
+    const dmg = Math.floor(h.a * Number(a)),
+      hp = Math.max(0, n.hp - dmg);
+    const npcs = c.npcs.map((x) => (x.id === h.id ? Object.assign({}, x, { hp }) : x));
+    hpSaveCombat(
+      Object.assign({}, c, {
+        npcs,
+        effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
+        t: Date.now(),
+        log: clog(c, n.name + ' erleidet ' + dmg + ' Schaden von ' + h.by + ' (TP ' + hp + ')')
+      }),
+      [{ target: h.id, kind: 'delta', value: -dmg }]
+    );
+  }
+  orbPrompt('');
+};
 /* R1-02 (Grossrunde 7.12.): Bardische Inspiration an einen Mitspieler. Wie F3 ein geteilter Verlaufseintrag
    («Inspiration für <Name> · W6 …»); das Gerät des Empfängers merkt sich den Würfel (play.binsp, 1 Stunde) und bietet
    ihn unter «Wurf verbessern» nach einem misslungenen W20-Wurf an. Kein neues Netzformat. */

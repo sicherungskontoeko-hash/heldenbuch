@@ -53,12 +53,13 @@ const ROOT = path.resolve(__dirname, '..', 'app', 'www');
   const tb = await SL.p.evaluate((u) => [S.table[u.B].hp, S.table[u.B].hpMax, S.table[u.B].cond, S.table[u.C].hp, S.table[u.C].hpMax, S.table[u.C].cond], uid);
   T('Gleichzeitig: TP und Zustände beider Spieler kommen bei der SL an', tb[1] - tb[0] === 6 && tb[4] - tb[3] === 9 && tb[2].includes('Liegend') && tb[5].includes('Vergiftet'), tb);
 
-  /* P01c: Spieler trägt Schaden am Gegner ein, während die SL einen anderen Gegner ändert */
+  /* P01c: Spieler macht Schaden am Gegner, während die SL einen anderen Gegner ändert.
+     PO 15.12.: Mit SL am Tisch schickt der Spieler eine Anfrage, die SL trägt sie ein – beide Änderungen müssen erhalten bleiben. */
   const g = await SL.p.evaluate(() => S.combat.npcs.map((x) => x.id));
-  // dev.58 binds damage confirmation to a live prompt and transaction. Do not forge an unstamped button.
-  await B.p.evaluate((id) => { if (!applyPrompt('n:' + id, 5, 'Gleichzeitiger Prüfschaden', '')) throw new Error('Schadensdialog konnte nicht geöffnet werden'); }, g[0]);
-  await Promise.all([B.p.evaluate(() => { const t = document.querySelector('#prompt [data-act="applyDmg"][data-arg="1"]'); if (!t) throw new Error('Schadensbestätigung fehlt'); t.click(); }),
+  await Promise.all([B.p.evaluate((id) => { if (!applyPrompt('n:' + id, 5, 'Gleichzeitiger Prüfschaden', '')) throw new Error('Schadensanfrage nicht gesendet'); }, g[0]),
     SL.p.evaluate((id) => { const c = S.combat; saveCombat(Object.assign({}, c, { npcs: c.npcs.map((x) => (x.id === id ? Object.assign({}, x, { hp: x.hp - 3 }) : x)), t: Date.now() })); }, g[1])]);
+  await SL.p.waitForFunction(() => !!document.querySelector('#prompt [data-act="dmgReq"][data-arg="1"]'), null, { timeout: 10000 });
+  await SL.p.evaluate(() => document.querySelector('#prompt [data-act="dmgReq"][data-arg="1"]').click());
   await w(2500);
   const hp = await Promise.all(all.map((x) => x.p.evaluate(() => S.combat.npcs.map((n) => n.hp).join('/'))));
   T('Gleichzeitig: beide Gegner-Änderungen bleiben erhalten (10−5 / 10−3)', hp.every((h) => h === '5/7'), hp);

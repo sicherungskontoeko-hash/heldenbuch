@@ -88,10 +88,12 @@ const ROOT = path.resolve(__dirname, '..', 'app', 'www');
   await act(SL.p, 'nextTurn'); await w(1200);
   await SL.p.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, uid.C);
   const npc = await SL.p.evaluate(() => { const c = S.combat; const n = c.npcs.find((x) => !x.reserve && BESTIARY[x.mid] && BESTIARY[x.mid][7].length); return n ? n.id : ''; });
+  /* Wurf fest (natürliche 18): ein laut RK klar verfehlter Angriff wird seit 15.12. nur nach Rückfrage zum Treffer */
+  await SL.p.evaluate(() => { window.__mr0 = Math.random; Math.random = () => 0.85; });
   await act(SL.p, 'npcAtk', npc, { j: '0' }); await w(600);
   T('SL: Rückfrage zeigt den Monsterwurf mit Würfel', await SL.p.evaluate(() => /Angriff \d+/.test($('#prompt').textContent) && histLoad()[0] && /W20|Vorteil|Nachteil/.test(histLoad()[0].detail)));
   const hp0 = await C.p.evaluate(() => cur().play.hp);
-  await SL.p.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); t.disabled = false; t.click(); }); await w(2600);
+  await SL.p.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); t.disabled = false; t.click(); Math.random = window.__mr0; }); await w(2600);
   T('Brakk bekommt den Treffer angezeigt', await C.p.evaluate(() => /trifft Brakk/.test($('#prompt').textContent)));
   await C.p.evaluate(() => { const b = document.querySelector('#prompt [data-act="hitApply"][data-arg="1"]'); if (b) b.click(); }); await w(1800);
   const hp1 = await C.p.evaluate(() => cur().play.hp);
