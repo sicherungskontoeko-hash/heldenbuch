@@ -1111,7 +1111,24 @@ XA.npcAtk = (t, a) => {
     bannerToast('Angriff läuft', 'Schliesse zuerst den offenen Monsterangriff ab.');
     return;
   }
-  const tot = rawD20(at[1], x.name + ': ' + at[0], true);
+  /* Nutzertest 15.12.: Nachteil des Gegners aus «Schwächen» (verbraucht sich mit diesem Angriff) und aus Zuständen */
+  const sap = (S.combat.effects || []).filter(
+    (f) => f.tgt === 'n:' + x.id && f.left > 0 && /^Geschwächt\b/.test(String(f.name || ''))
+  );
+  const why = condKeys(typeof npcConds === 'function' ? npcConds(x) : x.cond)
+    .filter((k) => COND[k]?.fx?.atk === 'dis')
+    .map((k) => COND[k].name)
+    .concat(sap.length ? ['Geschwächt'] : []);
+  const m0 = S.mode;
+  if (why.length) S.mode = m0 === 'adv' ? 'normal' : 'dis';
+  let tot;
+  try {
+    tot = rawD20(at[1], x.name + ': ' + at[0] + (why.length ? ' · Nachteil: ' + why.join(', ') : ''), true);
+  } finally {
+    S.mode = m0;
+  }
+  if (sap.length && typeof effSave === 'function')
+    effSave({ effects: (S.combat.effects || []).filter((f) => !sap.includes(f)) });
   const e = S.log[0];
   if (typeof npcAtkCount === 'function') npcAtkCount(x.id);
   const tg = npcTargets();
@@ -1341,6 +1358,8 @@ function hitPrompt(h) {
     return;
   }
   const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '' };
+  /* Nutzertest 15.12.: Treffer kam verspätet (z. B. nach Offline) und der Schaden wurde inzwischen von Hand eingetragen */
+  const man = S.hpManual && S.hpManual.cid === ch.id && Number.isFinite(h.t) && S.hpManual.t > h.t ? S.hpManual : null;
   orbPrompt(
     '<div class="pr' +
       (h.crit ? ' crit' : '') +
@@ -1357,13 +1376,20 @@ function hitPrompt(h) {
       '. Eintragen?' +
       (hx.half ? ' <b class="okc">' + esc(hx.half) + '.</b>' : '') +
       '</p>' +
+      (man
+        ? '<p class="badc">⚠ Du hast nach diesem Treffer schon selbst ' +
+          esc(man.n) +
+          ' Schaden eingetragen. Wenn das dieser Treffer war: «Nicht eintragen», sonst zählt er doppelt.</p>'
+        : '') +
       hx.html +
-      '<div class="chips end"><button class="btn ghost" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn' +
-      (hx.half ? ' rec' : ' ghost') +
+      '<div class="chips end"><button class="btn' +
+      (man ? ' rec' : ' ghost') +
+      '" data-act="hitApply" data-arg="0">Nicht eintragen</button><button class="btn' +
+      (hx.half && !man ? ' rec' : ' ghost') +
       '" data-act="hitApply" data-arg="0.5">Halb (' +
       esc(Math.floor(h.amount / 2)) +
       ')</button><button class="btn' +
-      (hx.half ? ' ghost' : '') +
+      (hx.half || man ? ' ghost' : '') +
       '" data-act="hitApply" data-arg="1">Voll (' +
       esc(h.amount) +
       ')</button></div></div>'

@@ -2647,6 +2647,7 @@ XA.srDone = (t, a, p, ch) => {
   if (!restGate(ch, 'short')) return;
   const c = derive(ch, S.hb);
   const P = ch.play;
+  if (P.raging) rageEnd(P, 'kurze Rast (1 Stunde)'); /* Nutzertest 15.12.: Kampfrausch dauert höchstens 10 Minuten */
   if (P.hp == null) P.hp = c.hpMax;
   const pools = hdPools(c, P);
   const det = [];

@@ -6643,7 +6643,8 @@ function condBlock(P) {
       .map((k) =>
         chip(
           true,
-          COND[k].name + (manual.includes(k) ? ' ×' : ' · + manuell'),
+          /* Nutzertest 15.12.: «Liegend ×» wurde nicht als Aufstehen erkannt */
+          COND[k].name + (manual.includes(k) ? (k === 'prone' ? ' · aufstehen ×' : ' ×') : ' · + manuell'),
           'data-act="cond" data-arg="' +
             esc(k) +
             '" title="' +
@@ -10609,6 +10610,14 @@ function hpAcceptCombat(incoming) {
     if (typeof queueMe === 'function') queueMe();
   }
   hpRemoteDeath(prev, d);
+  /* Nutzertest 15.12.: ohne laufenden Kampf gibt es keinen Zug mehr, der den Kampfrausch aufrechterhält */
+  if (!d?.active && typeof rageEnd === 'function') {
+    const rc = typeof cur === 'function' ? cur() : null;
+    if (rc && rc.play && rc.play.raging && !rc.play.localFight) {
+      rageEnd(rc.play, 'Kampf beendet');
+      commitChar(rc);
+    }
+  }
   if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
   if (S.combat && S.combat.active && (!prev || !prev.active || prev.id !== S.combat.id)) {
     if (!S.myInit || S.myInit.cid !== S.combat.id) {
@@ -12311,6 +12320,8 @@ document.addEventListener('click', (ev) => {
           return;
       }
       S.hpOpen = false;
+      /* Nutzertest 15.12.: von Hand eingetragener Schaden – ein später eintreffender Treffer fragt dann nach (Offline-Fall) */
+      if (arg === 'dmg') S.hpManual = { cid: ch.id, t: Date.now(), n };
       hpChange(ch, arg, n);
     },
     spendHd: () => {

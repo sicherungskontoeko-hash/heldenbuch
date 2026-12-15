@@ -50,9 +50,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.evaluate(() => { window.__mini = []; }); await Q.evaluate(() => { window.__mini = []; });
   /* Treffer auf Ilva */
   await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, pu);
+  /* Wurf fest (natürliche 18): ein laut RK klar verfehlter Angriff wird seit 15.12. nur nach Rückfrage zum Treffer */
+  await SL.evaluate(() => { window.__mr0 = window.__mr0 || Math.random; Math.random = () => 0.85; });
   await SL.evaluate((id) => { const t = document.createElement('button'); t.dataset.act = 'npcAtk'; t.dataset.arg = id; t.dataset.j = '0'; document.body.appendChild(t); t.click(); t.remove(); }, npc.id);
   await sleep(600);
   await SL.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); if (t) { t.disabled = false; t.click(); } });
+  await SL.evaluate(() => { if (window.__mr0) Math.random = window.__mr0; });
   T('Ilva (Ziel): Schadensabfrage kommt', await until(P, () => /trifft Ilva/.test($('#prompt')?.textContent || '')), await P.evaluate(() => $('#prompt')?.textContent));
   await sleep(1500);
   const re = new RegExp(npc.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':');
@@ -65,6 +68,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* Fehlschlag auf Kerr: nur Kerr bekommt «verfehlt» */
   await P.evaluate(() => { window.__mini = []; }); await Q.evaluate(() => { window.__mini = []; });
   await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, qu);
+  /* Wurf fest (natürliche 18): ein laut RK klar verfehlter Angriff wird seit 15.12. nur nach Rückfrage zum Treffer */
+  await SL.evaluate(() => { window.__mr0 = window.__mr0 || Math.random; Math.random = () => 0.85; });
   await SL.evaluate((id) => { const t = document.createElement('button'); t.dataset.act = 'npcAtk'; t.dataset.arg = id; t.dataset.j = '0'; document.body.appendChild(t); t.click(); t.remove(); }, npc.id);
   await sleep(600);
   await SL.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcMiss"]'); if (t) { t.disabled = false; t.click(); } });
@@ -80,9 +85,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* SL würfelt «nur bei der SL»: Treffer kommen trotzdem an */
   await SL.evaluate(() => { S.share = true; S.secret = true; });
   await SL.evaluate((u) => { S.npcA = { tgt: 'p:' + u }; }, pu);
+  /* Wurf fest (natürliche 18): ein laut RK klar verfehlter Angriff wird seit 15.12. nur nach Rückfrage zum Treffer */
+  await SL.evaluate(() => { window.__mr0 = window.__mr0 || Math.random; Math.random = () => 0.85; });
   await SL.evaluate((id) => { const t = document.createElement('button'); t.dataset.act = 'npcAtk'; t.dataset.arg = id; t.dataset.j = '0'; document.body.appendChild(t); t.click(); t.remove(); }, npc.id);
   await sleep(600);
   await SL.evaluate(() => { const t = document.querySelector('#prompt [data-act="npcHit"]'); if (t) { t.disabled = false; t.click(); } });
+  await SL.evaluate(() => { if (window.__mr0) Math.random = window.__mr0; });
   T('SL «Würfe nur bei der SL»: Treffer kommt trotzdem an', await until(P, () => /trifft Ilva/.test($('#prompt')?.textContent || '')), await P.evaluate(() => $('#prompt')?.textContent));
   await P.evaluate(() => { const b = document.querySelector('#prompt [data-act="hitApply"][data-arg="1"]'); if (b) b.click(); });
   await SL.evaluate(() => { S.secret = false; });

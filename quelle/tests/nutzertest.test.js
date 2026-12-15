@@ -94,6 +94,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   T('SL «Voll»: Gegner verliert 3 TP', hp1 === hp0 - 3, { hp0, hp1 });
   T('Spieler: Kampfverlauf ohne Gegner-TP', await P.evaluate(() => clogView('Goblin erleidet 3 Schaden von Ilva (TP 4)') === 'Goblin erleidet 3 Schaden von Ilva'));
   T('SL: Kampfverlauf mit TP', await SL.evaluate(() => /TP 4/.test(clogView('Goblin erleidet 3 Schaden (TP 4)'))));
+  /* 8: «Geschwächt» (Schwächen) gibt dem nächsten Angriff des Gegners Nachteil und verbraucht sich */
+  await P.evaluate((id) => mastEff(cur(), 'Geschwächt (Nachteil auf nächsten Angriff)', 'n:' + id), ids[1]);
+  const sapOn = await SL.waitForFunction((id) => (S.combat.effects || []).some((f) => f.tgt === 'n:' + id && /^Geschwächt/.test(f.name)), ids[1], { timeout: 10000 }).then(() => true, () => false);
+  T('Vorbedingung: Effekt «Geschwächt» kommt bei der SL an', sapOn);
+  await atk(ids[1]);
+  await sleep(500);
+  const sap = await SL.evaluate((id) => { const e = S.log.find((x) => x.sides === 20); return { label: e?.label, detail: e?.detail, left: (S.combat.effects || []).filter((f) => f.tgt === 'n:' + id && /^Geschwächt/.test(f.name)).length }; }, ids[1]);
+  T('Geschwächter Gegner greift mit Nachteil an, Effekt verbraucht', /Nachteil: Geschwächt/.test(sap.label) && /^Nachteil/.test(sap.detail) && sap.left === 0, sap);
+  await SL.evaluate(() => XA.npcMiss());
+  /* 9: Schaden von Hand eingetragen, danach kommt derselbe Treffer an (Offline-Fall) – Warnung statt stillem Doppelschaden */
+  const dd = await P.evaluate(() => { S.hitPend = null; orbPrompt(''); let i = $('#hpAmt'), tmp = false; if (!i) { i = document.createElement('input'); i.id = 'hpAmt'; document.body.appendChild(i); tmp = true; } i.value = '4'; const b = document.createElement('button'); b.dataset.act = 'hp'; b.dataset.arg = 'dmg'; document.body.appendChild(b); const hp0 = cur().play.hp; b.click(); b.remove(); if (tmp) i.remove(); const hp = cur().play.hp; hitPrompt({ by: 'Goblin: Krummsäbel', amount: 4, dtype: 'Hieb', t: Date.now() - 60000, fight: S.combat.id, cid: cur().id }); const txt = $('#prompt')?.innerText || ''; S.hitPend = null; orbPrompt(''); return { hp0, hp, txt }; });
+  T('Später eintreffender Treffer warnt vor doppeltem Schaden', dd.hp === dd.hp0 - 4 && /schon selbst 4 Schaden/.test(dd.txt), dd);
+  /* 10: Kampfende beendet den Kampfrausch */
+  await P.evaluate(() => { cur().play.raging = true; commit(false); });
+  await SL.evaluate(() => saveCombat({ id: '', active: false, t: Date.now() }));
+  T('Kampfende: Kampfrausch endet', await until(P, () => !S.combat?.active && !cur().play.raging, 10000), await P.evaluate(() => ({ act: S.combat?.active, rage: cur().play.raging })));
   /* 6: Zweiter Atem über den Punkt heilt */
   const sw = await P.evaluate(() => { const ch = cur(); const c = derive(ch, S.hb); ch.play.hp = 3; ch.play.res.sw = 0; commit(false); render(); const pip = document.createElement('button'); pip.dataset.act = 'pip'; pip.dataset.path = 'res.sw'; pip.dataset.arg = '1'; $('#view').appendChild(pip); pip.click(); pip.remove(); return { pip: true, hp: cur().play.hp, used: cur().play.res.sw, max: c.hpMax }; });
   T('Zweiter Atem über den Punkt: Nutzung verbraucht und TP geheilt', sw.pip && sw.used === 1 && sw.hp > 3, sw);
@@ -101,6 +117,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.evaluate(() => { S.combat = null; S.modal = null; $('#modal').hidden = true; });
   const hd = await P.evaluate(() => { window.__cf = 0; window.confirm = () => (window.__cf++, false); const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.play.hdUsed = 0; commit(false); render(); const b = document.createElement('button'); b.dataset.act = 'spendHd'; $('#view').appendChild(b); b.click(); b.remove(); return { act: !!S.combat?.active, hr: rule("hdrest"), pools: derive(cur(), S.hb).hdPool.length, md: S.modal, cf: window.__cf, used: cur().play.hdUsed, dlg: S.modal === 'srest' ? $('#modal').innerText : '' }; });
   T('Trefferwürfel bei vollen TP: Rückfrage bzw. Warnung im Rastfenster, nichts verbraucht', (hd.cf >= 1 || /volle TP/.test(hd.dlg)) && hd.used === 0, hd);
+  /* 11: «Liegend» heisst «aufstehen» und endet mit der langen Rast */
+  const pr = await P.evaluate(() => { const ch = cur(); condAddManual(ch, ['prone']); commit(false); const h = condBlock(ch.play); doRest(ch, 'long', true); return { chip: /Liegend · aufstehen/.test(h), after: (cur().play.cond || []).includes('prone') }; });
+  T('Liegend: Knopf «aufstehen», nach langer Rast nicht mehr liegend', pr.chip && !pr.after, pr);
+  /* 12: Heiltrank bei vollen TP fragt, «Nein» verbraucht nichts */
+  const pt = await P.evaluate(() => { const ch = cur(); ch.play.hp = derive(ch, S.hb).hpMax; ch.items = [{ uid: 'pt1', id: 'potion-heal', att: false, eq: false, qty: 2, w: '' }]; commit(false); window.__cf = 0; window.confirm = () => (window.__cf++, false); const b = document.createElement('button'); b.dataset.act = 'itDrink'; b.dataset.arg = 'pt1'; $('#view').appendChild(b); b.click(); b.remove(); return { cf: window.__cf, qty: cur().items[0]?.qty }; });
+  T('Heiltrank bei vollen TP: Rückfrage, nichts verbraucht', pt.cf >= 1 && pt.qty === 2, pt);
   T('Keine Programmfehler', !errs.length, errs);
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
   await b.close(); web.close(); bsrv.close(); aedes.close();

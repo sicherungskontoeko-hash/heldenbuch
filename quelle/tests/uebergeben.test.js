@@ -56,11 +56,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await P.evaluate(() => document.querySelector('#modal [data-act="giveGo"]').click());
   T('Magischer Gegenstand: beim Geber weg', await P.evaluate(() => !(cur().items || []).length));
   T('… beim Empfänger da (nicht eingestimmt)', await until(Q, (n) => (cur().items || []).some((x) => x.id && !x.att), 10000));
+  /* Nutzertest 15.12.: weitergegebene Waffe wechselt auch in die Angriffe */
+  const q0 = await Q.evaluate(() => (cur().weapons || []).filter((w) => w.w === 'dagger').length);
+  await P.evaluate(() => { const ch = cur(); ch.inv.push({ n: 'Dolch', qty: 1, kg: 0.5 }); ch.weapons = (ch.weapons || []).filter((w) => w.w !== 'dagger').concat([{ w: 'dagger', bonus: 0, mastery: false, ab: 'auto' }]); commit(false); render(); document.querySelector('[data-act="giveOpen"][data-kind="inv"][data-arg="1"]').click(); });
+  await P.evaluate(() => document.querySelector('#modal [data-act="giveGo"]').click());
+  T('Waffe übergeben: beim Geber nicht mehr in den Angriffen', await P.evaluate(() => !cur().weapons.some((w) => w.w === 'dagger') && !cur().inv.some((g) => g.n === 'Dolch')));
+  T('… beim Empfänger in den Angriffen', await until(Q, () => (cur().weapons || []).some((w) => w.w === 'dagger') && (cur().inv || []).some((g) => g.n === 'Dolch'), 10000), { q0 });
+  /* Nutzertest 15.12.: Heiltrank einem Mitspieler einflössen */
+  await P.evaluate(() => { const ch = cur(); ch.items = (ch.items || []).concat([{ uid: 'pt1', id: 'potion-heal', att: false, eq: false, qty: 1, w: '' }]); commit(false); render(); });
+  T('Heiltrank: Knopf «Einflössen …»', await P.evaluate(() => !!document.querySelector('[data-act="itDrink"][data-give="1"]')));
+  await Q.evaluate(() => { const ch = cur(); ch.play.hp = 2; commit(false); });
+  await P.evaluate(() => document.querySelector('[data-act="itDrink"][data-give="1"]').click());
+  const hb = await P.evaluate(() => ({ btns: [...document.querySelectorAll('#prompt [data-act="healGo"]')].map((b) => b.dataset.arg + ' ' + b.textContent), qty: (cur().items || []).filter((x) => x.uid === 'pt1').length }));
+  T('… Zielwahl ohne «Auf mich», Trank verbraucht', hb.btns.some((x) => /^u:.*Kerr/.test(x)) && !hb.btns.some((x) => /^me /.test(x)) && hb.qty === 0, hb);
+  await P.evaluate(() => [...document.querySelectorAll('#prompt [data-act="healGo"]')].find((b) => /Kerr/.test(b.textContent)).click());
+  T('… Kerr bekommt die Heilung zum Eintragen', await until(Q, () => /Heilung|heilt|TP/.test($('#prompt')?.innerText || '') && !!S.hitPend?.heal, 10000), await Q.evaluate(() => $('#prompt')?.innerText));
+  await Q.evaluate(() => { S.hitPend = null; orbPrompt(''); });
   await Q.reload();
   await until(Q, () => typeof S !== 'undefined' && !!S.camp && Object.keys(S.table || {}).length >= 2);
   await sleep(2500);
-  const q2 = await Q.evaluate(() => ({ seil: (cur().inv || []).filter((g) => g.n === 'Seil (15 m)').length, items: (cur().items || []).length }));
-  T('Nach Neuladen nichts doppelt', q2.seil === 1 && q2.items === 1, q2);
+  const q2 = await Q.evaluate(() => ({ seil: (cur().inv || []).filter((g) => g.n === 'Seil (15 m)').length, items: (cur().items || []).length, dolch: (cur().inv || []).filter((g) => g.n === 'Dolch').length }));
+  T('Nach Neuladen nichts doppelt', q2.seil === 1 && q2.items === 1 && q2.dolch === 1, q2);
   /* Gruppenrast-Übersicht */
   await P.evaluate(() => { cur().play.hdUsed = 1; commit(false); });
   await SL.evaluate(() => { const t = document.createElement('button'); t.dataset.act = 'grpRest'; t.dataset.arg = 'short'; document.body.appendChild(t); t.click(); t.remove(); });

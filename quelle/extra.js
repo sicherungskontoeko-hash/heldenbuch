@@ -1452,7 +1452,13 @@ function gearBlock(c, inBuilder) {
               esc(x.uid) +
               '">Trinken (' +
               d.drink.replace('W', 'W') +
-              ')</button>';
+              ')</button>' +
+              /* Nutzertest 15.12.: Trank einem Mitspieler einflössen (Ziel über den Heildialog) */
+              (giveTargets().length
+                ? '<button class="btn sm ghost" data-act="itDrink" data-give="1" data-arg="' +
+                  esc(x.uid) +
+                  '">Einflössen …</button>'
+                : '');
           else if (d.cons)
             ctl +=
               '<button class="btn sm ghost" data-act="itUse" data-arg="' +
@@ -3618,6 +3624,10 @@ function giveBtn(kind, ref) {
         '" aria-label="An Mitspieler übergeben" title="An Mitspieler übergeben">⇄</button>'
     : '';
 }
+/* Nutzertest 15.12.: Waffen im Gepäck (Name wie in WEAPONS) gehören auch in die Angriffsliste */
+function giveWeaponId(n) {
+  return Object.keys(WEAPONS).find((id) => WEAPONS[id][0] === n) || '';
+}
 function giveItemOf(ch, kind, ref) {
   if (kind === 'it') return (ch.items || []).find((y) => y && y.uid === ref) || null;
   const i = Number(ref);
@@ -3708,6 +3718,9 @@ function giveGoAct(t, a) {
   if (n >= have) {
     const L = g.k === 'it' ? ch.items : ch.inv;
     L.splice(L.indexOf(x), 1);
+    /* letzte Waffe dieser Art weg: auch aus den Angriffen (sonst greift man mit einer Waffe an, die man nicht mehr hat) */
+    const wid = g.k === 'inv' ? giveWeaponId(g.n) : '';
+    if (wid && Array.isArray(ch.weapons)) ch.weapons = ch.weapons.filter((w) => w.w !== wid);
   } else x.qty = have - n;
   giveOutPut(g);
   close();
@@ -3793,6 +3806,10 @@ function giveCollect(table) {
       } else {
         ch.inv = ch.inv || [];
         ch.inv.push({ n: g.n || 'Gegenstand', qty: g.qty, kg: +g.kg || 0 });
+        const wid = giveWeaponId(g.n);
+        ch.weapons = ch.weapons || [];
+        if (wid && !ch.weapons.some((w) => w.w === wid))
+          ch.weapons.push({ w: wid, bonus: 0, mastery: false, ab: 'auto' });
       }
       got.push(giveName(g) + (g.qty > 1 ? ' ×' + g.qty : '') + ' von ' + p.char);
     }
@@ -4220,6 +4237,11 @@ function doRest(ch, kind, silent, fromDialog) {
     if (typeof hitDiscardStale === 'function' && ch === cur()) hitDiscardStale(true); /* R1-03 */
     if (P.conc) endConc(P);
     if (P.hp === 0 || P.condDown) wakeUp(P);
+    /* Nutzertest 15.12.: nach acht Stunden liegt niemand mehr am Boden */
+    if (Array.isArray(P.condManual) && P.condManual.includes('prone')) {
+      P.condManual = P.condManual.filter((k) => k !== 'prone');
+      condRebuild(P);
+    }
     P.hp = c.hpMax;
     P.temp = 0;
     P.hdUsed = 0;
@@ -4825,11 +4847,28 @@ const XA = {
     if (!x) return;
     const d = itemDef(x);
     if (!d.drink || !(Number(x.qty ?? 1) > 0) || ch.play.dead) return;
+    const give = !!(t && t.dataset && t.dataset.give === '1');
+    const c = derive(ch, S.hb);
+    const P = ch.play;
+    /* Nutzertest 15.12.: Rückfrage vor dem Verbrauch, solange noch nichts gebucht ist */
+    if (give && outgoingResolutionOpen()) {
+      bannerToast('Offene Auswertung', 'Schliesse den vorherigen Dialog zuerst ab.');
+      return;
+    }
+    if (
+      !give &&
+      (P.hp == null || P.hp >= c.hpMax) &&
+      !confirm('Du hast volle TP. Trank trotzdem trinken?\nEr heilt nichts.')
+    )
+      return;
     if (typeof tSpend === 'function' && !tSpend(ch, 'b', d.name)) return;
     const r = rollExpr(d.drink);
     if (r.invalid) return;
-    const c = derive(ch, S.hb);
-    const P = ch.play;
+    if (give) {
+      XA.itQty({ dataset: { d: -1 } }, a, p, ch);
+      healPrompt(ch, r.total, d.name, false, { allowSelf: false });
+      return;
+    }
     if (!hpChange(ch, 'heal', r.total)) return;
     pushLog({
       label: d.name,
