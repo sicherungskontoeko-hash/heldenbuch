@@ -2915,7 +2915,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     multi,
     prayer: options.prayer === true,
     allowSelf: options.allowSelf !== false,
-    done: [],
+    done: Array.isArray(options.done) ? options.done.filter((x) => typeof x === 'string').slice(0, 20) : [],
     combatId: S.combat?.active ? S.combat.id : null,
     max: options.pool ? Number.MAX_SAFE_INTEGER : typeof multi === 'number' ? multi : 6,
     pool: options.pool ? amount : null,
@@ -3499,6 +3499,22 @@ for (const [id, f] of Object.entries(FOLLOW)) {
   });
 }
 
+/* Teilschäden für die Anfrage an die SL: nur gültige Aufteilungen (2–8 Teile, Summe = Betrag) */
+function dmgSplitParts(split, amount) {
+  const parts = Array.isArray(split?.parts)
+    ? split.parts
+    : split && !split.manual && Number.isSafeInteger(split.other) && Number.isSafeInteger(split.tooth)
+      ? [
+          { type: 'Übriger Schaden', amount: split.other },
+          { type: 'Nekrotisch', amount: split.tooth }
+        ]
+      : null;
+  if (!parts || parts.length < 2 || parts.length > 8) return null;
+  const ok = parts.every((p) => typeof p?.type === 'string' && Number.isSafeInteger(p.amount) && p.amount >= 0);
+  return ok && parts.reduce((s, p) => s + p.amount, 0) === amount
+    ? parts.map((p) => ({ type: p.type.slice(0, 40), amount: p.amount }))
+    : null;
+}
 /* ---------- Schaden auf ein Ziel anwenden (Spielleitung/Spieler bestätigt Resistenz usw.) ---------- */
 function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
   if (!Number.isSafeInteger(amount) || amount < 0 || amount > Math.floor(Number.MAX_SAFE_INTEGER / 2)) return false;
@@ -3526,7 +3542,9 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
         f: S.combat.id,
         a: amount,
         ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '',
-        ...(options && options.save ? { sv: options.save } : {})
+        ...(options && options.save ? { sv: options.save } : {}),
+        /* GT-04: getrennte Schadensarten mitschicken, damit die SL Resistenzen je Art sieht (ältere Versionen ignorieren p) */
+        ...(dmgSplitParts(split, amount) ? { p: dmgSplitParts(split, amount) } : {})
       }
     });
     if (typeof queueMe === 'function') queueMe();

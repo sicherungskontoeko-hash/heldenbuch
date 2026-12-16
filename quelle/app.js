@@ -2675,7 +2675,10 @@ function pushLog(e) {
     e.real = true;
   }
   S.echtSum = 0;
-  e.t = Date.now();
+  /* GT-01 (Grosstest 15.12.): Zeitstempel je Gerät eindeutig – er ist der Schlüssel beim Empfänger (uid:t);
+     mehrere Einträge in derselben Millisekunde (Flächenzauber an die SL) gingen sonst bis auf einen verloren */
+  e.t = Math.max(Date.now(), (pushLog.lastT || 0) + 1);
+  pushLog.lastT = e.t;
   /* GPT-04/09 (Audit 8.12.): Mitteilungen an Mitspieler (pub 'all': Heilung, Inspiration, Abfangen) und Hinweise an die
      SL (pub 'sl') gehen unabhängig von der freiwilligen Würfelfreigabe raus; gewöhnliche Würfe folgen weiter S.share/S.secret. */
   const pub = e.pub === 'all' || e.pub === 'sl' ? e.pub : '';
@@ -7940,9 +7943,9 @@ function openResume(n = 0) {
           pool: d.pool,
           full: d.full,
           cures: d.cures,
-          concRef: d.conc ? ch.play.conc : null
+          concRef: d.conc ? ch.play.conc : null,
+          done: d.done /* GT-06: schon geheilte Ziele gleich mitgeben, damit auch das erste Speichern sie enthält */
         });
-        if (S.healPend && Array.isArray(d.done)) S.healPend.done = d.done.filter((x) => typeof x === 'string');
       } else {
         const x = Object.assign(d, { owner: ch, turnRef: turnSt(ch), promptRev: orbPrompt.rev || 0 });
         delete x.ui;
@@ -8775,6 +8778,10 @@ function playerDoc(v) {
               r.nq.sv.dc >= 1 &&
               r.nq.sv.dc <= 40
                 ? { sv: { ab: r.nq.sv.ab.slice(0, 12), dc: r.nq.sv.dc, h: r.nq.sv.h ? 1 : 0 } }
+                : {}),
+              /* GT-04: Teilschäden je Schadensart */
+              ...(typeof dmgReqParts === 'function' && dmgReqParts(r.nq.p, r.nq.a)
+                ? { p: dmgReqParts(r.nq.p, r.nq.a) }
                 : {})
             }
           }
@@ -8906,6 +8913,7 @@ function joinCamp(v, silent) {
   S.campErr = '';
   campJoinedAt = Date.now();
   seen.clear();
+  if (typeof dmgDoneLoad === 'function') dmgDoneLoad(); /* GT-05: Merker anlegen, bevor Anfragen eintreffen */
   saveCampPref();
   if (!DB) {
     S.campErr = 'nodb';
@@ -8934,10 +8942,21 @@ function joinCamp(v, silent) {
             const k = uid + ':' + r.t;
             if (!seen.has(k)) {
               seen.add(k);
-              if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
+              /* GT-05: Schadensanfrage, die während des Neuladens der SL kam, wird nachgeholt (nur einmal, dmgDone*) */
+              if (
+                uid !== UID &&
+                r.t <= campJoinedAt &&
+                r.nq &&
+                isDM() &&
+                typeof dmgReqLate === 'function' &&
+                dmgReqLate(r)
+              )
+                dmgReqIncoming(Object.assign({ uid }, p), r);
+              else if (uid !== UID && r.t > campJoinedAt && (!r.secret || isDM())) {
                 if (!(typeof mobRollQuiet === 'function' && mobRollQuiet(uid, r))) miniToast(p, r);
                 if (typeof histAdd === 'function') histAdd(r, p.char, true);
-                if (r.nq && typeof dmgReqIncoming === 'function') dmgReqIncoming(p, r); /* PO 15.12. */
+                if (r.nq && typeof dmgReqIncoming === 'function')
+                  dmgReqIncoming(Object.assign({ uid }, p), r); /* PO 15.12. */
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
                 if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
