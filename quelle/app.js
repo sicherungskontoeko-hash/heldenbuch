@@ -5366,7 +5366,6 @@ function renderBuild(c) {
         '<h2>Zauber</h2><p class="empty">' +
         c.classLabel +
         ' wirkt keine Zauber' +
-        (ch.cls === 'fig' || ch.cls === 'rog' ? '' : '') +
         '. Zauber aus Spezies oder Talenten erscheinen hier automatisch.</p>';
     if (sc.has) {
       body +=
@@ -5506,7 +5505,6 @@ function renderBuild(c) {
     body +=
       '<div class="chips">' +
       chip(ch.shield, 'Schild (+2)', 'data-act="flip" data-path="shield"') +
-      (ch.shield ? '' : '') +
       chip(ch.mageArmor, 'Magierrüstung aktiv', 'data-act="flip" data-path="mageArmor"') +
       '</div>' +
       (ch.shield

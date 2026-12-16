@@ -3499,22 +3499,6 @@ for (const [id, f] of Object.entries(FOLLOW)) {
   });
 }
 
-/* Teilschäden für die Anfrage an die SL: nur gültige Aufteilungen (2–8 Teile, Summe = Betrag) */
-function dmgSplitParts(split, amount) {
-  const parts = Array.isArray(split?.parts)
-    ? split.parts
-    : split && !split.manual && Number.isSafeInteger(split.other) && Number.isSafeInteger(split.tooth)
-      ? [
-          { type: 'Übriger Schaden', amount: split.other },
-          { type: 'Nekrotisch', amount: split.tooth }
-        ]
-      : null;
-  if (!parts || parts.length < 2 || parts.length > 8) return null;
-  const ok = parts.every((p) => typeof p?.type === 'string' && Number.isSafeInteger(p.amount) && p.amount >= 0);
-  return ok && parts.reduce((s, p) => s + p.amount, 0) === amount
-    ? parts.map((p) => ({ type: p.type.slice(0, 40), amount: p.amount }))
-    : null;
-}
 /* ---------- Schaden auf ein Ziel anwenden (Spielleitung/Spieler bestätigt Resistenz usw.) ---------- */
 function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
   if (!Number.isSafeInteger(amount) || amount < 0 || amount > Math.floor(Number.MAX_SAFE_INTEGER / 2)) return false;
@@ -3528,6 +3512,19 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
     if (cb) cb();
     return false;
   }
+  const parts = Array.isArray(split?.parts)
+    ? split.parts
+    : split && !split.manual
+      ? [
+          { type: 'Übriger Schaden', amount: split.other },
+          { type: 'Nekrotisch', amount: split.tooth }
+        ]
+      : [];
+  const validSplit =
+    parts.length >= 2 &&
+    parts.length <= 8 &&
+    parts.every((p) => typeof p?.type === 'string' && Number.isSafeInteger(p.amount) && p.amount >= 0) &&
+    parts.reduce((sum, p) => sum + p.amount, 0) === amount;
   /* PO 15.12.: Mit Spielleitung am Tisch trägt die SL den Schaden ein (Spieler sehen keine Gegner-TP, RK, Resistenzen).
      Der Spieler schickt eine Anfrage (Verlaufseintrag nur an die SL, Feld nq); die SL wählt Verfehlt/Halb/Voll/Doppelt. */
   if (S.meta?.dm && !isDM() && onlineFight() && !t.ally) {
@@ -3544,7 +3541,7 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
         ty: typeof dtype === 'string' ? dtype.slice(0, 40) : '',
         ...(options && options.save ? { sv: options.save } : {}),
         /* GT-04: getrennte Schadensarten mitschicken, damit die SL Resistenzen je Art sieht (ältere Versionen ignorieren p) */
-        ...(dmgSplitParts(split, amount) ? { p: dmgSplitParts(split, amount) } : {})
+        ...(validSplit ? { p: parts.map((p) => ({ type: p.type.slice(0, 40), amount: p.amount })) } : {})
       }
     });
     if (typeof queueMe === 'function') queueMe();
@@ -3552,19 +3549,6 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
     if (cb) cb();
     return true;
   }
-  const parts = Array.isArray(split?.parts)
-    ? split.parts
-    : split && !split.manual
-      ? [
-          { type: 'Übriger Schaden', amount: split.other },
-          { type: 'Nekrotisch', amount: split.tooth }
-        ]
-      : [];
-  const validSplit =
-    parts.length >= 2 &&
-    parts.length <= 8 &&
-    parts.every((p) => typeof p?.type === 'string' && Number.isSafeInteger(p.amount) && p.amount >= 0) &&
-    parts.reduce((sum, p) => sum + p.amount, 0) === amount;
   const fields = parts.map((p, i) => ({
     ...p,
     id: Array.isArray(split?.parts) ? 'applyPart' + i : i === 0 ? 'applyOther' : 'applyTooth'

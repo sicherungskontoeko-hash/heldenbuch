@@ -1551,9 +1551,10 @@ function dmgReqIncoming(p, r) {
     label: String(r.label || ''),
     t: r.t,
     k: dmgReqKey(p, r),
-    ...(nvPlain(q.sv) ? { sv: q.sv } : {}),
-    ...(dmgReqParts(q.p, q.a) ? { p: dmgReqParts(q.p, q.a) } : {})
+    ...(nvPlain(q.sv) ? { sv: q.sv } : {})
   };
+  const parts = dmgReqParts(q.p, q.a);
+  if (parts) h.p = parts;
   if (!dmgReqNpc(h) || dmgDoneHas(h.k) || (S.dmgQ || []).some((x) => x.k === h.k)) return;
   /* W20 desselben Spielers kurz davor: der Angriffswurf – einer mit demselben Namen (Waffe) vor dem jüngsten (GT-07) */
   const w20 = (p.rolls || [])
@@ -1566,9 +1567,10 @@ function dmgReqIncoming(p, r) {
 }
 /* Grosstest GT (ChatGPT 15.12.): Schlüssel je Anfrage (Gerät + Zeitstempel). Erledigte Anfragen merkt sich das SL-Gerät je Raum,
    damit eine nach dem Neuladen der SL nachgereichte Anfrage ankommt, eine erledigte aber nicht zweimal (GT-05). */
+/* p.uid gibt der Empfang mit (Schlüssel der Mitspielerliste) */
 function dmgReqKey(p, r) {
   return String(p.uid || p.char || '') + ':' + r.t;
-} /* p.uid: vom Empfang mitgegeben */
+}
 function dmgDoneLoad() {
   const k = 'hb_dmgdone_' + (S.camp || '');
   let d = null;
