@@ -8855,8 +8855,8 @@ function playerDoc(v) {
         ['id', 't', 'x'],
         false
       ),
-      20
-    )(x, q).slice(-20)
+      100
+    )(x, q).slice(-100)
   );
   for (const k of ['dead', 'deathFinal', 'dodge']) take(k, NV.bool);
   for (const k of ['deadAt', 'diceAt', 't']) take(k, NV_T);

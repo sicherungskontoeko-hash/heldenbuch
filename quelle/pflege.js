@@ -86,7 +86,7 @@ setTimeout(pfBkCheck, window.__hbBkTest ? 300 : 1500);
 
 /* ---------- Stolpersteine: was am Spielabend gestört hat, mit Ort und Zeit ---------- */
 const ST_KEY = 'hb_stolper',
-  ST_MAX = 100;
+  ST_MAX = 300; /* Testabend 16.12.: mehr Platz für motivierte Mitspieler */
 const ST_VIEW = {
   sheet: 'Bogen',
   build: 'Erschaffung',
@@ -153,8 +153,8 @@ const stTime = (t) => {
 /* Rückmeldung (PO 29.11.): Art, Absender und Weitergabe an die Spielleitung über das Spielerdokument am Tisch.
    Technische Kennungen (stOpen, 'stolper', hb_stolper) bleiben, damit vorhandene Einträge erhalten bleiben. */
 const ST_KIND = { bug: '🐞 Fehler', wunsch: '💡 Wunsch', hinweis: '📝 Hinweis', regel: '📜 Regelfrage' };
-const ST_SEND = 20,
-  FB_MAX = 500,
+const ST_SEND = 100,
+  FB_MAX = 1500,
   FB_KEY = (camp) => 'hb_fb_' + camp;
 const stKind = (k) => ST_KIND[k] || ST_KIND.hinweis;
 function stBy() {
