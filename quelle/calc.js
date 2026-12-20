@@ -131,7 +131,11 @@ function featById(id, hb) {
   return FEATS[id] || null;
 }
 
+/* PO 20.12.: Volk und Hintergrund starten leer – bis zur Wahl zählt nichts davon */
+const SP_NONE = { name: 'Volk', size: '–', speed: 9, dv: 0, traits: () => [] };
+const BG_NONE = { name: 'Hintergrund', abil: [], feat: '', skills: [], tool: '', equip: '' };
 function bgOf(ch) {
+  if (!ch.bg) return BG_NONE;
   if (ch.bg === 'custom' || ch.bg.startsWith('hb:')) {
     const src = ch.bg === 'custom' ? ch.bgCustom : null;
     if (src)
@@ -274,10 +278,12 @@ function derive(ch, hb) {
     e.subSpells = chosen ? chosen.spells : C.subs ? null : C.sub.spells;
   }
   const subOf = (id) => (classList.find((e) => e.id === id) || {}).subId;
-  const sp = SPECIES[ch.species] || SPECIES.human;
+  const sp = SPECIES[ch.species] || (ch.species === '' ? SP_NONE : SPECIES.human);
   const bg = bgOf(ch);
   const pb = 2 + Math.floor((L - 1) / 4);
   const warn = warn0;
+  if (ch.species === '') warn.push('Volk wählen.');
+  if (!ch.bg) warn.push('Hintergrund wählen.');
   const c = {
     char: ch,
     level: L,
@@ -397,7 +403,7 @@ function derive(ch, hb) {
   const okBg =
     (ch.bgMode === '21' && bgVals.sort().join() === '1,2') ||
     (ch.bgMode === '111' && bgVals.length === 3 && bgVals.every((x) => x === 1));
-  if (!okBg)
+  if (!okBg && ch.bg)
     warn.push(
       'Hintergrund-Boni verteilen: ' +
         (ch.bgMode === '21' ? '+2 und +1' : '+1/+1/+1') +

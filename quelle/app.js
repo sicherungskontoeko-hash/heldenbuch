@@ -4796,7 +4796,7 @@ function renderBuild(c) {
   }
   if (st === 1) {
     body +=
-      '<h2>Spezies</h2>' +
+      '<h2 id="a-species">Spezies</h2>' +
       buildFilterHtml('buildSpeciesQ', 'Völker durchsuchen') +
       '<div class="cards pics sp">' +
       Object.entries(SPECIES)
@@ -4880,7 +4880,7 @@ function renderBuild(c) {
         miPicker(c, 'human');
     body += featList(c.features.filter((f) => f.src === sp.name));
     body +=
-      '<h2>Hintergrund</h2>' +
+      '<h2 id="a-bg">Hintergrund</h2>' +
       (() => {
         const best = bgSuggest(c);
         return best && best !== ch.bg && ch.bg !== 'custom'
@@ -4890,9 +4890,9 @@ function renderBuild(c) {
               esc(BACKGROUNDS[best].name) +
               '</b>: Es kann ' +
               BACKGROUNDS[best].abil.map((a) => AB_DE[a]).join(', ') +
-              ' steigern. Gewählt ist ' +
-              esc(bgOf(ch).name) +
-              '. <button class="btn ghost sm" data-act="setBg" data-arg="' +
+              ' steigern.' +
+              (ch.bg ? ' Gewählt ist ' + esc(bgOf(ch).name) + '.' : '') +
+              ' <button class="btn ghost sm" data-act="setBg" data-arg="' +
               esc(best) +
               '">' +
               esc(BACKGROUNDS[best].name) +
@@ -4957,74 +4957,79 @@ function renderBuild(c) {
         '</div></div>';
     }
     const bg = c.bg;
-    body +=
-      '<h3 id="a-bgplus">Attributsboni aus „' +
-      esc(bg.name) +
-      '“</h3><div class="chips">' +
-      chip(ch.bgMode === '21', '+2 und +1', 'data-act="bgMode" data-arg="21"') +
-      chip(ch.bgMode === '111', '+1 / +1 / +1', 'data-act="bgMode" data-arg="111"') +
-      '</div>';
-    body +=
-      '<div class="bgplus">' +
-      (bg.abil || [])
-        .map(
-          (a) =>
-            '<div class="bp"><span>' +
-            AB_DE[a] +
-            '</span><div class="chips">' +
-            (ch.bgMode === '21' ? [0, 1, 2] : [0, 1])
-              .map((v) =>
-                chip(
-                  (+ch.bgPlus[a] || 0) === v,
-                  v ? '+' + v : '0',
-                  'data-act="bgPlus" data-path="' + esc(a) + '" data-val="' + esc(v) + '"'
+    if (!ch.bg)
+      body +=
+        '<p class="hint">Noch kein Hintergrund gewählt. Er gibt dir Attributsboni, zwei Fertigkeiten und ein Herkunftstalent.</p>';
+    else {
+      body +=
+        '<h3 id="a-bgplus">Attributsboni aus „' +
+        esc(bg.name) +
+        '“</h3><div class="chips">' +
+        chip(ch.bgMode === '21', '+2 und +1', 'data-act="bgMode" data-arg="21"') +
+        chip(ch.bgMode === '111', '+1 / +1 / +1', 'data-act="bgMode" data-arg="111"') +
+        '</div>';
+      body +=
+        '<div class="bgplus">' +
+        (bg.abil || [])
+          .map(
+            (a) =>
+              '<div class="bp"><span>' +
+              AB_DE[a] +
+              '</span><div class="chips">' +
+              (ch.bgMode === '21' ? [0, 1, 2] : [0, 1])
+                .map((v) =>
+                  chip(
+                    (+ch.bgPlus[a] || 0) === v,
+                    v ? '+' + v : '0',
+                    'data-act="bgPlus" data-path="' + esc(a) + '" data-val="' + esc(v) + '"'
+                  )
                 )
-              )
-              .join('') +
-            '</div></div>'
-        )
-        .join('') +
-      '</div>';
-    /* Herkunftstalent: laut Regeln fest an den Hintergrund gebunden; frei wählbar nur als Hausregel (Regeloptionen) */
-    if (ch.bg !== 'custom' && featById(bg.feat, hb)) {
-      const own = BACKGROUNDS[ch.bg] ? FEATS[BACKGROUNDS[ch.bg].feat] : null;
-      const swapped = ch.bgFeat && BACKGROUNDS[ch.bg] && ch.bgFeat !== BACKGROUNDS[ch.bg].feat;
-      if (rule('bgfeat') && !swapped)
-        body +=
-          '<div class="row"><div class="fld"><span>Herkunftstalent</span><b class="fixed">' +
-          esc(featById(bg.feat, hb).name) +
-          '</b></div></div><p class="hint">' +
-          esc(featById(bg.feat, hb).text) +
-          ' <em>(Gehört fest zu ' +
-          esc(bg.name) +
-          '. Ein anderes Talent: «Eigener Hintergrund» oder unter Mehr › Hausregeln › Regeloptionen freischalten.)</em></p>';
-      else
-        body +=
-          '<div class="row">' +
-          field('Herkunftstalent', sel('bgFeat', ch.bgFeat || bg.feat, featOptions('origin', hb))) +
-          '</div><p class="hint">' +
-          esc(featById(ch.bgFeat || bg.feat, hb).text) +
-          (own
-            ? ' <em>(Laut Regeln gehört „' +
-              esc(own.name) +
-              '“ zu ' +
-              esc(bg.name) +
-              ' – ein anderes Talent zu wählen ist eine Hausregel.)</em>'
-            : '') +
-          '</p>' +
-          (swapped && rule('bgfeat')
-            ? '<p class="hint warnc">Dieser Held hat ein anderes Herkunftstalent als sein Hintergrund vorsieht. <button type="button" class="link" data-act="bgFeatReset">Auf „' +
-              esc(own ? own.name : '') +
-              '“ zurücksetzen</button></p>'
-            : '');
+                .join('') +
+              '</div></div>'
+          )
+          .join('') +
+        '</div>';
+      /* Herkunftstalent: laut Regeln fest an den Hintergrund gebunden; frei wählbar nur als Hausregel (Regeloptionen) */
+      if (ch.bg !== 'custom' && featById(bg.feat, hb)) {
+        const own = BACKGROUNDS[ch.bg] ? FEATS[BACKGROUNDS[ch.bg].feat] : null;
+        const swapped = ch.bgFeat && BACKGROUNDS[ch.bg] && ch.bgFeat !== BACKGROUNDS[ch.bg].feat;
+        if (rule('bgfeat') && !swapped)
+          body +=
+            '<div class="row"><div class="fld"><span>Herkunftstalent</span><b class="fixed">' +
+            esc(featById(bg.feat, hb).name) +
+            '</b></div></div><p class="hint">' +
+            esc(featById(bg.feat, hb).text) +
+            ' <em>(Gehört fest zu ' +
+            esc(bg.name) +
+            '. Ein anderes Talent: «Eigener Hintergrund» oder unter Mehr › Hausregeln › Regeloptionen freischalten.)</em></p>';
+        else
+          body +=
+            '<div class="row">' +
+            field('Herkunftstalent', sel('bgFeat', ch.bgFeat || bg.feat, featOptions('origin', hb))) +
+            '</div><p class="hint">' +
+            esc(featById(ch.bgFeat || bg.feat, hb).text) +
+            (own
+              ? ' <em>(Laut Regeln gehört „' +
+                esc(own.name) +
+                '“ zu ' +
+                esc(bg.name) +
+                ' – ein anderes Talent zu wählen ist eine Hausregel.)</em>'
+              : '') +
+            '</p>' +
+            (swapped && rule('bgfeat')
+              ? '<p class="hint warnc">Dieser Held hat ein anderes Herkunftstalent als sein Hintergrund vorsieht. <button type="button" class="link" data-act="bgFeatReset">Auf „' +
+                esc(own ? own.name : '') +
+                '“ zurücksetzen</button></p>'
+              : '');
+      }
+      body +=
+        '<p class="hint">Fertigkeiten: ' +
+        (bg.skills || []).map((s) => SKILLS[s][0]).join(', ') +
+        (bg.tool ? ' · Werkzeug: ' + bg.tool : '') +
+        (bg.equip ? '<br>Ausrüstung: ' + bg.equip : '') +
+        '</p>';
+      body += miPicker(c, 'bg');
     }
-    body +=
-      '<p class="hint">Fertigkeiten: ' +
-      (bg.skills || []).map((s) => SKILLS[s][0]).join(', ') +
-      (bg.tool ? ' · Werkzeug: ' + bg.tool : '') +
-      (bg.equip ? '<br>Ausrüstung: ' + bg.equip : '') +
-      '</p>';
-    body += miPicker(c, 'bg');
   }
   if (st === 2) {
     body +=
@@ -11704,6 +11709,8 @@ function warnTarget(c, w) {
   if (/^Kampfstil/.test(w)) return [3, 'a-style'];
   if (/^Einstimmung/.test(w)) return [5, 'a-items'];
   if (/^Hintergrund-Boni/.test(w)) return [1, 'a-bgplus'];
+  if (/^Volk wählen/.test(w)) return [1, 'a-species'];
+  if (/^Hintergrund wählen/.test(w)) return [1, 'a-bg'];
   if (/^(Punktekauf|Standardwerte|4W6 würfeln|Basiswerte)/.test(w)) return [2, 'a-abil'];
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
@@ -12261,7 +12268,8 @@ document.addEventListener('click', (ev) => {
       window.scrollTo(0, 0);
     },
     newChar: () => {
-      const n = newChar({ name: 'Neuer Held' });
+      /* PO 20.12.: Volk und Hintergrund frei wählen, nichts vorgeben */
+      const n = newChar({ name: 'Neuer Held', species: '', bg: '', bgPlus: {} });
       n.building = true; /* PO 12.12.: im Bau, bis «Losspielen» */
       S.chars[n.id] = n;
       S.cur = n.id;

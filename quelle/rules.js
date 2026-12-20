@@ -925,7 +925,7 @@ function validateChar(o) {
       }
   }
   if (o.building !== undefined && typeof o.building !== 'boolean') e.push('„building“ muss ja/nein sein.');
-  if (o.species !== undefined && !nvOwn(SPECIES, o.species))
+  if (o.species !== undefined && o.species !== '' /* PO 20.12.: noch nicht gewählt */ && !nvOwn(SPECIES, o.species))
     e.push('Unbekannte Spezies „' + String(o.species).slice(0, 40) + '“.');
   for (const k of [
     'multi',

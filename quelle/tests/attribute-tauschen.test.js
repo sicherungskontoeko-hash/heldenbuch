@@ -99,6 +99,41 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await p.click('[data-act="method"][data-arg="manual"]');
   s = await st();
   T('Wechsel zu «Frei eingeben» nach Leeren: alle Attribute 8, keine leeren Felder', ['str', 'dex', 'con', 'int', 'wis', 'cha'].every((a) => s.base[a] === 8), s);
+  /* PO 20.12.: Neuer Held über den Knopf – Volk, Hintergrund und Herkunftstalent nicht vorgewählt */
+  const nh = await p.evaluate(() => {
+    S.chars = {};
+    S.cur = null;
+    S.view = 'heroes';
+    render();
+    const b = [...document.querySelectorAll('[data-act="newChar"]')][0];
+    if (!b) return { noBtn: true };
+    b.click();
+    const h = cur();
+    const w = derive(h, S.hb).warn;
+    S.step = 1;
+    render();
+    const on = [...document.querySelectorAll('.card.on')].map((x) => x.textContent.trim().slice(0, 20));
+    const hint = /Noch kein Hintergrund gewählt/.test(document.body.innerText);
+    goWarn(derive(h, S.hb), 'Hintergrund wählen.');
+    const toBg = S.step === 1;
+    const valid = validateChar(JSON.parse(JSON.stringify(h)));
+    return { valid, sp: h.species, bg: h.bg, hf: h.humanFeat, plus: h.bgPlus, w: w.slice(0, 3), on, hint, toBg };
+  });
+  T(
+    'Neuer Held: Volk und Hintergrund leer, keine Boni, offene Punkte «Volk wählen» und «Hintergrund wählen»',
+    nh.sp === '' && nh.bg === '' && !Object.keys(nh.plus || {}).length && nh.w.includes('Volk wählen.') && nh.w.includes('Hintergrund wählen.') && !(nh.valid || []).length,
+    nh
+  );
+  T('Herkunft: keine Volk- oder Hintergrundkarte vorgewählt, Hinweis sichtbar, offener Punkt führt hin', nh.hint && nh.toBg && !nh.on.some((x) => /Mensch|Soldat/.test(x)), nh);
+  const pk = await p.evaluate(() => {
+    document.querySelector('[data-act="setSpecies"][data-arg="human"]').click();
+    document.querySelector('[data-act="setBg"][data-arg="sage"]').click();
+    const h = cur(),
+      c = derive(h, S.hb);
+    return { sp: h.species, bg: h.bg, hf: h.humanFeat, w: c.warn.filter((x) => /Volk|Hintergrund wählen|Herkunftstalent/.test(x)), valid: validateChar(JSON.parse(JSON.stringify(h))) };
+  });
+  T('Mensch gewählt: Herkunftstalent bleibt offen («Mensch (Vielseitig): Herkunftstalent wählen.»)', pk.sp === 'human' && pk.hf === '' && pk.w.join() === 'Mensch (Vielseitig): Herkunftstalent wählen.', pk);
+  T('Hintergrund gewählt: «Hintergrund wählen» weg, Weiser gesetzt', pk.bg === 'sage' && !pk.w.some((x) => /^Hintergrund wählen/.test(x)), pk);
   T('Keine Seitenfehler', !errors.length, errors);
   console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
   await b.close();
