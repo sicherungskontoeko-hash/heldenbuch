@@ -4870,8 +4870,11 @@ function renderBuild(c) {
         '</div>';
     if (sp.bonusFeat)
       body +=
-        '<div class="row">' +
-        field('Herkunftstalent (Vielseitig)', sel('humanFeat', ch.humanFeat, featOptions('origin', hb))) +
+        '<div class="row" id="a-hfeat">' +
+        field(
+          'Herkunftstalent (Vielseitig)',
+          sel('humanFeat', ch.humanFeat || '', [['', '— Talent wählen —']].concat(featOptions('origin', hb)))
+        ) +
         '</div>' +
         (featById(ch.humanFeat, hb) ? '<p class="hint">' + esc(featById(ch.humanFeat, hb).text) + '</p>' : '') +
         miPicker(c, 'human');
@@ -4923,7 +4926,11 @@ function renderBuild(c) {
       body +=
         '<div class="box"><div class="row">' +
         field('Name', txt('bgCustom.name', bc.name, 'z. B. Schmied')) +
-        field('Herkunftstalent', sel('bgCustom.feat', bc.feat, featOptions('origin', hb))) +
+        '<span id="a-bgfeat"></span>' +
+        field(
+          'Herkunftstalent',
+          sel('bgCustom.feat', bc.feat || '', [['', '— Talent wählen —']].concat(featOptions('origin', hb)))
+        ) +
         '</div>' +
         '<h4>Drei Attribute</h4><div class="chips">' +
         AB.map((a) =>
@@ -11714,6 +11721,8 @@ function warnTarget(c, w) {
     const slot = x ? (x.slot === 'asi' ? 'asi' + x.lv : x.slot) : 'bg';
     return [slot.startsWith('asi') ? 2 : 1, 'a-mi-' + slot];
   }
+  if (/\(Vielseitig\): Herkunftstalent wählen/.test(w)) return [1, 'a-hfeat'];
+  if (/^Eigener Hintergrund: Herkunftstalent/.test(w)) return [1, 'a-bgfeat'];
   if (w.startsWith(c.sp.name + ':')) return [1, 'a-spskill'];
   if (/Fertigkeit/.test(w)) return [3, 'a-skills'];
   return [0, null];
