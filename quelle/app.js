@@ -597,6 +597,58 @@ function abilAuto(ch, cls) {
   order.forEach((a, i) => (b[a] = sorted[i]));
   return b;
 }
+/* PO 20.12.: Standard- und 4W6-Werte bilden einen Vorrat. Wählen tauscht mit dem Attribut, das den Wert schon hat;
+   «Selbst verteilen» leert alle Attribute (fehlende Werte rechnet derive als 8, «Losspielen» fragt nach). */
+function abilPool(ch) {
+  if (ch.method === 'roll') return abilRolled(ch);
+  if (ch.method === 'standard') return ABIL_STD.slice();
+  return null;
+}
+function abilPick(ch, k, v) {
+  const pool = abilPool(ch);
+  if (!pool || !AB.includes(k)) return false;
+  ch.base = ch.base && typeof ch.base === 'object' ? ch.base : {};
+  if (!v) {
+    delete ch.base[k];
+    return true;
+  }
+  if (!pool.includes(v)) return true;
+  const old = +ch.base[k];
+  const others = AB.filter((a) => a !== k && +ch.base[a] === v);
+  if (others.length && pool.filter((x) => x === v).length <= others.length) {
+    if (pool.includes(old)) ch.base[others[0]] = old;
+    else delete ch.base[others[0]];
+  }
+  ch.base[k] = v;
+  return true;
+}
+/* Vorrat anzeigen: freie Werte hervorgehoben, vergebene mit Attributkürzel */
+function abilPoolHtml(ch, pool) {
+  const slots = pool
+    .slice()
+    .sort((x, y) => y - x)
+    .map((v) => ({ v, a: null }));
+  AB.forEach((a) => {
+    const s = slots.find((x) => !x.a && x.v === +ch.base[a]);
+    if (s) s.a = a;
+  });
+  return (
+    '<div class="abpool" aria-label="Werte zum Verteilen">' +
+    slots
+      .map(
+        (x) =>
+          '<span class="abpv' +
+          (x.a ? ' used' : '') +
+          '">' +
+          x.v +
+          '<small>' +
+          (x.a ? AB_K[x.a] : 'frei') +
+          '</small></span>'
+      )
+      .join('') +
+    '</div>'
+  );
+}
 const abilSame = (a, b) => !!a && !!b && AB.every((k) => +a[k] === +b[k]);
 function bgAutoPlus(ch, cls) {
   const b = bgOf(ch),
@@ -4982,50 +5034,49 @@ function renderBuild(c) {
     if (ch.method === 'pointbuy')
       body +=
         '<p class="hint">Punkte: <b>' + (c.pointsUsed ?? 0) + '</b> / 27 · Werte 8–15, 14 kostet 7, 15 kostet 9.</p>';
-    if (ch.method === 'standard')
+    /* Rückmeldung 1.12.: 4W6 würfeln, tiefsten Würfel streichen, die sechs Werte frei verteilen */
+    const rolled = abilRolled(ch);
+    const pool = abilPool(ch);
+    if (ch.method === 'roll' && !rolled)
       body +=
-        '<p class="hint">Verteile 15, 14, 13, 12, 10 und 8. Für ' +
+        '<p class="hint">Die App würfelt sechsmal 4W6 und streicht jedes Mal den tiefsten Würfel. Die sechs Werte verteilst du danach auf die Attribute; die App setzt die höchsten zuerst auf die wichtigsten Attribute deiner Klasse.</p><div class="chips"><button class="btn" data-act="rollAbil">Sechs Werte würfeln</button></div>';
+    if (pool) {
+      const empty = AB.some((a) => !(+ch.base[a] > 0));
+      body +=
+        '<p class="hint">' +
+        (ch.method === 'roll' ? 'Gewürfelt' : 'Standardwerte') +
+        ': Jeden Wert genau einmal verteilen. Wählst du bei einem Attribut einen Wert, der schon vergeben ist, tauschen die beiden. Für ' +
         c.cls.name +
         ' zuerst ' +
         c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
-        '.</p>';
-    /* Rückmeldung 1.12.: 4W6 würfeln, tiefsten Würfel streichen, die sechs Werte frei verteilen */
-    const rolled = abilRolled(ch);
-    if (ch.method === 'roll')
-      body += rolled
-        ? '<p class="hint">Gewürfelt: <b>' +
-          rolled
-            .slice()
-            .sort((x, y) => y - x)
-            .join(', ') +
-          '</b>. Verteile jeden Wert genau einmal; für ' +
-          c.cls.name +
-          ' zuerst ' +
-          c.cls.prim.map((a) => AB_DE[a]).join(' und ') +
-          '.</p><div class="chips"><button class="btn ghost sm" data-act="rollAbil" data-confirm="Neu würfeln? Die bisherigen sechs Werte gehen verloren. Würfle nur neu, wenn die SL einverstanden ist.">Neu würfeln</button></div>'
-        : '<p class="hint">Die App würfelt sechsmal 4W6 und streicht jedes Mal den tiefsten Würfel. Die sechs Werte verteilst du danach auf die Attribute; die App setzt die höchsten zuerst auf die wichtigsten Attribute deiner Klasse.</p><div class="chips"><button class="btn" data-act="rollAbil">Sechs Werte würfeln</button></div>';
+        '.</p>' +
+        abilPoolHtml(ch, pool) +
+        '<div class="chips">' +
+        (AB.some((a) => +ch.base[a] > 0)
+          ? '<button class="btn ghost sm" data-act="abilClear">Selbst verteilen</button>'
+          : '') +
+        (empty || !abilSame(ch.base, abilAuto(ch, ch.cls))
+          ? '<button class="btn ghost sm" data-act="abilSuggest">Vorschlag übernehmen</button>'
+          : '') +
+        (ch.method === 'roll'
+          ? '<button class="btn ghost sm" data-act="rollAbil" data-confirm="Neu würfeln? Die bisherigen sechs Werte gehen verloren. Würfle nur neu, wenn die SL einverstanden ist.">Neu würfeln</button>'
+          : '') +
+        '</div>';
+    }
     if (ch.method === 'manual')
       body += '<p class="hint">Trage Werte von 3 bis 20 ein, zum Beispiel mit echten Würfeln gewürfelte.</p>';
     body +=
       '<div class="abgrid" id="a-abil">' +
       AB.map((a) => {
         let inp;
-        if (ch.method === 'standard')
+        if (pool)
           inp = sel(
             'base.' + a,
-            ch.base[a],
-            [15, 14, 13, 12, 10, 8].map((v) => [v, v]),
+            +ch.base[a] > 0 ? ch.base[a] : '',
+            [['', '–']].concat([...new Set(pool)].sort((x, y) => y - x).map((v) => [v, v])),
             'data-type="num" aria-label="' + AB_DE[a] + '"'
           );
-        else if (ch.method === 'roll')
-          inp = rolled
-            ? sel(
-                'base.' + a,
-                ch.base[a],
-                [...new Set(rolled)].sort((x, y) => y - x).map((v) => [v, v]),
-                'data-type="num" aria-label="' + AB_DE[a] + '"'
-              )
-            : '<b>–</b>';
+        else if (ch.method === 'roll') inp = '<b>–</b>';
         else if (ch.method === 'pointbuy')
           inp =
             '<div class="stepper"><button data-act="pb" data-path="' +
@@ -5047,11 +5098,9 @@ function renderBuild(c) {
           ii('ab', a, AB_DE[a]) +
           '</span>' +
           inp +
-          '<div class="abres"><b>' +
-          c.abil[a] +
-          '</b><span>' +
-          sgn(c.mod[a]) +
-          '</span></div><small>' +
+          (pool && !(+ch.base[a] > 0)
+            ? '<div class="abres"><b>–</b><span></span></div><small>' /* noch nicht verteilt */
+            : '<div class="abres"><b>' + c.abil[a] + '</b><span>' + sgn(c.mod[a]) + '</span></div><small>') +
           c.breakdown[a].slice(1).join(' · ') +
           '</small></div>'
         );
@@ -12435,6 +12484,7 @@ document.addEventListener('click', (ev) => {
       if (arg === 'standard') ch.base = abilAuto(ch, ch.cls); /* PO 9.12.: Standardwerte nach Empfehlung der Klasse */
       if (arg === 'pointbuy') ch.base = back ? { ...back } : { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
       if (arg === 'manual' && back) ch.base = { ...back };
+      if (arg === 'manual') AB.forEach((a) => +ch.base[a] > 0 || (ch.base[a] = 8)); /* nach «Selbst verteilen» */
       if (arg === 'roll' && abilRolled(ch)) abilAssign(ch, abilRolled(ch));
       commit();
     },
@@ -12459,6 +12509,16 @@ document.addEventListener('click', (ev) => {
       ch.rolled = vals;
       abilAssign(ch, vals);
       pushLog({ label: 'Attributswerte (4W6, tiefsten streichen)', total: Math.max(...vals), detail: det.join(' · ') });
+      commit();
+    },
+    abilClear: () => {
+      if (!abilPool(ch)) return;
+      ch.base = {};
+      commit();
+    },
+    abilSuggest: () => {
+      if (!abilPool(ch)) return;
+      ch.base = abilAuto(ch, ch.cls);
       commit();
     },
     pb: () => {
@@ -13200,7 +13260,8 @@ function onBind(ev) {
   let v = t.value;
   if (t.dataset.type === 'num') v = v === '' ? 0 : +v;
   /* Nutzertest 15.12.: Zahlenfelder halten ihre Grenzen ein (z. B. Magiebonus 999 ergab RK 1016, INT 0 zeigte 0 und rechnete 8) */
-  if (t.dataset.type === 'num' && ev.type === 'change') {
+  /* Nur Eingabefelder haben min/max; Auswahlfelder (Standard-/4W6-Werte) ergaben sonst NaN (PO 20.12.) */
+  if (t.dataset.type === 'num' && ev.type === 'change' && t.tagName === 'INPUT') {
     const lo = t.min !== '' ? +t.min : -Infinity,
       hi = t.max !== '' ? +t.max : Infinity;
     const w = !Number.isFinite(v) ? (Number.isFinite(lo) ? lo : 0) : Math.min(hi, Math.max(lo, v));
@@ -13222,6 +13283,11 @@ function onBind(ev) {
   }
   const ch = cur();
   if (!ch) return;
+  const bm = /^base\.(\w+)$/.exec(p);
+  if (bm && t.tagName === 'SELECT' && abilPick(ch, bm[1], v)) {
+    commit();
+    return;
+  }
   setP(ch, p, v);
   if (p === 'name' && !String(v).trim()) ch.name = 'Neuer Held';
   if (p === 'name')

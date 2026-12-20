@@ -267,6 +267,7 @@ run "Grosstest 15.12.: Schadensanfragen an die SL gehen nicht verloren, Teilsch�
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js
+run "Attributswerte: Vorrat, Tauschen, Selbst verteilen (attribute-tauschen.test.js)" node tests/attribute-tauschen.test.js
 run "Audit 9.12.: SL-Rückfrage, Tippen, Sicherung, Kampfstand, Raumcode, Heldenbau, Urwissen (audit-vorabend.test.js)" node tests/audit-vorabend.test.js
 run "GK-08 Grosse verschlüsselte Nachrichten (gk-b64.test.js)" node tests/gk-b64.test.js
 run "Audit 4.12. FC-002/003/005/008/020: Übertragung und Raumwechsel (audit-fc.test.js)" node tests/audit-fc.test.js
