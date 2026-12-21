@@ -34,7 +34,7 @@ const lage = () => { const box = (s) => { const e = document.querySelector(s); i
     if (PC_VORHER[k]) T(k + ': PC unverändert (erste Klassenkarte ' + PC_VORHER[k] + ' ± 2 px)', m.karte && Math.abs(m.karte.y - PC_VORHER[k]) <= 2, m.karte);
     if (mob) {
       T(k + ': Zusammenfassung eingeklappt ≤ 60 px', m.summary && m.summary.h <= 60, m.summary);
-      T(k + ': ⚠-Anzahl in der eingeklappten Zusammenfassung sichtbar', m.offen > 0 && m.warnung === '⚠ ' + m.offen, [m.warnung, m.offen]);
+      T(k + ': ⚠-Anzahl in der eingeklappten Zusammenfassung sichtbar', m.offen > 0 && m.warnung === '⚠ ' + m.offen + ' offen', [m.warnung, m.offen]); /* PO 21.12.: «⚠ N offen» statt nur «⚠ N» */
       T(k + ': alle Schritte ohne Wischen sichtbar', m.schritteSichtbar && !m.schritteQuer, m);
     }
     T(k + ': kein Querscrollen', !m.quer);
@@ -45,12 +45,12 @@ const lage = () => { const box = (s) => { const e = document.querySelector(s); i
         const nx = q('.stepnav .btn:not(.ghost)'); nx.click(); await wait(); res.weiter = S.step === 4;
         q('.steps button[data-arg="0"]').click(); await wait();
         const inp = q('.hname input'); inp.value = 'Mira Sturmklinge'; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); await wait(800); res.name = cur().name === 'Mira Sturmklinge';
-        q('.card[data-arg="ran"]').click(); await wait(); res.klasse = cur().cls === 'ran';
+        window.confirm = () => true; /* PO 21.12.: Klassenwechsel fragt, wenn Wahl verloren geht – hier bestätigen */ q('.card[data-arg="ran"]').click(); await wait(); res.klasse = cur().cls === 'ran';
         q('.card[data-arg="fig"]').click(); await wait();
         q('.card[data-arg="wiz"] .ii').click(); await wait(150); res.infokarte = !!document.querySelector('.infodlg .ipic'); document.getElementById('modal').hidden = true; S.modal = null;
         if (innerWidth <= 820) { q('.summary .sumtg').click(); await wait(); res.aufklappen = S.sumOpen === true && getComputedStyle(q('.summary .sgrid')).display !== 'none';
           q('.summary .sumtg').click(); await wait(); res.zuklappen = S.sumOpen === false && getComputedStyle(q('.summary .sgrid')).display === 'none'; }
-        else res.pcZusammenfassungOffen = getComputedStyle(q('.summary .sgrid')).display !== 'none' && /noch offen/.test(q('.summary .swarn').innerText);
+        else res.pcZusammenfassungOffen = getComputedStyle(q('.summary .sgrid')).display !== 'none' && /\d+\s+offen/.test(q('.summary .swarn').innerText); /* PO 21.12.: «⚠ N offen» */
         q('.summary .swarn') ? q('.summary .swarn').click() : null; await wait(150); res.warnListe = !!document.querySelector('#warnfab .wpan li') || innerWidth > 820;
         const li = document.querySelector('#warnfab .wpan li button'); if (li) { li.click(); await wait(150); } res.warnSprung = !li || S.view === 'build';
         S.warnOpen = false; render();

@@ -287,6 +287,7 @@ td{font-family:var(--f-display);color:var(--gold-hi)}
 .atk abbr{text-decoration:underline dotted;cursor:help}
 .rb{border:1px solid var(--line2);background:var(--sunk);border-radius:10px;padding:6px 12px;font-family:var(--f-display);font-weight:600;color:var(--gold-hi);min-width:56px}
 .rb small{font-family:var(--f-body);font-weight:500;color:var(--muted);font-size:.75rem}
+@media (max-width:340px){.atk .rb:not(.dmgb) small{display:none}} /* sehr schmal: «Angriff» nur für Vorleser, Waffe bleibt in einer Zeile */
 .slots{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}
 .sl span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.06em}
 .pips{display:flex;gap:6px;flex-wrap:wrap}
