@@ -49,7 +49,7 @@ function newChar(over) {
       speciesSkill: '',
       speciesSpellAbility: 'wis',
       bg: 'soldier',
-      bgCustom: { name: 'Eigener Hintergrund', abil: ['str', 'dex', 'con'], skills: ['ath', 'prc'], feat: 'alert' },
+      bgCustom: { name: 'Eigener Hintergrund', abil: ['str', 'dex', 'con'], skills: ['ath', 'prc'], feat: '' },
       bgMode: '21',
       bgPlus: { str: 2, con: 1 },
       method: 'standard',
@@ -60,7 +60,7 @@ function newChar(over) {
       freeSkills: [],
       freeExp: [],
       bonusSpells: [],
-      humanFeat: 'skilled',
+      humanFeat: '' /* PO 20.12.: freie Wahl bleibt frei, nichts vorwählen */,
       asi: {},
       styles: [],
       invocations: [],
@@ -131,7 +131,11 @@ function featById(id, hb) {
   return FEATS[id] || null;
 }
 
+/* PO 20.12.: Volk und Hintergrund starten leer – bis zur Wahl zählt nichts davon */
+const SP_NONE = { name: 'Volk', size: '–', speed: 9, dv: 0, traits: () => [] };
+const BG_NONE = { name: 'Hintergrund', abil: [], feat: '', skills: [], tool: '', equip: '' };
 function bgOf(ch) {
+  if (!ch.bg) return BG_NONE;
   if (ch.bg === 'custom' || ch.bg.startsWith('hb:')) {
     const src = ch.bg === 'custom' ? ch.bgCustom : null;
     if (src)
@@ -274,10 +278,12 @@ function derive(ch, hb) {
     e.subSpells = chosen ? chosen.spells : C.subs ? null : C.sub.spells;
   }
   const subOf = (id) => (classList.find((e) => e.id === id) || {}).subId;
-  const sp = SPECIES[ch.species] || SPECIES.human;
+  const sp = SPECIES[ch.species] || (ch.species === '' ? SP_NONE : SPECIES.human);
   const bg = bgOf(ch);
   const pb = 2 + Math.floor((L - 1) / 4);
   const warn = warn0;
+  if (ch.species === '') warn.push('Volk wählen.');
+  if (!ch.bg) warn.push('Hintergrund wählen.');
   const c = {
     char: ch,
     level: L,
@@ -310,8 +316,11 @@ function derive(ch, hb) {
   /* --- Talente sammeln --- */
   const feats = [];
   if (bg.feat) feats.push({ src: 'Hintergrund', id: bg.feat, f: featById(bg.feat, hb), slot: 'bg' });
-  if (sp.bonusFeat)
+  if (sp.bonusFeat) {
     feats.push({ src: 'Spezies (Vielseitig)', id: ch.humanFeat, f: featById(ch.humanFeat, hb), slot: 'human' });
+    if (!featById(ch.humanFeat, hb)) warn.push(sp.name + ' (Vielseitig): Herkunftstalent wählen.');
+  }
+  if (ch.bg === 'custom' && !featById(bg.feat, hb)) warn.push('Eigener Hintergrund: Herkunftstalent wählen.');
   if (lv('wlk') >= 2 && (ch.invocations || []).includes('lessons')) {
     if (ch.lessonsFeat)
       feats.push({ src: 'Lehren der Ersten', id: ch.lessonsFeat, f: featById(ch.lessonsFeat, hb), slot: 'lessons' });
@@ -394,7 +403,7 @@ function derive(ch, hb) {
   const okBg =
     (ch.bgMode === '21' && bgVals.sort().join() === '1,2') ||
     (ch.bgMode === '111' && bgVals.length === 3 && bgVals.every((x) => x === 1));
-  if (!okBg)
+  if (!okBg && ch.bg)
     warn.push(
       'Hintergrund-Boni verteilen: ' +
         (ch.bgMode === '21' ? '+2 und +1' : '+1/+1/+1') +

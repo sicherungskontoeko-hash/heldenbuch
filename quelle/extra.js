@@ -1347,7 +1347,9 @@ function kitBlock(ch, c) {
       : '') +
     '</p>' +
     part('cls', 'Klasse: ' + c.cls.name) +
-    part('bg', 'Hintergrund: ' + bgName)
+    (ch.bg
+      ? part('bg', 'Hintergrund: ' + bgName)
+      : '<h3>Hintergrund</h3><p class="empty">Noch kein Hintergrund gewählt (Schritt Herkunft).</p>')
   );
 }
 function itemWeight(ch) {
