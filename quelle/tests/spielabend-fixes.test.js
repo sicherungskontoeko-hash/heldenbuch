@@ -24,7 +24,10 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
   await p.evaluate(() => { S.view = 'build'; render(); XA.kitTake(null, 'cls:0'); });
   let r = await p.evaluate(() => { const ch = cur(); return { arm: ch.armor, w: ch.weapons.map((x) => x.w), gm: +coinsOf(ch).gm || 0, inv: ch.inv.map((x) => x.n + ':' + x.qty) }; });
   T('PL-03: Kämpfer-Paket A eingetragen (Kettenhemd, Waffen, Gold)', r.arm === 'chainmail' && r.w.includes('greatsword') && r.gm === 4, r);
+  /* PO 21.12.: Klassenwechsel fragt jetzt, weil das Startpaket herausgenommen wird – bestätigen und die Frage mitprüfen */
+  await p.evaluate(() => { window.__q = ''; window.confirm = (m) => ((window.__q = m), true); });
   await tap('setCls', 'wiz');
+  T('PL-03: Klassenwechsel nennt das Startpaket in der Rückfrage', await p.evaluate(() => /Startpaket der Klasse/.test(window.__q)), await p.evaluate(() => window.__q));
   r = await p.evaluate(() => { const ch = cur(); return { cls: ch.cls, arm: ch.armor, w: ch.weapons.map((x) => x.w), gm: +coinsOf(ch).gm || 0, inv: ch.inv.map((x) => x.n + ':' + x.qty), kit: ch.startKit }; });
   T('PL-03: Klassenwechsel nimmt das alte Paket heraus (keine Rüstung ohne Übung)', r.cls === 'wiz' && r.arm === 'none' && !r.w.includes('greatsword') && !r.w.includes('javelin') && r.gm === 0 && !r.inv.some((x) => /Dungeonpaket|Wurfspeer/.test(x)) && !(r.kit && r.kit.cls), r);
   await p.evaluate(() => { XA.kitTake(null, 'cls:0'); });

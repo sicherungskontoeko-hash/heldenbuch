@@ -13,6 +13,8 @@ async function run(b, label, opt) {
   await p.evaluate(() => { localStorage.setItem('hb_rules', JSON.stringify({ homeview: true })); S.rules = null; render(); });
   await p.locator('button[data-act=newChar]').first().click(); await p.waitForTimeout(150);
   const classes = await p.evaluate(() => Object.keys(CLASSES));
+  /* PO 21.12.: Klassenwechsel fragt, wenn eine Wahl (hier die Unterklasse) verloren geht – der Test will alle Klassen durchgehen und bestätigt */
+  await p.evaluate(() => { window.confirm = () => true; });
   for (const k of classes) {
     await p.locator('button[data-act=setCls][data-arg=' + k + ']').click(); await p.waitForTimeout(60);
     await p.evaluate(() => { const ch = cur(); ch.level = 3; commit(); });
