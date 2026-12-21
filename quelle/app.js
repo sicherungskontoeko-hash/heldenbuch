@@ -4586,12 +4586,17 @@ function buildOpen(c) {
   const ws = ch.weapons || [];
   const can = Math.min(c.masteryN || 0, new Set(ws.map((w) => w.w)).size);
   const used = ws.filter((w) => w.mastery).length;
+  /* PO 21.12.: fehlende Waffe nennen (Mönche kämpfen waffenlos, Zauberkundige mit Zaubertricks) */
+  if (buildNoWeapon(ch)) out.push({ t: 'Keine Waffe eingetragen (Ausrüstung)', st: 5 });
   if (c.masteryN && used < can)
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
   /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
   const langN = langList(ch).filter((n) => n !== 'Gemeinsprache').length;
   if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: STEP_END });
   return out;
+}
+function buildNoWeapon(ch) {
+  return !(ch.weapons || []).length && ch.cls !== 'mon' && !(ch.cantrips || []).length;
 }
 function buildOpenHtml(c, list) {
   return list
@@ -5963,7 +5968,7 @@ function summary(c) {
         c.warn.length +
         ' noch offen – anzeigen">⚠ ' +
         c.warn.length +
-        '<i> noch offen</i> <span>anzeigen</span></button>'
+        '<i> offen</i> <span>anzeigen</span></button>'
       : '<p class="ok">✓ Alles ausgewählt.</p>') +
     '</aside>'
   );
@@ -6549,9 +6554,11 @@ function renderSheet(c) {
           '</small></div>' +
           '<button class="rb" data-act="atk" data-arg="' +
           esc(ai) +
-          '">' +
+          '" aria-label="Angriff mit ' +
+          esc(a.name) +
+          ' würfeln">' +
           sgn(a.atk) +
-          '</button>' +
+          ' <small>Angriff</small></button>' +
           '<button class="rb dmgb" data-act="dmg" data-expr="' +
           esc(dm(a.dmg)) +
           '" data-label="' +
@@ -11717,7 +11724,7 @@ function warnTarget(c, w) {
   if (/^Anrufungen/.test(w)) return [3, 'a-inv'];
   if (/Zaubertricks/.test(w)) return [4, 'a-cantrips'];
   if (/vorbereitete Zauber|Vorbereitete Zauber/.test(w)) return [4, 'a-prep'];
-  if (/Waffenmeisterschaften/.test(w)) return [5, 'a-weapons'];
+  if (/Waffenmeisterschaften|^Keine Waffe eingetragen/.test(w)) return [5, 'a-weapons'];
   if (/^Keine Übung mit/.test(w))
     return Object.values(ARMOR).some((a) => w.includes(a.name)) || /Schild/.test(w) ? [5, 'a-armor'] : [5, 'a-weapons'];
   if (/Ordnung wählen/.test(w)) return [0, 'a-order'];
@@ -12229,13 +12236,15 @@ document.addEventListener('click', (ev) => {
       /* PO 12.12.: «Losspielen» schliesst das Erschaffen ab; danach Bearbeiten und Stufenaufstieg über den Bogen */
       if (t.dataset.done && ch) {
         /* Nutzertest 15.12. (Runde 2): offene Pflichtpunkte (Zauber, Fertigkeiten …) beim ersten Losspielen nachfragen */
-        const wo = ch.building ? derive(ch, S.hb).warn : [];
+        const wo = ch.building
+          ? (buildNoWeapon(ch) ? ['Keine Waffe eingetragen (Ausrüstung)'] : []).concat(derive(ch, S.hb).warn)
+          : [];
         if (
           wo.length &&
           !confirm(
             'Noch offen: ' +
-              wo[0] +
-              (wo.length > 1 ? ' (und ' + (wo.length - 1) + ' weitere)' : '') +
+              wo.slice(0, 3).join(' · ') +
+              (wo.length > 3 ? ' (und ' + (wo.length - 3) + ' weitere)' : '') +
               '\nTrotzdem losspielen? Nachholen kannst du es später unter «Bearbeiten».'
           )
         )
@@ -12407,6 +12416,34 @@ document.addEventListener('click', (ev) => {
     },
     setCls: () => {
       if (ch.cls !== arg && CLASSES[arg]) {
+        /* PO 21.12.: Klassenwechsel nicht still – vorher sagen, was verloren geht, danach, was angepasst wurde */
+        const lost = [
+          [(ch.classSkills || []).length, 'Fertigkeiten der Klasse'],
+          [(ch.expertise || []).length, 'Expertise'],
+          [(ch.cantrips || []).length + (ch.spells || []).length, 'Zauber'],
+          [ch.sub, 'Unterklasse'],
+          [(ch.styles || []).length, 'Kampfstil'],
+          [(ch.invocations || []).length, 'Anrufungen'],
+          [(ch.opts || []).length, 'Klassenoptionen'],
+          [ch.order, 'Ordnung'],
+          [ch.startKit && ch.startKit.cls, 'Startpaket der Klasse']
+        ]
+          .filter(([v]) => v)
+          .map(([, l]) => l);
+        if (
+          lost.length &&
+          !confirm(
+            'Klasse zu ' +
+              CLASSES[arg].name +
+              ' wechseln?\nDabei geht verloren: ' +
+              lost.join(', ') +
+              '.\nDu wählst es für die neue Klasse neu.'
+          )
+        )
+          return;
+        const base0 = JSON.stringify(ch.base),
+          bg0 = ch.bg,
+          plus0 = JSON.stringify(ch.bgPlus || {});
         /* PO 9.12.: unberührte Werte gehören zur alten Klasse → für die neue Klasse neu verteilen */
         const b0 = bgOf(ch),
           oldPlus =
@@ -12442,6 +12479,11 @@ document.addEventListener('click', (ev) => {
         ch.spells = [];
         ch.styles = [];
         ch.invocations = [];
+        const adj = [];
+        if (JSON.stringify(ch.base) !== base0) adj.push('Attributswerte nach ' + CLASSES[arg].name + ' verteilt');
+        if (ch.bg !== bg0) adj.push('Hintergrund ' + bgOf(ch).name + ' gewählt');
+        else if (JSON.stringify(ch.bgPlus || {}) !== plus0) adj.push('Hintergrund-Boni auf die neuen Hauptattribute');
+        if (adj.length) bannerToast('Klasse gewechselt', 'Angepasst: ' + adj.join(' · ') + '. Du kannst alles ändern.');
       }
       commit();
     },
