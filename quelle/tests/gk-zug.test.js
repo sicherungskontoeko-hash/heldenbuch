@@ -29,7 +29,9 @@ const SETUP = () => {
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
   await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('hb_dice_fx', 'aus'); });
-  if(process.env.FC_OFFLINE==='1'){const fs=require('fs');const stub=`<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_dice_fx','aus'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size},clear:()=>m.clear()}})}window.__hbWelcomeTest=true;})();</script>`;await p.route('**/*',r=>r.abort());await p.setContent(stub+fs.readFileSync(target,'utf8'),{waitUntil:'domcontentloaded'});}else{await p.goto('file://' + target); await p.waitForFunction(()=>typeof render==='function'&&typeof S!=='undefined');}
+  if(process.env.FC_OFFLINE==='1'){const fs=require('fs');const stub=`<script>(()=>{for(const k of ['localStorage','sessionStorage']){const m=new Map([['hb_sample_done','1'],['hb_dice_fx','aus'],['hb_name','Test']]);Object.defineProperty(window,k,{value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),key:i=>[...m.keys()][i]??null,get length(){return m.size},clear:()=>m.clear()}})}window.__hbWelcomeTest=true;})();</script>`;await p.route('**/*',r=>r.abort());await p.setContent(stub+fs.readFileSync(target,'utf8'),{waitUntil:'domcontentloaded'});}else{await p.goto('file://' + target); await p.waitForFunction(()=>typeof render==='function'&&typeof S!=='undefined');
+  /* Der Start liest den Speicher asynchron und setzt danach S.chars: erst nach dem ersten Zeichnen eigene Helden anlegen, sonst überschreibt er sie mitten im Lauf (WebKit) */
+  await p.waitForFunction(() => !!document.querySelector('#view *'), null, { timeout: 20000 });}
   await p.evaluate(SETUP);
   await p.evaluate(() => {
     S.chars = {};
