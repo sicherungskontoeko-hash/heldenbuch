@@ -1850,7 +1850,8 @@ function dmgRoll(ch) {
   const parts = [];
   let flat = a.dmod;
   const once = [];
-  if (d.cleave && flat > 0) flat = 0;
+  /* R-05 (Grossaudit): beim zweiten Ziel entfällt nur ein positiver Attributsmodifikator, magische Boni bleiben */
+  if (d.cleave) flat -= Math.max(0, +c.mod[a.ab] || 0);
   const base = dieOf(d.two && a.vers && !ch.shield ? a.vers : a.die);
   const gwf = c.feats.some((x) => x.id === 'fs-gwf') && a.gwf && (a.twoOnly || d.two);
   const sav = a.idx !== undefined && d.savage && c.feats.some((x) => x.id === 'savage') && !dpOnceUsed(d, ch, 'savage');
