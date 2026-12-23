@@ -1783,7 +1783,8 @@ function turnOpts(c) {
   });
   const tL = turnSt(ch).lightIdx;
   c.attacks.forEach((a, i) => {
-    if (a.light && a.idx !== undefined && !a.thrown && tL != null && tL !== a.idx) {
+    /* R-02 (Grossaudit): der Zusatzangriff geht nur einmal pro Zug, ob mit Kerbe oder als Bonusaktion */
+    if (a.light && a.idx !== undefined && !a.thrown && tL != null && tL !== a.idx && !onceUsed(ch, 'off')) {
       const nick = a.mastery === 'nick' && !onceUsed(ch, 'nick');
       out.push({
         id: 'off:' + i,

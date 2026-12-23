@@ -1259,11 +1259,22 @@ function weaponAttack(ch, i, o = {}) {
       )
     )
       return;
+    /* R-02: Kerbe verschiebt den Zusatzangriff nur in die Angriffsaktion, sie gibt keinen zweiten dazu */
+    if (
+      onceUsed(ch, 'off') &&
+      !ruleGate(
+        ch,
+        'Der Zusatzangriff mit einer leichten Waffe geht nur einmal pro Zug, auch mit Kerbe.',
+        'Zweitwaffe schon benutzt'
+      )
+    )
+      return;
   }
   if (typeof tCountAttack === 'function' && !o.bonusPaid && !tCountAttack(ch, c, how)) return;
   if (!o.off && !o.bonusPaid && (!how || how === 'action') && a.light && a.idx !== undefined)
     turnSt(ch).lightIdx = a.idx;
   if (how === 'nick') onceMark(ch, 'nick');
+  if (o.off && !o.bonusPaid) onceMark(ch, 'off');
   if (ch.play.raging) ch.play.rageKeep = true;
   S.lastAttack = null;
   const fx = ch.play.fx || {};
