@@ -302,3 +302,38 @@ Nachgestellt in der gebauten Testfassung (`quelle/index.html`) mit festgelegten 
 - Metamagie, Tiergestalt und Verwandlungen im Ablauf, Zustandsdauern über mehrere Runden, Reihenfolge von Resistenz und Verwundbarkeit.
 - Monsterwerte über den vorhandenen `srd.test.js` hinaus (feldgenau: bekannt als FC-010).
 - Eigene Klassen und Unterklassen («✦»), dafür gibt es keinen SRD-Beleg.
+
+## Bereich 4: Bedienung am Handy
+
+Stand der Prüfung: Zweig `claude/grossaudit-korrekturen` (95dde2e). Echte App-Fassung in Chromium, 390×844, eine SL und ein Spieler an einem lokalen Server. Massstab: weniger Tipps, weniger Lesen, keine neuen Funktionen. Zeilenangaben gelten für diesen Zweig.
+
+### B-01 · hoch · Treffer ohne gewähltes Ziel: der Schaden verpufft still
+- **Ort:** `quelle/app.js:2058` (Anfrage nur mit `d.tgt`), Zielauswahl `quelle/rules.js:351`
+- **Schritte:** SL startet einen Kampf mit 3 Goblins. Spieler ist am Zug, tippt «Angriff», dann «Treffer – Schaden würfeln». Das Feld «Ziel» steht auf «— kein bestimmtes —» und wird nicht verlangt.
+- **Erwartet / tatsächlich:** Die SL bekommt die Schadensanfrage. / Der Spieler sieht «Schaden 10», die SL bekommt keine Anfrage, die Goblins behalten 10 TP, keinen Hinweis gibt es auf beiden Geräten. Mit gewähltem Ziel kommt die Anfrage an.
+- **Vorschlag:** Fehlt am Online-Tisch mit SL das Ziel, nach «Treffer» einmal «Wen triffst du?» mit den lebenden Gegnern als Knöpfen zeigen, dazu «ohne Ziel». Bei nur einem Gegner ihn direkt vorwählen.
+
+### B-02 · mittel · Würfelmeldung verdeckt «Zug beenden»
+- **Ort:** Würfelmeldung `#toast` (`quelle/app.js:2942`) über der Zugleiste `#turnpill`
+- **Schritte:** Schaden würfeln, danach sofort «Zug beenden» tippen.
+- **Erwartet / tatsächlich:** Der Zug endet. / Die Meldung liegt rund 5 s über der Leiste, der Tipp öffnet den Würfelverlauf, der Zug läuft weiter.
+- **Vorschlag:** Meldung über die Leiste setzen, solange diese sichtbar ist.
+
+### B-03 · tief · Leerer Schritt «Zauber» für Klassen ohne Zauber
+- **Ort:** `quelle/app.js:60` (`STEPS`)
+- **Nachgestellt:** Kämpfer Stufe 1, Schritt 5 zeigt nur «wirkt keine Zauber».
+- **Vorschlag:** Schritt beim Weiter- und Zurückgehen überspringen, wenn es nichts zu wählen gibt.
+
+### B-04 · tief · Heldenbau: Nebensachen stehen zwischen dem Neuling und «Weiter»
+- **Gemessen (Kämpfer Stufe 1):** Schritt «Klasse» 4,3 Bildschirme, «Abschluss» 3,9. «Herkunft» → liegt unter Multiclassing-Erklärung und Merkmalstabelle, «Losspielen» unter Porträt, Würfel-Set, Gesinnung und Notizen. «Losspielen» steht zweimal da, der Name wird zweimal abgefragt.
+- **Vorschlag:** Multiclassing auf Stufe 1 zuklappen. Im Abschluss Würfel-Set, Gesinnung und Notizen in ein zugeklapptes «Mehr (freiwillig)», nur ein «Losspielen».
+
+### B-05 · tief · SL im Kampf: oberstes Drittel ohne Nutzen
+- **Gemessen:** Im Zug eines Gegners beginnt die Kampfkarte erst bei rund 375 von 844 Pixeln. Darüber: Raumname, Name eingeben, abgeben, «Ich spiele selbst mit», Würfe teilen, Zum Bogen, Verlassen, Einladen. Der Gegnerangriff selbst ist gut: sichtbar ohne Aufklappen, ein Tipp.
+- **Vorschlag:** Bei laufendem Kampf diesen Kopf auf eine Zeile mit «⋯» zuklappen. Nichts entfernen.
+
+### Ohne Befund
+- Raum erstellen und beitreten, Initiative-Dialog, Angriff bis Schaden (2 Tipps), Anfrage an die SL mit Vorschlag (1 Tipp), Gegnerangriff der SL. Keine JavaScript-Fehler.
+
+### Nicht geprüft
+- Zauberwirker im Ablauf, Rast, Stufenaufstieg, Beute, Tablet, echte Handys, Bildschirmleser.
