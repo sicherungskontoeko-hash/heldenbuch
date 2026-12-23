@@ -507,6 +507,8 @@ function derive(ch, hb) {
   }
   const aura = lv('pal') >= 6 ? Math.max(1, c.mod.cha) : 0;
   const hbSave = homebrew.reduce((s, h) => s + (+h.save || 0), 0);
+  /* R-04 (Grossaudit): Boni auf alle Rettungswürfe gelten auch beim Todesrettungswurf (ohne eigene Aura: bewusstlos) */
+  c.saveAll = (+ch.misc.save || 0) + hbSave;
   c.saves = {};
   for (const k of AB) {
     const parts = [AB_K[k] + ' ' + sgn(c.mod[k])];

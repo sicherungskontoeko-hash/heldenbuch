@@ -12736,19 +12736,38 @@ document.addEventListener('click', (ev) => {
       }
       const survivor = c.lv('fig') >= 18 && c.subOf('fig') === 'champion',
         lifeRune = c.optSets?.find((o) => o.key === 'runes')?.active.includes('leben');
-      if (survivor || lifeRune) {
+      /* R-04: der Schalter Vorteil/Nachteil gilt wie bei jedem anderen Wurf (z. B. Leuchtfeuer der Hoffnung) */
+      const dsAdv = survivor || lifeRune || S.mode === 'adv',
+        dsDis = S.mode === 'dis';
+      if (dsAdv !== dsDis) {
         let r2 = ev && ev[1] ? ev[1] : 1 + Math.floor(rnd() * 20);
         if (ch.species === 'halfling' && r2 === 1) r2 = 1 + Math.floor(rnd() * 20);
-        notes.push((survivor ? 'Überlebender' : 'Lebensrune') + ': Vorteil ' + r + '/' + r2);
-        r = Math.max(r, r2);
-        if (survivor && r >= 18) {
-          r = 20;
-          notes.push('18–20 zählt als 20');
-        }
+        notes.push(
+          (survivor ? 'Überlebender' : lifeRune ? 'Lebensrune' : 'gewählt') +
+            ': ' +
+            (dsAdv ? 'Vorteil ' : 'Nachteil ') +
+            r +
+            '/' +
+            r2
+        );
+        r = dsAdv ? Math.max(r, r2) : Math.min(r, r2);
+      }
+      if (survivor && r >= 18) {
+        r = 20;
+        notes.push('18–20 zählt als 20');
       }
       const ex = 2 * (+P.exh || 0);
-      const eff = r === 20 || r === 1 ? r : r - ex;
-      if (ex && r !== 20 && r !== 1) notes.push('Erschöpfung −' + ex);
+      let eff = r;
+      if (r !== 20 && r !== 1) {
+        if (ex) notes.push('Erschöpfung −' + ex);
+        if (c.saveAll) notes.push('Boni auf Rettungswürfe ' + sgn(c.saveAll));
+        eff += c.saveAll - ex;
+        if (P.fx?.bless) {
+          const b = 1 + Math.floor(rnd() * 4);
+          notes.push('Segnen +1W4 [' + b + ']');
+          eff += b;
+        }
+      }
       let msg = '';
       if (r === 20) {
         P.hp = 1;
