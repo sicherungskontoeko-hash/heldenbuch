@@ -80,9 +80,74 @@ Sicherheitslücken stehen nicht in dieser Datei (öffentliches Repo), sie gehen 
 - **Aufwand:** klein (1–2 h)
 
 ### Ohne Befund
-- Zufallsbedienung mit rund fünf Durchläufen über alle Ansichten: Nach jedem Schritt geprüft, ob jede Änderung gespeichert ist, ob der Held ein Neuladen übersteht und ob «Alles sichern» sich wieder laden lässt. Keine Verletzung.
+- Zufallsbedienung in vier Durchläufen (je bis 1 Minute) über alle Ansichten: Nach jedem Schritt geprüft, ob jede Änderung gespeichert ist, ob der Held ein Neuladen übersteht und ob «Alles sichern» sich wieder laden lässt. Keine Verletzung.
 - Voller Rundlauf der Sicherung (Held, eigenes Monster, Begegnungen, Chronik, Kampagnenbuch, SL-Notizen) auf ein leeres Gerät: vollständig bis auf D-07.
 - Zwei Tabs mit bestehendem Helden: Änderungen kommen an, echte Konflikte ergeben eine Kopie.
 
 ### Verdacht (nicht nachgestellt)
 - **V-01** Android-App, sehr alte APK mit heruntergeladener neuerer Version: Wird die App in den ersten Sekunden geschlossen, startet danach die eingebaute alte Version (`quelle/appboot.js:58–62`). Kennt diese IndexedDB noch nicht, zeigt sie alte Helden. Braucht eine APK von vor dem Speicherwechsel zum Prüfen.
+
+## Bereich 2: Online-Tisch
+
+Aufbau: drei Geräte (SL + 2 Spieler) an einem lokalen Broker, dazwischen je Gerät ein Zwischenserver, der die Leitung trennt oder «taub» macht.
+**Taube Leitung** heisst: Die Verbindung sieht offen aus, es kommt aber nichts mehr an (WLAN-Wechsel, Handy im Funkloch). Die App bemerkt das nach bis zu 22 s (`appnet.js`, `HB_DEAD_MS`). So lange zeigt sie «Online».
+
+### N-01 · hoch · Beute der SL geht bei tauber Leitung still verloren
+- **Ort:** `quelle/app.js:9721` (`saveMeta`), `quelle/appnet.js:401–425` (`publish` löscht den Eintrag nach `ws.send`), `quelle/app.js:9148–9172` (Wiederverbinden sendet Held, TP und Kampf neu, die Tischdaten nicht)
+- **Schritte:** Leitung der SL wird taub. SL gibt 1000 GM Beute. Verbindung bricht ab und kommt wieder.
+- **Erwartet:** Der Spieler erhält 1000 GM, oder die SL sieht, dass es nicht geklappt hat.
+- **Tatsächlich:** Status «Online», Warteschlange leer. Nach dem Wiederverbinden überschreibt der alte Stand vom Server den neuen auch bei der SL. Spieler-Gold 30 statt 1030, keine Meldung.
+- **Reichweite:** Nachgestellt mit Beute. Rast, angeforderte Proben und Handouts laufen über denselben Weg (`saveMeta`), einzeln nicht geprüft.
+- **Gegenprobe:** Sauber getrennte Verbindung ohne Neuladen: Beute kommt an.
+- **Vorschlag:** Letzte eigene Änderung der Tischdaten merken, bis sie vom Server zurückkommt, und nach dem Wiederverbinden erneut senden, bevor der alte Stand übernommen wird.
+- **Aufwand:** mittel (4–6 h mit Test)
+
+### N-02 · mittel · Offline gegeben, dann neu geladen: weg
+- **Ort:** wie N-01, beim Spieler `quelle/app.js:2725–2760` (`pushLog`, Verlauf nur im Arbeitsspeicher)
+- **Schritte:** (a) SL offline, gibt 100 GM, lädt neu. (b) Spieler offline, schickt eine Schadensanfrage an die SL, lädt neu.
+- **Erwartet:** Wird nach dem Verbinden nachgeholt, wie TP-Schaden.
+- **Tatsächlich:** (a) Beute kommt nie an. (b) SL erhält keine Anfrage, auch der Verlauf des Spielers ist leer.
+- **Vorschlag:** Beide Auftragsarten bis zur Bestätigung auf dem Gerät vormerken. Mit N-01 zusammen lösen.
+- **Aufwand:** mittel (3–5 h zusätzlich)
+
+### N-03 · mittel · Zugwechsel geht verloren, Geräte zeigen verschiedene Züge
+- **Ort:** `quelle/app.js:9175` (`combatRepublish`: bricht bei offenem `S.combatPend` ab und gilt nur für die SL)
+- **Schritte:** (a) Leitung des Spielers taub, er beendet seinen Zug. (b) Leitung der SL taub, sie tippt «Weiter». (c) SL offline, «Weiter», neu laden. Danach jeweils wieder verbinden.
+- **Erwartet:** Alle zeigen denselben Zug.
+- **Tatsächlich:** (a) und (b): Auch 30 s nach dem Wiederverbinden zeigt das betroffene Gerät den neuen Zug, die anderen den alten. (c) Der Zugwechsel ist überall weg. Der nächste Zugwechsel gleicht alles wieder an.
+- **Vorschlag:** Einen unbestätigten Zugwechsel nach dem Wiederverbinden erneut senden, wenn der Serverstand noch der alte ist, sonst verwerfen.
+- **Aufwand:** mittel (3–5 h, Kampfkern)
+
+### N-04 · mittel · Falsch gehende Geräteuhr verschluckt Beute, Anfragen und Würfe
+- **Ort:** `quelle/extra.js:4197` (Beute älter als Beitritt), `quelle/app.js:9021` (Würfe älter als Beitritt), `quelle/encounter.js:1602` (`dmgReqLate`), `quelle/encounter.js:2277/2297` (Proben, 15 min)
+- **Schritte:** Uhr des Spielergeräts verstellen, Tisch beitreten, spielen.
+- **Tatsächlich:**
+  - 5 min **nach**: Schadensanfragen und Würfe des Spielers erreichen die SL nicht, bis seit dem Beitritt so viel Zeit vergangen ist, wie die Uhr falsch geht.
+  - 5 oder 20 min **vor**: Beute der SL kommt nicht an (0 statt 50 GM). Bei 20 min wird auch die angeforderte Probe nicht angezeigt.
+  - Kein Hinweis auf keinem Gerät. Mit richtiger Uhr kommt alles an.
+- **Einschränkung:** Handys stellen die Uhr meist automatisch, betroffen sind vor allem Laptops und ältere Tablets.
+- **Vorschlag:** Beim Beitritt die vorhandenen Kennungen merken statt Uhrzeiten zweier Geräte zu vergleichen. Kleinere Lösung: Abweichung beim Gruss messen und warnen.
+- **Aufwand:** mittel (3–5 h), nur Warnung: klein (1–2 h)
+
+### N-05 · mittel · SL ohne eigenen Helden: geteilte Würfe und «verfehlt» kommen nie an
+- **Ort:** `quelle/app.js:8755` und `8760` (`queueMe`/`writeMe` brechen ohne `cur()` ab)
+- **Schritte:** SL-Gerät ohne Helden, «Würfe teilen: an». Goblin greift Spieler an, SL tippt «Verfehlt».
+- **Erwartet:** Der angegriffene Spieler bekommt die Meldung, die anderen sehen es im Verlauf (so steht es in `encounter.js` bei `XA.npcMiss`).
+- **Tatsächlich:** Kein Eintrag bei beiden Spielern. Die SL liest «Online – deine Würfe werden geteilt». Mit einem beliebigen Helden auf dem SL-Gerät kommt alles an (gegengeprüft).
+- **Vorschlag:** Für die SL ein Tischdokument ohne Held senden (Name «SL»). Vorher prüfen, dass sie dadurch nicht als Spieler in Gruppe, Rast und Initiative auftaucht. Kleinere Lösung: Statuszeile ehrlich machen.
+- **Aufwand:** mittel (3–4 h), nur Statuszeile: klein (30 min)
+
+### Ohne Befund
+- TP-Schaden der SL und eigene TP des Spielers kommen auch nach tauber Leitung an (Journal).
+- SL und Spieler beenden denselben Zug gleichzeitig: niemand wird übersprungen (9 von 9 Durchläufen).
+- Gleichzeitig dreimal Schaden, Zugende und Schaden am Spieler: Ergebnis stimmt auf allen Geräten.
+- Alle drei Geräte laden im Kampf gleichzeitig neu: gleicher Stand.
+- Kampfende offline, danach SL neu geladen: Abschluss kommt an.
+- Würfe «nur SL» und «nicht geteilt» werden Mitspielern in der App nicht angezeigt, auch nicht nach späterem Einschalten der Freigabe.
+- Spieler sehen keine Gegner-TP und keine SL-Knöpfe.
+- 696 zufällige Bedienschritte der SL mit zwei Spielern: keine Skriptfehler, am Schluss gleicher Stand.
+
+### Nicht geprüft
+- Öffentliche Broker (vom Prüfrechner aus gesperrt), Firefox und Safari, echte Handys.
+- Übergabe von Gegenständen zwischen Spielern bei Verbindungsabbruch, zwei Tabs am selben Tisch, mehrere Rasten hintereinander offline.
+- Ob der Wurfverlauf der SL Gegner-TP verrät (die Zufallsbedienung hat keinen solchen Eintrag erzeugt).
