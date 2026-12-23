@@ -8702,6 +8702,44 @@ function myRolls(onlyPub) {
       ...(e.nq ? { nq: e.nq } : {}) /* PO 15.12.: Schadensanfrage an die SL */
     }));
 }
+/* N-02 (Grossaudit): Schadensanfragen an die SL stehen nur im Verlauf (Arbeitsspeicher). Ohne Netz geschickt und neu geladen,
+   waren sie weg. Darum je Raum auf dem Gerät (hb_nqout:<Raum>), bis der Server das eigene Spielerdokument damit zurückmeldet,
+   höchstens 10 min (wie dmgReqLate). Doppelt eintragen kann die SL sie nicht: der Schlüssel uid:t bleibt gleich. */
+const NQ_OUT = 'hb_nqout:',
+  NQ_OUT_MS = 600000;
+function nqOutGet() {
+  try {
+    const a = JSON.parse(localStorage.getItem(NQ_OUT + S.camp) || '[]');
+    return (Array.isArray(a) ? a : []).filter(
+      (x) => nvPlain(x) && nvPlain(x.e) && nvPlain(x.e.nq) && Date.now() - x.e.t < NQ_OUT_MS
+    );
+  } catch (e) {
+    return [];
+  }
+}
+function nqOutSet(a) {
+  try {
+    if (a.length) localStorage.setItem(NQ_OUT + S.camp, JSON.stringify(a.slice(-30)));
+    else localStorage.removeItem(NQ_OUT + S.camp);
+  } catch (e) {}
+}
+function nqOutAdd(e) {
+  if (S.camp && e && e.nq) nqOutSet(nqOutGet().concat([{ ch: S.cur, e }]));
+}
+function nqOutSeen(me) {
+  const a = nqOutGet();
+  if (!a.length || !me) return;
+  const left = a.filter((x) => !(me.rolls || []).some((r) => r.nq && r.t === x.e.t));
+  if (left.length !== a.length) nqOutSet(left);
+}
+function nqOutRestore() {
+  for (const x of nqOutGet()) {
+    if (S.log.some((e) => e.t === x.e.t)) continue;
+    LOG_PUB.set(x.e, { room: S.camp, mode: 'secret', ch: x.ch, pub: 'sl' });
+    S.log.push(x.e);
+  }
+  S.log.sort((a, b) => b.t - a.t);
+}
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
 function resSummary(c, P) {
   const o = {};
@@ -8996,6 +9034,7 @@ function joinCamp(v, silent) {
   S.campErr = '';
   campJoinedAt = Date.now();
   seen.clear();
+  nqOutRestore();
   if (typeof dmgDoneLoad === 'function') dmgDoneLoad(); /* GT-05: Merker anlegen, bevor Anfragen eintreffen */
   saveCampPref();
   if (!DB) {
@@ -9048,6 +9087,7 @@ function joinCamp(v, silent) {
           } catch (e) {}
         }
       S.table = table;
+      nqOutSeen(table[UID]);
       hpCheckPeers();
       try {
         if (typeof fbCollect === 'function') fbCollect(table);

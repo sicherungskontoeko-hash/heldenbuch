@@ -3544,6 +3544,7 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
         ...(validSplit ? { p: parts.map((p) => ({ type: p.type.slice(0, 40), amount: p.amount })) } : {})
       }
     });
+    if (typeof nqOutAdd === 'function') nqOutAdd(S.log[0]); /* N-02: übersteht Neuladen ohne Netz */
     if (typeof queueMe === 'function') queueMe();
     orbPrompt(next || '');
     if (cb) cb();
