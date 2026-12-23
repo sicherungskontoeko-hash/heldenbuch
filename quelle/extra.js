@@ -5779,7 +5779,7 @@ XA.txSend = (t, a, p, ch) => {
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];
   S.txCode = c;
   HBDB.doc('transfer/' + c).set({ heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() });
-  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now() }));
+  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now(), h: txHash(ch) }));
   txOutWatch();
   pushLog({ label: 'Übertragung bereit', total: c, detail: 'Gib diesen Code auf dem anderen Gerät ein.' });
   render();
@@ -5846,6 +5846,13 @@ let txRecvStop = null;
 const TX_OUT = 'hb_txOut',
   TX_OUT_MS = 7 * 864e5;
 let txOutOff = null;
+/* D-01 (Grossaudit): Prüfsumme des gesendeten Stands – hat sich der Held seither geändert, warnt die Entfernen-Frage */
+function txHash(ch) {
+  const s = JSON.stringify(ch, (k, v) => (k === 'updated' ? undefined : v));
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return s.length + '-' + h;
+}
 function txOutClear() {
   try {
     localStorage.removeItem(TX_OUT);
@@ -5887,11 +5894,15 @@ function txOutDone(o) {
   if (!ch) return;
   const name = ch.name || 'Held';
   pushLog({ label: 'Übertragung', total: '✓', detail: name + ' ist auf dem anderen Gerät angekommen.' });
+  const newer = typeof o.h === 'string' && o.h !== txHash(ch);
   ynShow(
-    name +
-      ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
-      name +
-      ' zweimal, und am Tisch taucht der Held doppelt auf.',
+    newer
+      ? name +
+          ' hat sich hier seit dem Senden verändert. Trotzdem hier entfernen?\nAuf dem anderen Gerät ist der ältere Stand. Um den neueren zu übertragen, behalte den Helden hier und sende ihn noch einmal. OK = Entfernen, Abbrechen = Behalten'
+      : name +
+          ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
+          name +
+          ' zweimal, und am Tisch taucht der Held doppelt auf.',
     (yes) => {
       if (!yes || !S.chars[o.id]) {
         render();
@@ -5911,6 +5922,7 @@ function txOutDone(o) {
       );
     }
   );
+  if (newer) document.querySelector('#ynDlg [data-yn="0"]')?.focus(); /* Vorgabe: behalten */
 }
 if (typeof window !== 'undefined')
   setTimeout(() => {
