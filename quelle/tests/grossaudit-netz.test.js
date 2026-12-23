@@ -190,6 +190,17 @@ async function proxy(port) {
   T('N-02 Schadensanfrage ohne Netz, neu geladen: SL bekommt sie', await until(SL, got, null, 45000));
   T('… Vormerkung beim Spieler danach leer', await until(A, () => !localStorage.getItem('hb_nqout:' + S.camp)));
 
+  /* Server hat den Rundenstand verloren, während die SL ohne Netz Beute gab: die SL stellt ihn samt Beute wieder her */
+  await sleep(500);
+  const g3 = await gold(A);
+  SL.px.down();
+  await sleep(500);
+  await give(SL, 7);
+  await A.evaluate(() => DB.doc('camp/' + S.camp + '/state/meta').delete());
+  await sleep(500);
+  SL.px.up();
+  T('N-06 Serverstand verloren: SL sendet ihn samt vorgemerkter Beute neu', await until(A, (g) => +coinsOf(cur()).gm === g && !!S.meta.dm, g3 + 7, 45000), [g3, await gold(A)]);
+
   /* Übernahme: Vormerkung der alten SL verfällt */
   await SL.evaluate(() => {
     S.dmgQ = [];
@@ -201,7 +212,6 @@ async function proxy(port) {
     x.remove();
   });
   await until(B, () => !S.combat?.active, null, 10000);
-  /* taube statt getrennte Leitung: ohne Netz sendet die Warteschlange (appnet.js) den alten Stand selbst nach, bekannt als N-06 */
   SL.px.black();
   await give(SL, 5000);
   await B.evaluate(() => {
@@ -214,6 +224,31 @@ async function proxy(port) {
   await sleep(3500);
   const o = { sl: await SL.evaluate(() => isDM()), b: await B.evaluate(() => isDM()), gold: (await gold(A)) - gB, pend: await pend(SL) };
   T('Andere SL hat übernommen: alte Vormerkung überschreibt nichts und verfällt', !o.sl && o.b && o.gold === 0 && !o.pend, o);
+
+  /* N-06: gleiche Lage ganz ohne Netz, einmal ohne und einmal mit Neuladen. Jetzt leitet B. */
+  const swap = async (alt, neu, reload) => {
+    const uAlt = await alt.evaluate(() => UID);
+    await sleep(1500);
+    alt.px.down();
+    await sleep(500);
+    await give(alt, 5000);
+    if (reload) {
+      await alt.reload();
+      await alt.ready();
+      await sleep(6000);
+    }
+    await neu.evaluate(() => saveMeta({ dm: UID }));
+    await until(A, (u) => S.meta.dm && S.meta.dm !== u, uAlt);
+    const g = await gold(A);
+    alt.px.up();
+    await until(alt, () => typeof HBNET === 'object' && HBNET.state === 'online', null, 45000);
+    await sleep(8000);
+    return { alt: await alt.evaluate(() => isDM()), neu: await neu.evaluate(() => isDM()), gold: (await gold(A)) - g, pend: await pend(alt) };
+  };
+  for (const [n, a, b2, r] of [['ohne Neuladen', B, SL, false], ['mit Neuladen', SL, B, true]]) {
+    const x = await swap(a, b2, r);
+    T('N-06 Ohne Netz Beute gegeben, andere SL übernimmt (' + n + '): neue SL bleibt', !x.alt && x.neu && x.gold === 0 && !x.pend, x);
+  }
 
   T('Keine JavaScript-Fehler', !errs.length, errs.slice(0, 5));
   console.log(pass + ' / ' + (pass + fail) + ' bestanden');

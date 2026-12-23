@@ -9233,6 +9233,8 @@ if (typeof HBNET !== 'undefined' && HBNET.onState)
     }
     if (st !== 'online') return;
     netEpoch++;
+    netOnlineAt = Date.now();
+    setTimeout(metaPendFallback, NET_SETTLE_MS + 100);
     const away = hbOfflineSince ? Date.now() - hbOfflineSince : 0;
     hbOfflineSince = 0;
     if (!S.camp) return;
@@ -9299,6 +9301,8 @@ function slRestoreSoon(tries = 4, ms = 3000) {
     if (!room || S.camp !== room || !DB) return;
     const o = slBakGet(room);
     if (!o) return;
+    /* N-06: erst wiederherstellen, wenn sicher ist, dass der Server wirklich keinen Stand hat */
+    if (!netSettled()) return slRestoreSoon(tries, 1000);
     if (S.metaMissing && o.meta && o.meta.dm === UID) {
       metaRef()
         .set(o.meta)
@@ -9808,7 +9812,21 @@ function subMeta() {
 const META_Q = 'hb_metaq:',
   META_Q_MS = 12 * 3600e3;
 let metaPend = null,
-  netEpoch = 0;
+  netEpoch = 0,
+  netOnlineAt = 0;
+/* N-06 (Grossaudit): Ohne Netz nichts auf Vorrat senden – die Warteschlange überschriebe sonst beim Verbinden den Stand einer
+   SL, die inzwischen übernommen hat. netSettled: verbunden, und der Stand vom Server hatte Zeit anzukommen. */
+const NET_SETTLE_MS = 4000;
+const netOnline = () => typeof HBDB === 'undefined' || DB !== HBDB || HBNET.state === 'online';
+const netSettled = () => netOnline() && Date.now() - netOnlineAt >= NET_SETTLE_MS;
+/* Hat der Server keinen Rundenstand mehr, kommt nach dem Verbinden keiner an: dann den eigenen mit der Vormerkung senden */
+function metaPendFallback() {
+  if (!metaPend || metaPend.net === netEpoch || !DB || !netSettled() || !isDM()) return;
+  metaPend.net = netEpoch;
+  metaRef()
+    .set(S.meta)
+    .catch(() => {});
+}
 function metaPendLoad() {
   metaPend = null;
   try {
@@ -9841,7 +9859,7 @@ function metaPendMerge(raw) {
     return raw;
   }
   const next = Object.assign({}, raw, p);
-  if (metaPend.net !== netEpoch) {
+  if (metaPend.net !== netEpoch && netOnline()) {
     metaPend.net = netEpoch;
     metaRef()
       .set(next)
@@ -9865,6 +9883,8 @@ async function saveMeta(patch) {
   S.meta = next;
   metaPendSet(next.dm === UID ? Object.assign({}, patch, 'dm' in patch ? { dmName: next.dmName } : {}) : null);
   paintCamp();
+  /* N-06: ohne Netz nur vormerken; gesendet wird nach dem Abgleich mit dem Server. Eine ausdrückliche Übernahme geht wie bisher raus. */
+  if (metaPend && !('dm' in metaPend.patch) && !netOnline()) return;
   try {
     await metaRef().set(next);
   } catch (e) {
