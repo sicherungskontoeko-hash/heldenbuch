@@ -9170,6 +9170,7 @@ if (typeof HBNET !== 'undefined' && HBNET.onState)
       return;
     }
     if (st !== 'online') return;
+    netEpoch++;
     const away = hbOfflineSince ? Date.now() - hbOfflineSince : 0;
     hbOfflineSince = 0;
     if (!S.camp) return;
@@ -9697,11 +9698,13 @@ function subMeta() {
   }
   if (!DB || !S.camp) return;
   const camp = S.camp;
+  metaPendLoad();
   try {
     metaUnsub = metaRef().onSnapshot(
       (snap) => {
         if (S.camp !== camp) return;
-        const chk = validateMetaDoc(!!(snap && snap.exists), snap && snap.exists ? snap.data() : null);
+        const raw = snap && snap.exists ? metaPendMerge(snap.data()) : null;
+        const chk = validateMetaDoc(!!(snap && snap.exists), raw);
         if (!chk.ok) {
           nvWarn('Rundenstand');
           return;
@@ -9710,7 +9713,7 @@ function subMeta() {
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
         S.metaMissing = !(snap && snap.exists);
         if (chk.doc && S.meta.dm === UID) {
-          slBakPut('meta', snap.data());
+          slBakPut('meta', raw);
           /* bestehende Runden: Namen der SL nachtragen, damit Spieler nicht «unbekannt» sehen */
           const nm = dmOwnName();
           if (nm && S.meta.dmName !== nm) setTimeout(() => isDM() && saveMeta({ dmName: nm }), 0);
@@ -9735,6 +9738,54 @@ function subMeta() {
     metaUnsub = null;
   }
 }
+/* N-01/N-02 (Grossaudit): Tischdaten der SL (Beute, Rast, Proben, Handouts) gehen mit QoS 0 raus – auf einer tauben Leitung
+   oder beim Neuladen ohne Netz still verloren. Deshalb je Raum vormerken (hb_metaq:<Raum>, höchstens 12 h), bis der Server
+   sie zurückmeldet. Kommt nach dem Wiederverbinden der alte Stand, gilt die Vormerkung und wird einmal neu gesendet.
+   Hat inzwischen jemand anderes die Spielleitung, verfällt sie. */
+const META_Q = 'hb_metaq:',
+  META_Q_MS = 12 * 3600e3;
+let metaPend = null,
+  netEpoch = 0;
+function metaPendLoad() {
+  metaPend = null;
+  try {
+    const o = JSON.parse(localStorage.getItem(META_Q + S.camp) || 'null');
+    if (o && nvPlain(o.patch) && o.uid === UID && Date.now() - (+o.t || 0) < META_Q_MS)
+      metaPend = Object.assign(o, { net: -1 });
+  } catch (e) {}
+}
+function metaPendSet(patch) {
+  if (patch)
+    metaPend = {
+      uid: UID,
+      t: Date.now(),
+      net: netEpoch,
+      patch: Object.assign({}, metaPend && metaPend.patch, JSON.parse(JSON.stringify(patch)))
+    };
+  else metaPend = null;
+  try {
+    if (metaPend) localStorage.setItem(META_Q + S.camp, JSON.stringify(metaPend));
+    else localStorage.removeItem(META_Q + S.camp);
+  } catch (e) {}
+}
+/* Stand vom Server gegen die Vormerkung: bestätigt, verfallen oder noch offen (dann mit den eigenen Änderungen) */
+function metaPendMerge(raw) {
+  if (!metaPend || !nvPlain(raw)) return raw;
+  const p = metaPend.patch;
+  const same = (k) => JSON.stringify(raw[k] ?? null) === JSON.stringify(p[k] ?? null);
+  if (Object.keys(p).every(same) || (raw.dm !== UID && !(!raw.dm && p.dm === UID))) {
+    metaPendSet(null);
+    return raw;
+  }
+  const next = Object.assign({}, raw, p);
+  if (metaPend.net !== netEpoch) {
+    metaPend.net = netEpoch;
+    metaRef()
+      .set(next)
+      .catch(() => {});
+  }
+  return next;
+}
 async function saveMeta(patch) {
   if (hpAuthorityMode() && S.combat?.active && Object.hasOwn(patch, 'dm') && patch.dm !== S.meta.dm) {
     bannerToast(
@@ -9749,6 +9800,7 @@ async function saveMeta(patch) {
   if (Object.hasOwn(patch, 'dm')) next.dmName = patch.dm === UID ? dmOwnName() : '';
   if (!next.mercy) next.mercy = {};
   S.meta = next;
+  metaPendSet(next.dm === UID ? Object.assign({}, patch, 'dm' in patch ? { dmName: next.dmName } : {}) : null);
   paintCamp();
   try {
     await metaRef().set(next);
