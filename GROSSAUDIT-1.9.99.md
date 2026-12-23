@@ -6,7 +6,7 @@ Geprüft in Chromium mit der gebauten App (`quelle/app/www`), Online-Tisch über
 Schwere: kritisch / hoch / mittel / tief. **Nachgestellt** = mit Skript oder Klickpfad ausgelöst. Alles andere steht unter «Verdacht».
 Sicherheitslücken stehen nicht in dieser Datei (öffentliches Repo), sie gehen direkt an den PO.
 
-**Korrigiert auf `claude/grossaudit-korrekturen` (noch nicht in `main`):** D-01, N-01, N-02, N-05, R-01 bis R-05.
+**Korrigiert auf `claude/grossaudit-korrekturen` (noch nicht in `main`):** D-01, N-01, N-02, N-05, N-06, R-01 bis R-05.
 
 ## Bereich 1: Datenverlust
 
