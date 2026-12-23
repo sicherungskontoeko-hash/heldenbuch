@@ -1433,6 +1433,8 @@ function derive(ch, hb) {
       gwf: !ranged && (props.includes('two') || props.includes('versatile')),
       twoOnly: props.includes('two'),
       light: props.includes('light'),
+      /* R-01 (Grossaudit): Schwer – Nachteil, wenn STÄ (Nahkampf) bzw. GES (Fernkampf) unter 13 liegt */
+      heavyDis: props.includes('heavy') && abil[ranged ? 'dex' : 'str'] < 13,
       finesse: props.includes('finesse'),
       ranged,
       dmg: ds(d),

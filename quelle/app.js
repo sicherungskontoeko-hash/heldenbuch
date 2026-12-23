@@ -956,6 +956,10 @@ function d20(mod, label, opts = {}) {
     st.adv.push(opts.hxAdv);
     st.mode = st.dis.length ? 'normal' : 'adv';
   }
+  if (k.type === 'attack' && opts.dis) {
+    st.dis.push(opts.dis);
+    st.mode = st.adv.length ? 'normal' : 'dis';
+  }
   if (st.fail) {
     pushLog({
       label,
@@ -1278,6 +1282,7 @@ function weaponAttack(ch, i, o = {}) {
       kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''),
       crit: hxStrike ? Math.min(c.critRange, 18) : c.critRange,
       ...(hxStrike ? { hxAdv: 'Henkersschlag' } : {}),
+      ...(a.heavyDis ? { dis: 'Schwere Waffe (' + (a.ranged ? 'GES' : 'STÄ') + ' unter 13)' } : {}),
       parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : [])
     }
   );
