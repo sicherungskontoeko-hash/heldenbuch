@@ -151,3 +151,144 @@ Aufbau: drei Geräte (SL + 2 Spieler) an einem lokalen Broker, dazwischen je Ger
 - Öffentliche Broker (vom Prüfrechner aus gesperrt), Firefox und Safari, echte Handys.
 - Übergabe von Gegenständen zwischen Spielern bei Verbindungsabbruch, zwei Tabs am selben Tisch, mehrere Rasten hintereinander offline.
 - Ob der Wurfverlauf der SL Gegner-TP verrät (die Zufallsbedienung hat keinen solchen Eintrag erzeugt).
+
+## Bereich 3: Regeln D&D 2024 (SRD 5.2.1)
+
+**Belegquelle:** SRD-5.2.1-Text im npm-Paket `@opencharacter/5e-srd-5.2` 0.4.1 (englisch, CC-BY). Das ist eine Zweitquelle, das offizielle PDF war aus dieser Umgebung nicht erreichbar. Das Paket enthält Zauber, Klassen, Waffen, Zustände, Talente und Monster, aber kein Regelglossar. Wo der Beleg anderswoher stammt, steht es beim Befund.
+Nachgestellt in der gebauten Testfassung (`quelle/index.html`) mit festgelegten Würfeln.
+
+### R-01 · mittel · Schwere Waffen: Nachteil bei STÄ oder GES unter 13 fehlt
+- **Ort:** `quelle/app.js:745` (`rollState`), `quelle/calc.js:1375` ff. (Waffenangriffe)
+- **SRD (Heavy):** «You have Disadvantage on attack rolls with a Heavy weapon if it's a Melee weapon and your Strength score isn't at least 13 or if it's a Ranged weapon and your Dexterity score isn't at least 13.»
+- **Schritte:** Kämpfer 5, STÄ 8 und GES 8, Zweihandschwert und Langbogen, Angriff.
+- **Erwartet:** Nachteil, begründet im Wurf.
+- **Tatsächlich:** Normaler Wurf, kein Hinweis und keine Warnung am Helden. Die Erklärung der App (`info.js:181`) nennt die Regel richtig, angewendet wird sie nicht.
+- **Vorschlag:** `heavy` am Angriff mitführen, in `weaponAttack` als Nachteil «Schwere Waffe» übergeben.
+- **Aufwand:** klein (1–2 h mit Test)
+
+### R-02 · mittel · «Kerbe»: danach ist noch ein zweiter Zusatzangriff als Bonusaktion möglich
+- **Ort:** `quelle/turn.js:1784–1796` (`turnOpts`), `quelle/app.js:1245` (`weaponAttack`, `how = 'nick'`)
+- **SRD (Nick):** «When you make the extra attack of the Light property, you can make it as part of the Attack action instead of as a Bonus Action. You can make this extra attack only once per turn.»
+- **Schritte:** Schurke 1, Kurzschwert und Dolch mit Meisterschaft. Angriff mit dem Kurzschwert, Zweitwaffe Dolch (Kerbe), dann nochmals Zweitwaffe Dolch.
+- **Erwartet:** Der Zusatzangriff ist verbraucht.
+- **Tatsächlich:** Die Zugleiste bietet «Zweitwaffe: Dolch» weiter als Bonusaktion an und führt sie ohne Warnung aus: drei Angriffe statt zwei.
+- **Vorschlag:** Nach dem Zusatzangriff einen Zugmerker setzen (für Kerbe und Bonusaktion gemeinsam), Option ausblenden, bei Umgehung `ruleGate`.
+- **Aufwand:** klein (1–2 h)
+
+### R-03 · mittel · «Durstige Klinge» und «Verschlingende Klinge» geben keinen zusätzlichen Angriff
+- **Ort:** `quelle/calc.js:1529–1543` (`attacksPer`)
+- **SRD (Devouring Blade):** «The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one.»
+- **Schritte:** Hexenmeister 5 mit Pakt der Klinge und Durstiger Klinge, zwei Angriffe im selben Zug.
+- **Erwartet:** Zwei Angriffe in einer Aktion (mit Verschlingender Klinge drei).
+- **Tatsächlich:** `attacksPer` bleibt 1. Der zweite Angriff meldet «Aktion schon verbraucht: Angriff wurde trotzdem ausgeführt (Regeln locker)» und schreibt der SL einen Regelhinweis. Bei strengen Regeln braucht es «Trotzdem (SL erlaubt)».
+- **Vorschlag:** Anrufungen in `attacksPer` berücksichtigen. Die Einschränkung auf die Paktwaffe kennt die App nicht, dafür reicht ein Hinweis.
+- **Aufwand:** klein (1–2 h)
+
+### R-04 · mittel · Todesrettungswurf ignoriert Segnen und Schutzgegenstände
+- **Ort:** `quelle/app.js:12690–12775` (`deathRoll`)
+- **SRD:** Segnen: «Whenever a target makes an attack roll or a saving throw before the spell ends, the target adds 1d4». Umhang und Ring des Schutzes: «+1 bonus to Armor Class and saving throws». Leuchtfeuer der Hoffnung: «Advantage on Wisdom saving throws and Death Saving Throws».
+- **Schritte:** Kämpfer 5 auf 0 TP, gewürfelte 9. a) mit Segnen, W4 = 4. b) mit Umhang des Schutzes.
+- **Erwartet:** a) 13, b) 10, beides Erfolg.
+- **Tatsächlich:** Beide Male «9 · Fehlschlag». Der gewöhnliche Rettungswurf rechnet Segnen richtig ein. Erschöpfung zählt auch hier, nur die Boni fehlen.
+- **Vorschlag:** Segnen und allgemeine Rettungswurf-Boni (Gegenstände, «Sonstiges», eigene Aura siehe R-07) addieren, natürliche 1 und 20 unverändert lassen. Für Leuchtfeuer der Hoffnung den Vorteil-Schalter gelten lassen.
+- **Aufwand:** klein (2 h mit Tests)
+
+### R-05 · mittel · «Durchspalten» streicht auch den magischen Waffenbonus
+- **Ort:** `quelle/app.js:1837` (`if (d.cleave && flat > 0) flat = 0`)
+- **SRD (Cleave):** «the second creature takes the weapon's damage, but don't add your ability modifier to that damage unless that modifier is negative.»
+- **Schritte:** Zweihandaxt +2, STÄ 16, Angriff und Durchspalten.
+- **Erwartet:** 1W12 +2 am zweiten Ziel.
+- **Tatsächlich:** 1W12 ohne Bonus. Beim Zusatzangriff mit leichter Waffe eine Zeile weiter unten ist es richtig gelöst (nur der Attributsmodifikator entfällt).
+- **Vorschlag:** Gleiche Rechnung wie beim Zusatzangriff.
+- **Aufwand:** sehr klein (30 min)
+
+### R-06 · mittel · Zauber-Kurztexte widersprechen dem SRD 5.2.1
+- **Ort:** `quelle/spells*.js` (Texte). Würfel, Rettungswürfe, Dauer, Wirkzeit und Steigerung in den Mechanikdaten stimmen.
+- **Nachgestellt:** Textabgleich App gegen SRD, alle 339 gemeinsamen Zauber.
+
+| Zauber | App | SRD 5.2.1 |
+|---|---|---|
+| Heldenmahl | Immunität gegen verängstigt und Gift, Vorteil auf WEI-Rettungswürfe | Resistenz gegen Giftschaden, immun gegen verängstigt und vergiftet, kein WEI-Vorteil |
+| Ebenenwechsel | «oder: Ein Ziel verbannen (CHA-Rettungswurf)» | gibt es nicht mehr, nur du und bis zu acht Willige |
+| Gasförmige Gestalt | Resistenz gegen nichtmagischen Schaden | Resistenz gegen Wucht, Stich, Hieb; immun gegen liegend; Vorteil auf STÄ-, GES- und KON-Rettungswürfe |
+| Tiere herbeirufen | Zug dort beginnen | Zug dort beenden |
+| Arkane Hand | Packen 2W6 + Mod | 4W6 + Mod, +2W6 je höherem Grad |
+| Verwirrung des Geistes | keine Zauber, Nachteil auf Angriffe | keine Zauber und keine Magieaktion, kein Nachteil; bei Erfolg halber Schaden |
+| Ansteckung | «Krankheit nach Wahl, die ein Attribut schwächt» | vergiftet, Nachteil auf Rettungswürfe eines gewählten Attributs, drei Erfolge oder drei Fehlschläge |
+| Kontakt zu anderen Ebenen | «Wahnsinn» | kampfunfähig bis zur langen Rast |
+| Kältegriff, Strahl der Übelkeit | bis zu deinem nächsten Zug | bis zum Ende deines nächsten Zuges |
+| Wächter des Glaubens, Feuersturm | halber Schaden bei Erfolg fehlt | halber Schaden bei Erfolg |
+| Metall erhitzen | KON-Rettungswurf und Nachteil fehlen | Gegenstand fallen lassen oder Nachteil auf Angriffe und Attributsproben |
+| Unwiderstehlicher Tanz | Zustand bezaubert fehlt (auch in `SPELL_COND`) | Ziel ist bezaubert |
+
+- **Vorschlag:** Texte gesammelt korrigieren. Vorher prüfen, ob ein Text als Mechanik gelesen wird, und mechanische Daten vor und nach der Änderung vergleichen.
+- **Aufwand:** mittel (2–3 h, Texte vom PO freigeben lassen)
+
+### R-07 · tief · Aura des Schutzes wirkt auch bei kampfunfähigem Paladin
+- **Ort:** `quelle/calc.js:508`
+- **SRD:** «The aura is inactive while you have the Incapacitated condition.»
+- **Schritte:** Paladin 6, CHA 16, Zustände betäubt und kampfunfähig setzen.
+- **Erwartet / tatsächlich:** KON-Rettungswurf 0 / weiterhin +3.
+- **Vorschlag:** Aura bei Zuständen mit `incap` auf 0. Betrifft den Paladin selbst; Boni an Mitspieler prüft die SL.
+- **Aufwand:** klein (1 h)
+
+### R-08 · tief · «Ausweichen» gibt Vorteil trotz Bewegungsrate 0
+- **Ort:** `quelle/app.js:798–805`
+- **Beleg:** nicht im Paket. [D&D Wiki, SRD 5.2](https://new.dnd-wiki.org/wiki/Dash_(5e24)) und [Roll20](https://roll20.net/compendium/dnd5e/Rules:Actions?expansion=33335): «You lose these benefits if you have the Incapacitated condition or if your Speed is 0.» Am offiziellen PDF nicht gegengelesen.
+- **Schritte:** Ausweichen wählen, Zustand gepackt (Bewegungsrate 0), GES-Rettungswurf.
+- **Erwartet / tatsächlich:** normal / Vorteil.
+- **Vorschlag:** `c.speed > 0` als Bedingung ergänzen.
+- **Aufwand:** sehr klein (30 min)
+
+### R-09 · tief · «Unbändiger Kampfrausch» würfelt ohne Erschöpfung und Segnen
+- **Ort:** `quelle/app.js:12167–12172`
+- **SRD (Exhaustion):** Jeder W20-Wurf sinkt um 2 je Erschöpfungsstufe.
+- **Schritte:** Barbar 11, Erschöpfung 3, fällt im Kampfrausch auf 0 TP, gewürfelte 6, Bonus +6.
+- **Erwartet / tatsächlich:** 6 und Fehlschlag gegen SG 10 / 12 und Erfolg, Held steht mit 22 TP. Segnen fehlt laut Code ebenso (nicht eigens ausgelöst).
+- **Vorschlag:** Denselben Wurfweg wie andere Rettungswürfe nutzen.
+- **Aufwand:** klein (1 h)
+
+### R-10 · tief · Goliath: Traglast nicht verdoppelt
+- **Ort:** `quelle/calc.js:1053`
+- **SRD (Powerful Build):** «You also count as one size larger when determining your carrying capacity.»
+- **Schritte:** Mensch und Goliath mit STÄ 16 vergleichen.
+- **Erwartet / tatsächlich:** 120 kg und 240 kg / beide 120 kg, obwohl der Merkmaltext der App die Regel nennt. Folge: falsche Überladungswarnung.
+- **Aufwand:** sehr klein (30 min)
+
+### R-11 · tief · Shillelagh kann einen Angriff verschlechtern
+- **Ort:** `quelle/calc.js:1389` (`if (shill) ab = shillAb`)
+- **SRD:** «you **can** use your spellcasting ability instead of Strength».
+- **Schritte:** Druide 1, STÄ 18, WEI 12, Kampfstab, Shillelagh aktiv.
+- **Erwartet / tatsächlich:** Angriff bleibt +6 / fällt auf +3. Selten, weil Druiden meist mehr WEI haben.
+- **Vorschlag:** Nur wechseln, wenn der Modifikator besser ist.
+- **Aufwand:** sehr klein (15 min)
+
+### R-12 · tief · «Unbezwingbare Stärke» (Barbar 18) nur als Text
+- **Ort:** `quelle/app.js:921` (`d20`)
+- **SRD:** «If your total for a Strength check or Strength saving throw is less than your Strength score, you can use that score in place of the total.»
+- **Schritte:** Barbar 18, STÄ 20, STÄ-Rettungswurf mit gewürfelter 2.
+- **Erwartet / tatsächlich:** 20 / 13, kein Hinweis. Das vergleichbare «Verlässliche Talent» des Schurken rechnet die App ein.
+- **Aufwand:** klein (1 h)
+
+### R-13 · tief · Materialangaben einzelner Zauber falsch
+- **Ort:** `quelle/spells*.js` (`mat`, `matCost`, `matUsed`)
+- Schutz vor Gut und Böse: Weihwasser ab 25 GM, wird verbraucht (App: weder Kosten noch Verbrauch). Untote erschaffen, Verbot, Programmierte Illusion: App «wird verbraucht», im SRD nicht. Arkanes Schwert: 250 GM nicht als Kosten markiert. Gefangenschaft: SRD verlangt eine Statuette ab 5000 GM, die App ein Pergament.
+- **Folge:** Falscher Eintrag «Material verbraucht» und falsche Sperre bei Bestienzaubern.
+- **Aufwand:** klein (1 h)
+
+### Ohne Befund
+- **Zauber:** 339 Zauber automatisch verglichen: Wirkzeit, Dauer, Komponenten, Rettungswurf, halber Schaden, Würfel, Heilung, Steigerung.
+- **Waffen und Rüstungen:** 38 Waffen (Würfel, Eigenschaften, Meisterschaft, Reichweite), 12 Rüstungen und Schild.
+- **Tabellen:** Zauberplätze, vorbereitete Zauber, Zaubertricks, Paktplätze, Mehrklassen-Zauberstufe.
+- **Nachgestellt:** Konzentration (endet bei kampfunfähig, Wurf auch bei Schaden an temporären TP), Heilung von 0 TP, Mehrklassen-Voraussetzungen, kurze Rast gibt Hexenmeister/Magier nur Paktplätze zurück, Stufenaufstieg erhöht TP und TP-Maximum, «Bedrängen» läuft nach dem nächsten eigenen Zug ab.
+- **Im Code gelesen, nicht ausgelöst:** ein Zauberplatz pro Zug, Tatendrang ohne Magieaktion, kritische Würfel verdoppelt, Hinterhältiger Angriff, Göttliches Niederstrecken, automatischer kritischer Treffer bei gelähmt/bewusstlos.
+- **Durchgelesen, nicht Wort für Wort verglichen:** Merkmaltexte der 12 Klassen, Spezies, Hintergründe, Anrufungen, Zustände.
+
+### Offene Fragen (ohne Beleg)
+- **Kurze Rast bei 0 TP:** Die App erlaubt sie, gibt Ressourcen und Paktplätze zurück, heilt aber nicht (nachgestellt: Tatendrang und Zweiter Atem zurück, 0 TP). Nach meiner Kenntnis verlangt D&D 2024 mindestens 1 TP. Belegt fand ich das nur in einem Forumsbeitrag, nicht im SRD-Text.
+- **Waffenmeisterschaft bei Mehrklassen:** Die App nimmt den höchsten Wert statt der Summe. Kein Beleg gefunden, nicht nachgestellt.
+
+### Nicht geprüft
+- Metamagie, Tiergestalt und Verwandlungen im Ablauf, Zustandsdauern über mehrere Runden, Reihenfolge von Resistenz und Verwundbarkeit.
+- Monsterwerte über den vorhandenen `srd.test.js` hinaus (feldgenau: bekannt als FC-010).
+- Eigene Klassen und Unterklassen («✦»), dafür gibt es keinen SRD-Beleg.
