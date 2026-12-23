@@ -1543,6 +1543,15 @@ function derive(ch, hb) {
     lv('ma') >= 18 && subOf('ma') === 'combat' ? 3 : 1
   );
   c.attacksPer = Math.max(c.attacksPer, ...classList.filter((e) => e.C.hxExtra && e.lvl >= e.C.hxExtra).map(() => 2));
+  /* R-03 (Grossaudit): Durstige/Verschlingende Klinge – zusätzliche Angriffe mit der Paktwaffe */
+  const inv = lv('wlk') >= 5 ? ch.invocations || [] : [];
+  if (inv.includes('thirsting')) {
+    const n = lv('wlk') >= 12 && inv.includes('devouring') ? 3 : 2;
+    if (n > c.attacksPer) {
+      c.attacksPer = n;
+      c.notes.push((n > 2 ? 'Verschlingende' : 'Durstige') + ' Klinge: ' + n + ' Angriffe nur mit der Paktwaffe.');
+    }
+  }
   c.classDC = [];
   const dcOf = (a) => 8 + pb + c.mod[a];
   for (const e of classList) if (e.C.hxDC) c.classDC.push([e.C.hxDCn || e.C.name + '-SG', dcOf(e.C.hxDC)]);
