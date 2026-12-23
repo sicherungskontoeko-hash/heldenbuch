@@ -8755,8 +8755,22 @@ function resSummary(c, P) {
   if (c.level > 0) o.h = [left(c.level, P.hdUsed), c.level]; /* PL-06: Trefferwürfel */
   return o;
 }
+/* N-05 (Grossaudit): eine SL ohne eigenen Helden schickt nur Name und geteilte Würfe (sl: true). Empfänger halten das
+   getrennt in S.tableSl, damit sie nie als Mitspieler in Gruppe, Rast, Übergaben oder Initiative auftaucht. */
+function slDoc() {
+  return {
+    sl: true,
+    hpProtocol: DB?.hpTransactions ? 7 : 0,
+    char: 'Spielleitung',
+    pl: typeof myName === 'function' ? myName() : '',
+    rolls: S.share ? myRolls() : myRolls(true),
+    t: Date.now()
+  };
+}
+const canWriteMe = () => !!(S.camp && DB && (cur() || isDM()));
 function meDoc() {
   const ch = cur();
+  if (!ch) return slDoc();
   let c = null;
   try {
     c = derive(ch, S.hb);
@@ -8807,12 +8821,12 @@ let meSlow = false;
 function queueMe() {
   const slow = meSlow;
   meSlow = false;
-  if (!S.camp || !DB || !cur()) return;
+  if (!canWriteMe()) return;
   clearTimeout(meTimer);
   meTimer = setTimeout(writeMe, slow ? 3000 : 250);
 }
 async function writeMe() {
-  if (!S.camp || !DB || !cur()) return;
+  if (!canWriteMe()) return;
   if (meBusy) {
     meDirty = true;
     return;
@@ -8919,6 +8933,7 @@ function playerDoc(v) {
   if (p.init && (!p.init.cid || (!p.init.away && !Number.isFinite(p.init.v)))) delete p.init;
   take('pas', NV.nul(NV.arr(NV.num(-100, 100), 3)));
   take('dv', NV.num(0, 1000));
+  take('sl', NV.bool);
   take('hpProtocol', NV.en([0, 1, 2, 3, 4, 5, 6, 7]));
   take('rs', (x) => {
     if (!nvPlain(x)) return undefined;
@@ -9031,6 +9046,7 @@ function joinCamp(v, silent) {
   S.combatMetaReady = false;
   S.combatMetaWait = [];
   S.table = {};
+  S.tableSl = {};
   S.campErr = '';
   campJoinedAt = Date.now();
   seen.clear();
@@ -9085,6 +9101,12 @@ function joinCamp(v, silent) {
               }
             }
           } catch (e) {}
+        }
+      S.tableSl = {};
+      for (const [u, p] of Object.entries(table))
+        if (p.sl) {
+          S.tableSl[u] = p;
+          delete table[u];
         }
       S.table = table;
       nqOutSeen(table[UID]);
@@ -9335,6 +9357,7 @@ function leaveCamp() {
   S.meta = { dm: null, mercy: {} };
   S.camp = '';
   S.table = {};
+  S.tableSl = {};
   S.campErr = '';
   S.combat = null;
   S.combatRemote = null;
@@ -9345,7 +9368,7 @@ function leaveCamp() {
 }
 function tableRolls() {
   const all = [];
-  for (const [uid, p] of Object.entries(S.table))
+  for (const [uid, p] of Object.entries(S.table).concat(Object.entries(S.tableSl || {})))
     for (const r of p.rolls || [])
       if (!r.secret || uid === UID || isDM())
         all.push(

@@ -28,7 +28,7 @@ Lies diese Datei zuerst. **Stand: 16.12.2026. Veröffentlicht ist 1.9.95** (#92 
 - Nur noch **Tisch-Protokoll 7**; gespeicherte Abschlüsse mit 6 werden beim Lesen auf 7 gehoben. Modus ohne Tisch-Transaktionen bleibt nur für die Testfassung `index.html` (DB = null) und Test-Attrappen.
 - GK05-T08 = B: begonnener Angriff/Schadensdialog darf nach Zugwechsel abgeschlossen werden; neue Angriffe gesperrt.
 - **15.12. «SL soll das machen, Spieler geht das nichts an»:** Gegner sind Sache der SL. Spieler sehen keine Gegner-TP. Mit SL am Tisch trägt ein Spieler keinen Schaden an Gegnern ein, sondern schickt eine Anfrage; Rettungswürfe von Gegnern würfelt die SL.
-- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`). Gemischte App-Versionen: nur Hinweis, keine Sperre.
+- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`, `sl` für die SL ohne Helden). Gemischte App-Versionen: nur Hinweis, keine Sperre.
 - Nicht umgesetzt (PO «nicht einbauen»): Online-Anzeige je Spieler für die SL (bräuchte neues Netzfeld). Bewusst nicht: Raumcode mit Umlauten/Kürzung (bestehende Codes brächen).
 
 **Regeln und Spiel**
