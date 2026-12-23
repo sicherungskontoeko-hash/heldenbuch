@@ -6,6 +6,8 @@ Geprüft in Chromium mit der gebauten App (`quelle/app/www`), Online-Tisch über
 Schwere: kritisch / hoch / mittel / tief. **Nachgestellt** = mit Skript oder Klickpfad ausgelöst. Alles andere steht unter «Verdacht».
 Sicherheitslücken stehen nicht in dieser Datei (öffentliches Repo), sie gehen direkt an den PO.
 
+**Korrigiert auf `claude/grossaudit-korrekturen` (noch nicht in `main`):** D-01, N-01, N-02, N-05, R-01 bis R-05.
+
 ## Bereich 1: Datenverlust
 
 ### D-01 · hoch · Übertragung: Änderungen nach dem Senden gehen beim «Hier entfernen?» verloren
@@ -136,6 +138,14 @@ Aufbau: drei Geräte (SL + 2 Spieler) an einem lokalen Broker, dazwischen je Ger
 - **Tatsächlich:** Kein Eintrag bei beiden Spielern. Die SL liest «Online – deine Würfe werden geteilt». Mit einem beliebigen Helden auf dem SL-Gerät kommt alles an (gegengeprüft).
 - **Vorschlag:** Für die SL ein Tischdokument ohne Held senden (Name «SL»). Vorher prüfen, dass sie dadurch nicht als Spieler in Gruppe, Rast und Initiative auftaucht. Kleinere Lösung: Statuszeile ehrlich machen.
 - **Aufwand:** mittel (3–4 h), nur Statuszeile: klein (30 min)
+
+### N-06 · mittel · SL ohne Netz ändert Tischdaten, inzwischen übernimmt jemand anderes: alte SL überschreibt alles
+- **Ort:** `quelle/appnet.js:418` (`publish`: die Warteschlange hält den ganzen Rundenstand), `quelle/app.js:9721` (`saveMeta`)
+- **Schritte:** SL getrennt, gibt Beute. Ein anderes Gerät übernimmt die Spielleitung. Die alte SL kommt zurück.
+- **Erwartet:** Die neue SL bleibt SL, der alte Auftrag verfällt.
+- **Tatsächlich:** Die alte SL ist wieder SL, die neue verliert die Rolle, die Beute wird verteilt. Gefunden beim Testen der Korrekturen, am alten Stand (`main`) gleich nachgestellt.
+- **Vorschlag:** Tischdaten ohne Netz nicht in die Warteschlange legen, sondern nur vormerken (Vormerkung aus der Korrektur N-01) und erst nach Abgleich mit dem Serverstand senden.
+- **Aufwand:** klein bis mittel
 
 ### Ohne Befund
 - TP-Schaden der SL und eigene TP des Spielers kommen auch nach tauber Leitung an (Journal).
