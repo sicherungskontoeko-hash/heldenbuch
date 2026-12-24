@@ -1695,7 +1695,7 @@ function dmgReqGroupPrompt(g, left) {
             '<div class="sv-res"><b>' +
             esc(n.name) +
             '</b>: ' +
-            esc(x.svr.detail) +
+            esc(String(x.svr.detail).replace(n.name + ': ', '')) +
             (sg
               ? ' → <b>' +
                 (sg.total ? esc(sg.total) + ' Schaden' : 'kein Schaden') +
