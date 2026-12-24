@@ -703,6 +703,7 @@ function normChar(c) {
     )
   )
     delete c.startKit;
+  if (c.favs !== undefined && !(Array.isArray(c.favs) && c.favs.every((x) => typeof x === 'string'))) delete c.favs;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
@@ -8549,7 +8550,7 @@ function subEigenEdit(m, pre, clsId, hb) {
     '<select id="subSpAdd" data-pre="' +
     esc(pre) +
     '" aria-label="Zauber hinzufügen"><option value="">+ Zauber hinzufügen …</option>' +
-    list.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (Grad ' + s.lvl + ')</option>').join('') +
+    list.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (Grad ' + esc(s.lvl) + ')</option>').join('') +
     '</select>' +
     '<p class="hint">Merkmale der Unterklasse unter <b>Hausregeln</b> als «Merkmal / Fähigkeit» eintragen und dem Helden zuweisen.</p></div>'
   );
@@ -8571,7 +8572,7 @@ function renderHB() {
             esc(x.name) +
             '</b><small>' +
             HB_KIND[x.kind] +
-            (x.kind === 'spell' ? ' · Grad ' + (x.lvl || 0) : bonusText(x)) +
+            (x.kind === 'spell' ? ' · Grad ' + esc(x.lvl || 0) : bonusText(x)) +
             '</small></div><button class="btn sm ghost" data-act="hbEdit" data-arg="' +
             esc(x.id) +
             '">Bearbeiten</button></div>'

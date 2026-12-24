@@ -141,6 +141,11 @@ function advCheck(a) {
     if (a[k] != null && !advLs(a[k], advObj)) return 'Liste „' + k + '“ ungültig';
   for (const k of ['lore', 'items', 'overview'])
     if (a[k] != null && typeof a[k] !== 'object') return 'Teil „' + k + '“ ungültig';
+  for (const e of a.enc || [])
+    if (['mobs', 'reserve'].some((k) => e[k] != null && !advLs(e[k], advObj))) return 'Liste „enc“ ungültig';
+  for (const o of a.mobs || [])
+    if (['ac', 'hp'].some((k) => o[k] != null && o[k] !== '' && !Number.isFinite(+o[k])))
+      return 'Liste „mobs“ ungültig';
   const blockErr = (b) => {
     if (!advObj(b) || typeof b.t !== 'string') return 'Block ohne Art';
     const f = ADV_BLOCK[b.t];
@@ -1192,9 +1197,9 @@ function advMobModal(A, mid) {
     ' (' +
     (CR_XP[cr] || 0) +
     ' EP) · RK ' +
-    ac +
+    esc(ac) +
     ' · TP ' +
-    hp +
+    esc(hp) +
     ' · ' +
     esc(spd) +
     '</p>' +
@@ -1202,7 +1207,7 @@ function advMobModal(A, mid) {
     (L.lore ? '<p><b>Geschichte:</b> ' + advMd(L.lore) + '</p>' : '') +
     (L.fight ? '<p><b>Im Kampf:</b> ' + advMd(L.fight) + '</p>' : '') +
     '<p><b>Angriffe:</b> ' +
-    atks.map((a) => esc(a[0]) + ' ' + sgn(a[1]) + ' (' + esc(a[2]) + ' ' + esc(a[3]) + ')').join(' · ') +
+    atks.map((a) => esc(a[0]) + ' ' + esc(sgn(a[1])) + ' (' + esc(a[2]) + ' ' + esc(a[3]) + ')').join(' · ') +
     '</p>' +
     (L.weak && L.weak.length ? advBox('schwach', '⚡', 'Schwächen', advItems(L.weak.map((w) => '- ' + w))) : '') +
     '<details class="advraw"><summary>Werte und Fähigkeiten</summary><p>' +

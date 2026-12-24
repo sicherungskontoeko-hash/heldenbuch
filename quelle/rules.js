@@ -679,6 +679,8 @@ function validHb(h) {
   if (typeof HB_KIND === 'object' && !nvOwn(HB_KIND, h.kind)) return 'unbekannte Art';
   if (typeof h.name !== 'string' || !h.name.trim() || h.name.length > 200) return 'Name fehlt';
   if (h.text != null && typeof h.text !== 'string') return 'Text ist ungültig';
+  if (h.lvl != null && h.lvl !== '' && !(Number.isInteger(+h.lvl) && +h.lvl >= 0 && +h.lvl <= 9))
+    return 'Grad ist ungültig';
   for (const f of ['classes', 'plus']) if (h[f] != null && !Array.isArray(h[f])) return 'Feld „' + f + '“ ist ungültig';
   return '';
 }

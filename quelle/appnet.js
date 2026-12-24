@@ -71,13 +71,13 @@ async function hbSeal(key, obj, context = '') {
   /* Was die Empfänger ohnehin verwerfen (HB_MAX_MSG), gar nicht erst senden – nie unverschlüsselt ausweichen */
   if (env.length > HB_MAX_MSG) {
     if (typeof bannerToast === 'function' && Date.now() - (hbSeal.warned || 0) > 60000)
-      (hbSeal.warned = Date.now()),
+      ((hbSeal.warned = Date.now()),
         bannerToast(
           'Nicht gesendet',
           'Die Daten sind zu gross für den Online-Tisch (höchstens ' +
             HB_MAX_MSG / 1e6 +
             ' MB verschlüsselt). Ein kleineres Porträt hilft.'
-        );
+        ));
     throw Object.assign(new Error('Nachricht zu gross'), { code: 'too_large' });
   }
   return env;
@@ -143,12 +143,12 @@ function hbUid() {
 }
 (function () {
   const k = hbLs.get('hb_server', '');
-  if (k && k !== 'custom' && !HB_BROKERS[k]) hbLs.set('hb_server', 'hivemq');
+  if (k && k !== 'custom' && !Object.prototype.hasOwnProperty.call(HB_BROKERS, k)) hbLs.set('hb_server', 'hivemq');
 })();
 function hbServer() {
   const k = hbLs.get('hb_server', 'hivemq');
   if (k === 'custom') return hbLs.get('hb_server_url', HB_BROKERS.hivemq[1]);
-  return (HB_BROKERS[k] || HB_BROKERS.hivemq)[1];
+  return (Object.prototype.hasOwnProperty.call(HB_BROKERS, k) ? HB_BROKERS[k] : HB_BROKERS.hivemq)[1];
 }
 
 /* ---------- Kleiner MQTT-3.1.1-Client (QoS 0, retained) ---------- */

@@ -625,7 +625,7 @@ function encHtml() {
               '<div class="encs"><div><b>' +
               esc(s.name || 'Begegnung') +
               '</b><small>' +
-              s.mobs.map((mo) => mo.n + '× ' + (BESTIARY[mo.mid] || ['?'])[0]).join(', ') +
+              esc(s.mobs.map((mo) => mo.n + '× ' + (BESTIARY[mo.mid] || ['?'])[0]).join(', ')) +
               ' · ' +
               encXp(s.mobs).toLocaleString('de-CH') +
               ' EP</small></div><button class="btn sm ghost" data-act="encLoadT" data-arg="' +

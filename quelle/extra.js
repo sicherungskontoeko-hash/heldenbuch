@@ -6019,7 +6019,7 @@ function appAutoJoin() {
     );
     return;
   }
-  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
+  if (sv && ownKey(HB_BROKERS, sv[1])) hbLs.set('hb_server', sv[1]);
   S.view = 'camp';
   setTimeout(() => joinCamp(code), 300);
 }
