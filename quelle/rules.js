@@ -2594,6 +2594,84 @@ function spendHdDie(ch, d) {
   });
   return true;
 }
+/* Arkane Erholung (Magier) und Natürliche Erholung (Druide, Zirkel des Landes), SRD 5.2.1: nach einer kurzen Rast verbrauchte
+   Zauberplätze zurück, zusammen höchstens die halbe Klassenstufe (aufgerundet), keiner ab Grad 6; einmal je langer Rast. */
+const SLOT_REST = { ar: 'wiz', nr: 'dru' };
+function srSlotRes(c) {
+  const P = c.char.play;
+  const used = (g) => {
+    const n = Number((P.slots || {})[g] ?? 0);
+    return Number.isSafeInteger(n) ? Math.max(0, Math.min(n, c.spell.slots[g - 1] || 0)) : 0;
+  };
+  const grades = [1, 2, 3, 4, 5].map((g) => ({ g, used: used(g) })).filter((x) => x.used > 0);
+  if (!grades.length) return [];
+  return c.res
+    .filter((r) => Object.prototype.hasOwnProperty.call(SLOT_REST, r.k) && validResUsed(P, r.k, r.max) === 0)
+    .map((r) => ({ k: r.k, n: r.n, max: Math.ceil(c.lv(SLOT_REST[r.k]) / 2), grades }))
+    .filter((r) => r.max > 0 && grades.some((x) => x.g <= r.max));
+}
+/* Gewählte Plätze (S.sr.slot: «ar:1» → Anzahl) auf das Erlaubte begrenzt */
+function srSlotPick(list, slot) {
+  const left = {};
+  return list.map((r) => {
+    let sum = 0;
+    const pick = {};
+    for (const x of r.grades) {
+      left[x.g] = left[x.g] ?? x.used;
+      const v = Number((slot || {})[r.k + ':' + x.g]);
+      const n = Math.min(Number.isSafeInteger(v) ? Math.max(0, v) : 0, left[x.g], Math.floor((r.max - sum) / x.g));
+      pick[x.g] = n;
+      left[x.g] -= n;
+      sum += n * x.g;
+    }
+    return { ...r, pick, sum, left: { ...left } };
+  });
+}
+function srSlotHtml(c) {
+  return srSlotPick(srSlotRes(c), S.sr.slot)
+    .map(
+      (r) =>
+        '<h3>' +
+        esc(r.n.replace(/ \(.*/, '')) +
+        '</h3><p class="hint">Einmal je langer Rast: Hol Zauberplätze zurück, zusammen höchstens Grad ' +
+        r.max +
+        '. Gewählt: ' +
+        r.sum +
+        ' von ' +
+        r.max +
+        '.</p>' +
+        r.grades
+          .filter((x) => x.g <= r.max)
+          .map(
+            (x) =>
+              '<div class="srrow"><span>Zauberplatz Grad ' +
+              x.g +
+              ' <small>' +
+              x.used +
+              ' verbraucht</small></span><div class="stepper"><button data-act="srSlot" data-arg="' +
+              r.k +
+              ':' +
+              x.g +
+              '" data-d="-1" aria-label="weniger Grad ' +
+              x.g +
+              '"' +
+              (r.pick[x.g] <= 0 ? ' disabled' : '') +
+              '>−</button><b>' +
+              r.pick[x.g] +
+              '</b><button data-act="srSlot" data-arg="' +
+              r.k +
+              ':' +
+              x.g +
+              '" data-d="1" aria-label="mehr Grad ' +
+              x.g +
+              '"' +
+              (r.left[x.g] <= 0 || r.sum + x.g > r.max ? ' disabled' : '') +
+              '>+</button></div></div>'
+          )
+          .join('')
+    )
+    .join('');
+}
 /* Kurze Rast als Transaktion: Würfel wählen → „Rast abschliessen“ würfelt und verbucht alles auf einmal. Abbrechen ändert nichts. */
 let srSeq = 0;
 function srMatches(t, ch) {
@@ -2615,7 +2693,8 @@ function shortRestOpen(ch, keep = false) {
   const c = derive(ch, S.hb);
   const P = ch.play;
   const pools = hdPools(c, P);
-  if (!keep || !srMatches(null, ch)) S.sr = { id: ch.id, owner: ch, room: S.camp, token: String(++srSeq), want: {} };
+  if (!keep || !srMatches(null, ch))
+    S.sr = { id: ch.id, owner: ch, room: S.camp, token: String(++srSeq), want: {}, slot: {} };
   const w = S.sr.want;
   const avg = pools.reduce((a, p) => a + (w[p.d] || 0) * Math.max(0, p.d / 2 + 0.5 + c.mod.con), 0);
   const hpNow = P.hp == null ? c.hpMax : P.hp;
@@ -2654,6 +2733,7 @@ function shortRestOpen(ch, keep = false) {
         );
       })
       .join('') +
+    srSlotHtml(c) +
     '<p class="hint">' +
     /* Nutzertest 15.12.: bei vollen TP keine Heilung versprechen */
     (hpNow >= c.hpMax
@@ -2678,6 +2758,18 @@ XA.srHd = (t, a, p, ch) => {
   w[a] = Math.max(0, Math.min(pool.n - pool.used, (w[a] || 0) + d));
   shortRestOpen(ch, true);
 };
+XA.srSlot = (t, a, p, ch) => {
+  if (!srMatches(t, ch) || !restGate(ch, 'short')) return;
+  const d = Number(t?.dataset?.d);
+  if (![1, -1].includes(d)) return;
+  const list = srSlotRes(derive(ch, S.hb));
+  const slot = {};
+  srSlotPick(list, S.sr.slot).forEach((r) => Object.entries(r.pick).forEach(([g, n]) => (slot[r.k + ':' + g] = n)));
+  if (!Object.prototype.hasOwnProperty.call(slot, a)) return;
+  slot[a] = Math.max(0, slot[a] + d);
+  S.sr.slot = slot;
+  shortRestOpen(ch, true);
+};
 XA.srCancel = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
   if (typeof srestMark === 'function') srestMark('');
@@ -2688,7 +2780,8 @@ XA.srCancel = (t, a, p, ch) => {
 XA.srDone = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
   if (typeof srestMark === 'function') srestMark('');
-  const want = S.sr.want;
+  const want = S.sr.want,
+    slot = S.sr.slot;
   S.sr = null;
   S.modal = null;
   $('#modal').hidden = true;
@@ -2745,6 +2838,23 @@ XA.srDone = (t, a, p, ch) => {
         c.hpMax,
       share: true
     });
+  for (const r of srSlotPick(srSlotRes(c), slot)) {
+    if (!r.sum) continue;
+    const back = [];
+    for (const [g, n] of Object.entries(r.pick)) {
+      if (!n) continue;
+      P.slots[g] = Number(P.slots[g]) - n;
+      back.push(n + '× Grad ' + g);
+    }
+    P.res[r.k] = 1;
+    pushLog({
+      cid: ch.id,
+      label: r.n.replace(/ \(.*/, ''),
+      total: '✓',
+      detail: 'Zauberplätze zurück: ' + back.join(', ') + '. Wieder nach einer langen Rast.',
+      share: true
+    });
+  }
   doRest(ch, 'short', false, true);
 };
 const RULE_REST = { id: '', t: 0 };

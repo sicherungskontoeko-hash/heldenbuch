@@ -4475,11 +4475,18 @@ function importJson(text) {
     persist('h', h.id);
   });
   let last = null;
-  const older = [];
+  const older = [],
+    same = [];
   P.chars.forEach((n) => {
     /* R4-03 (Grossrunde 7.12.): Gibt es denselben Helden schon in neuerem Stand, bleibt dieser aktiv; die Sicherung kommt als
        gekennzeichnete Kopie dazu. Überschrieben wird wie bisher nie. */
     const had = typeof n.id === 'string' && ownKey(S.chars, n.id) ? S.chars[n.id] : null;
+    /* NT-06 (Nutzertest 24.12.): dieselbe Sicherung zweimal geladen ergab zwei gleiche Helden ohne Unterschied */
+    if (had && +had.updated > 0 && +had.updated === +n.updated && JSON.stringify(had) === JSON.stringify(n)) {
+      same.push(had.name);
+      last = last || n.id;
+      return;
+    }
     const isOlder = !!had && +had.updated > 0 && +n.updated > 0 && +n.updated < +had.updated;
     if (
       typeof n.id !== 'string' ||
@@ -4511,6 +4518,8 @@ function importJson(text) {
         older.join(', ') +
         ' bleibt aktiv. Die Sicherung liegt als Kopie mit Datum in deinen Helden.'
     );
+  if (same.length)
+    bannerToast('Schon vorhanden', same.join(', ') + ' liegt in genau diesem Stand bereits auf diesem Gerät.');
   if (P.notes.length) bannerToast('Beim Laden bereinigt', P.notes.join(' · '));
   const ex = restoreExtras(P.extra);
   const d = { extra: P.extra };
@@ -6694,6 +6703,10 @@ function renderSheet(c) {
             '</b><small>' +
             RESET_DE[r.reset] +
             (r.note ? ' · ' + r.note : '') +
+            /* nicht als note: doRest gibt Ressourcen mit note bei der kurzen Rast eine Nutzung zurück */
+            (typeof SLOT_REST !== 'undefined' && Object.prototype.hasOwnProperty.call(SLOT_REST, r.k)
+              ? ' · Plätze wählst du bei der kurzen Rast'
+              : '') +
             '</small></div>' +
             (r.max > 8
               ? '<div class="stepper sm"><button data-act="resUse" data-arg="' +
@@ -9764,7 +9777,32 @@ function paintCamp() {
     } catch (e) {}
   }
   paintTurn();
+  sheetFight();
   if (typeof effSyncMine === 'function') effSyncMine();
+}
+/* NT-04 (Nutzertest 24.12.): Der Bogen zeigte nach dem Kampfende weiter «Kampf am Tisch · dein Zug» mit alten Gegnern; auch
+   Verstärkung oder ein Weiterschalten der SL kam in Zugleiste und Zielliste nicht an. Neu gezeichnet wird nur bei Änderung. */
+let sheetFightSig = null;
+function sheetFight() {
+  if (typeof turnBlock !== 'function' || typeof onlineFight !== 'function') return;
+  const on = onlineFight();
+  const sig = on
+    ? JSON.stringify([
+        S.combat.id,
+        offTurn(),
+        order().map((x) => [x.key, x.name, x.cond, x.npc && x.hpMax > 0 && x.hp <= 0])
+      ])
+    : '';
+  if (sig === sheetFightSig) return;
+  const el = document.querySelector('.turnblk'),
+    ch = S.view === 'sheet' && S.chars[S.cur];
+  if (el && ch) {
+    if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT')
+      return; /* offene Zielliste: später */
+    el.outerHTML = turnBlock(derive(ch, S.hb));
+    if (typeof addHelp === 'function') addHelp();
+  }
+  sheetFightSig = sig;
 }
 
 /* ---------- Tod, Spielleitung & Gnade ---------- */
@@ -10054,7 +10092,13 @@ function dmHtml() {
     (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
     '>' +
     (dm ? 'übernehmen' : 'Ich leite die Runde') +
-    '</button>'
+    '</button>' +
+    /* Nutzertest 24.12.: ein Tippfehler im Raumcode führt still in einen leeren Raum */
+    (!dm &&
+    (typeof HBNET === 'undefined' || HBNET.state === 'online') &&
+    !Object.keys(S.table || {}).some((id) => id !== UID)
+      ? '<p class="alone">Hier ist noch niemand. Bist du zu früh, oder stimmt der Raumcode nicht? Vergleiche ihn mit der Einladung. Falls er falsch ist: «Verlassen» und neu beitreten.</p>'
+      : '')
   );
 }
 function fallenHtml(ch, c) {
@@ -11261,7 +11305,11 @@ async function saveCombat(c) {
     wire = hpWire(c, !!DB?.hpTransactions);
     if (hpAuthorityMode() && boundary && c.active === false && c.hpClosed) {
       hpEndStore(S.camp, wire);
-      bannerToast('Kampfabschluss ausstehend', 'Der Abschluss wird erneut gesendet, bis er empfangen wurde.');
+      /* NT-05: nur melden, wenn die Bestätigung wirklich ausbleibt – sonst stand das nach jedem Kampf da */
+      setTimeout(() => {
+        if (hpEndBlocked())
+          bannerToast('Kampfabschluss ausstehend', 'Der Abschluss wird erneut gesendet, bis er empfangen wurde.');
+      }, 4000);
       paintCamp();
       await hpRetryEnd();
       return;
@@ -13297,10 +13345,12 @@ document.addEventListener('click', (ev) => {
         Object.assign({}, c, {
           npcs: (c.npcs || []).filter((x) => x.id !== arg),
           effects: (c.effects || []).filter((e) => e.tgt !== 'n:' + arg && e.src !== 'n:' + arg),
-          rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg),
-          turn: c.turn === 'n:' + arg ? null : c.turn
+          rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg)
         })
       );
+      /* NT-03 (Nutzertest 24.12.): turn: null hiess «Kampf noch nicht gestartet» und warf alle auf Runde 1 zurück.
+         Jetzt ist einfach der Nächste an der Reihe (turnAt merkt sich den Platz). */
+      if (c.turn === 'n:' + arg && !(S.combat.npcs || []).some((x) => x.id === arg)) nextTurn();
     },
     cond: () => {
       if (condToggleManual(ch, arg)) commitChar(ch);

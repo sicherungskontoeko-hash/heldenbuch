@@ -248,6 +248,63 @@ const until = async (p, fn, arg, ms = 8000) =>
       await sl.evaluate(() => document.querySelector('#turnbar').innerHTML.slice(0, 500))
     );
 
+    /* NT-03: SL entfernt den Gegner, der gerade am Zug ist → gleiche Runde, der Nächste ist dran */
+    const weg = await sl.evaluate(() => {
+      const alt = S.combat;
+      const n = (id, v) => ({ id, name: 'Gegner ' + id, v, dex: 0, hp: 5, hpMax: 5 });
+      /* eigene Kennungen je Lauf: einmal Entferntes darf nicht wiederkehren */
+      const lauf = (p, id, runde) => {
+        saveCombat({
+          ...S.combat,
+          npcs: [n(p + '1', 90), n(p + '2', 80), n(p + '3', -80)],
+          round: runde,
+          turn: 'n:' + id,
+          turnAt: { v: id === p + '1' ? 90 : -80, dex: 0, name: 'Gegner ' + id },
+          t: Date.now()
+        });
+        npcModal(id);
+        const b = document.querySelector('#modal [data-act="npcDel"]');
+        const c0 = window.confirm;
+        window.confirm = () => true;
+        b.click();
+        window.confirm = c0;
+        return [S.combat.turn, S.combat.round, S.combat.npcs.length];
+      };
+      const out = [lauf('w', 'w1', 3), lauf('v', 'v3', 3)];
+      saveCombat({ ...S.combat, npcs: alt.npcs, effects: alt.effects, round: alt.round, turn: alt.turn, t: Date.now() });
+      return out;
+    });
+    T(
+      'NT-03 Gegner am Zug entfernt: der Nächste ist dran, die Runde bleibt',
+      JSON.stringify(weg) === '[["n:w2",3,2],["n:v1",4,2]]',
+      weg
+    );
+
+    /* NT-04: Der Bogen des Spielers folgt dem Kampf (Verstärkung, Kampfende), ohne dass er die Ansicht wechselt */
+    await pl.evaluate(() => {
+      S.view = 'sheet';
+      render();
+    });
+    const vorKampf = await sl.evaluate(() => JSON.stringify(S.combat));
+    await sl.evaluate(() =>
+      saveCombat({
+        ...S.combat,
+        npcs: (S.combat.npcs || []).concat([{ id: 'nt4', name: 'Nachzügler', v: 1, dex: 0, hp: 5, hpMax: 5 }]),
+        t: Date.now()
+      })
+    );
+    T(
+      'NT-04 Verstärkung erscheint in der Zielliste des Spielers',
+      await until(pl, () => /Nachzügler/.test(document.querySelector('#tgtSel')?.textContent || '')),
+      await pl.evaluate(() => document.querySelector('.turnblk')?.innerText)
+    );
+    await sl.evaluate((c) => saveCombat({ ...S.combat, npcs: JSON.parse(c).npcs, t: Date.now() }), vorKampf);
+    T(
+      'NT-04 Entfernte Gegner verschwinden aus der Zielliste',
+      await until(pl, () => !/Nachzügler/.test(document.querySelector('#tgtSel')?.textContent || '')),
+      await pl.evaluate(() => document.querySelector('.turnblk')?.innerText)
+    );
+
     /* K-02: Tipp auf «Einsetzen» gleich nach einer Zahleneingabe */
     await sl.evaluate(() => {
       const c = S.combat;
@@ -438,6 +495,142 @@ const until = async (p, fn, arg, ms = 8000) =>
       nt01.paket > 2 && nt01.mitten === 150 && nt01.ok,
       nt01
     );
+
+    /* PO 24.12.: Arkane und Natürliche Erholung holen die Zauberplätze in der kurzen Rast zurück (SRD 5.2.1) */
+    const erh = await p.evaluate(() => {
+      const ch = cur();
+      const alt = JSON.stringify(ch);
+      const klick = (sel) => {
+        const b = document.querySelector('#modal ' + sel);
+        if (!b || b.disabled) return false;
+        b.click();
+        return true;
+      };
+      const plus = (a) => klick('[data-act="srSlot"][data-arg="' + a + '"][data-d="1"]');
+      const da = () => [...document.querySelectorAll('#modal [data-act="srSlot"][data-d="1"]')].map((b) => b.dataset.arg);
+      const out = {};
+      const setz = (cls, sub, level, slots) => {
+        Object.assign(ch, { cls, sub, level, multi: [], building: false });
+        ch.play = Object.assign(ch.play, { slots: { ...slots }, res: {}, hp: 1, dead: false, conc: null });
+      };
+      /* Magier 5: Gesamtgrad 3 */
+      setz('wiz', 'evoker', 5, { 1: 3, 2: 2, 3: 1 });
+      shortRestOpen(ch);
+      out.angebot = da();
+      out.zwei = plus('ar:2');
+      out.zuviel = plus('ar:2');
+      out.eins = plus('ar:1');
+      out.voll = plus('ar:1') || plus('ar:3');
+      klick('[data-act="srCancel"]');
+      out.abbruch = JSON.stringify(ch.play.slots) === '{"1":3,"2":2,"3":1}' && !ch.play.res.ar;
+      shortRestOpen(ch);
+      plus('ar:2');
+      plus('ar:1');
+      klick('[data-act="srDone"]');
+      out.plaetze = { ...ch.play.slots };
+      out.verbraucht = ch.play.res.ar;
+      shortRestOpen(ch);
+      out.zweites = da();
+      klick('[data-act="srDone"]');
+      out.bleibt = ch.play.res.ar;
+      doRest(ch, 'long', true, true);
+      out.lang = +ch.play.res.ar || 0;
+      /* ohne Wahl wird nichts verbraucht */
+      setz('wiz', 'evoker', 5, { 1: 1 });
+      shortRestOpen(ch);
+      klick('[data-act="srDone"]');
+      out.ohne = [+ch.play.res.ar || 0, ch.play.slots[1]];
+      /* keine Plätze verbraucht: kein Angebot; Stufe 13: Grad 6 und höher nie */
+      setz('wiz', 'evoker', 13, {});
+      shortRestOpen(ch);
+      out.leer = da();
+      klick('[data-act="srCancel"]');
+      setz('wiz', 'evoker', 13, { 5: 1, 6: 1, 7: 1 });
+      shortRestOpen(ch);
+      out.hoch = da();
+      klick('[data-act="srCancel"]');
+      /* Druide des Landes 6 */
+      setz('dru', 'land', 6, { 1: 1, 3: 1 });
+      shortRestOpen(ch);
+      out.druide = da();
+      plus('nr:3');
+      klick('[data-act="srDone"]');
+      out.druideNach = [ch.play.slots[3], ch.play.res.nr];
+      S.chars[ch.id] = JSON.parse(alt);
+      return out;
+    });
+    T(
+      'Arkane Erholung: Wahl bis Gesamtgrad 3, Abbruch ändert nichts',
+      JSON.stringify(erh.angebot) === '["ar:1","ar:2","ar:3"]' && erh.zwei && !erh.zuviel && erh.eins && !erh.voll && erh.abbruch,
+      erh
+    );
+    T(
+      'Arkane Erholung: Plätze zurück, erst nach langer Rast wieder',
+      JSON.stringify(erh.plaetze) === '{"1":2,"2":1,"3":1}' &&
+        erh.verbraucht === 1 &&
+        !erh.zweites.length &&
+        erh.bleibt === 1 &&
+        erh.lang === 0,
+      erh
+    );
+    T(
+      'Arkane Erholung: ohne Wahl nichts verbraucht, kein Platz ab Grad 6',
+      JSON.stringify(erh.ohne) === '[0,1]' && !erh.leer.length && JSON.stringify(erh.hoch) === '["ar:5"]',
+      erh
+    );
+    T(
+      'Natürliche Erholung (Druide) ebenso',
+      JSON.stringify(erh.druide) === '["nr:1","nr:3"]' && JSON.stringify(erh.druideNach) === '[0,1]',
+      erh
+    );
+
+    /* PO 24.12.: allein in einem Raum ohne SL → Hinweis auf den Raumcode */
+    const allein = await p.evaluate(() => {
+      const alt = [S.table, S.meta, S.camp];
+      const hat = () => /stimmt der Raumcode nicht/.test(dmHtml());
+      const st = HBNET.state;
+      S.camp = S.camp || 'probe-raum';
+      S.meta = {};
+      S.table = { [UID]: { char: 'Ich' } };
+      HBNET.state = 'online';
+      const a = hat();
+      S.table = { [UID]: { char: 'Ich' }, x: { char: 'Mira' } };
+      const b = hat();
+      S.table = {};
+      S.meta = { dm: 'x', dmName: 'Lena' };
+      const c = hat();
+      [S.table, S.meta, S.camp] = alt;
+      HBNET.state = st;
+      return [a, b, c];
+    });
+    T('Leerer Raum weist auf den Raumcode hin, sonst nicht', JSON.stringify(allein) === '[true,false,false]', allein);
+
+    /* NT-06: dieselbe Sicherung zweimal laden ergibt keinen zweiten gleichen Helden; ein anderer Stand kommt weiter dazu */
+    const nt06 = await p.evaluate(() => {
+      const n = () => Object.keys(S.chars).length;
+      const view = S.view,
+        akt = S.cur;
+      const h = JSON.parse(JSON.stringify(cur()));
+      h.id = 'nt06held';
+      h.name = 'Selm';
+      h.updated = 1700000000000;
+      const text = JSON.stringify({ heldenbuch: 1, chars: [h], hb: [] });
+      const n0 = n();
+      importJson(text);
+      const n1 = n();
+      importJson(text);
+      const n2 = n();
+      importJson(JSON.stringify({ heldenbuch: 1, chars: [{ ...h, name: 'Selm anders' }], hb: [] }));
+      const n3 = n();
+      Object.values(S.chars)
+        .filter((c) => /^Selm/.test(c.name))
+        .forEach((c) => delete S.chars[c.id]);
+      S.cur = akt;
+      S.view = view;
+      render();
+      return [n1 - n0, n2 - n1, n3 - n2];
+    });
+    T('NT-06 Gleiche Sicherung zweimal geladen: kein doppelter Held', JSON.stringify(nt06) === '[1,0,1]', nt06);
 
     /* NT-02: langer Hinweis bricht nicht mitten im Wort ab */
     const nt02 = await p.evaluate(() => {
