@@ -2207,6 +2207,7 @@ function spellAttack(ch, s, count, expr, tail, note, atk, options = {}) {
     atk,
     tgt: S.tgt || '',
     cid: ch.id,
+    late: true,
     turnRef: turnSt(ch),
     turnKey: turnKeyNow(ch),
     fightId: S.combat?.id || '',
@@ -2230,8 +2231,7 @@ function saStale() {
     ch &&
     (!o.cid || ch.id === o.cid) &&
     (!o.turnRef ||
-      (turnSt(ch) === o.turnRef &&
-        turnKeyNow(ch) === o.turnKey &&
+      (resolutionTurnOK(o, ch) &&
         (S.combat?.id || '') === o.fightId &&
         (o.camp === undefined || o.camp === S.camp) &&
         (!o.concRef || ch.play.conc === o.concRef)))
@@ -2785,7 +2785,7 @@ function saHit() {
 function vampHealPrompt(ch, max, base) {
   if (!ch || cur() !== ch || ch.play.dead || !Number.isSafeInteger(max) || max < 1 || outgoingResolutionOpen())
     return false;
-  S.vampPend = { ...resolutionRef(ch), max };
+  S.vampPend = { ...resolutionRef(ch), late: true, max };
   orbPrompt(
     '<div class="pr resolution-card loh-card"><b>Vampirgriff: Heilung</b><p>SL bestätigt nur den tatsächlich durch Vampirgriff verursachten nekrotischen Schaden nach Resistenz, Immunität oder Verwundbarkeit. Zusatzschaden anderer Quellen zählt nicht.</p><label>Tatsächlicher Schaden <input id="vampDamage" type="number" min="0" max="' +
       max +
@@ -8017,6 +8017,12 @@ function resolutionRef(ch) {
     turnKey: ch ? turnKeyNow(ch) : null
   };
 }
+/* NT-38 (Nutzertest 24.12., wie GK05-T08): Ist die Handlung schon bezahlt (Zauberplatz weg, Wurf offen), darf sie nach einem
+   Weiterschalten noch abgeschlossen werden – bis der eigene nächste Zug beginnt. Vorher war der Zauber ohne Meldung verloren. */
+function resolutionTurnOK(o, ch) {
+  if (o.turnRef !== turnSt(ch)) return false;
+  return o.turnKey === turnKeyNow(ch) || (o.late === true && onlineFight() && S.combat.turn !== 'p:' + UID);
+}
 function resolutionCurrent(o) {
   const ch = o?.cid ? S.chars[o.cid] : null;
   return (
@@ -8025,9 +8031,7 @@ function resolutionCurrent(o) {
     o.camp === S.camp &&
     o.fightId === (S.combat?.active ? S.combat.id : null) &&
     (!ch ||
-      ((o.weaponDamage === true
-        ? o.owner === ch && !!ch.play.localFight === o.localFight
-        : o.turnRef === turnSt(ch) && o.turnKey === turnKeyNow(ch)) &&
+      ((o.weaponDamage === true ? o.owner === ch && !!ch.play.localFight === o.localFight : resolutionTurnOK(o, ch)) &&
         (!o.concRef || ch.play.conc === o.concRef)))
   );
 }
@@ -8209,6 +8213,7 @@ function chromaticOrb(ch, lvl, used, concNote) {
   if (!ch || cur() !== ch || !Number.isSafeInteger(lvl) || lvl < 1 || lvl > 9) return false;
   const o = (S.orb = {
     ...resolutionRef(ch),
+    late: true,
     lvl,
     n: 3 + Math.max(0, lvl - 1),
     max: lvl,
@@ -9885,11 +9890,26 @@ function paintCamp() {
   }
   paintTurn();
   sheetFight();
+  sheetGive();
   if (typeof effSyncMine === 'function') effSyncMine();
 }
 /* NT-04 (Nutzertest 24.12.): Der Bogen zeigte nach dem Kampfende weiter «Kampf am Tisch · dein Zug» mit alten Gegnern; auch
    Verstärkung oder ein Weiterschalten der SL kam in Zugleiste und Zielliste nicht an. Neu gezeichnet wird nur bei Änderung. */
-let sheetFightSig = null;
+let sheetFightSig = null,
+  turnEndAt = 0,
+  sheetGiveSig = '';
+/* NT-40 (Nutzertest 24.12.): nach dem Neuladen im Reiter «Ausrüstung» fehlten die ⇄-Knöpfe, bis man einen Reiter antippte */
+function sheetGive() {
+  if (typeof giveTargets !== 'function') return;
+  const sig = S.camp + ':' + giveTargets().map(([u]) => u);
+  if (sig === sheetGiveSig) return;
+  const ae = document.activeElement;
+  if (S.view === 'sheet' && ['gear', 'alle'].includes(S.mg) && !S.modal && !promptOpen()) {
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; /* beim Tippen nicht neu zeichnen, später */
+    sheetGiveSig = sig;
+    render();
+  } else sheetGiveSig = sig;
+}
 function sheetFight() {
   if (typeof turnBlock !== 'function' || typeof onlineFight !== 'function') return;
   const on = onlineFight();
@@ -13370,6 +13390,11 @@ document.addEventListener('click', (ev) => {
         /* Begleiterzug: nur solange genau dieser Begleiter am Zug ist; der eigene Zugstand bleibt */
         if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
         return;
+      }
+      /* NT-39 (Nutzertest 24.12.): ein schneller Doppeltipp auf «Weiter» übersprang ohne Meldung einen Zug */
+      if (ev.isTrusted) {
+        if (Date.now() - turnEndAt < 500) return;
+        turnEndAt = Date.now();
       }
       /* Nutzertest 15.12.: bei 0 TP gehört der Todesrettungswurf zum Zug – nicht still überspringen */
       if (

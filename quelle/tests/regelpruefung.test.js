@@ -322,6 +322,35 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const e = [+h.play.res.insp || 0, turnSt(h).b ? 1 : 0, S.log.some((x) => /Bardische Inspiration/.test(x.label))];
     return (a.join() === 'true,0' && e.join() === '1,1,true') || [a, e, document.querySelector('[data-path="res.insp"]')?.outerHTML];
   });
+  /* Nutzertest 24.12., Tester 14 */
+  await t('NT-38 bezahlter Zauber lässt sich nach dem Weiterschalten abschliessen, im eigenen nächsten Zug nicht mehr', () => {
+    const lauf = (start, drueck, neu) => {
+      const h = mk({ cls: 'wiz', level: 5, cantrips: ['fire-bolt'], spells: ['fireball', 'hold-person'] }, { int: 18 });
+      h.play.localFight = false;
+      fight();
+      S.meta = { dm: 'andere' };
+      start(h);
+      if (neu) {
+        S.combat.round = 2;
+        turnReset(h);
+      } else S.combat.turn = 'n:a';
+      S.log = [];
+      drueck(h);
+      const r = S.log.length > 0;
+      S.meta = {};
+      S.sa = S.sv = S.sc = S.applyPend = S.tgtAsk = null;
+      orbPrompt('');
+      return r;
+    };
+    const feuer = (h) => (seq([15, 20]), castSpell(h, 'fire-bolt', 0, 'slot')),
+      treffer = () => (S.sa && renderSaResult(S.sa), S.sa && saHit());
+    const halt = (h) => castSpell(h, 'hold-person', 2, 'slot'),
+      sl = () => document.querySelector('#prompt [data-act=scRes][data-arg=sl]')?.click();
+    const ball = () => saveDmg({ label: 'Heilige Flamme', expr: '1W8', ab: 'GES', dc: 14, half: false, type: 'Gleissend' }),
+      wurf = () => document.querySelector('#prompt [data-act=svRes][data-arg=sl]')?.click();
+    const r = [lauf(feuer, treffer), lauf(halt, sl), lauf(ball, wurf), lauf(feuer, treffer, true)];
+    return r.join() === 'true,true,true,false' || r;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

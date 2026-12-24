@@ -353,6 +353,13 @@ XA.gift = function () {
       S.loot = null;
       S.lootSel = null;
     }
+    /* NT-41 (Nutzertest 24.12.): ein von Hand getippter Betrag blieb stehen und ging mit der nächsten Beute nochmals mit */
+    if (sent)
+      for (const id of ['gXp', 'gGm', 'gItem', 'gText']) {
+        const e = $('#' + id);
+        if (e) e.value = '';
+      }
+    if (sent && $('#gInsp')) $('#gInsp').checked = false;
   } else paintCamp(true);
   return r;
 };

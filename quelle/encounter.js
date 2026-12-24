@@ -1191,7 +1191,7 @@ XA.npcCover = (t, a) => {
 };
 XA.npcTgt = (t, a) => {
   if (!S.npcA) return;
-  S.npcA.tgt = S.npcA.tgt === a ? '' : a;
+  S.npcA.tgt = a; /* nochmals antippen wählt nicht ab: das letzte Ziel ist vorgewählt (Nutzertest 24.12.) */
   npcPrompt();
 };
 XA.npcMiss = () => {

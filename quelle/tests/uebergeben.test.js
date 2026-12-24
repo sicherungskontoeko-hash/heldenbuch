@@ -92,6 +92,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(2500);
   const q2 = await Q.evaluate(() => ({ seil: (cur().inv || []).filter((g) => g.n === 'Seil (15 m)').length, items: (cur().items || []).length, dolch: (cur().inv || []).filter((g) => g.n === 'Dolch').length }));
   T('Nach Neuladen nichts doppelt', q2.seil === 1 && q2.items === 1 && q2.dolch === 1, q2);
+  /* NT-40: nach dem Neuladen im Reiter Ausrüstung sind die ⇄-Knöpfe da, sobald der Tisch steht */
+  await Q.evaluate(() => { S.view = 'sheet'; S.mg = 'gear'; render(); });
+  await sleep(300);
+  await Q.reload();
+  await until(Q, () => typeof S !== 'undefined' && !!S.camp && Object.keys(S.table || {}).length >= 2);
+  T('NT-40 ⇄ nach dem Neuladen im Reiter Ausrüstung', await until(Q, () => S.view === 'sheet' && S.mg === 'gear' && !!document.querySelector('[data-act="giveOpen"]'), 6000), await Q.evaluate(() => [S.view, S.mg]));
   /* Gruppenrast-Übersicht */
   await P.evaluate(() => { cur().play.hdUsed = 1; commit(false); });
   await SL.evaluate(() => { const t = document.createElement('button'); t.dataset.act = 'grpRest'; t.dataset.arg = 'short'; document.body.appendChild(t); t.click(); t.remove(); });

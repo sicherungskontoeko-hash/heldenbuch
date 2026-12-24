@@ -3080,6 +3080,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
   }
   S.healPend = {
     ...resolutionRef(ch),
+    late: true,
     concRef: options.concRef || null,
     amount,
     name,
@@ -3732,6 +3733,7 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
   }));
   S.applyPend = {
     ...resolutionRef(cur()),
+    late: true,
     ...(options.weaponDamage ? { weaponDamage: true, owner: cur(), localFight: !!cur()?.play.localFight } : {}),
     tgt,
     amount,

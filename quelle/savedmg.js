@@ -157,7 +157,7 @@ function svAreaApply(o, targets, full, half, parts) {
 function missileAsk(ch, n, label, tail) {
   const targets = damageTableTargets();
   if (!targets.length) return false;
-  const o = { ...resolutionRef(ch), missiles: n, label, tail, keys: targets.map((x) => x.key) };
+  const o = { ...resolutionRef(ch), late: true, missiles: n, label, tail, keys: targets.map((x) => x.key) };
   S.sv = o;
   orbPrompt(
     '<div class="pr resolution-card sv-area"><b>' +
@@ -311,6 +311,7 @@ function dmgTgtAsk(title, cb, opt = {}) {
   /* gewürfelter Schaden darf wie bei Waffen auch nach einem Zugwechsel noch zugeteilt werden (GK05-T08) */
   const o = (S.tgtAsk = {
     ...resolutionRef(ch),
+    late: true,
     ...(opt.rolled ? { weaponDamage: true, owner: ch, localFight: !!ch.play.localFight } : {}),
     keys: foes.map((x) => x.key),
     multi: !!opt.multi && foes.length > 1,
@@ -376,7 +377,7 @@ function saveDmg(o) {
   )
     return true;
   if (ongoingAlready(cur(), o.ongoingId, o.tgt)) o.tgt = '';
-  Object.assign(o, resolutionRef(cur()));
+  Object.assign(o, resolutionRef(cur()), { late: true });
   S.sv = o;
   const tn = typeof tgtNpc === 'function' ? tgtNpc(o.tgt) : null;
   const ok = o.half ? 'halber Schaden' : 'kein Schaden';

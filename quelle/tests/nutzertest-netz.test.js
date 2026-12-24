@@ -195,6 +195,14 @@ async function proxy(port) {
   await A.ready();
   T('… auch für jemanden, der danach neu lädt', await until(A, (t) => S.combat?.active && S.combat.round + ':' + S.combat.turn === t, tSL, 12000), [tSL, await turn(A)]);
 
+  /* NT-39 */
+  await SL.evaluate(() => ((S.view = 'camp'), (S.modal = null), ($('#modal').hidden = true), orbPrompt(''), render()));
+  const n0 = await SL.evaluate(() => [order().filter((x) => !skipTurn(x)).findIndex((x) => x.key === S.combat.turn), order().filter((x) => !skipTurn(x)).length]);
+  await SL.locator('[data-act="turnEnd"]:visible').first().dblclick({ delay: 20 });
+  await sleep(500);
+  const n1 = await SL.evaluate(() => order().filter((x) => !skipTurn(x)).findIndex((x) => x.key === S.combat.turn));
+  T('NT-39 Doppeltipp auf «Weiter» schaltet nur einen Zug weiter', n1 === (n0[0] + 1) % n0[1], [n0, n1]);
+
   /* NT-29, NT-31 */
   await B.evaluate(() =>
     pushLog({

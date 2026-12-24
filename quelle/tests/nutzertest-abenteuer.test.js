@@ -168,6 +168,22 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     XA.gift();
     return (bleibt && ep1 === '50' && ep2 === '' && gm === '20' && !S.loot) || [bleibt, ep1, ep2, gm, S.loot];
   });
+  await t('NT-41 von Hand getippter Betrag geht mit der nächsten Beute nicht nochmals mit', () => {
+    tisch();
+    S.view = 'camp';
+    render();
+    $('#gTo').value = 'a';
+    $('#gGm').value = '10';
+    XA.gift();
+    paintCamp();
+    $('#gGm').value = '10';
+    XA.gift();
+    paintCamp();
+    $('#gText').value = 'Seil';
+    XA.gift();
+    const g = S.meta.gifts.map((x) => x.gm + x.text);
+    return g.join() === '10,10,0Seil' || g;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

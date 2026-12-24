@@ -185,6 +185,7 @@ function saveCond(o) {
   o = {
     ...o,
     ...resolutionRef(ch),
+    late: true,
     concRef,
     effId: o.effId ?? ef?.id,
     tgt: o.tgt === undefined ? S.tgt || '' : o.tgt,
