@@ -3105,9 +3105,10 @@ function showToast(e) {
       typeof e.total === 'number' || /^\d/.test(String(e.total)) ? ': ' + e.total : e.total === '✗' ? ' ✗' : '';
     return bannerToast(
       e.label + tot,
+      /* NT-02: nie mitten im Wort abbrechen («Konzentration a») */
       String(e.detail || '')
         .replace(/<[^>]*>/g, '')
-        .slice(0, 140)
+        .replace(/^([\s\S]{0,220})\s[\s\S]*$/, (all, x) => (all.length <= 220 ? all : x + ' …'))
     );
   }
   const head =
@@ -12594,9 +12595,11 @@ document.addEventListener('click', (ev) => {
       for (const k of Object.keys(c0)) if (!KEEP.includes(k)) delete c0[k];
       for (const [k, v] of Object.entries(e.snap)) if (!KEEP.includes(k)) c0[k] = v;
       for (const s of kits) {
-        const k = kitOf(c0, s);
-        /* Waffen und Rüstung stehen schon im alten Stand: hier nur Inventar und Gold */
-        if (k) kitApply({ armor: '', weapons: [], inv: c0.inv, coins: coinsOf(c0) }, k);
+        /* Waffen und Rüstung stehen schon im alten Stand: hier nur, was von Inventar und Gold herauskam (NT-01) */
+        const x = (e.kit || {})[s];
+        if (!x || !kitOf(c0, s)) continue;
+        c0.inv = undoMove(x.left.inv, x.had.inv, c0.inv || [], 'inv');
+        c0.coins = undoMove(x.left.coins, x.had.coins, coinsOf(c0), 'coins');
       }
       S.edit = null;
       S.cur = c0.id;

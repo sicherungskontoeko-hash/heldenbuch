@@ -398,6 +398,63 @@ const until = async (p, fn, arg, ms = 8000) =>
     T('D-10 Verwerfen stellt das Startpaket wieder her', d10[0], d10);
     T('D-10 Goldpaket nehmen und verwerfen vermehrt kein Gold', JSON.stringify(d10[1]) === '[50,0,50,0,50,0]', d10[1]);
 
+    /* NT-01 (Nutzertest 24.12.): ausgegebenes Startgold und weggelegte Sachen kommen beim Verwerfen nicht zurück */
+    const nt01 = await p.evaluate(() => {
+      const ch = cur();
+      const go = (act, arg) => {
+        const t = document.createElement('button');
+        t.dataset.act = act;
+        t.dataset.arg = arg || '';
+        document.body.appendChild(t);
+        t.click();
+        t.remove();
+      };
+      const stand = () => JSON.stringify([cur().coins, cur().inv.map((x) => x.qty + ' ' + x.n).sort(), cur().startKit]);
+      ch.bg = 'soldier';
+      ch.coins = { pm: 0, gm: 0, em: 0, sm: 0, km: 0 };
+      ch.inv = [];
+      ch.startKit = {};
+      go('kitTake', 'bg:0');
+      const paket = cur().inv.length;
+      cur().coins.gm = 2;
+      cur().inv.splice(0, 1);
+      cur().inv.push({ n: 'Seil', qty: 1, kg: 5 });
+      const vor = stand();
+      S.edit = { id: ch.id, snap: JSON.parse(JSON.stringify(cur())) };
+      kitUndo(cur(), 'bg');
+      cur().bg = 'sage';
+      go('kitTake', 'bg:1');
+      /* Beute während des Bearbeitens bleibt */
+      cur().coins.gm += 100;
+      const mitten = cur().coins.gm;
+      go('editDrop');
+      const nach = JSON.parse(stand());
+      const beute = nach[0].gm - 100;
+      nach[0].gm = beute;
+      return { paket, mitten, ok: JSON.stringify(nach) === vor, vor, nach };
+    });
+    T(
+      'NT-01 Verwerfen gibt nur zurück, was vom Startpaket noch da war; Beute von danach bleibt',
+      nt01.paket > 2 && nt01.mitten === 150 && nt01.ok,
+      nt01
+    );
+
+    /* NT-02: langer Hinweis bricht nicht mitten im Wort ab */
+    const nt02 = await p.evaluate(() => {
+      const satz =
+        'Platz Grad 2 · Feuerkugel erscheint in freiem Feld. Noch kein Schaden. Bewegung und Auslöser in der Zauberkarte verwalten. · Konzentration auf Schlaf endet';
+      const lies = (d) => {
+        showToast({ label: 'Hinweis', total: '✦', detail: d });
+        return document.querySelector('#mini .mt.big small').textContent;
+      };
+      return [lies(satz) === satz, lies('langes Wort '.repeat(40))];
+    });
+    T(
+      'NT-02 Langer Hinweis zeigt das Ende der Konzentration und bricht am Wortende ab',
+      nt02[0] && /(langes|Wort) …$/.test(nt02[1]) && nt02[1].length < 230,
+      nt02
+    );
+
     /* R-14: gemischter Schaden */
     const mix = (dt) =>
       p.evaluate((dt) => {

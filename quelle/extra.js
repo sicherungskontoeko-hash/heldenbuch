@@ -1264,6 +1264,12 @@ function kitInvTake(ch, n, q) {
 }
 function kitUndo(ch, src) {
   const k = kitOf(ch, src);
+  /* NT-01 (Nutzertest 24.12.): beim Bearbeiten merken, was vom ursprünglichen Paket noch da war und herauskam; «Änderungen
+     verwerfen» gibt genau das zurück. Ausgegebenes Gold und Weggelegtes kam sonst wieder dazu. */
+  const e = typeof S !== 'undefined' && S.edit && S.edit.id === ch.id ? S.edit : null;
+  const orig = !!k && !!e && ch.startKit[src] === (e.snap.startKit || {})[src];
+  const stock = () => JSON.parse(JSON.stringify({ inv: ch.inv || [], coins: coinsOf(ch) }));
+  const had = orig ? stock() : null;
   if (k) {
     /* Was das andere Paket ebenfalls bringt, bleibt (kitApply trägt Rüstung und Waffen nur einmal ein) */
     const o = kitOf(ch, src === 'cls' ? 'bg' : 'cls') || {};
@@ -1284,6 +1290,7 @@ function kitUndo(ch, src) {
       co.gm = Math.max(0, (+co.gm || 0) - k.gm);
     }
   }
+  if (orig) (e.kit = e.kit || {})[src] = { had, left: stock() };
   if (ch.startKit && typeof ch.startKit === 'object') delete ch.startKit[src];
 }
 function kitBlock(ch, c) {
