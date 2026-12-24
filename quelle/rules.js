@@ -249,6 +249,7 @@ function tgtMods(k) {
   });
   const fx = (cur() || {}).play?.fx || {};
   if (fx.vex && fx.vex === t.key) adv.push('Bedrängen');
+  if (targetFx.some((e) => /^Angeschlagen\b/.test(String(e.name || '')))) adv.push('Angeschlagen');
   return { adv, dis, t };
 }
 /* Abstand nur abfragen, wenn er die Regel verändert (liegend, gelähmt, bewusstlos); pro Ziel und Zug gemerkt */

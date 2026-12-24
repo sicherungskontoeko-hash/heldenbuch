@@ -63,6 +63,8 @@ function turnReset(ch, keepReaction) {
   if (!keepReaction && typeof turnMark === 'function')
     setTimeout(() => turnMark(ch), 40); /* nach der Undo-Erfassung von „Neuer Zug“ */
 }
+/* NT-44 (Nutzertest 24.12.): Packen und Stossen – Mönche nehmen GES, wenn sie höher ist (SRD «Dexterous Attacks») */
+const ushDcOf = (c) => 8 + c.pb + (c.martialArts ? Math.max(c.mod.str, c.mod.dex) : c.mod.str);
 /* Magieaktion: nicht mit der Zusatzaktion aus Tatendrang (D&D 2024) */
 const tMagicOk = (ch) => {
   const t = turnSt(ch);
@@ -653,7 +655,11 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('mon') >= 3,
     sub: (c) => '1W10' + sgn(c.mod.dex + c.lv('mon')),
     run: (ch, c) =>
-      tRoll('1W10' + sgn(c.mod.dex + c.lv('mon')).replace('−', '-'), 'Angriffe abwehren (Schaden verringern)')
+      hitLess(
+        tRoll('1W10' + sgn(c.mod.dex + c.lv('mon')).replace('−', '-'), 'Angriffe abwehren (Schaden verringern)'),
+        'Angriffe abwehren',
+        c.lv('mon') >= 13 ? null : /Hieb|Stich|Wucht/i
+      )
   },
   {
     id: 'slowfall',
@@ -1109,7 +1115,8 @@ const FEAT_ACTIONS = [
     res: 'giant',
     when: (c) => c.char.species === 'goliath' && c.char.speciesChoice === 'stone',
     sub: (c) => '1W12' + sgn(c.mod.con),
-    run: (ch, c) => tRoll('1W12' + sgn(c.mod.con).replace('−', '-'), 'Steinausdauer (Schaden verringern)')
+    run: (ch, c) =>
+      hitLess(tRoll('1W12' + sgn(c.mod.con).replace('−', '-'), 'Steinausdauer (Schaden verringern)'), 'Steinausdauer')
   },
   {
     id: 'gstorm',
@@ -1903,7 +1910,7 @@ function turnOpts(c) {
           sub: d.drink + ' TP · ' + (+x.qty || 1) + '×'
         });
     });
-  const ushDc = 8 + c.mod.str + c.pb;
+  const ushDc = ushDcOf(c);
   out.push({
     id: 'ush:grapple',
     cost: 'a',
@@ -2090,7 +2097,7 @@ function turnRun(ch, id) {
   if (kind === 'ush' && ['grapple', 'shove'].includes(a1)) {
     const nm = a1 === 'grapple' ? 'Packen' : 'Stossen';
     if (!tCountAttack(ch, c, '', nm)) return;
-    const dc = 8 + c.mod.str + c.pb;
+    const dc = ushDcOf(c);
     if (typeof saveCond === 'function') {
       commit();
       return saveCond({

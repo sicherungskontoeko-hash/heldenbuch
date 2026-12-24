@@ -1039,6 +1039,12 @@ function d20(mod, label, opts = {}) {
   const crit = k.type === 'attack' && use >= (opts.crit || 20),
     fumble = k.type === 'attack' && use === 1;
   if (k.type === 'attack' && ch && st.adv.includes('Bedrängen')) fxSet(ch.play, 'vex', false);
+  if (k.type === 'attack' && !opts.preview && st.adv.includes('Angeschlagen') && onlineFight())
+    effSave({
+      effects: (S.combat.effects || []).filter(
+        (e) => !(e.tgt === S.tgt && /^Angeschlagen\b/.test(String(e.name || '')))
+      )
+    });
   if (k.type === 'attack' && ch?.play.fx?.aim && !opts.preview && !offTurn()) {
     turnSt(ch).aimLocked = true;
     fxSet(ch.play, 'aim', false);
@@ -8966,6 +8972,8 @@ function meDoc() {
     temp: ch.play.temp || 0,
     ac: c ? c.ac : 0,
     dodge: !!(ch.play.fx || {}).dodge,
+    /* NT-46 (Nutzertest 24.12.): Tollkühner Angriff – die SL sah nichts davon, dass Angriffe gegen den Barbaren Vorteil haben */
+    ...((ch.play.fx || {}).reckless ? { reck: true } : {}),
     cond: (ch.play.cond || []).filter((k) => COND[k]).map((k) => COND[k].name),
     rolls: S.share ? myRolls() : myRolls(true) /* GPT-04/09: Mitteilungen und SL-Hinweise auch ohne Würfelfreigabe */,
     ans: typeof ansMine === 'function' ? ansMine() : [],
@@ -9183,7 +9191,7 @@ function playerDoc(v) {
       100
     )(x, q).slice(-100)
   );
-  for (const k of ['dead', 'deathFinal', 'dodge']) take(k, NV.bool);
+  for (const k of ['dead', 'deathFinal', 'dodge', 'reck']) take(k, NV.bool);
   for (const k of ['deadAt', 'diceAt', 't']) take(k, NV_T);
   take('species', NV.text(80));
   take('prof', (x) => (typeof storyProfIn === 'function' ? storyProfIn(x) : undefined));
@@ -12047,6 +12055,12 @@ function paintTurn() {
   if (mine && !wasMyTurn && !sameTurn && typeof vfxTurn === 'function')
     setTimeout(vfxTurn, 0); /* goldener Impuls; Vibration nur mit Einwilligung */
   if (mine && !wasMyTurn && !sameTurn) turnCall(c.round || 1);
+  /* NT-43 (Nutzertest 24.12.): ein nicht verlängerter Kampfrausch endet mit dem eigenen Zug, nicht erst zu Beginn des nächsten
+     (SRD «lasts until the end of your next turn»); bis dahin galt die Resistenz eine Runde zu lang */
+  if (wasMyTurn && !mine && meNow?.play.raging && !meNow.play.rageKeep) {
+    rageEnd(meNow.play, 'in diesem Zug weder angegriffen, einen Rettungswurf erzwungen noch verlängert');
+    setTimeout(() => S.chars[S.cur] === meNow && commit(), 0);
+  }
   turnPill(!!mine);
   wasMyTurn = !!mine;
 }

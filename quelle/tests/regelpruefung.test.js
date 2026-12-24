@@ -363,6 +363,83 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const e = S.log.find((x) => x.label === 'Wirkung beendet');
     return e?.detail === 'Gesegnet (von Verbündeten)' || e;
   });
+  /* Zweiter Durchgang, Tester 21 (Barbar und Mönch) */
+  await t('NT-43 Kampfrausch ohne Verlängerung endet mit dem eigenen Zug, verlängert läuft er weiter', () => {
+    const lauf = (keep) => {
+      const h = mk({ cls: 'bar', level: 5 }, { str: 16 });
+      h.play.localFight = false;
+      fight();
+      S.table = { [UID]: { char: 'T', init: { cid: 'k1', v: 9 } } };
+      S.meta = { dm: 'andere' };
+      S.view = 'sheet';
+      render();
+      wasMyTurn = true;
+      h.play.raging = true;
+      h.play.rageKeep = keep;
+      S.combat.turn = 'n:a';
+      paintTurn();
+      const r = h.play.raging;
+      S.meta = {};
+      return r;
+    };
+    const r = [lauf(false), lauf(true)];
+    return r.join() === 'false,true' || r;
+  });
+  await t('NT-44 Packen und Stossen: Mönch mit GES, Kämpfer mit STÄ', () => {
+    const sg = (o, b) => {
+      const h = mk(o, b);
+      fight();
+      turnRun(h, 'ush:shove');
+      const x = S.sc?.dc;
+      S.sc = null;
+      orbPrompt('');
+      return x;
+    };
+    const r = [sg({ cls: 'mon', level: 5 }, { str: 8, dex: 18 }), sg({ cls: 'fig', level: 5 }, { str: 8, dex: 18 })];
+    return r.join() === '15,10' || r;
+  });
+  await t('NT-45 «Angriffe abwehren» und «Steinausdauer» senken die offene Schadensfrage', () => {
+    const lauf = (o, id, dtype, amount, w) => {
+      const h = mk(o, { dex: 18, con: 14 });
+      fight();
+      S.hitQ = [];
+      S.hitPend = null;
+      hitPrompt({ by: 'Oger: Keule', amount, dtype, atk: 15, t: Date.now() });
+      seq(w);
+      turnRun(h, 'f:' + id);
+      const r = [S.hitPend?.amount ?? 0, promptOpen()].join();
+      S.hitPend = null;
+      orbPrompt('');
+      return r;
+    };
+    const mon = { cls: 'mon', level: 5 };
+    const r = [
+      lauf(mon, 'deflect', '9 Wucht + 11 Gift', 20, [3, 10]),
+      lauf(mon, 'deflect', 'Wucht', 5, [3, 10]),
+      lauf(mon, 'deflect', 'Feuer', 20, [3, 10])
+    ];
+    return r.join('|') === '8,true|0,false|20,true' || r;
+  });
+  await t('NT-46 Tollkühner Angriff: die SL sieht den Vorteil gegen den Barbaren', () => {
+    const h = mk({ cls: 'bar', level: 5 }, { str: 16 });
+    h.play.fx = { reckless: true };
+    S.cur = h.id;
+    const a = playerDoc(JSON.parse(JSON.stringify(meDoc()))).reck; /* Versand und Empfang */
+    S.table = { b: { char: 'Grom', reck: true }, c: { char: 'Lien' } };
+    const f = (k) => npcTgtNote({ tgt: k, nat: 9, bonus: 3 });
+    return (a === true && /tollkühn.*Vorteil/.test(f('p:b')) && f('p:c') === '') || [a, f('p:b'), f('p:c')];
+  });
+  await t('NT-47 Betäubender Schlag geschafft: Vorteil gilt für genau den nächsten Angriff', () => {
+    const h = mk({ cls: 'mon', level: 5 }, { dex: 18, wis: 14 });
+    fight();
+    turnRun(h, 'f:stun');
+    XA.scRes(document.querySelector('#prompt [data-act="scRes"][data-arg="ok"]'), 'ok');
+    const v = () => tgtMods({ type: 'attack', skill: 'melee' }).adv.join();
+    const a = v();
+    d20(7, 'Waffenloser Schlag', { kind: 'attack:dex:melee' });
+    const w = S.log[0].detail;
+    return (a === 'Angeschlagen' && v() === '' && !S.combat.effects.length) || [a, v(), w, S.combat.effects];
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

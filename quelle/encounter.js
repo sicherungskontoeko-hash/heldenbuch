@@ -1956,6 +1956,15 @@ function condReqPrompt(h, n, left) {
     { noRoll: true }
   );
 }
+/* NT-47 (Nutzertest 24.12.): Betäubender Schlag, Rettungswurf geschafft – der Vorteil auf den nächsten Angriff steht am Ziel
+   (tgtMods, rules.js) und verbraucht sich mit diesem Angriff */
+const OK_ADV = 'Angeschlagen (Vorteil auf den nächsten Angriff, halbe Bewegung)';
+function okAdvEff(okFx, tgt, src) {
+  if (!/nächste Angriff gegen es hat Vorteil/.test(okFx || '') || !onlineFight()) return;
+  const l = S.combat.effects || [];
+  if (l.some((e) => e.name === OK_ADV && e.src === src && e.tgt === tgt)) return;
+  effSave({ effects: l.concat([{ id: effUid(), name: OK_ADV, src, tgt, left: 1, at: 'start', t: Date.now() }]) });
+}
 function condReqGo(h, a, more) {
   const n = dmgReqNpc(h),
     what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · '),
@@ -1996,6 +2005,7 @@ function condReqGo(h, a, more) {
           : 'misslungen' + (gone ? ' – wirkungslos, der Zauber ist schon beendet' : what ? ' – ' + what : '')),
       share: true
     });
+  if (n && ok) okAdvEff(h.c.k, 'n:' + n.id, h.src);
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   dmgDoneAdd(h.k);
   if (more) return true;
@@ -2166,9 +2176,29 @@ function interceptIncoming(p, r) {
   h.amount = Math.max(0, h.amount - n);
   h.icpt = (h.icpt || []).concat([r.t]);
   h.by = String(h.by || '') + ' (' + by + ' fängt ' + (was - h.amount) + ' ab)';
+  h.dtype = dtypeBare(h.dtype);
   icptSave(h); /* Grosstest 8.12. R2-01: Reduktion übersteht das Neuladen */
   if (S.hitPend === h) hitPrompt(h);
   bannerToast('Abgefangen', by + ': ' + (was - h.amount) + ' Schaden weniger, noch ' + h.amount + '.');
+}
+/* Anteile («5 Stich + 10 Gift») stimmen nach einer Verringerung nicht mehr */
+const dtypeBare = (x) => String(x || '').replace(/(^|\+ )\d+ /g, '$1');
+/* NT-45 (Nutzertest 24.12.): «Angriffe abwehren» und «Steinausdauer» bei offener Schadensfrage ziehen den Wurf gleich ab;
+   vorher stand er nur im Verlauf, und die Frage schlug weiter den vollen Schaden vor */
+function hitLess(rolled, what, only) {
+  const h = S.hitPend;
+  if (rolled === false || !h || h.heal || h.comp || h.cid !== S.cur || hitStale(h)) return;
+  if (only && !only.test(String(h.dtype || ''))) return;
+  const n = Number(S.log[0]?.total);
+  if (!Number.isSafeInteger(n) || n <= 0) return;
+  const was = h.amount;
+  h.amount = Math.max(0, was - n);
+  h.icpt = (h.icpt || []).concat([S.log[0].t]);
+  h.by = String(h.by || '') + ' (' + what + ' −' + (was - h.amount) + ')';
+  h.dtype = dtypeBare(h.dtype);
+  icptSave(h);
+  hitPrompt(h);
+  if (h.amount) bannerToast(what, was - h.amount + ' Schaden weniger, noch ' + h.amount + '.');
 }
 /* Grosstest 8.12. R2-01: Abfangen-Reduktion je Treffer in der Sitzung merken, damit sie nach dem Neuladen wieder gilt */
 function icptSave(h) {

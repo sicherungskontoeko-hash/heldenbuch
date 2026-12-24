@@ -398,6 +398,7 @@ XA.scRes = (t, a) => {
   const tail = o.tail ? ' · ' + o.tail : '';
   const n = tgtNpc(o.tgt);
   if (a === 'ok') {
+    if (n) okAdvEff(o.okFx, o.tgt, 'p:' + UID);
     pushLog({
       label: o.label,
       cid: o.cid,
@@ -513,18 +514,21 @@ function condApply(o, n, src, what) {
 function tgtState(k) {
   let conds = [],
     dodge = false,
+    reck = false,
     name = '';
   if (k === 'me' || k === 'p:' + UID) {
     const ch = cur();
     if (ch) {
       conds = (ch.play.cond || []).filter((x) => COND[x]);
       dodge = !!(ch.play.fx || {}).dodge;
+      reck = !!(ch.play.fx || {}).reckless;
       name = ch.name;
     }
   } else if (k && k.startsWith('p:')) {
     const p = (S.table || {})[k.slice(2)] || {};
     conds = (p.cond || []).map(condKeyOf).filter(Boolean);
     dodge = !!p.dodge;
+    reck = p.reck === true;
     name = p.char || '';
   }
   const incap = conds.some((x) => ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'].includes(x));
@@ -534,6 +538,7 @@ function tgtState(k) {
   const dis = [];
   if (conds.includes('invisible')) dis.push('Unsichtbar');
   if (dodge && !incap) dis.push('weicht aus');
+  if (reck) adv.push('greift tollkühn an'); /* NT-46 */
   return {
     name,
     adv,
