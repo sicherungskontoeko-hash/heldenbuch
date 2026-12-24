@@ -1380,7 +1380,7 @@ function hitPrompt(h) {
     hitStamp(h);
     return;
   }
-  const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '' };
+  const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '', mix: '' };
   /* Nutzertest 15.12.: Treffer kam verspätet (z. B. nach Offline) und der Schaden wurde inzwischen von Hand eingetragen */
   const man = S.hpManual && S.hpManual.cid === ch.id && Number.isFinite(h.t) && S.hpManual.t > h.t ? S.hpManual : null;
   orbPrompt(
@@ -1397,8 +1397,13 @@ function hitPrompt(h) {
       (h.crit ? ' · kritischer Treffer' : '') +
       (h.atk != null ? ' · Angriff ' + esc(h.atk) : '') +
       '. Eintragen?' +
-      (hx.half ? ' <b class="okc">' + esc(hx.half) + '.</b>' : '') +
+      (hx.half || hx.mix ? ' <b class="okc">' + esc(hx.half || hx.mix) + '.</b>' : '') +
       '</p>' +
+      (hx.mix
+        ? '<div class="chips"><label>Anderer Betrag <input id="hitAmt" type="number" min="0" max="' +
+          esc(h.amount) +
+          '" step="1" inputmode="numeric"></label><button class="btn sm" data-act="hitApply" data-arg="own">Diesen eintragen</button></div>'
+        : '') +
       (man
         ? '<p class="badc">⚠ Du hast nach diesem Treffer schon selbst ' +
           esc(man.n) +
@@ -1425,11 +1430,22 @@ XA.hitApply = (t, a) => {
   if (
     !hitButtonOK(t, h) ||
     !ch ||
-    !['0', '0.5', '1'].includes(String(a)) ||
+    !['0', '0.5', '1', 'own'].includes(String(a)) ||
     !Number.isSafeInteger(h.amount) ||
     h.amount < 0
   )
     return;
+  /* R-14: gemischter Schaden mit Teilresistenz – Betrag von Hand */
+  let own = null;
+  if (a === 'own') {
+    const v = $('#hitAmt')?.value;
+    own = v === '' || v === undefined ? NaN : Number(v);
+    if (h.comp || h.heal || !Number.isSafeInteger(own) || own < 0 || own > h.amount) {
+      bannerToast('Betrag prüfen', 'Gib einen Schaden zwischen 0 und ' + h.amount + ' ein.');
+      return;
+    }
+    a = own ? '1' : '0';
+  }
   if (t?.dataset?.uncanny && (String(a) !== '0.5' || derive(ch, S.hb).lv('rog') < 5 || h.atk == null || canAct(ch)))
     return;
   S.hitPend = null;
@@ -1484,14 +1500,18 @@ XA.hitApply = (t, a) => {
     S.hitPend = h;
     return hitPrompt(h);
   }
-  const n = Math.floor(h.amount * +a);
+  const n = own ?? Math.floor(h.amount * +a);
   if (n > 0) {
     if (typeof vfxHint === 'function') vfxHint({ dtype: h.dtype });
     hpChange(ch, 'dmg', n, h.crit);
     pushLog({
       label: 'Schaden erhalten',
       total: n,
-      detail: h.by + ' · ' + (h.dtype || '') + (unc ? ' (Unglaubliches Ausweichen)' : +a < 1 ? ' (halbiert)' : ''),
+      detail:
+        h.by +
+        ' · ' +
+        (h.dtype || '') +
+        (unc ? ' (Unglaubliches Ausweichen)' : own != null ? ' (Teilresistenz)' : +a < 1 ? ' (halbiert)' : ''),
       share: true
     });
     if (unc) commitChar(ch);

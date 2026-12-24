@@ -510,9 +510,14 @@ function derive(ch, hb) {
   /* R-04 (Grossaudit): Boni auf alle Rettungswürfe gelten auch beim Todesrettungswurf (ohne eigene Aura: bewusstlos) */
   c.saveAll = (+ch.misc.save || 0) + hbSave;
   c.saves = {};
+  /* R-15 (Grossaudit, SRD 5.2.1): in Tiergestalt auch die Rettungswurf-Übungen der Form; ein höherer Wert der Form gilt */
+  const wsSv = wsS && typeof MOB_SAVES !== 'undefined' ? MOB_SAVES[ch.play.ws] : null;
+  if (wsSv) for (const k of ['str', 'dex', 'con']) if (wsSv[AB.indexOf(k)] > c.mod[k]) saveProf.add(k);
   for (const k of AB) {
     const parts = [AB_K[k] + ' ' + sgn(c.mod[k])];
     if (saveProf.has(k)) parts.push('Übung ' + sgn(pb));
+    const wsUp = wsSv ? Math.max(0, wsSv[AB.indexOf(k)] - c.mod[k] - (saveProf.has(k) ? pb : 0)) : 0;
+    if (wsUp) parts.push('Tierform ' + sgn(wsUp));
     if (aura) parts.push('Aura des Schutzes ' + sgn(aura));
     if (+ch.misc.save) parts.push('Sonstiges ' + sgn(+ch.misc.save));
     homebrew.forEach((h) => {
@@ -520,7 +525,7 @@ function derive(ch, hb) {
     });
     c.saves[k] = {
       prof: saveProf.has(k),
-      val: c.mod[k] + (saveProf.has(k) ? pb : 0) + aura + (+ch.misc.save || 0) + hbSave,
+      val: c.mod[k] + (saveProf.has(k) ? pb : 0) + wsUp + aura + (+ch.misc.save || 0) + hbSave,
       parts
     };
   }
@@ -728,18 +733,22 @@ function derive(ch, hb) {
   }
   c.skills = {};
   for (const s of ALL_SKILLS) {
-    const p = prof[s] || 0;
+    /* R-15: Fertigkeiten der Tierform – ihre Übung kommt dazu, ein höherer Wert der Form gilt (ÜB der Formen: +2) */
+    const wsP = (wsS && wsS.prof && wsS.prof[s]) || 0;
+    const p = Math.max(prof[s] || 0, wsP ? 1 : 0);
     const a = SKILLS[s][1];
+    const wsUp = wsP ? Math.max(0, mod(wsS[a]) + 2 * wsP - c.mod[a] - p * pb) : 0;
     const parts = [AB_K[a] + ' ' + sgn(c.mod[a])];
     if (p === 2) parts.push('Expertise ' + sgn(2 * pb));
     else if (p) parts.push('Übung ' + sgn(pb));
     else if (jack) parts.push('Alleskönner ' + sgn(jack));
     if (ordBonus[s])
       parts.push((ord('cle') === 'thaumaturge' ? 'Thaumaturg' : 'Magier-Ordnung') + ' ' + sgn(ordBonus[s]));
+    if (wsUp) parts.push('Tierform ' + sgn(wsUp));
     parts.push(...c.checkParts);
     c.skills[s] = {
       prof: p,
-      val: c.mod[a] + (p ? p * pb : jack) + (ordBonus[s] || 0) + c.checkBonus,
+      val: c.mod[a] + (p ? p * pb : jack) + wsUp + (ordBonus[s] || 0) + c.checkBonus,
       src: src[s] || [],
       parts
     };

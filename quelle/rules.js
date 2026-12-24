@@ -2235,18 +2235,62 @@ const WS_FORMS = [
   ['lion', 8],
   ['giant-eagle', 8]
 ];
-/* Körperliche Werte und Sinne der Tierformen (SRD-Bestiarium). In Tiergestalt gelten STÄ/GES/KON der Form, deine Übungen bleiben. */
+/* Werte der Tierformen aus dem SRD 5.2.1 (R-15, Grossaudit; vorher 2014er-Stand). In Tiergestalt gelten STÄ/GES/KON der Form.
+   prof: Fertigkeiten der Form (1 = Übung, 2 = Expertise) mit WEI der Form – der höhere Wert von dir und der Form zählt.
+   Rettungswürfe der Form stehen in MOB_SAVES. Der Riesenadler ist im SRD kein Tier; er bleibt auf Entscheid des PO (24.12.). */
 const WS_STATS = {
-  wolf: { str: 12, dex: 15, con: 12, senses: 'Scharfes Gehör und Geruch (Vorteil auf Wahrnehmung), Rudeltaktik' },
-  boar: { str: 13, dex: 11, con: 12, senses: 'Sturmangriff' },
-  'giant-rat': { str: 7, dex: 15, con: 11, senses: 'Dunkelsicht 18 m, scharfer Geruchssinn' },
-  'black-bear': { str: 15, dex: 10, con: 14, senses: 'Scharfer Geruchssinn, Klettern 9 m' },
-  crocodile: { str: 15, dex: 10, con: 13, senses: 'Atem anhalten 15 Minuten, Schwimmen 9 m' },
-  'brown-bear': { str: 19, dex: 10, con: 16, senses: 'Scharfer Geruchssinn, Klettern 9 m' },
-  'dire-wolf': { str: 17, dex: 15, con: 15, senses: 'Scharfes Gehör und Geruch, Rudeltaktik' },
-  'giant-spider': { str: 14, dex: 16, con: 12, senses: 'Blindsicht 3 m, Dunkelsicht 18 m, Spinnenklettern, Netzsinn' },
-  lion: { str: 17, dex: 15, con: 13, senses: 'Scharfer Geruchssinn, Rudeltaktik, Anspringen' },
-  'giant-eagle': { str: 16, dex: 17, con: 13, senses: 'Scharfe Sicht, Fliegen 24 m' }
+  wolf: { str: 14, dex: 15, con: 12, wis: 12, prof: { prc: 2, ste: 1 }, senses: 'Dunkelsicht 18 m, Rudeltaktik' },
+  boar: {
+    str: 13,
+    dex: 11,
+    con: 14,
+    wis: 9,
+    prof: {},
+    senses: 'Blutige Wut (Vorteil auf Angriffe, solange du höchstens die Hälfte deiner TP hast)'
+  },
+  'giant-rat': {
+    str: 7,
+    dex: 16,
+    con: 11,
+    wis: 10,
+    prof: { prc: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik, Klettern 9 m'
+  },
+  'black-bear': {
+    str: 15,
+    dex: 12,
+    con: 14,
+    wis: 12,
+    prof: { prc: 2 },
+    senses: 'Dunkelsicht 18 m, Klettern und Schwimmen 9 m'
+  },
+  crocodile: { str: 15, dex: 10, con: 13, wis: 10, prof: { ste: 1 }, senses: 'Atem anhalten 1 Stunde, Schwimmen 9 m' },
+  'brown-bear': { str: 17, dex: 12, con: 15, wis: 13, prof: { prc: 1 }, senses: 'Dunkelsicht 18 m, Klettern 9 m' },
+  'dire-wolf': {
+    str: 17,
+    dex: 15,
+    con: 15,
+    wis: 12,
+    prof: { prc: 2, ste: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik'
+  },
+  'giant-spider': {
+    str: 14,
+    dex: 16,
+    con: 12,
+    wis: 11,
+    prof: { prc: 2, ste: 2 },
+    senses: 'Dunkelsicht 18 m, Spinnenklettern, Netzläufer'
+  },
+  lion: {
+    str: 17,
+    dex: 15,
+    con: 11,
+    wis: 12,
+    prof: { prc: 1, ste: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik, Weitsprung bis 7,5 m mit 3 m Anlauf'
+  },
+  'giant-eagle': { str: 16, dex: 17, con: 13, wis: 14, prof: { prc: 2 }, senses: 'Fliegen 24 m' }
 };
 const crNum = (cr) => {
   const s = String(cr);

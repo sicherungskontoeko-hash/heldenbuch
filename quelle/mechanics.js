@@ -740,12 +740,20 @@ function hitExtras(h, ch) {
   try {
     c = derive(ch, S.hb);
   } catch (e) {
-    return { html: '', half: '' };
+    return { html: '', half: '', mix: '' };
   }
   const out = [];
   let half = '';
   const res = heroRes(ch, c).filter(([t]) => h.dtype && String(h.dtype).toLowerCase().indexOf(t.toLowerCase()) >= 0);
-  if (res.length) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
+  /* R-14 (Grossaudit): «Halb» nur vorschlagen, wenn jede Schadensart des Treffers resistent ist; sonst zählt nur der Teil */
+  const types = String(h.dtype || '')
+    .split(/\s*(?:\+|,|\/|\bund\b|\boder\b)\s*/)
+    .filter(Boolean);
+  const cov = types.every((ty) => res.some(([t]) => ty.toLowerCase().includes(t.toLowerCase())));
+  let mix = '';
+  if (res.length && cov) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
+  else if (res.length)
+    mix = res[0][1] + ': nur der Anteil ' + res.map(([t]) => t).join(' und ') + ' zählt halb. Den Anteil nennt die SL';
   const sh = shieldInfo(ch, c, h);
   if (sh)
     out.push(
@@ -764,7 +772,7 @@ function hitExtras(h, ch) {
   if (silhouetteItem(ch, c, h))
     out.push('<button class="btn sm ghost" data-act="hitSilhouette">Mantel: Treffer abwehren (SL)</button>');
   if (h.rider) out.push('<span class="hint">Danach: ' + esc(riderShort(h.rider)) + '</span>');
-  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half };
+  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half, mix };
 }
 XA.hitShield = (t) => {
   const h = S.hitPend;
