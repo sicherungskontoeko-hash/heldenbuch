@@ -11757,6 +11757,7 @@ function paintTurn() {
         ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
           esc(cur.key) +
           '">Begleiterzug beenden</button>'
+  if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
         : (cur || gone) && (!S.meta.dm || isDM())
           ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
           : '') +

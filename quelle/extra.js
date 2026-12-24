@@ -4167,7 +4167,13 @@ function applyMeta() {
   const restSeen = nvOwn(P.restBy, S.camp)
     ? P.restBy[S.camp]
     : P.restSeen; /* FC-15: je Raum, sonst holt ein Raumwechsel eine alte Rast nach */
-  if (M.rest && M.rest.id !== restSeen) {
+  if (M.rest && M.rest.id !== restSeen && !P.dead && restWaits(M.rest)) {
+    /* K-03 (Grossaudit): Kampf läuft noch – die Rast bleibt offen (SL sieht «…») und kommt mit dem Kampfende */
+  } else if (M.rest && M.rest.id !== restSeen) {
+    S.restWait = '';
+    /* von der SL angeordnet: ein eigener Kampf ohne Tisch sperrt sie nicht */
+    if (P.localFight && !onlineFight() && typeof RULE_REST === 'object')
+      Object.assign(RULE_REST, { id: ch.id, t: Date.now() });
     P.restSeen = M.rest.id;
     P.restBy[S.camp] = M.rest.id;
     if (!P.dead) {
@@ -4242,6 +4248,27 @@ function applyMeta() {
 }
 
 /* ---------- Rast (gemeinsam für Knopf und Spielleitung) ---------- */
+/* K-03 (Grossaudit): Eine Gruppenrast im laufenden Kampf verpuffte und galt trotzdem als erhalten. Jetzt wartet sie bis zum
+   Kampfende (paintTurn ruft restWaitCheck). Kurz nach dem Verbinden ist der Kampfstand noch unterwegs: so lange auch warten. */
+function restWaits(rest) {
+  if (!rule('restcombat')) return false;
+  const fight = onlineFight(),
+    early = !S.combat && typeof netSettled === 'function' && !netSettled();
+  if (!fight && !early) return false;
+  if (fight && S.restWait !== rest.id)
+    bannerToast(
+      rest.kind === 'long' ? 'Lange Rast folgt' : 'Kurze Rast folgt',
+      'Der Kampf läuft noch. Sobald die SL ihn beendet, bekommst du die Rast.'
+    );
+  if (early) setTimeout(restWaitCheck, 5000);
+  S.restWait = rest.id;
+  return true;
+}
+function restWaitCheck() {
+  if (!S.restWait || onlineFight()) return;
+  S.restWait = '';
+  applyMeta();
+}
 let srestResumed = false;
 function srestMark(v) {
   const k = 'hb_open_srest_' + S.camp;
@@ -5115,6 +5142,24 @@ const XA = {
   },
   grpRest: (t, a) => {
     const me = cur();
+    /* K-03 (Grossaudit): vergessenes Kampfende – die Rast kommt dann bei allen, auch hier, mit dem Kampfende an */
+    if (onlineFight() && rule('restcombat')) {
+      if (
+        !confirm(
+          'Der Kampf läuft noch. Rast trotzdem geben?\nSie kommt bei allen erst an, wenn du den Kampf beendest. OK = Ja vormerken, Abbrechen = Nein'
+        )
+      )
+        return;
+      const id = uidX();
+      if (me && dmOut(UID)) {
+        me.play.restSeen = id;
+        me.play.restBy = Object.assign({}, nvPlain(me.play.restBy) ? me.play.restBy : {}, { [S.camp]: id });
+      }
+      S.restWait = id;
+      saveMeta({ rest: { id, kind: a, t: Date.now() } });
+      bannerToast('Rast vorgemerkt', 'Beende den Kampf, dann erhalten alle die Rast.');
+      return;
+    }
     /* R1-04 (Grossrunde 7.12.): Ein Fehltipp trifft die ganze Gruppe – kurz nachfragen */
     if (
       a === 'long' &&
