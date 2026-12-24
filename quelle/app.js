@@ -3424,6 +3424,7 @@ function featOptions(cat, hb, cls, lv) {
     )
       continue;
     if (cat === 'style' && f.cat !== 'style') continue;
+    if (cat === 'asi' && f.onlyCls) continue; /* Klassenwahl statt Talent */
     o.push([
       id,
       f.name +
@@ -5467,6 +5468,7 @@ function renderBuild(c) {
         styleN +
         ')</h3><div class="opts">' +
         featOptions('style', S.hb)
+          .filter(([id]) => !FEATS[id]?.onlyCls || c.lv(FEATS[id].onlyCls) > 0 || ch.styles.includes(id))
           .map(([id, n]) => {
             const f = featById(id, S.hb);
             return (
@@ -5484,7 +5486,8 @@ function renderBuild(c) {
             );
           })
           .join('') +
-        '</div>';
+        '</div>' +
+        miPicker(c, 'style');
     }
     if (c.lv('wlk')) {
       body +=
@@ -5584,7 +5587,9 @@ function renderBuild(c) {
         (sc.classes.length > 1
           ? '<br>Mit Multiclassing werden die Zauberplätze gemeinsam berechnet; vorbereiten kannst du pro Klasse nur Zauber bis zu dem Grad, den die Klasse allein erreichen würde.'
           : '') +
-        '</p><p class="hint spleg">So liest du die Liste: <b>Zaubertricks</b> wirkst du beliebig oft, ohne Zauberplatz. <b>Vorbereitete Zauber</b> kosten einen Zauberplatz; nach einer langen Rast darfst du deine Auswahl ändern. <b>K</b> = Konzentration (nur ein solcher Zauber gleichzeitig), <b>R</b> = als Ritual ohne Zauberplatz möglich (10 Minuten länger). <b>Zauber-SG</b> = Schwierigkeitsgrad, den Gegner mit ihrem Rettungswurf schaffen müssen. Immer vorbereitete Zauber zählen nicht mit.</p>';
+        '</p><p class="hint spleg">So liest du die Liste: <b>Zaubertricks</b> wirkst du beliebig oft, ohne Zauberplatz. <b>Vorbereitete Zauber</b> kosten einen Zauberplatz. ' +
+        esc(spellSwapText(sc.classes)) +
+        ' <b>K</b> = Konzentration (nur ein solcher Zauber gleichzeitig), <b>R</b> = als Ritual ohne Zauberplatz möglich (10 Minuten länger). <b>Zauber-SG</b> = Schwierigkeitsgrad, den Gegner mit ihrem Rettungswurf schaffen müssen. Immer vorbereitete Zauber zählen nicht mit.</p>';
       sc.classes.forEach((info, ix) => {
         const chosenC = getP(ch, info.path + 'cantrips') || [];
         const chosenP = getP(ch, info.path + 'spells') || [];
@@ -5943,6 +5948,21 @@ function bonusText(h) {
   if (+h.uses) b.push(h.uses + '× pro ' + RESET_DE[h.reset || 'long']);
   return b.length ? ' · ' + b.join(', ') : '';
 }
+/* NT-57 (Nutzertest 24.12.): Wann vorbereitete Zauber wechseln, hängt an der Klasse (SRD «Changing Your Prepared Spells») */
+function spellSwapText(l) {
+  const one = [];
+  for (const [ids, t] of [
+    [['cle', 'dru', 'wiz'], 'nach einer langen Rast darfst du deine Auswahl ändern'],
+    [['pal', 'ran'], 'nach einer langen Rast darfst du einen Zauber austauschen'],
+    [['brd', 'sor', 'wlk'], 'bei jedem Stufenaufstieg darfst du einen Zauber austauschen']
+  ]) {
+    const n = l.filter((x) => ids.includes(x.id)).map((x) => x.name);
+    if (n.length) one.push((l.length > 1 ? n.join(', ') + ': ' : '') + t);
+  }
+  return one.length
+    ? one.map((x) => x[0].toUpperCase() + x.slice(1) + '.').join(' ')
+    : 'Wann du sie wechselst, steht bei deiner Klasse.';
+}
 function miPicker(c, slot) {
   const x = c.feats.find((f) => (f.slot === 'asi' ? 'asi' + f.lv : f.slot) === slot && f.f.mi);
   if (!x) return '';
@@ -5956,10 +5976,12 @@ function miPicker(c, slot) {
     '"><h4>' +
     esc(x.f.name) +
     '</h4><div class="row">' +
-    field(
-      'Zauberattribut',
-      sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
-    ) +
+    (x.f.miAb
+      ? ''
+      : field(
+          'Zauberattribut',
+          sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
+        )) +
     (x.f.miSpell === false
       ? ''
       : field(
@@ -7324,7 +7346,9 @@ function spellCtx(c, id) {
 /* Nur die konkret zu diesem Zauber gehörenden Ressourcen zulassen. Gleichnamige Zauber sind nicht austauschbar. */
 function freeSpellResources(c, s) {
   const special = { 'divine-smite': 'smite', 'find-steed': 'steed', 'hunters-mark': 'fe' };
-  return c.res.filter((r) => r.spellId === s.id || (special[s.id] && r.k === special[s.id]));
+  /* NT-55: «beliebig oft ohne Zauberplatz» (Anrufungen) – eine Nutzung, die nie verbraucht wird */
+  const inf = c.atWill && c.atWill[s.id] ? [{ k: 'inf', n: c.atWill[s.id], max: 1, inf: true }] : [];
+  return inf.concat(c.res.filter((r) => r.spellId === s.id || (special[s.id] && r.k === special[s.id])));
 }
 function freeRes(c, s) {
   const l = freeSpellResources(c, s),
@@ -7556,7 +7580,11 @@ const NO_ROLL = new Set([
   'magic-weapon',
   'heroism'
 ]);
-function castSpell(ch, id, lvl, mode, resKey) {
+const MARK_HOURS = {
+  hex: (L) => (L >= 5 ? 24 : L >= 3 ? 8 : L >= 2 ? 4 : 1),
+  'hunters-mark': (L) => (L >= 5 ? 24 : L >= 3 ? 8 : 1)
+};
+function castSpell(ch, id, lvl, mode, resKey, noAsk) {
   const c = derive(ch, S.hb);
   const P = ch.play;
   const s = getSpell(id, S.hb);
@@ -7576,6 +7604,18 @@ function castSpell(ch, id, lvl, mode, resKey) {
     pushLog({ label: s.name, total: '✗', detail: 'Laufenden Angriffs-/Schadensdialog zuerst abschliessen.' });
     return;
   }
+  /* NT-53 (Nutzertest 24.12.): ohne gewähltes Ziel wirkte die Markierung auf jeden Gegner – zuerst fragen, erst danach bezahlen */
+  if (
+    MARK_HOURS[id] &&
+    !noAsk &&
+    !S.tgt &&
+    onlineFight() &&
+    dmgTgtAsk(s.name, (k) => {
+      if (k) S.tgt = k;
+      castSpell(ch, id, lvl, mode, resKey, true);
+    })
+  )
+    return;
   if (id === 'true-strike' && !c.attacks.some((x) => x.idx !== undefined && x.prof && !x.ws)) {
     bannerToast('Treffsicherheit', 'Keine geeignete Waffe mit Übung.');
     return;
@@ -7588,7 +7628,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
       pushLog({ label: s.name, total: '✗', detail: 'Keine passende freie Nutzung verfügbar' });
       return;
     }
-    P.res[r.k] = (+P.res[r.k] || 0) + 1;
+    if (!r.inf) P.res[r.k] = (+P.res[r.k] || 0) + 1;
     used = 'gratis (' + r.n + ')';
   } else if (s.lvl > 0 && mode !== 'ritual') {
     if (mode === 'pact') {
@@ -7621,9 +7661,13 @@ function castSpell(ch, id, lvl, mode, resKey) {
     const rounds = durRounds(s.dur);
     if (Number.isSafeInteger(rounds) && rounds > 0) P.conc.left = rounds;
   }
+  /* NT-54 (Nutzertest 24.12.): Verhexen und Mal des Jägers halten mit höherem Platz länger (SRD «Using a Higher-Level Spell Slot») */
+  const hours = MARK_HOURS[id]?.(lvl || s.lvl);
+  if (hours && P.conc) P.conc.left = 600 * hours;
   if (typeof effAddFromSpell === 'function') effAddFromSpell(ch, s);
   P.fx = P.fx || {};
   if (FX_SPELL[id]) fxSet(P, FX_SPELL[id], true, s.conc ? id : null);
+  if (hours) P.fxDur[FX_SPELL[id]] = 600 * hours;
   if (FOLLOW[id]) {
     P.fx['fo_' + id + '_L'] = lvl || s.lvl;
     if (s.conc && P.conc) {
@@ -7769,7 +7813,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
       ab: scAb,
       dc: ctxS.dc,
       conds: scd[0],
-      fx: scd[1],
+      fx: typeof scd[1] === 'function' ? scd[1](lvl || s.lvl) : scd[1],
       spell: id,
       areaMax: condSpellLimit(id, lvl || s.lvl),
       tail: [
@@ -7874,7 +7918,10 @@ function castSpell(ch, id, lvl, mode, resKey) {
   }
   /* MA68-16: Falsches Leben – temporäre TP (2W4 + 4, +5 je höherem Grad), ersetzen nur geringere temporäre TP */
   if (id === 'false-life') {
-    const r = rollExpr('2W4+' + (4 + 5 * Math.max(0, L2 - 1)));
+    const r =
+      resKey === 'inf'
+        ? { total: 12, detail: '2W4+4, Würfel zählen als Maximum' }
+        : rollExpr('2W4+' + (4 + 5 * Math.max(0, L2 - 1)));
     const old = +P.temp || 0;
     if (r.total > old) P.temp = r.total;
     pushLog({
@@ -12102,9 +12149,12 @@ function turnPill(mine) {
   turnPillVis();
 }
 XA.turnGo = () => {
-  if (S.view !== 'sheet') {
+  /* NT-63 (Nutzertest 24.12.): aus «Fähigkeiten» oder «Ausrüstung» sprang der Knopf nur nach oben, die Angriffe stehen im Reiter «Kampf» */
+  const tab = !['kampf', 'alle'].includes(mgOf());
+  if (S.view !== 'sheet' || tab) {
     S.view = 'sheet';
-    render();
+    if (tab) XA.mg(null, 'kampf');
+    else render();
   }
   setTimeout(() => {
     const tb = $('#turnbar');
@@ -13264,12 +13314,11 @@ document.addEventListener('click', (ev) => {
       else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max)) {
         const was = +P.res[path.slice(4)] || 0;
         /* NT-15 (Nutzertest 24.12.): Tatendrang über den Punkt verbrauchte nur die Nutzung, die Aktion blieb verbraucht */
-        if (path === 'res.as' && v === was + 1 && inFight(ch) && !offTurn() && !turnSt(ch).aSurge)
+        if (path === 'res.as' && v > was && inFight(ch) && !offTurn() && !turnSt(ch).aSurge)
           return turnRun(ch, 'f:surge');
         /* NT-37 (zwei Tester): ebenso Tiergestalt (ohne Formwahl) und Bardische Inspiration (ohne Empfänger) */
-        if (path === 'res.ws' && v === was + 1 && !P.ws && !offTurn()) return turnRun(ch, 'f:wshape');
-        if (path === 'res.insp' && v === was + 1 && inFight(ch) && !offTurn() && !turnSt(ch).b)
-          return turnRun(ch, 'f:binsp');
+        if (path === 'res.ws' && v > was && !offTurn()) return turnRun(ch, 'f:wshape');
+        if (path === 'res.insp' && v > was && inFight(ch) && !offTurn() && !turnSt(ch).b) return turnRun(ch, 'f:binsp');
         P.res[path.slice(4)] = v;
         /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
         if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)
@@ -13577,6 +13626,8 @@ document.addEventListener('click', (ev) => {
       const left = r.max - used,
         use = Math.min(n, left);
       if (use <= 0) return;
+      /* NT-49 (Nutzertest 24.12.): Handauflegen über den Punktevorrat zog nur ab – ohne Ziel, ohne Heilung, ohne Bonusaktion */
+      if (arg === 'loh') return void tLohPrompt(ch, derive(ch, S.hb), use);
       P.res[arg] = used + use;
       pushLog({ label: 'Pool ausgegeben', total: use, detail: 'Noch ' + (left - use) + ' übrig' });
       commit();

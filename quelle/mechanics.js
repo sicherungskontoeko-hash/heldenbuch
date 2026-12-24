@@ -43,6 +43,11 @@ const SPELL_COND = {
   'blindness-deafness': [['blinded'], 'oder taub (du wählst)'],
   fear: [['frightened'], 'muss fliehen'],
   entangle: [['restrained'], ''],
+  /* NT-59 (Nutzertest 24.12.): festgesetzt, Schaden erst zu Beginn seiner Züge – vorher nur sofort 1W6 */
+  'ensnaring-strike': [
+    ['restrained'],
+    (L) => L + 'W6 Stichschaden zu Beginn jedes seiner Züge (grosse Ziele: Vorteil auf den Rettungswurf)'
+  ],
   web: [['restrained'], ''],
   'charm-person': [['charmed'], ''],
   'charm-monster': [['charmed'], ''],

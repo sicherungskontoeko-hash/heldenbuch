@@ -275,6 +275,7 @@ function applyBoost(ch, k, where, token, rev) {
     label: r.label + ' (nachgebessert)',
     total,
     detail: was + ' → ' + total + ' · ' + detail,
+    ...(where === 'atk' && r.nat >= (r.critRange || 20) ? { crit: true } : {}),
     share: true
   });
   /* Verbrauch nur bei Erfolg: Die Frage hängt am neuen Ergebnis, kommt also danach (Ja/Nein in der App, verbucht mit der Antwort) */

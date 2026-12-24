@@ -2149,7 +2149,7 @@ function turnRun(ch, id) {
     commit();
   }
 }
-function tLohPrompt(ch, c) {
+function tLohPrompt(ch, c, want) {
   if (!ch || S.chars[ch.id] !== ch || cur() !== ch || ch.play.dead || outgoingResolutionOpen()) return false;
   const r = c.res.find((x) => x.k === 'loh');
   if (!r) return false;
@@ -2167,8 +2167,10 @@ function tLohPrompt(ch, c) {
       ' Punkten. Bonusaktion. Berührung und gültiges Ziel durch SL bestätigen.</p><label>Heilung in TP <input type="number" id="lohN" min="1" max="' +
       left +
       '" step="1" inputmode="numeric" value="' +
-      Math.min(left, 5) +
-      '"></label><div class="chips"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Anderes Heilziel wählen</button><button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div><p>Für 5 Punkte kann Vergiftung beendet werden' +
+      Math.min(left, want || 5) +
+      '"></label><div class="chips"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Anderes Heilziel wählen</button>' +
+      (want ? '<button class="btn ghost" data-act="tLoh" data-arg="pool">Nur Punkte abziehen</button>' : '') +
+      '<button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div><p>Für 5 Punkte kann Vergiftung beendet werden' +
       (c.lv('pal') >= 14 ? ' (ab Stufe 14 auch die Zustände der Wiederherstellenden Berührung)' : '') +
       '. Zustandsheilung und Kombination mit TP-Heilung manuell mit SL verwalten.</p></div>'
   );
@@ -2218,7 +2220,9 @@ function turnBlock(c) {
     '</div>' +
     '<div class="tctx">' +
     (onlineFight()
-      ? '<span class="tinfo">⚔ Kampf am Tisch' + (offTurn() ? ' · nicht dein Zug' : ' · dein Zug') + '</span>'
+      ? '<span class="tinfo">⚔ Kampf am Tisch' +
+        (!S.combat.turn ? ' · beginnt gleich' : offTurn() ? ' · nicht dein Zug' : ' · dein Zug') +
+        '</span>'
       : '<button class="chip' +
         (ch.play.localFight ? ' on' : '') +
         '" data-act="tFight" title="Im Kampfmodus gelten die Zugregeln (Aktionen, Bonusaktion, 1 Zauberplatz pro Zug) streng.">⚔ Kampfmodus ' +
@@ -2380,7 +2384,16 @@ function turnExtras(c, slim) {
     if (nm)
       act.push([
         k,
-        nm + (dur[k] ? ' (' + (dur[k] >= 10 ? Math.round(dur[k] / 10) + ' Min.' : dur[k] + ' Rd.') + ')' : '')
+        nm +
+          (dur[k]
+            ? ' (' +
+              (dur[k] > 600
+                ? Math.round(dur[k] / 600) + ' Std.'
+                : dur[k] >= 10
+                  ? Math.round(dur[k] / 10) + ' Min.'
+                  : dur[k] + ' Rd.') +
+              ')'
+            : '')
       ]);
   }
   if (ch.play.raging)
@@ -2909,7 +2922,7 @@ Object.assign(XA, {
     const o = S.lohPend;
     if (
       !o ||
-      !['me', 'ally', 'x'].includes(a) ||
+      !['me', 'ally', 'pool', 'x'].includes(a) ||
       !resolutionButtonOK(t, o, 'tLoh') ||
       !resolutionLive('lohPend', 'tLoh') ||
       !pendingOwnerOK(o, 'Handauflegen')
@@ -2928,6 +2941,13 @@ Object.assign(XA, {
       n = Number(raw);
     if (!raw || !Number.isSafeInteger(n) || n < 1 || n > left) {
       bannerToast('Ungültige Heilung', 'Wähle eine ganze Punktzahl innerhalb des Pools.');
+      return;
+    }
+    if (a === 'pool') {
+      ch.play.res.loh = (+ch.play.res.loh || 0) + n;
+      resolutionDiscard('lohPend', 'tLoh');
+      pushLog({ label: 'Pool ausgegeben', total: n, detail: 'Noch ' + (left - n) + ' übrig' });
+      commit();
       return;
     }
     if (

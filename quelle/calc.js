@@ -1262,7 +1262,7 @@ function derive(ch, hb) {
   c.feats.forEach((x) => {
     if (x.f.mi) {
       const m = ch.mi[x.slot === 'asi' ? 'asi' + x.lv : x.slot] || {};
-      const ab = m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
+      const ab = x.f.miAb || m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
       (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab }));
       if (m.spell && x.f.miSpell !== false) {
         extra.push({ id: m.spell, src: x.f.name, ab });
@@ -1278,6 +1278,16 @@ function derive(ch, hb) {
         warn.push(x.f.name + ': Zauber wählen.');
     }
   });
+  /* NT-55 (Nutzertest 24.12.): Anrufungen, die einen Zauber ohne Platz geben, waren nur Text – der Zauber fehlte in den Listen */
+  c.atWill = {};
+  for (const id of ch.invocations || []) {
+    const sp1 = INV_SPELL[id],
+      I = INVOCATIONS[id];
+    if (!sp1 || !I || lv('wlk') < I[2]) continue;
+    if (!extra.some((x) => x.id === sp1)) extra.push({ id: sp1, src: I[0], ab: 'cha' });
+    if (id === 'depths') res.push({ k: 'inv_depths', n: I[0], max: 1, reset: 'long', spellId: sp1 });
+    else c.atWill[sp1] = I[0];
+  }
   (ch.bonusSpells || []).forEach((b) => {
     if (b && getSpell(b.id, hb) && !extra.some((x) => x.id === b.id))
       extra.push({ id: b.id, src: b.src || 'Übernommen', ab: AB.includes(b.ab) ? b.ab : 'cha' });
@@ -1419,7 +1429,7 @@ function derive(ch, hb) {
     if (shill) d = L >= 17 ? '2W6' : '1W' + (L >= 11 ? 12 : L >= 5 ? 10 : 8);
     const duel = !ranged && !props.includes('two') && c.feats.some((x) => x.f.duel) ? 2 : 0;
     const dm = c.mod[ab] + bonus + duel;
-    const ds = (x) => x + (dm ? sgn(dm) : '');
+    const ds = (x, m = dm) => x + (m ? sgn(m) : '');
     const atkParts = [AB_K[ab] + ' ' + sgn(c.mod[ab])]
       .concat(ewB ? ['Elementarwaffe +' + ewB] : [])
       .concat(p ? ['Übung ' + sgn(pb)] : ['keine Übung'])
@@ -1449,7 +1459,7 @@ function derive(ch, hb) {
       finesse: props.includes('finesse'),
       ranged,
       dmg: ds(d),
-      dmg2: vers ? ds(vers) : null,
+      dmg2: vers ? ds(vers, dm - duel) : null /* NT-63: Duellieren gilt nur einhändig */,
       dtype: DT[dt],
       prof: p,
       props: props.map((x) => PROP_DE[x]).join(', ') + (range ? ' (' + range + ' m)' : ''),
@@ -1555,6 +1565,11 @@ function derive(ch, hb) {
     lv('ma') >= 18 && subOf('ma') === 'combat' ? 3 : 1
   );
   c.attacksPer = Math.max(c.attacksPer, ...classList.filter((e) => e.C.hxExtra && e.lvl >= e.C.hxExtra).map(() => 2));
+  /* NT-61 (Nutzertest 24.12.): Mehrfachangriff der Tierform */
+  if (wsF) {
+    const m = /Mehrfachangriff: (zwei|drei|[^.:]* und )/.exec(String(wsF[8] || ''));
+    if (m) c.attacksPer = Math.max(c.attacksPer, m[1] === 'drei' ? 3 : 2);
+  }
   /* R-03 (Grossaudit): Durstige/Verschlingende Klinge – zusätzliche Angriffe mit der Paktwaffe */
   const inv = lv('wlk') >= 5 ? ch.invocations || [] : [];
   if (inv.includes('thirsting')) {

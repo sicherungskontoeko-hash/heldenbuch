@@ -1622,15 +1622,22 @@ function dmgReqIncoming(p, r) {
     label: String(r.label || ''),
     t: r.t,
     k: dmgReqKey(p, r),
+    src: 'p:' + String(p.uid || ''),
     ...(nvPlain(q.sv) ? { sv: q.sv } : {}),
-    ...(nvPlain(q.sv) && nvPlain(q.c) ? { c: q.c, src: 'p:' + String(p.uid || '') } : {})
+    ...(nvPlain(q.sv) && nvPlain(q.c) ? { c: q.c } : {})
   };
   const parts = dmgReqParts(q.p, q.a);
   if (parts) h.p = parts;
   if (!dmgReqNpc(h) || dmgDoneHas(h.k) || (S.dmgQ || []).some((x) => x.k === h.k)) return;
   /* W20 desselben Spielers kurz davor: der Angriffswurf – einer mit demselben Namen (Waffe) vor dem jüngsten (GT-07) */
   const w20 = (p.rolls || [])
-    .filter((x) => x.sides === 20 && x.t <= r.t && r.t - x.t < 120000)
+    /* NT-48 (Nutzertest 24.12.): der nachgebesserte Wurf (Bardische Inspiration …) zählt, nicht der ursprüngliche */
+    .filter(
+      (x) =>
+        (x.sides === 20 || (Number.isFinite(x.total) && /\(nachgebessert\)$/.test(String(x.label || '')))) &&
+        x.t <= r.t &&
+        r.t - x.t < 120000
+    )
     .sort((x, y) => y.t - x.t);
   const atk = w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) || w20[0];
   h.atk = atk ? atk.total : null;
@@ -2059,11 +2066,38 @@ XA.dmgReq = (t, a) => {
       return;
     }
   }
+  if (a === 'x') mastTakeBack(h);
+  else if (h.sv && n && dmg > 0) failRider(h.label, 'n:' + n.id, h.src);
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   dmgDoneAdd(h.k);
   orbPrompt('');
   setTimeout(() => dmgReqFlush(), 0);
 };
+/* NT-50 (Nutzertest 24.12.): lehnt die SL den Treffer ab, gelten auch «Schwächen» und «Verlangsamen» dieses Treffers nicht.
+   Beide Zeitstempel stammen vom Gerät des Spielers. */
+function mastTakeBack(h) {
+  if (h.sv || !onlineFight()) return;
+  const l = S.combat.effects || [],
+    k = l.filter(
+      (e) =>
+        !(
+          e.src === h.src &&
+          e.tgt === 'n:' + h.id &&
+          /^(Geschwächt|Verlangsamt) \(/.test(String(e.name || '')) &&
+          Math.abs(e.t - h.t) < 5000
+        )
+    );
+  if (k.length !== l.length) effSave({ effects: k });
+}
+/* NT-51 (Nutzertest 24.12.): «Gehässiger Spott» – misslungener Rettungswurf heisst auch Nachteil auf den nächsten Angriff.
+   Derselbe Eintrag wie bei «Schwächen», der nächste Angriff des Gegners verbraucht ihn. */
+function failRider(label, tgt, src) {
+  if (!/^Gehässiger Spott\b/.test(String(label || '')) || !onlineFight()) return;
+  const name = 'Geschwächt (Nachteil auf nächsten Angriff)',
+    l = S.combat.effects || [];
+  if (l.some((e) => e.name === name && e.tgt === tgt && e.left > 0)) return;
+  effSave({ effects: l.concat([{ id: effUid(), name, src, tgt, left: 1, at: 'start', t: Date.now() }]) });
+}
 /* R1-02 (Grossrunde 7.12.): Bardische Inspiration an einen Mitspieler. Wie F3 ein geteilter Verlaufseintrag
    («Inspiration für <Name> · W6 …»); das Gerät des Empfängers merkt sich den Würfel (play.binsp, 1 Stunde) und bietet
    ihn unter «Wurf verbessern» nach einem misslungenen W20-Wurf an. Kein neues Netzformat. */

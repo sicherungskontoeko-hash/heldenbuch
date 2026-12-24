@@ -130,7 +130,7 @@ const CLASSES = {
    [17,'Überragende Heilung','Bei Heilwürfeln nimmst du immer den Maximalwert.']
   ]},
  dru:{ name:'Druide', hd:8, prim:['wis'], saves:['int','wis'], skillN:2, skills:['arc','ani','ins','med','nat','prc','rel','sur'], armor:['light','shield'], weapons:'simple',
-  caster:'full', ability:'wis', cantrips:step(2,[[4,3],[10,4]]), prepared:PREP_FULL, asi:[4,8,12,16],
+  caster:'full', ability:'wis', cantrips:step(2,[[4,3],[10,4]]), prepared:PREP_FULL, asi:[4,8,12,16], always:{1:['speak-with-animals']},
   order:{ key:'primalOrder', label:'Ursprüngliche Ordnung', opts:{ magician:['Magier','Ein zusätzlicher Zaubertrick; WEI-Mod (mind. +1) zusätzlich auf Arkane Kunde und Naturkunde.'], warden:['Wächter','Übung mit Kriegswaffen und mittelschwerer Rüstung.'] } },
   sub:{ id:'land', name:'Zirkel des Landes', lv:[3,6,10,14] },
   table:(l)=>[['Tiergestalt',(l>=2?step(2,[[6,3],[17,4]])(l)+'×':'—')],['Max. HG',l>=8?'1':l>=4?'1/2':l>=2?'1/4':'—']],
@@ -316,8 +316,8 @@ const CLASSES = {
   feats:[
    [1,'Zauberwirken','Charisma ist dein Zauberattribut. Ein arkaner Fokus dient als Fokus.'],
    [1,'Angeborene Zauberei','Bonusaktion, 1 Minute: Zauber-SG +1 und Vorteil auf Zauberangriffe. 2× pro langer Rast.'],
-   [2,'Quelle der Magie','Zaubereipunkte = Stufe. Als Bonusaktion wandelst du Punkte in Zauberplätze um (bis Grad 5). Ohne Aktion wandelst du einen Zauberplatz in so viele Punkte um, wie sein Grad beträgt.'],
-   [2,'Metamagie','Zwei Optionen (4 ab Stufe 10, 6 ab 17), z. B. Vorsichtiger, Weitreichender, Ermächtigter, Verlängerter, Gesteigerter, Beschleunigter, Feinsinniger, Verwandelter, Gesuchter und Verdoppelter Zauber.'],
+   [2,'Quelle der Magie','Zaubereipunkte = Stufe. Als Bonusaktion wandelst du Punkte in Zauberplätze um: Grad 1 kostet 2 Punkte, Grad 2 kostet 3, Grad 3 kostet 5 (ab Stufe 5), Grad 4 kostet 6 (ab Stufe 7), Grad 5 kostet 7 (ab Stufe 9). Ohne Aktion wandelst du einen Zauberplatz in so viele Punkte um, wie sein Grad beträgt.'],
+   [2,'Metamagie','Zwei Optionen (4 ab Stufe 10, 6 ab 17), je 1 Zaubereipunkt: Vorsichtiger, Weitreichender, Ermächtigter, Verlängerter, Feinsinniger, Verwandelter, Gesuchter und Verdoppelter Zauber; je 2 Zaubereipunkte: Gesteigerter und Beschleunigter Zauber.'],
    [5,'Zauberische Erneuerung','Bei einer kurzen Rast bis zur halben Stufe Zaubereipunkte zurück, 1× pro langer Rast.'],
    [7,'Zaubereiverkörperung','Ohne Nutzungen kannst du Angeborene Zauberei für 2 Zaubereipunkte aktivieren; währenddessen zwei Metamagien pro Zauber.'],
    [20,'Arkane Apotheose','Während Angeborener Zauberei einmal pro Zug eine Metamagie ohne Kosten.']
@@ -377,6 +377,8 @@ const CLASSES = {
 function fmtM(m){ return String(m).replace('.',',')+' m'; }
 function pactSlots(l){ return { n: l>=17?4:l>=11?3:l>=2?2:1, lvl: l>=9?5:l>=7?4:l>=5?3:l>=3?2:1 }; }
 
+/* Anrufung → Zauber ohne Zauberplatz */
+const INV_SPELL = { shadows:'mage-armor', vigor:'false-life', faces:'disguise-self', misty:'silent-image', chain:'find-familiar', ascendant:'levitate', leap:'jump', depths:'water-breathing', myriad:'alter-self', grave:'speak-with-dead', visions:'arcane-eye' };
 const INVOCATIONS = {
  agonizing:['Quälender Strahl','Addiere deinen CHA-Mod auf den Schaden eines Hexenmeister-Zaubertricks (z. B. Schauerlicher Strahl).',2],
  shadows:['Rüstung der Schatten','Magierrüstung auf dich selbst beliebig oft ohne Zauberplatz.',1],
@@ -482,6 +484,8 @@ const FEATS = {
  'fs-gwf':{ name:'Kampfstil: Kampf mit grossen Waffen', cat:'style', text:'Würfelst du Schaden mit einer zweihändigen oder beidhändig geführten vielseitigen Nahkampfwaffe, zählt jede 1 oder 2 als 3.' },
  'fs-twf':{ name:'Kampfstil: Kampf mit zwei Waffen', cat:'style', text:'Beim zusätzlichen Angriff mit einer leichten Waffe addierst du deinen Attributsmodifikator zum Schaden.' },
  'fs-duel':{ name:'Kampfstil: Duellieren', cat:'style', text:'+2 auf den Schaden, wenn du eine Nahkampfwaffe in einer Hand führst und keine andere Waffe (SRD 5.1).', duel:true },
+ 'fs-bless':{ name:'Kampfstil: Gesegneter Krieger', cat:'style', onlyCls:'pal', mi:'cle', miC:2, miSpell:false, miAb:'cha', text:'Statt eines Kampfstils: zwei Zaubertricks der Klerikerliste, gewirkt mit CHA.' },
+ 'fs-druid':{ name:'Kampfstil: Druidischer Krieger', cat:'style', onlyCls:'ran', mi:'dru', miC:2, miSpell:false, miAb:'wis', text:'Statt eines Kampfstils: zwei Zaubertricks der Druidenliste, gewirkt mit WEI.' },
  'fs-prot':{ name:'Kampfstil: Schützen', cat:'style', text:'Mit Schild: Greift eine Kreatur, die du siehst, ein anderes Ziel in 1,5 m von dir an, kannst du mit deiner Reaktion Nachteil auf den Angriffswurf verursachen (SRD 5.1).' },
  'boon-combat':{ name:'Gabe der Kampfkraft', cat:'epic', text:'+1 auf ein Attribut (max. 30). Wenn du mit einem Angriffswurf verfehlst, kannst du stattdessen treffen. Danach kannst du diese Fähigkeit erst zu Beginn deines nächsten Zuges erneut verwenden. (Wirkung manuell verwalten.)', plus:AB, cap30:true },
  'boon-dim':{ name:'Gabe der Dimensionsreise', cat:'epic', text:'+1 auf ein Attribut (max. 30). Unmittelbar nach einer Angriffs- oder Magieaktion kannst du dich bis zu 9 m weit an einen freien, sichtbaren Ort teleportieren. (Wirkung manuell verwalten.)', plus:AB, cap30:true },

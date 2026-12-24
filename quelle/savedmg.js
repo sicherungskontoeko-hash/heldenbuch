@@ -767,6 +767,7 @@ XA.svRes = (t, a) => {
   e.detail += partText;
   if (parts) e.damageParts = parts.map((p) => ({ ...p, amount: a === 'ok' ? Math.floor(p.amount / 2) : p.amount }));
   pushLog(e);
+  if (a === 'fail' && !toSl && !area && String(o.tgt || '').startsWith('n:')) failRider(o.label, o.tgt, 'p:' + UID);
   if (area) {
     svAreaApply(o, area, r.total, half, parts);
     return;

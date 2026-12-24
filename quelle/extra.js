@@ -2734,7 +2734,7 @@ const BESTIARY = {
     '2W8+4',
     '12 m',
     0,
-    [['Hauer', 3, '1W6+1', 'Hieb']],
+    [['Hauer', 3, '1W6+1', 'Stich']],
     'Sturmangriff: +1W6 nach 6 m Anlauf, Ziel liegt (STÄ SG 11).'
   ],
   'brown-bear': [

@@ -220,6 +220,26 @@
       "grund": "PO 3.12.: Fluchklinge Schattenjäger Stufe 18 – Jagdende nach eigenem Treffer statt bei halben TP, dafür +2 statt +3 Fluchwürfel",
       "alt": "[18,\"Jagdende\",\"Triffst du dein markiertes Ziel, während es höchstens die Hälfte seiner TP hat, verursachst du einmal pro Zug +3 Fluchwürfel Schaden.\"]",
       "neu": "[18,\"Jagdende\",\"Triffst du dein markiertes Ziel und hast es in diesem Kampf schon vorher selbst getroffen, verursachst du einmal pro Zug +2 Fluchwürfel Schaden. Treffer von Verbündeten zählen nicht; die SL bestätigt.\"]"
+    },
+    {
+      "grund": "Nutzertest 24.12. (PO «ja» zu bestätigten Fehlern), SRD 5.2.1: Kosten der Metamagie-Optionen genannt",
+      "alt": "[2,\"Metamagie\",\"Zwei Optionen (4 ab Stufe 10, 6 ab 17), z. B. Vorsichtiger, Weitreichender, Ermächtigter, Verlängerter, Gesteigerter, Beschleunigter, Feinsinniger, Verwandelter, Gesuchter und Verdoppelter Zauber.\"]",
+      "neu": "[2,\"Metamagie\",\"Zwei Optionen (4 ab Stufe 10, 6 ab 17), je 1 Zaubereipunkt: Vorsichtiger, Weitreichender, Ermächtigter, Verlängerter, Feinsinniger, Verwandelter, Gesuchter und Verdoppelter Zauber; je 2 Zaubereipunkte: Gesteigerter und Beschleunigter Zauber.\"]"
+    },
+    {
+      "grund": "Nutzertest 24.12. (PO «ja» zu bestätigten Fehlern), SRD 5.2.1: Kosten der erzeugten Zauberplätze genannt",
+      "alt": "[2,\"Quelle der Magie\",\"Zaubereipunkte = Stufe. Als Bonusaktion wandelst du Punkte in Zauberplätze um (bis Grad 5). Ohne Aktion wandelst du einen Zauberplatz in so viele Punkte um, wie sein Grad beträgt.\"]",
+      "neu": "[2,\"Quelle der Magie\",\"Zaubereipunkte = Stufe. Als Bonusaktion wandelst du Punkte in Zauberplätze um: Grad 1 kostet 2 Punkte, Grad 2 kostet 3, Grad 3 kostet 5 (ab Stufe 5), Grad 4 kostet 6 (ab Stufe 7), Grad 5 kostet 7 (ab Stufe 9). Ohne Aktion wandelst du einen Zauberplatz in so viele Punkte um, wie sein Grad beträgt.\"]"
+    },
+    {
+      "grund": "Nutzertest 24.12. (PO «ja» zu bestätigten Fehlern), SRD 5.2.1: Druidisch – Mit Tieren sprechen ist immer vorbereitet (always)",
+      "alt": "\"asi\":[4,8,12,16],\"order\":{\"key\":\"primalOrder\"",
+      "neu": "\"asi\":[4,8,12,16],\"always\":{\"1\":[\"speak-with-animals\"]},\"order\":{\"key\":\"primalOrder\""
+    },
+    {
+      "grund": "Nutzertest 24.12. (PO «ja» zu bestätigten Fehlern), SRD 5.2.1: Wildschwein – Hauer verursacht Stichschaden",
+      "alt": "[\"Hauer\",3,\"1W6+1\",\"Hieb\"]",
+      "neu": "[\"Hauer\",3,\"1W6+1\",\"Stich\"]"
     }
   ]
 }
