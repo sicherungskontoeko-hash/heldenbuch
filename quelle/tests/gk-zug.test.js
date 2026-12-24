@@ -66,7 +66,7 @@ const SETUP = () => {
   r = await p.evaluate(() => { __fresh(W); localStorage.setItem('hb_hl', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hb_hl') || '{}'), { zug: false }))); const tt = turnTrack(); const b0 = __st(W); castSpell(W, 'magic-missile', 1); const same = __st(W) === b0; localStorage.removeItem('hb_hl'); return { tt, same }; });
   T('GK04-T08 Zugleiste ausgeschaltet: im fremden Zug weiterhin gesperrt', r.same, r);
   r = await p.evaluate(() => { __use(K); __fresh(K); __turn('n:n1'); const b0 = __st(K); castSpell(K, 'hex', 1, 'pact'); castSpell(K, 'eldritch-blast', 0); turnRun(K, 'sp:hex'); __act('castSp', null, { id: 'hex', lvl: '1', mode: 'pact' }); const blocked = __st(K) === b0;
-    __turn('p:ich'); __fresh(K); turnRun(K, 'sp:hex'); const own = { pact: K.play.pact, b: turnSt(K).b }; return { blocked, own }; });
+    __turn('p:ich'); __fresh(K); S.tgt = 'n:n1'; /* NT-53: ohne Ziel fragt die App zuerst */ turnRun(K, 'sp:hex'); S.tgt = ''; const own = { pact: K.play.pact, b: turnSt(K).b }; return { blocked, own }; });
   T('GK04-T09 Paktmagie, Zugleiste (sp:) und Klickpfad (castSp) im fremden Zug gesperrt; im eigenen Zug gültig', r.blocked && r.own.pact === 1 && r.own.b === 1, r);
   r = await p.evaluate(() => { __use(F); __fresh(F); __turn('p:ich'); const W2 = __mk({ name: 'Kampfmagier', cls: 'fig', level: 2, multi: [{ cls: 'wiz', level: 3, order: '', land: 'temperate', cantrips: ['fire-bolt'], spells: ['magic-missile'], arcanum: {} }], book: ['magic-missile'] }); __use(W2); __fresh(W2);
     castSpell(W2, 'fire-bolt', 0); turnRun(W2, 'f:surge'); const b0 = __st(W2); castSpell(W2, 'fire-bolt', 0); return { surgeBlocked: __st(W2) === b0 && /Tatendrang/.test(S.log[0].detail) }; });
