@@ -351,6 +351,18 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const r = [lauf(feuer, treffer), lauf(halt, sl), lauf(ball, wurf), lauf(feuer, treffer, true)];
     return r.join() === 'true,true,true,false' || r;
   });
+  await t('NT-42 beendete Wirkung steht mit Namen im Verlauf', () => {
+    const h = mk({ cls: 'fig', level: 3 }, { str: 16 });
+    fxSet(h.play, 'bless', true, 'ally');
+    S.view = 'sheet';
+    S.mg = 'alle';
+    render();
+    const k = document.querySelector('[data-act="fx"][data-arg="bless"]');
+    if (!k) return 'Knopf fehlt';
+    k.click();
+    const e = S.log.find((x) => x.label === 'Wirkung beendet');
+    return e?.detail === 'Gesegnet (von Verbündeten)' || e;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

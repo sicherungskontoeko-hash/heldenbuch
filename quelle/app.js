@@ -13666,7 +13666,13 @@ document.addEventListener('click', (ev) => {
       if (on) {
         if (P.conc && P.fxSrc && P.fxSrc[arg] === P.conc.id) endConc(P);
         else fxSet(P, arg, false);
-        pushLog({ label: 'Wirkung beendet', total: '✦', detail: arg });
+        pushLog({
+          label: 'Wirkung beendet',
+          total: '✦',
+          detail: String(t?.textContent || arg)
+            .replace(/( beenden)?\s*×.*$/, '')
+            .trim() /* NT-42: Name statt «bless» */
+        });
         return commit();
       }
       if (arg !== 'bless') return;
