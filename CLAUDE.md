@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. **Stand: 16.12.2026. Veröffentlicht ist 1.9.95** (#92 Nutzertests, #93 Nutzertests Runde 2, #94 Grosstest GT-01–07). **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
+Lies diese Datei zuerst. **Stand: 24.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99 und das Paket vor dem Spielabend). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -28,11 +28,12 @@ Lies diese Datei zuerst. **Stand: 16.12.2026. Veröffentlicht ist 1.9.95** (#92 
 - Nur noch **Tisch-Protokoll 7**; gespeicherte Abschlüsse mit 6 werden beim Lesen auf 7 gehoben. Modus ohne Tisch-Transaktionen bleibt nur für die Testfassung `index.html` (DB = null) und Test-Attrappen.
 - GK05-T08 = B: begonnener Angriff/Schadensdialog darf nach Zugwechsel abgeschlossen werden; neue Angriffe gesperrt.
 - **15.12. «SL soll das machen, Spieler geht das nichts an»:** Gegner sind Sache der SL. Spieler sehen keine Gegner-TP. Mit SL am Tisch trägt ein Spieler keinen Schaden an Gegnern ein, sondern schickt eine Anfrage; Rettungswürfe von Gegnern würfelt die SL.
-- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`, `sl` für die SL ohne Helden). Gemischte App-Versionen: nur Hinweis, keine Sperre.
+- **24.12.:** Das gilt auch für Zustände («Person festhalten» usw.): Der Spieler wählt nur das Ziel, die SL würfelt den Rettungswurf und trägt ein.
+- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`/`c`, `sl` für die SL ohne Helden). Gemischte App-Versionen: nur Hinweis, keine Sperre.
 - Nicht umgesetzt (PO «nicht einbauen»): Online-Anzeige je Spieler für die SL (bräuchte neues Netzfeld). Bewusst nicht: Raumcode mit Umlauten/Kürzung (bestehende Codes brächen).
 
 **Regeln und Spiel**
-- Regeln nach D&D 2024 / SRD 5.2.1; 2014er-Befunde werden abgelehnt.
+- Regeln nach D&D 2024 / SRD 5.2.1; 2014er-Befunde werden abgelehnt. Bewusste Abweichungen entscheidet der PO, sie stehen hier: **Riesenadler bleibt als Tiergestalt wählbar** (24.12.; im SRD kein Tier).
 - «Regeln streng durchsetzen» standardmässig **aus** (nur warnen); ist sie an, «Trotzdem (SL erlaubt)» (`strictPass`), jede Abweichung im Kampf als verdeckter Eintrag «⚠ SL-Ausnahme»/«⚠ Regel locker» (`ruleNote`). Sonderprüfungen eigener Klassen ohne Ausweg.
 - FC-009: ungültige eigene Würfeleingabe bricht den Klick ab (ausser im selben Klick wurde schon gebucht).
 - «Wurf verbessern» nur auf Wunsch über ＋. Waffenmeisterschaft und fehlende Sprachen sind weiche Punkte (GPT-10 abgelehnt).
@@ -54,6 +55,8 @@ Lies diese Datei zuerst. **Stand: 16.12.2026. Veröffentlicht ist 1.9.95** (#92 
 - Grundsatz: eine zustandsändernde Handlung = **ein** validierter Weg, keine knopfspezifischen Sonderpfade.
 - Dateien, die Tests einzeln einlesen (app.js, rules.js, encounter.js, extra.js, effects.js, chronik.js, adventure.js, search.js u. a.): dort `typeof`-Absicherungen und Kopien nicht entfernen.
 - Schadensanfrage an die SL: `applyPrompt` (Spieler, SL am Tisch) → Verlaufseintrag `pub:'sl'` mit `nq` {id, f, a, ty, sv?, p?}; SL: Empfang in app.js (Schlüssel `uid:t`, `pushLog` vergibt je Gerät eindeutige Zeitstempel) → `dmgReqIncoming` → `S.dmgQ` → `dmgReqFlush` → `XA.dmgReq` (Vorschlag `dmgReqSuggest`, erledigte je Raum in `hb_dmgdone_<Raum>`, Nachholen nach Neuladen `dmgReqLate`, 10 min). Flächenzauber mit SL: `saveDmg` → `o.slArea`, `svRes 'areaSl'` (höchstens 25 Ziele).
+- Schaden oder Zustand ohne gewähltes Ziel im Kampf: `dmgTgtAsk` (savedmg.js) fragt nach dem Gegner. Zustände an die SL: `condToSl` → `nq.c` → `condReqPrompt`/`condReqGo` → `condApply` (Effekt unter dem Zaubereffekt des Spielers, `parent`).
+- Gruppenrast im laufenden Kampf wartet (`S.restWait`, `restWaits`/`restWaitCheck`) bis zum Kampfende. Rückgängig (`undoMove`) nimmt nur den eigenen Schritt zurück, Beute und Treffer von danach bleiben.
 - Neuladen mitten im Ablauf: `openSave`/`openResume` (sessionStorage `hb_open_*`, 10 min), `srestMark` (kurze Gruppenrast).
 - Hinweis: Bestiarium-Merkmale nennen kaum «Resistenz gegen …», der Resistenzvorschlag (`npcDmgMod`) greift selten.
 
@@ -98,3 +101,4 @@ node tests/<name>.test.js    # einzelne Suite
 - 14.12.: Vorabend 2 (App-Version am Tisch, Übergaben je Gerät), Meldungsrauschen.
 - 15.12.: Nutzertests mit 17 Opus-Rollen in fünf Runden (SL-Name, Schadensanfrage an die SL, Neuladen mitten im Ablauf u. v. m.), Runde 2 mit 6 Haiku + 1 Sonnet (Flächenzauber an die SL, Gegnerangriff erst mit Ziel, «Losspielen» fragt), 3 Haiku-Kontrolltests (Übergaben korrekt), Grosstest ChatGPT GT-01–07 (Schadensanfragen gehen nicht verloren). Releases 1.9.93–1.9.95.
 - 16.12.: Aufräumen 2 (Teilschäden ohne Doppelcode, tote Ausdrücke, CLAUDE.md verdichtet).
+- 23.–24.12.: Grossaudit 1.9.99 (sechs Bereiche); PR #99 und Paket vor dem Spielabend (Ziel nachfragen, Rast im Kampf, Rückgängig, Startpaket beim Verwerfen, Tierwerte SRD 5.2.1, Bedienung am Handy, Importprüfung, fünf Kernregel-Tests).
