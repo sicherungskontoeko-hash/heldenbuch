@@ -190,8 +190,20 @@ function saveCond(o) {
     tgt: o.tgt === undefined ? S.tgt || '' : o.tgt,
     conds: condKeys(o.conds)
   };
+  /* PO 24.12.: Rettungswürfe von Gegnern würfelt die SL – auch bei Zuständen. Der Spieler wählt nur, wen es trifft. */
+  const toSl = S.meta?.dm && !isDM() && onlineFight();
+  if (toSl && !(o.areaMax > 1) && !o.tgt && !o.tgtAsked) {
+    const asked = dmgTgtAsk(o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')', (k) => {
+      o.tgtAsked = true;
+      o.tgt = k;
+      if (tgtNpc(k)) condToSl(o, [k]);
+      else saveCond(o);
+    });
+    if (asked) return true;
+  }
   S.sc = o;
   const n = tgtNpc(o.tgt);
+  if (toSl && (o.areaMax > 1 || (n && !n.ally)) && condSlRender(o, n)) return true;
   const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
   orbPrompt(
     '<div class="pr svp resolution-card"><b>' +
@@ -231,16 +243,106 @@ function saveCond(o) {
   resolutionStamp(o, 'scRes');
   return true;
 }
+/* Spieler mit SL am Tisch: betroffene Gegner wählen und an die SL geben */
+function condSlRender(o, n) {
+  const many = o.areaMax > 1;
+  const foes = many ? damageTableTargets().filter((x) => !x.ally) : [];
+  if (many && !foes.length) return false;
+  const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
+  if (many) o.areaKeys = foes.map((x) => x.key);
+  orbPrompt(
+    '<div class="pr resolution-card' +
+      (many ? ' sv-area' : ' svp') +
+      '"><b>' +
+      esc(o.label) +
+      ': ' +
+      esc(o.ab) +
+      '-Rettungswurf SG ' +
+      o.dc +
+      '</b><p>' +
+      (many
+        ? 'Wen trifft es (höchstens ' + Math.min(o.areaMax, 25) + ')? Die SL würfelt für jeden Gegner. '
+        : 'Die SL würfelt den Rettungswurf von ' + esc(n.name) + ' und trägt ein. ') +
+      'Misslungen: ' +
+      esc(what) +
+      '.' +
+      (o.okFx ? ' Geschafft: ' + esc(o.okFx) + '.' : '') +
+      '</p>' +
+      (many
+        ? '<div class="sv-area-list">' +
+          foes
+            .map(
+              (x, i) =>
+                '<label class="sv-area-row"><span>' +
+                esc(x.name) +
+                '</span><select id="scArea' +
+                i +
+                '"><option value="">Nicht betroffen</option><option value="sl"' +
+                (x.key === o.tgt ? ' selected' : '') +
+                '>Betroffen</option></select></label>'
+            )
+            .join('') +
+          '</div>'
+        : '') +
+      '<div class="chips end"><button class="link" data-act="scRes" data-arg="x">Schliessen</button><button class="btn" data-act="scRes" data-arg="sl">An die SL</button></div></div>',
+    many ? { noRoll: true } : {}
+  );
+  resolutionStamp(o, 'scRes');
+  return true;
+}
+function condToSl(o, keys) {
+  for (const k of keys) {
+    const n = tgtNpc(k);
+    if (!n) continue;
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      total: '…',
+      detail: n.name + ': ' + o.ab + '-Rettungswurf SG ' + o.dc + ' würfelt die SL' + (o.tail ? ' · ' + o.tail : ''),
+      share: true,
+      pub: 'sl',
+      nq: {
+        id: n.id,
+        f: S.combat.id,
+        a: 0,
+        ty: '',
+        sv: { ab: String(o.ab).slice(0, 12), dc: o.dc, h: 0 },
+        c: {
+          l: o.conds || [],
+          x: String(o.fx || '').slice(0, 160),
+          k: String(o.okFx || '').slice(0, 160),
+          e: String(o.effId || ''),
+          s: String(o.spell || ''),
+          d: String(o.dur || '')
+        }
+      }
+    });
+    if (typeof nqOutAdd === 'function') nqOutAdd(S.log[0]);
+  }
+  if (typeof queueMe === 'function') queueMe();
+}
 XA.scRes = (t, a) => {
   const o = S.sc;
   if (
     !o ||
-    !['ok', 'fail', 'multi', 'x', 'area', 'areaGo', 'back', 'roll', 'areaRoll'].includes(a) ||
+    !['ok', 'fail', 'multi', 'x', 'area', 'areaGo', 'back', 'roll', 'areaRoll', 'sl'].includes(a) ||
     !resolutionButtonOK(t, o, 'scRes') ||
     !resolutionLive('sc', 'scRes') ||
     !pendingOwnerOK(o, o.label)
   )
     return;
+  if (a === 'sl') {
+    const live = new Set(damageTableTargets().map((x) => x.key));
+    const keys = o.areaKeys ? o.areaKeys.filter((k, i) => $('#scArea' + i)?.value === 'sl') : [o.tgt];
+    if (!keys.length || keys.length > Math.min(o.areaMax || 1, 25) || keys.some((k) => !live.has(k))) {
+      bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + Math.min(o.areaMax || 1, 25) + ' Gegner.');
+      return;
+    }
+    S.sc = null;
+    orbPrompt('');
+    condToSl(o, keys);
+    return;
+  }
   if (a === 'area') {
     if (o.areaMax) condAreaRender(o);
     return;
@@ -335,23 +437,37 @@ XA.scRes = (t, a) => {
     share: true
   });
   if (!n || !S.combat) return;
-  /* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt */
+  condApply(o, n, 'p:' + UID, what);
+};
+/* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt.
+   src: Verursacher – die SL trägt nach ihrem Rettungswurf für den Spieler ein. */
+function condApply(o, n, src, what) {
   const c = S.combat;
   const effects = (c.effects || []).slice();
-  if (o.effId && !effects.some((e) => e.id === o.effId && e.src === 'p:' + UID && !e.tgt)) {
+  if (o.effId && !effects.some((e) => e.id === o.effId && e.src === src && !e.tgt)) {
     bannerToast('Effekt nicht mehr verfügbar', 'Zustand bei Bedarf manuell verwalten.');
-    return;
+    return false;
   }
   let hooked = false;
+  /* von der SL eingetragen: je Ziel ein eigener Eintrag unter dem Zaubereffekt (mehrere Ziele kommen einzeln an) */
+  const root = src !== 'p:' + UID && o.effId ? effects.find((e) => e.id === o.effId) : null;
+  if (root) {
+    effects.push({
+      ...root,
+      id: effUnique(effects),
+      parent: root.id,
+      tgt: o.tgt,
+      conds: o.conds || [],
+      conc: false,
+      note: o.fx || '',
+      t: Date.now()
+    });
+    hooked = true;
+  }
   const cs = o.conds || [];
-  if (o.effId)
+  if (o.effId && !root)
     for (let i = effects.length - 1; i >= 0; i--)
-      if (
-        effects[i].id === o.effId &&
-        effects[i].spell === o.spell &&
-        effects[i].src === 'p:' + UID &&
-        !effects[i].tgt
-      ) {
+      if (effects[i].id === o.effId && effects[i].spell === o.spell && effects[i].src === src && !effects[i].tgt) {
         effects[i] = Object.assign({}, effects[i], { tgt: o.tgt, conds: cs, note: o.fx || '' });
         hooked = true;
         break;
@@ -360,7 +476,7 @@ XA.scRes = (t, a) => {
     effects.push({
       id: effUnique(effects),
       name: o.label,
-      src: 'p:' + UID,
+      src: src,
       tgt: o.tgt,
       left: 2,
       at: 'end',
@@ -373,7 +489,7 @@ XA.scRes = (t, a) => {
     effects.push({
       id: effUid(),
       name: o.label,
-      src: 'p:' + UID,
+      src: src,
       tgt: o.tgt,
       left: 1,
       at: 'start',
@@ -395,7 +511,8 @@ XA.scRes = (t, a) => {
       log: clog(c, n.name + ': ' + o.label + (what ? ' – ' + what : ''))
     })
   );
-};
+  return true;
+}
 
 /* ---- 2. Zustand des Ziels beim Gegnerangriff ---- */
 function tgtState(k) {

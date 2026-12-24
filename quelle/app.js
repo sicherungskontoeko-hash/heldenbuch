@@ -2055,12 +2055,30 @@ function dmgRoll(ch) {
           if (ok && fast) hxFastFinish(ch, d.tgt, d, fast);
         }
       : null;
-  if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
-    applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, split, undefined, { weaponDamage: true });
-  else {
-    if (follow) follow();
-    orbPrompt(mast.prompt || '');
-  }
+  const apply = () => {
+    if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
+      applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, split, undefined, { weaponDamage: true });
+    else {
+      if (follow) follow();
+      orbPrompt(mast.prompt || '');
+    }
+  };
+  /* B-01 (Grossaudit): ohne Ziel nachfragen statt den Schaden still verpuffen zu lassen */
+  if (
+    !d.tgt &&
+    r.total > 0 &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk(
+      a.name + ': ' + r.total + ' Schaden',
+      (k) => {
+        d.tgt = k;
+        apply();
+      },
+      { rolled: true }
+    )
+  )
+    return;
+  apply();
 }
 
 /* ---------- Angriffszauber und eigene Magieangriffe: getrennte Treffer je Strahl ---------- */
@@ -2662,14 +2680,30 @@ function saHit() {
     } else saAdvance(o);
   };
   if (
-    o.tgt &&
-    o.tgt.startsWith('n:') &&
-    typeof onlineFight === 'function' &&
-    onlineFight() &&
-    !(o.sid === 'sorcerous-burst' && r.real)
+  const apply = () => {
+    if (
+      o.tgt &&
+      o.tgt.startsWith('n:') &&
+      typeof onlineFight === 'function' &&
+      onlineFight() &&
+      !(o.sid === 'sorcerous-burst' && r.real)
+    )
+      return applyPrompt(o.tgt, r.total, o.name, '', after, split, add.length ? '' : dtype);
+    after();
+  };
+  /* B-01 (Grossaudit): wie beim Waffenangriff */
+    !o.tgt &&
+    r.total > 0 &&
+    !(o.sid === 'sorcerous-burst' && r.real) &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk(o.name + ': ' + r.total + ' Schaden', (k) => {
+      o.tgt = k;
+      if (k && o.sid === 'witch-bolt' && o.concRef?.bolt && !o.concRef.bolt.tgt) o.concRef.bolt.tgt = k;
+      apply();
+    })
   )
-    return applyPrompt(o.tgt, r.total, o.name, '', after, split, add.length ? '' : dtype);
-  after();
+    return;
+  apply();
 }
 /* Vampirgriff: SL bestätigt den tatsächlich durch den Zauber verursachten nekrotischen Schaden.
    Andere Schadensquellen (auch Verhexen) sind keine Heilungsgrundlage. */
@@ -7948,6 +7982,7 @@ function outgoingResolutionOpen() {
     resolutionLive('arcanePend', 'arcaneGo') ||
     resolutionLive('sv', 'svRes') ||
     resolutionLive('applyPend', 'applyDmg') ||
+    resolutionLive('tgtAsk', 'tgtAsk') ||
     resolutionLive('healPend', 'healGo') ||
     resolutionLive('sc', 'scRes') ||
     resolutionLive('lohPend', 'tLoh') ||
@@ -8227,9 +8262,22 @@ function orbHit(t) {
     cid: o.cid
   });
   const after = () => orbAfterDamage(o, pairs, !!r.real);
-  if (o.tgt?.startsWith('n:') && onlineFight())
-    return applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, null, o.dtype);
-  after();
+  const apply = () =>
+    o.tgt?.startsWith('n:') && onlineFight()
+      ? applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, null, o.dtype)
+      : after();
+  /* B-01 (Grossaudit): wie beim Waffenangriff */
+  if (
+    !o.tgt &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk('Chromatische Kugel: ' + r.total + ' Schaden', (k) => {
+      o.tgt = k;
+      if (k) o.seen.push(k);
+      apply();
+    })
+  )
+    return;
+  return apply();
 }
 function orbPair(t) {
   const o = S.orb;
@@ -8916,6 +8964,20 @@ function playerDoc(v) {
                 : {}),
               /* GT-04: Teilschäden je Schadensart */
               ...(typeof dmgReqParts === 'function' && dmgReqParts(r.nq.p, r.nq.a)
+              /* PO 24.12.: Zustand bei misslungenem Rettungswurf (l Zustände, x/k Wirkung, e/s Zaubereffekt, d Dauer) */
+              ...(nvPlain(r.nq.c) && Array.isArray(r.nq.c.l)
+                ? {
+                    c: Object.assign(
+                      { l: r.nq.c.l.filter((x) => typeof x === 'string' && ownKey(COND, x)).slice(0, 8) },
+                      Object.fromEntries(
+                        ['x', 'k', 'e', 's', 'd'].map((k) => [
+                          k,
+                          typeof r.nq.c[k] === 'string' ? r.nq.c[k].slice(0, 160) : ''
+                        ])
+                      )
+                    )
+                  }
+                : {}),
                 ? { p: dmgReqParts(r.nq.p, r.nq.a) }
                 : {})
             }

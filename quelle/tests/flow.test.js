@@ -34,7 +34,9 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* eigene Aktion während offener Treffer-Abfrage */
   await p.evaluate(() => { turnFresh(); castSpell(cur(), 'hold-person', 2, 'slot'); });
   T('Eigene Aktion verdrängt den Treffer nicht endgültig (zurück in die Warteschlange)', await p.evaluate(() => /Person festhalten/.test(pr()) && (S.hitQ || []).length === 1 && !S.hitPend));
-  await p.evaluate(() => click('scRes', 'ok')); await wait(500);
+  /* PO 24.12.: mit fremder SL würfelt die SL den Rettungswurf auch bei Zuständen – der Spieler wählt nur das Ziel */
+  await p.evaluate(() => click('tgtAsk', '0')); await wait(500);
+  T('… der Rettungswurf gegen Person festhalten geht an die SL', await p.evaluate(() => S.log[0]?.nq?.sv?.dc > 0 && S.log[0].nq.c?.l.includes('paralyzed')), await p.evaluate(() => S.log[0]));
   T('… danach kommt der Treffer wieder', await p.evaluate(() => /trifft Ilva: 5 Schaden/.test(pr())));
   /* zwei Treffer kurz hintereinander, während einer offen ist */
   await p.evaluate(() => { S.combat.hits.push({ to: 'u2', by: 'Goblin B: Kurzbogen', amount: 4, dtype: 'Stich', t: Date.now() + 1 }); hitCheck(); });

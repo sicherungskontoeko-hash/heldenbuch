@@ -300,6 +300,48 @@ function saveFailEffect(o, key) {
   effSave({ effects });
 }
 
+/* B-01 (Grossaudit): Ohne gewähltes Ziel verpuffte der Schaden still – die SL erfuhr nichts davon. Im Kampf am Tisch fragt die
+   App deshalb nach. cb(key) mit dem Ziel, '' für «ohne Ziel», 'multi' für mehrere Gegner (nur mit opt.multi).
+   Rückgabe false: nichts zu fragen (kein Kampf, kein lebender Gegner). */
+function dmgTgtAsk(title, cb, opt = {}) {
+  const ch = cur();
+  if (!ch || !onlineFight() || outgoingResolutionOpen()) return false;
+  const foes = order().filter((x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0));
+  if (!foes.length) return false;
+  /* gewürfelter Schaden darf wie bei Waffen auch nach einem Zugwechsel noch zugeteilt werden (GK05-T08) */
+  const o = (S.tgtAsk = {
+    ...resolutionRef(ch),
+    ...(opt.rolled ? { weaponDamage: true, owner: ch, localFight: !!ch.play.localFight } : {}),
+    keys: foes.map((x) => x.key),
+    multi: !!opt.multi && foes.length > 1,
+    title,
+    cb
+  });
+  orbPrompt(
+    '<div class="pr resolution-card"><b>' +
+      esc(title) +
+      '</b><p>Welchen Gegner trifft es?</p><div class="chips">' +
+      foes
+        .map((x, i) => '<button class="btn sm" data-act="tgtAsk" data-arg="' + i + '">' + esc(x.name) + '</button>')
+        .join('') +
+      '</div><div class="chips end">' +
+      (o.multi ? '<button class="btn sm ghost" data-act="tgtAsk" data-arg="multi">Mehrere Gegner</button>' : '') +
+      '<button class="link" data-act="tgtAsk" data-arg="none">Anderes oder kein Ziel</button></div></div>'
+  );
+  resolutionStamp(o, 'tgtAsk');
+  return true;
+}
+XA.tgtAsk = (t, a) => {
+  const o = S.tgtAsk;
+  if (!o || !resolutionButtonOK(t, o, 'tgtAsk') || !resolutionLive('tgtAsk', 'tgtAsk') || !pendingOwnerOK(o, o.title))
+    return;
+  const key = a === 'none' ? '' : a === 'multi' && o.multi ? 'multi' : o.keys[+a];
+  if (key === undefined) return;
+  S.tgtAsk = null;
+  orbPrompt('');
+  o.cb(key);
+};
+
 function saveDmg(o) {
   if (
     !o ||
@@ -316,6 +358,23 @@ function saveDmg(o) {
     return false;
   }
   if (o.tgt === undefined) o.tgt = S.tgt || '';
+  if (
+    !o.tgt &&
+    !o.tgtAsked &&
+    !o.areaMax &&
+    !o.ongoingId &&
+    dmgTgtAsk(
+      o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')',
+      (k) => {
+        o.tgtAsked = true;
+        if (k === 'multi') o.areaMax = 25;
+        else o.tgt = k;
+        saveDmg(o);
+      },
+      { multi: !o.failConds?.length }
+    )
+  )
+    return true;
   if (ongoingAlready(cur(), o.ongoingId, o.tgt)) o.tgt = '';
   Object.assign(o, resolutionRef(cur()));
   S.sv = o;

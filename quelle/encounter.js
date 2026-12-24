@@ -1558,7 +1558,8 @@ function dmgReqIncoming(p, r) {
     label: String(r.label || ''),
     t: r.t,
     k: dmgReqKey(p, r),
-    ...(nvPlain(q.sv) ? { sv: q.sv } : {})
+    ...(nvPlain(q.sv) ? { sv: q.sv } : {}),
+    ...(nvPlain(q.sv) && nvPlain(q.c) ? { c: q.c, src: 'p:' + String(p.uid || '') } : {})
   };
   const parts = dmgReqParts(q.p, q.a);
   if (parts) h.p = parts;
@@ -1691,6 +1692,7 @@ function dmgReqFlush() {
           ? ' (' + esc(h.ty) + ')'
           : '') +
       ' auf ' +
+  if (h.c) return condReqPrompt(h, n, q.length);
       esc(n.name) +
       '</b><p>' +
       esc(h.label) +
@@ -1752,8 +1754,71 @@ XA.dmgReq = (t, a) => {
       }),
       [{ target: h.id, kind: 'delta', value: -dmg }]
     );
+/* PO 24.12.: Zustandszauber eines Spielers auf einen Gegner – die SL würfelt den Rettungswurf und trägt den Zustand ein */
+function condReqPrompt(h, n, left) {
+  const what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
+  const bc = (k) => (h.svr && (h.svr.save === 'fail') === (k === 'cfail') ? 'btn' : 'btn ghost');
+  orbPrompt(
+    '<div class="pr"><b>' +
+      esc(h.by) +
+      ': ' +
+      esc(h.label) +
+      ' auf ' +
+      esc(n.name) +
+      '</b><p>' +
+      esc(h.sv.ab) +
+      '-RW SG ' +
+      esc(h.sv.dc) +
+      (h.svr ? ': ' + esc(h.svr.detail) : ': selbst würfeln') +
+      (left > 1 ? ' · noch ' + (left - 1) + ' weitere' : '') +
+      '</p><p>Misslungen: ' +
+      esc(what) +
+      '.' +
+      (h.c.k ? ' Geschafft: ' + esc(h.c.k) + '.' : '') +
+      '</p><div class="chips end"><button class="' +
+      bc('cok') +
+      '" data-act="dmgReq" data-arg="cok">Geschafft</button><button class="' +
+      bc('cfail') +
+      '" data-act="dmgReq" data-arg="cfail">Misslungen' +
+      (h.c.l.length ? ' – ' + esc(condNames(condKeys(h.c.l))) : '') +
+      '</button></div></div>',
+    { noRoll: true }
+  );
+}
+function condReqGo(h, a) {
+  const n = dmgReqNpc(h),
+    what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · '),
+    ok = a === 'cok';
+  if (n && !ok)
+    condApply(
+      { effId: h.c.e, spell: h.c.s, conds: condKeys(h.c.l), fx: h.c.x, dur: h.c.d, tgt: 'n:' + n.id, label: h.label },
+      n,
+      h.src,
+      what
+    );
+  if (n)
+    pushLog({
+      label: h.label + ' (' + h.by + ')',
+      total: ok ? '✓' : '✗',
+      detail:
+        n.name +
+        ': ' +
+        h.sv.ab +
+        '-Rettungswurf ' +
+        (ok ? 'geschafft' + (h.c.k ? ' – ' + h.c.k : '') : 'misslungen' + (what ? ' – ' + what : '')),
+      share: true
+    });
+  S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
+  dmgDoneAdd(h.k);
+  orbPrompt('');
+  setTimeout(() => dmgReqFlush(), 0);
+}
     /* GT-03: nicht gespeichert → Anfrage bleibt offen */
     if (ok === false) {
+  if (h && h.c && isDM() && ['cok', 'cfail'].includes(String(a))) {
+    S.dmgPend = null;
+    return condReqGo(h, a);
+  }
       orbPrompt('');
       bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
       return;
