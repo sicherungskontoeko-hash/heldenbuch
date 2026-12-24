@@ -188,21 +188,76 @@ const undoSnap = (ch) =>
     multi: ch.multi || [],
     hpRolls: ch.hpRolls || {}
   });
+/* D-11 (Grossaudit): ↶ setzte früher den ganzen Stand zurück und nahm dabei Beute, Heilung oder Eingetipptes von danach mit.
+   Jetzt wird nur der Schritt selbst (Unterschied from → to) auf den aktuellen Stand now übertragen; Zahlen als Differenz. */
+const undoEq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+const undoObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+function undoMove(from, to, now, path = '') {
+  if (undoEq(from, to) || undoEq(now, to)) return now;
+  if (undoEq(now, from)) return to;
+  if (/^(play\/hp|xp|coins\/\w+|(inv|items)\/.*\/qty)$/.test(path)) {
+    const v = (+now || 0) + (+to || 0) - (+from || 0);
+    return Math.max(0, Math.round(v * 100) / 100);
+  }
+  if (['inv', 'items', 'comps'].includes(path) && [from, to, now].every(Array.isArray)) {
+    const keyed = (list) => {
+      const n = {},
+        m = new Map();
+      for (const x of list) {
+        const k = String((x && (x.id || x.n)) || JSON.stringify(x));
+        n[k] = (n[k] || 0) + 1;
+        m.set(k + '#' + n[k], x);
+      }
+      return m;
+    };
+    const F = keyed(from),
+      T = keyed(to),
+      N = keyed(now),
+      out = [];
+    for (const [k, x] of N) {
+      if (T.has(k) || !F.has(k)) out.push(F.has(k) ? undoMove(F.get(k), T.get(k), x, path + '/x') : x);
+      else {
+        /* der Schritt hat es hinzugefügt: nur seine Menge wieder herausnehmen */
+        const left = (+x.qty || 0) - (+F.get(k).qty || 0);
+        if (left > 0) out.push({ ...x, qty: left });
+      }
+    }
+    [...T].forEach(([k, x], i) => {
+      if (F.has(k)) return;
+      const j = out.findIndex((y) => N.get(k) === y);
+      if (j < 0) out.splice(Math.min(i, out.length), 0, x);
+      else if (Number.isFinite(+x.qty)) out[j] = { ...out[j], qty: (+out[j].qty || 0) + +x.qty };
+    });
+    return out;
+  }
+  if ((path === '' || path === 'play' || path === 'coins' || /\/x$/.test(path)) && [from, to, now].every(undoObj)) {
+    const out = { ...now };
+    for (const k of new Set([...Object.keys(from), ...Object.keys(to)])) {
+      if (undoEq(from[k], to[k])) continue;
+      const v = undoMove(from[k], to[k], now[k], path ? path + '/' + k : k);
+      if (v === undefined) delete out[k];
+      else out[k] = v;
+    }
+    return out;
+  }
+  return to;
+}
 let undoPending = null;
 function undoBefore(act) {
   if (act === 'undo' || act === 'undoAll' || act === 'redo' || act === 'turnBack' || act === 'turnBackGo') return;
   const ch = S.chars && S.chars[S.cur];
   if (!ch) return;
   if (undoPending) return;
-  undoPending = { id: ch.id, snap: undoSnap(ch), act };
+  undoPending = { id: ch.id, snap: undoSnap(ch), act, t0: Date.now() };
   setTimeout(() => {
     const p = undoPending;
     undoPending = null;
     const c2 = S.chars[p.id];
     if (!c2) return;
-    if (undoSnap(c2) === p.snap) return;
+    const after = undoSnap(c2);
+    if (after === p.snap) return;
     S.undo = S.undo || [];
-    S.undo.push({ id: p.id, snap: p.snap, label: UNDO_LABEL[p.act] || 'Änderung', t: Date.now() });
+    S.undo.push({ id: p.id, snap: p.snap, after, label: UNDO_LABEL[p.act] || 'Änderung', t0: p.t0, t: Date.now() });
     if (S.undo.length > UNDO_MAX) S.undo.shift();
     S.redo = (S.redo || []).filter((r) => r.id !== p.id); /* neue Änderung: Wiederholen verfällt */
     undoBar();
@@ -269,8 +324,10 @@ function undoBar() {
     undoBar.fade = setTimeout(() => hideUndoBar(el), 350);
   }, 6000);
 }
-function undoApply(ch, snap) {
-  const d = JSON.parse(snap);
+/* den Schritt snap → after am Helden zurücknehmen */
+function undoApply(ch, snap, after) {
+  const now = JSON.parse(undoSnap(ch)),
+    d = undoMove(after ? JSON.parse(after) : now, JSON.parse(snap), now);
   Object.assign(ch, {
     play: d.play,
     items: d.items,
@@ -282,6 +339,7 @@ function undoApply(ch, snap) {
     hpRolls: d.hpRolls
   });
   if (d.coins) ch.coins = d.coins;
+  if (after) ch.play.hp = Math.min(+ch.play.hp || 0, derive(ch, S.hb).hpMax);
   if (typeof orbPrompt === 'function') {
     S.dp = null;
     S.sa = null;
@@ -304,9 +362,10 @@ function undoDo() {
   const ch = S.chars[u.id];
   if (!ch) return;
   S.redo = S.redo || [];
-  S.redo.push({ id: u.id, snap: undoSnap(ch), label: u.label, t: u.t });
+  const was = undoSnap(ch);
+  undoApply(ch, u.snap, u.after);
+  S.redo.push({ id: u.id, snap: was, after: undoSnap(ch), label: u.label, t0: u.t0, t: u.t });
   if (S.redo.length > UNDO_MAX) S.redo.shift();
-  undoApply(ch, u.snap);
   vfxQuiet();
   commit();
   bannerToast('Rückgängig gemacht', u.label + npcDmgUndoDone(back));
@@ -349,8 +408,9 @@ function redoDo() {
   const ch = S.chars[r.id];
   if (!ch) return;
   S.undo = S.undo || [];
-  S.undo.push({ id: r.id, snap: undoSnap(ch), label: r.label, t: r.t });
-  undoApply(ch, r.snap);
+  const was = undoSnap(ch);
+  undoApply(ch, r.snap, r.after);
+  S.undo.push({ id: r.id, snap: was, after: undoSnap(ch), label: r.label, t0: r.t0, t: r.t });
   vfxQuiet();
   commit();
   bannerToast('Wiederholt', r.label);
@@ -391,11 +451,21 @@ function turnBackGo() {
   const m = ch && S.turnSnap && S.turnSnap[ch.id];
   if (!m) return;
   const back = npcDmgUndoAsk(ch.id, m.t);
-  const n = turnSince(ch).length;
+  /* D-11: eigene Schritte seit dem Zugbeginn zusammenzählen; was von aussen kam (Beute, Treffer), bleibt */
+  const steps = turnSince(ch),
+    n = steps.length;
+  const own = steps.every((u) => u.after)
+    ? steps.reduce(
+        (x, u) => undoMove(JSON.parse(u.t0 <= m.t ? m.snap : u.snap), JSON.parse(u.after), x),
+        JSON.parse(m.snap)
+      )
+    : null;
   S.undo = (S.undo || []).filter((u) => !(u.id === ch.id && u.t >= m.t));
   S.redo = (S.redo || []).filter((r) => r.id !== ch.id);
-  S.redo.push({ id: ch.id, snap: undoSnap(ch), label: 'Zug zurückgespult', t: Date.now() });
-  undoApply(ch, m.snap);
+  const was = undoSnap(ch);
+  if (own) own.play.turn = JSON.parse(was).play.turn; /* der Zugstand selbst geht immer ganz auf den Zugbeginn */
+  undoApply(ch, m.snap, own && JSON.stringify(own));
+  S.redo.push({ id: ch.id, snap: was, after: undoSnap(ch), label: 'Zug zurückgespult', t0: Date.now(), t: Date.now() });
   S.modal = null;
   $('#modal').hidden = true;
   vfxQuiet();

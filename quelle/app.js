@@ -12587,9 +12587,17 @@ document.addEventListener('click', (ev) => {
         return;
       }
       const KEEP = ['id', 'play', 'items', 'inv', 'coins', 'comps', 'xp', 'notes', 'updated'];
+      /* D-10 (Grossaudit): Inventar und Gold bleiben, darum die Startpakete von vor dem Bearbeiten wiederherstellen */
+      const kits = ['cls', 'bg'].filter((s) => (c0.startKit || {})[s] !== (e.snap.startKit || {})[s]);
+      kits.forEach((s) => kitUndo(c0, s));
       for (const k of Object.keys(c0)) if (!KEEP.includes(k)) delete c0[k];
       for (const [k, v] of Object.entries(e.snap)) if (!KEEP.includes(k)) c0[k] = v;
       S.edit = null;
+      for (const s of kits) {
+        const k = kitOf(c0, s);
+        /* Waffen und Rüstung stehen schon im alten Stand: hier nur Inventar und Gold */
+        if (k) kitApply({ armor: '', weapons: [], inv: c0.inv, coins: coinsOf(c0) }, k);
+      }
       S.cur = c0.id;
       S.view = 'sheet';
       commit();
