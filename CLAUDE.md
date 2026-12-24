@@ -29,6 +29,7 @@ Lies diese Datei zuerst. **Stand: 24.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - GK05-T08 = B: begonnener Angriff/Schadensdialog darf nach Zugwechsel abgeschlossen werden; neue Angriffe gesperrt.
 - **15.12. «SL soll das machen, Spieler geht das nichts an»:** Gegner sind Sache der SL. Spieler sehen keine Gegner-TP. Mit SL am Tisch trägt ein Spieler keinen Schaden an Gegnern ein, sondern schickt eine Anfrage; Rettungswürfe von Gegnern würfelt die SL.
 - **24.12.:** Das gilt auch für Zustände («Person festhalten» usw.): Der Spieler wählt nur das Ziel, die SL würfelt den Rettungswurf und trägt ein.
+- **24.12. Vereinfachungen V1–V7 («los»):** Flächenzauber: Gegner ankreuzen (`areaPick`), SL bestätigt alle Ziele eines Zaubers mit einem Tipp (`dmgReqGroup`/`dmgReqAll`, «Einzeln» bleibt); Tischkopf im Kampf eine Zeile mit «⋯» (`campHeadPaint`); «Weiter» schliesst einen laut RK klaren Fehlschlag ab; gewürfelte Beute steht gleich im Formular (`lootToForm`); Planer nach dem Einsetzen leer (`encReset`); «Kampf beginnen» öffnet die Gegnerwahl; Probe ohne Auswahl gilt für alle (Rettungswürfe nicht, dort hängt Schaden dran). V8 (Rast-Menü) und V9 (Heldenbau) erst nach dem Spielabend.
 - Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`/`c`, `sl` für die SL ohne Helden). Gemischte App-Versionen: nur Hinweis, keine Sperre.
 - Nicht umgesetzt (PO «nicht einbauen»): Online-Anzeige je Spieler für die SL (bräuchte neues Netzfeld). Bewusst nicht: Raumcode mit Umlauten/Kürzung (bestehende Codes brächen).
 
@@ -105,5 +106,5 @@ node tests/<name>.test.js    # einzelne Suite
 - 14.12.: Vorabend 2 (App-Version am Tisch, Übergaben je Gerät), Meldungsrauschen.
 - 15.12.: Nutzertests mit 17 Opus-Rollen in fünf Runden (SL-Name, Schadensanfrage an die SL, Neuladen mitten im Ablauf u. v. m.), Runde 2 mit 6 Haiku + 1 Sonnet (Flächenzauber an die SL, Gegnerangriff erst mit Ziel, «Losspielen» fragt), 3 Haiku-Kontrolltests (Übergaben korrekt), Grosstest ChatGPT GT-01–07 (Schadensanfragen gehen nicht verloren). Releases 1.9.93–1.9.95.
 - 16.12.: Aufräumen 2 (Teilschäden ohne Doppelcode, tote Ausdrücke, CLAUDE.md verdichtet).
-- 24.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, zweiter Durchgang mit anderen Klassen. Neue Suiten: `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `regelpruefung`.
+- 24.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, zweiter Durchgang mit anderen Klassen. Neue Suiten: `vereinfachungen`, `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `regelpruefung`.
 - 23.–24.12.: Grossaudit 1.9.99 (sechs Bereiche); PR #99 und Paket vor dem Spielabend (Ziel nachfragen, Rast im Kampf, Rückgängig, Startpaket beim Verwerfen, Tierwerte SRD 5.2.1, Bedienung am Handy, Importprüfung, fünf Kernregel-Tests).

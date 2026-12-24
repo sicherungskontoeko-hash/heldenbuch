@@ -26,7 +26,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Standard: leere Favoritenzeile ohne Erklärtext', await p.evaluate(() => !document.querySelector('.tfav') && !/Tippe auf Aktion/.test(document.querySelector('.turnblk').textContent)));
   await check(p);
   T('Standard: ohne eigene Optionen keine Nachbessern-Leiste', !(await boostShown(p)));
-  T('Standard: stattdessen ＋ im Würfelfenster', await p.evaluate(() => !!document.querySelector('#toast:not([hidden]) .tplus')));
+  T('Standard: stattdessen ＋ im Würfelfenster', await p.waitForFunction(() => !!document.querySelector('#toast:not([hidden]) .tplus'), null, { timeout: 8000 }).then(() => true, () => false));
   T('Standard: keine Wurferklärung', await p.evaluate(() => !document.querySelector('#toast .ttip')));
   await p.click('#toast .tplus'); await p.waitForTimeout(150);
   T('＋ öffnet die Nachbessern-Leiste auf Wunsch', await boostShown(p));
