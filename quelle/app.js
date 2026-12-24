@@ -11730,19 +11730,21 @@ function paintTurn() {
     '</span>' +
     (mine
       ? '<b class="tbme">Du bist am Zug!</b>'
-      : myComp
-        ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
-        : cur
-          ? '<span>Am Zug: <b>' +
-            esc(cur.name) +
-            '</b>' +
-            (next
-              ? next.key === 'p:' + UID
-                ? ' · <b class="tbnext">danach du</b>'
-                : ' · danach ' + esc(next.name)
-              : '') +
-            '</span>'
-          : '<span>Kampf beginnt – Initiative würfeln</span>') +
+      : gone
+        ? '<span>Wer am Zug war, ist nicht mehr dabei</span>'
+        : myComp
+          ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
+          : cur
+            ? '<span>Am Zug: <b>' +
+              esc(cur.name) +
+              '</b>' +
+              (next
+                ? next.key === 'p:' + UID
+                  ? ' · <b class="tbnext">danach du</b>'
+                  : ' · danach ' + esc(next.name)
+                : '') +
+              '</span>'
+            : '<span>Kampf beginnt – Initiative würfeln</span>') +
     '<span class="tbsp"></span>' +
     (meAway
       ? '<span class="tbaway">Du bist noch nicht im Kampf</span><button class="btn sm" data-act="initRoll">Eingreifen</button>'
@@ -11755,7 +11757,7 @@ function paintTurn() {
         ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
           esc(cur.key) +
           '">Begleiterzug beenden</button>'
-        : cur && (!S.meta.dm || isDM())
+        : (cur || gone) && (!S.meta.dm || isDM())
           ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
           : '') +
     (S.view !== 'camp' ? '<button class="link" data-act="view" data-arg="camp">Reihenfolge</button>' : '') +
@@ -11782,6 +11784,8 @@ function paintTurn() {
 }
 /* Eigener Zug gut sichtbar: grosse Ansage zu Zugbeginn (wird auch vorgelesen) und ein schwebender Knopf «Zug beenden»,
    solange die Zugleiste oben weggescrollt ist. Über dem Würfelfenster nie: dort steht das Ergebnis. */
+  /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
+  const gone = !cur && !!c.turn && o.length > 0;
 function turnCall(round) {
   document.querySelectorAll('.turncall').forEach((x) => x.remove());
   const ch = S.chars[S.cur];
@@ -11870,6 +11874,14 @@ function warnTarget(c, w) {
   if (/^Hintergrund-Boni/.test(w)) return [1, 'a-bgplus'];
   if (/^Volk wählen/.test(w)) return [1, 'a-species'];
   if (/^Hintergrund wählen/.test(w)) return [1, 'a-bg'];
+    /* B-02 (Grossaudit): Höhe der Würfelmeldung, damit der Knopf darüber steht statt darunter zu verschwinden */
+    const toast = $('#toast');
+    if (toast && typeof ResizeObserver === 'function')
+      new ResizeObserver((_, ro) => {
+        if (!p.isConnected) return ro.disconnect();
+        const h = Math.ceil(toast.getBoundingClientRect().height);
+        p.style.setProperty('--toast-h', (h ? h + 8 : 0) + 'px');
+      }).observe(toast);
   if (/^(Punktekauf|Standardwerte|4W6 würfeln|Basiswerte)/.test(w)) return [2, 'a-abil'];
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];

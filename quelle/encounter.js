@@ -497,7 +497,7 @@ function npcBulkBar() {
     '<button class="link" data-act="npcSelNone">Auswahl aufheben</button></div>'
   );
 }
-function encPlanner() {
+function encHtml() {
   S.enc = S.enc || { name: '', mobs: [{ mid: '', n: 1 }], lv: '', np: '' };
   const E = S.enc;
   const auto = partyLevels();
@@ -529,9 +529,7 @@ function encPlanner() {
           .map(([k, mm]) => '<option value="' + k + '">' + esc(mm[0]) + ' (HG ' + mm[1] + ')</option>')
           .join(''));
   const saved = encLoad();
-  const m = $('#modal');
-  S.modal = 'enc';
-  m.innerHTML =
+  return (
     '<div class="dlg encdlg" role="dialog" aria-modal="true" aria-label="Begegnung planen"><div class="dph"><h3>Begegnung planen</h3><button class="x" data-act="closeModal" aria-label="Schliessen">×</button></div>' +
     (typeof encRandBox === 'function' ? encRandBox() : '') +
     '<div class="row">' +
@@ -643,8 +641,31 @@ function encPlanner() {
           .join('') +
         '</div>'
       : '') +
-    '</div>';
+    '</div>'
+  );
+}
+function encPlanner() {
+  const m = $('#modal');
+  S.modal = 'enc';
+  m.innerHTML = encHtml();
   m.hidden = false;
+}
+/* K-02 (Grossaudit): Nach einer Zahleneingabe nur EP, Schwierigkeit und Knöpfe nachführen. Ein Neuaufbau ersetzte den Knopf
+   unter dem Finger (der Tipp auf «In den Kampf einsetzen» verpuffte) oder öffnete den Dialog nach dem Einsetzen wieder. */
+function encRefresh() {
+  const m = $('#modal');
+  if (S.modal !== 'enc' || !m || m.hidden) return;
+  const neu = document.createElement('div');
+  neu.innerHTML = encHtml();
+  for (const q of ['.encxp', '.encsum']) {
+    const from = neu.querySelectorAll(q);
+    m.querySelectorAll(q).forEach((x, i) => from[i] && (x.innerHTML = from[i].innerHTML));
+  }
+  for (const a of ['encGo', 'encFight', 'encSave']) {
+    const x = m.querySelector('[data-act="' + a + '"]'),
+      y = neu.querySelector('[data-act="' + a + '"]');
+    if (x && y) x.disabled = y.disabled;
+  }
 }
 function encOpts() {
   const g = $('#encGrp'),
@@ -936,23 +957,6 @@ Object.assign(XA, {
     encPlanner();
   }
 });
-/* F1 (Probelauf 7.12.): Tippt die SL nach einer Zahleneingabe direkt auf «In den Kampf einsetzen», verliert das Feld den Fokus
-   (change) mitten im Tipp. Ein sofortiges Neuzeichnen ersetzt den Knopf unter dem Finger, und der Tipp geht verloren. Deshalb:
-   Wert sofort übernehmen, neu zeichnen erst nach dem Loslassen (nach dem Klick). */
-const ENC_PTR = { down: false, pending: false };
-document.addEventListener('pointerdown', () => (ENC_PTR.down = true), true);
-document.addEventListener(
-  'pointerup',
-  () => {
-    ENC_PTR.down = false;
-    if (!ENC_PTR.pending) return;
-    ENC_PTR.pending = false;
-    setTimeout(() => {
-      if (S.enc && document.querySelector('[data-enc]')) encPlanner();
-    }, 0);
-  },
-  true
-);
 document.addEventListener('change', (ev) => {
   const t = ev.target;
   if (t && ['encGrp', 'encRoll', 'encSur', 'encRes'].includes(t.id)) {
@@ -967,8 +971,11 @@ document.addEventListener('change', (ev) => {
     } else if (k === 'np' || k === 'lv') S.enc[k] = encInt(t.value, 1, k === 'np' ? ENC_PARTY_LIMIT : 20) || '';
     const nm = $('#encName');
     if (nm) S.enc.name = nm.value;
-    if (ENC_PTR.down && t.tagName === 'INPUT') ENC_PTR.pending = true;
-    else encPlanner();
+    if (t.tagName === 'INPUT') {
+      const v = k === 'n' ? S.enc.mobs[+t.dataset.i]?.n : S.enc[k];
+      if (v !== undefined && t.value !== String(v)) t.value = v;
+      encRefresh();
+    } else encPlanner();
   }
   if (t && t.id === 'bulkCond' && t.value) {
     const k = t.value;
