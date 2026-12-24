@@ -337,3 +337,56 @@ Stand der Prüfung: Zweig `claude/grossaudit-korrekturen` (95dde2e). Echte App-F
 
 ### Nicht geprüft
 - Zauberwirker im Ablauf, Rast, Stufenaufstieg, Beute, Tablet, echte Handys, Bildschirmleser.
+
+## Vertiefung mit Prüfagenten (24.12.)
+
+Sieben Agenten haben je ein Gebiet am Stand 95dde2e geprüft. Aufgenommen ist nur, was danach ein zweites Mal unabhängig nachgestellt wurde. Aufwand je Befund klein, wenn nichts anderes steht.
+
+### Kampf und Tisch
+- **K-01 · hoch · Kampf bleibt hängen.** `app.js:11758`. SL entfernt den Gegner am Zug, oder der Spieler am Zug verlässt den Raum. Erwartet: der Nächste ist dran. Tatsächlich: Leiste zeigt «Kampf beginnt – Initiative würfeln», «Weiter ▸» fehlt; es bleiben «Neue Begegnung» und «Kampf beenden». Vorschlag: «Weiter ▸» auch zeigen, wenn der Zug gesetzt ist, die Figur aber fehlt.
+- **K-02 · hoch · Gegner einsetzen verpufft oder verdoppelt.** `encounter.js:944, 976`. Anzahl 2 tippen, direkt «In den Kampf einsetzen». Handy: 0 Gegner, Dialog offen. Maus: 2 Gegner, Dialog offen, zweiter Klick ergibt 4. Vorschlag: bei Zahlenfeldern den Dialog nicht neu aufbauen; nie neu zeichnen, wenn er schon zu ist.
+- **K-03 · hoch · Gruppenrast verpufft und gilt als erhalten.** `extra.js:4170`. SL vergisst das Kampfende und gibt eine Rast. Spieler: «Lange Rast» und zugleich «Keine Rast im Kampf», TP und Plätze bleiben. SL sieht «✓», nachgeholt wird nichts. Vorschlag: erst nach erfolgter Rast als erhalten merken; SL vor dem Senden fragen, wenn der Kampf noch läuft.
+- **K-04 · mittel · Heilung vom Mitspieler geht beim Neuladen verloren.** `encounter.js:1511`. Abfrage «Eintragen?» offen, Seite neu: Abfrage weg, Platz der Heilerin verbraucht. Vorschlag: nachholen wie bei Schadensanfragen (`dmgReqLate`).
+- **K-05 · mittel · SL sieht einen fremden Angriffswert.** `encounter.js:1560`. Initiative 12 würfeln, dann Magisches Geschoss: «Angriff 12 gegen RK 15». Vorschlag: W20 nur übernehmen, wenn der Name passt.
+- **K-06 · mittel · ↶ nach Zustandszauber lässt den Zustand stehen.** `ux.js:272`. «Person festhalten», ↶: Platz und Konzentration zurück, Goblin bleibt gelähmt. Vorschlag: eigene Konzentrationseffekte mit beenden.
+- **K-07 · mittel · Angefangene SL-Formulare werden geleert.** `app.js:9678`. Handout, EP und Beute ausfüllen, dann verdeckt würfeln: alles leer. Vorschlag: Feldwerte beim Neuzeichnen übernehmen.
+- **K-08 · mittel · «Verdeckt würfeln» klappt nach dem Wurf zu.** `encounter.js:2364`. Das Ergebnis ist unsichtbar. Vorschlag: offen lassen.
+- **K-09 · mittel · EP-Vorschlag und Beutewurf nach Neuladen weg.** `loot.js:89, 255`. Vorschlag: je Raum lokal merken.
+- **K-10 · mittel · Abenteuer-Beute «An alle» vervielfacht sich.** `adventure.js:1388`. Jeder Held bekommt dieselbe Kiste und je 100 GM, ohne die sonst übliche Rückfrage. Vorschlag: vorhandene Rückfrage auch hier.
+- **K-11 · mittel · Gerät ohne Helden: Initiative-Knopf tut nichts.** Einladungslink auf neuem Gerät, Kampf beginnt, Tipp: nur ein Fehler im Hintergrund. Vorschlag: «Held erschaffen oder laden» statt der Knöpfe.
+- **K-12 · tief · Neuladen mitten im Zauber.** `app.js:8004`. Magisches Geschoss, Feuerball, Sengender Strahl, Brennende Hände: Platz verbraucht, Dialog weg. Vorschlag: wie den Waffenangriff vormerken.
+- **K-13 · tief · ↶ nach Heilung:** Platz zurück, der Mitspieler kann trotzdem eintragen.
+- **K-14 · tief · Hinweis «noch N weitere» fehlt,** wenn die zweite Schadensanfrage bei offenem Dialog eintrifft. Beide kommen an.
+- **Ergänzung zu B-01:** gilt auch für Zauber ohne Ziel (Heilige Flamme): Der Spieler würfelt Schaden, die SL erhält nichts.
+
+### Daten und Bogen
+- **D-10 · hoch · «Änderungen verwerfen» verliert oder vervielfacht das Startpaket.** `app.js`, `editDrop`. Hintergrund antippen und verwerfen: Gold 18 → 4, fünf Gegenstände weg, Paket gilt als bezogen. Umgekehrt: Goldpaket nehmen, verwerfen, wiederholen: 205, 410, 615 GM. Vorschlag: Unterschied der Pakete beim Verwerfen zurückrechnen. Aufwand mittel.
+- **D-11 · hoch · ↶ nimmt Beute und Eingetipptes mit zurück.** `ux.js:179, 272`. 7 Schaden, SL gibt 500 GM, ↶: Gold 750 → 250, ohne Hinweis. Vorschlag: nur die Felder zurücksetzen, die der Schritt geändert hat. Aufwand mittel.
+- **D-12 · mittel · Waffe entfernen, dann ↶: Bonus springt auf eine andere Waffe.** `extra.js:806`, `ux.js:179`. Zusammen mit D-04 beheben.
+- **D-13 · mittel · KON-Erhöhung beim Aufstieg: aktuelle TP bleiben zurück.** `app.js:12739`. 38/38 wird 38/42. Vorschlag: Zuwachs mitgeben.
+- **D-14 · tief · Neuer Held ist nach dem Neuladen nicht aktiv.** `app.js:12436`. Er bleibt erhalten.
+- **D-15 · tief · Gewürfelte TP beim Aufstieg nach «Abbrechen» neu würfelbar.** `extra.js:5232`. Am Vertrauenstisch hinnehmbar.
+
+### Bedienung
+- **B-06 · hoch · Rast am kleineren Handy nicht erreichbar.** `shell.html:1116`. Das Menü «Rast · ⋯» ist 714 px hoch und scrollt nicht. Bei 360×640, 375×667 und 390×664 liegen «Kurze Rast» und «Lange Rast» über dem oberen Rand. Vorschlag: Höhe begrenzen und scrollen.
+- **B-07 · mittel · Würfelbecher auf kleinen Bildschirmen nicht schliessbar.** `shell.html:468`. Oberkante bei 320×568 −95 px, quer −229 px. Vorschlag: wie B-06.
+- **B-08 · mittel · «Lehren der Ersten» springt in den falschen Schritt.** `app.js`, `warnTarget`.
+- **B-09 · mittel · Punktekauf mit 27 freien Punkten gilt als fertig.** `app.js`, `buildOpen`. Sechsmal 8 ohne Rückfrage.
+- **B-10 · tief · Kampfleiste macht die Seite bei 320 und 360 px zu breit** (363 px). `app.js:11750`.
+- **B-11 · tief · Zurück-Taste im Browser verlässt die App,** auch mit offenem Dialog. Android-App nicht am Gerät geprüft.
+- **B-12 · tief · Zusatzfertigkeiten bieten bereits Geübtes an,** danach folgt «eine andere wählen». `app.js:5257`.
+
+### Regeln (SRD 5.2.1, Textfassung aus einem npm-Paket)
+- **R-14 · hoch · Gemischter Schaden: «Halb» auf alles hervorgehoben.** `mechanics.js:630`. Zwerg, «21 Stich + Gift»: «Halb (10)» vorgeschlagen. SRD: «You have Resistance to Poison damage.» Vorschlag: bei gemischtem Schaden nur Hinweis.
+- **R-15 · hoch · Tiergestalt mit falschen Werten.** `rules.js:2239`. Braunbär App STÄ 19/GES 10/KON 16, SRD 17/12/15; Wolf STÄ 12 statt 14; ebenso Löwe, Schwarzbär, Wildschwein, Riesenratte. Fertigkeiten der Tierform fehlen. `mobsaves.js` hat für Wolf und Braunbär die richtigen Boni. Der Riesenadler ist im SRD «celestial», kein Tier (PO entscheidet).
+- **R-16 · mittel · «Alleskönner» zählt auf Initiative und reine Attributswürfe.** `calc.js:722, 952`. SRD: «any ability check you make that uses a skill proficiency you lack».
+- **R-17 · mittel · «Angeborene Zauberei»: Zauber-SG bleibt gleich.** `calc.js:1167`. SRD: «The spell save DC of your Sorcerer spells increases by 1.»
+- **R-18 · tief · Anrufungen ohne nötigen Pakt wählbar,** ohne Warnung. `app.js:5371`.
+- **R-19 · tief · Waffen zählen nicht zum Gewicht.** `extra.js:1355`.
+- **Frage an den PO:** Bei «Person festhalten» entscheidet der Spieler über den Rettungswurf des Gegners. Der Entscheid vom 15.12. sagt, Gegner würfelt die SL; der Code nimmt Zauber mit Zustand ausdrücklich aus.
+
+### Ohne Befund
+Alle 12 Klassen Stufe 1 und Aufstieg bis 5, Start auf Stufe 5 und 11 (Magier, Kämpfer), Mehrklasse Kleriker/Hexenmeister, Tiergestalt-Ablauf, temporäre TP, Bardische Inspiration, Paktmagie, Hochstufen, kurze Rast, beide Abenteuer öffnen, Einladungslink beim Start, Überraschung, gleiche Initiative, Verstärkung, verdeckte Würfe, SL-Neuladen im Kampf, Sicherung laden, Duplizieren.
+
+### Nicht geprüft
+Echte Handys und Safari, D&D-Beyond-PDF, legendäre Aktionen, alle Abenteuerkämpfe durchgespielt, Metamagie (die App zählt nur Punkte), eigene Inhalte «✦».
