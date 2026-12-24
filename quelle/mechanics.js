@@ -262,7 +262,7 @@ function condSlRender(o, n) {
       o.dc +
       '</b><p>' +
       (many
-        ? 'Wen trifft es (höchstens ' + Math.min(o.areaMax, 25) + ')? Die SL würfelt für jeden Gegner. '
+        ? 'Wen trifft es (höchstens ' + Math.min(o.areaMax, 25) + ')? Die Rettungswürfe macht die SL. '
         : 'Die SL würfelt den Rettungswurf von ' + esc(n.name) + ' und trägt ein. ') +
       'Misslungen: ' +
       esc(what) +
@@ -271,18 +271,7 @@ function condSlRender(o, n) {
       '</p>' +
       (many
         ? '<div class="sv-area-list">' +
-          foes
-            .map(
-              (x, i) =>
-                '<label class="sv-area-row"><span>' +
-                esc(x.name) +
-                '</span><select id="scArea' +
-                i +
-                '"><option value="">Nicht betroffen</option><option value="sl"' +
-                (x.key === o.tgt ? ' selected' : '') +
-                '>Betroffen</option></select></label>'
-            )
-            .join('') +
+          foes.map((x, i) => areaPick('scArea' + i, x, x.key === o.tgt)).join('') +
           '</div>'
         : '') +
       '<div class="chips end"><button class="link" data-act="scRes" data-arg="x">Schliessen</button><button class="btn" data-act="scRes" data-arg="sl">An die SL</button></div></div>',
@@ -339,7 +328,7 @@ XA.scRes = (t, a) => {
       order()
         .filter((x) => x.key === o.tgt && x.npc && !(x.hpMax && +x.hp <= 0))
         .forEach((x) => live.add(x.key));
-    const keys = o.areaKeys ? o.areaKeys.filter((k, i) => $('#scArea' + i)?.value === 'sl') : [o.tgt];
+    const keys = o.areaKeys ? o.areaKeys.filter((k, i) => $('#scArea' + i)?.checked) : [o.tgt];
     if (!keys.length || keys.length > Math.min(o.areaMax || 1, 25) || keys.some((k) => !live.has(k))) {
       bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + Math.min(o.areaMax || 1, 25) + ' Gegner.');
       return;

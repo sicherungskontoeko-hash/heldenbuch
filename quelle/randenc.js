@@ -252,11 +252,13 @@ Object.assign(XA, {
     const c = { id: 'k' + hpNewId(), active: true, round: 1, turn: null, npcs: [], t: Date.now() };
     const r = rows && encBuild(rows, E.name, o, c);
     if (!r) return encWarn();
+    const what = E.name;
+    if (typeof encReset === 'function') encReset();
     S.modal = null;
     $('#modal').hidden = true;
     S.myInit = null;
     saveCombat(r.doc);
-    pushLog({ label: E.name || 'Gegner', total: r.add.length + '×', detail: r.what + ' · Initiative gewürfelt' });
+    pushLog({ label: what || 'Gegner', total: r.add.length + '×', detail: r.what + ' · Initiative gewürfelt' });
     S.view = 'camp';
     render();
     return true;

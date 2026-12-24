@@ -161,7 +161,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const ep1 = $('#gXp').value;
     XA.gift();
     render();
-    XA.lootFill();
+    lootToForm();
     render();
     const ep2 = $('#gXp').value,
       gm = $('#gGm').value;

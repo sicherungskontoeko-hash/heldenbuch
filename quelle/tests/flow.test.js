@@ -29,7 +29,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { S.tgt = ''; castSpell(cur(), 'fireball', 3, 'slot'); S.combat.hits.push({ to: 'u2', by: 'Goblin A: Krummsäbel', amount: 5, dtype: 'Hieb', t: Date.now() }); hitCheck(); });
   T('Treffer kommt während der Feuerball-Abfrage: Feuerball bleibt offen', await p.evaluate(() => /Feuerball: GES-Rettungswurf/.test(pr()) && (S.hitQ || []).length === 1));
   /* Nutzertests Runde 2: Flächenzauber mit fremder SL – Spieler wählt die Gegner, die SL würfelt deren Rettungswürfe */
-  await p.evaluate(() => { $('#svArea0').value = 'sl'; click('svRes', 'areaSl'); }); await wait(500);
+  await p.evaluate(() => { $('#svArea0').checked = true; click('svRes', 'areaSl'); }); await wait(500);
   T('… nach der Entscheidung erscheint der Treffer', await p.evaluate(() => /Goblin A: Krummsäbel trifft Ilva: 5 Schaden/.test(pr()) && S.log.slice(0,2).some(e => /Feuerball/.test(e.label))), await p.evaluate(() => pr()));
   /* eigene Aktion während offener Treffer-Abfrage */
   await p.evaluate(() => { turnFresh(); castSpell(cur(), 'hold-person', 2, 'slot'); });

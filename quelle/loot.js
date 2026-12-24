@@ -190,7 +190,9 @@ function lootBox() {
         (L.scroll ? '<span class="chip ro">📜 ' + esc(L.scroll) + '</span>' : '') +
         '</div>'
       : '<p class="hint">Kein magischer Gegenstand dabei.</p>') +
-    '<div class="chips"><button class="btn sm" data-act="lootFill">Ins Formular übernehmen</button><span class="hint">EP, Gold je Held, ein Gegenstand und die Wertsachen als Eintrag – danach „Verteilen“.</span></div></div>';
+    '<p class="hint">Steht unten schon im Formular' +
+    (L.items.length > 1 ? '. Gegenstand antippen zum Wechseln' : '') +
+    ', danach «Verteilen».</p></div>';
   return h;
 }
 Object.assign(XA, {
@@ -205,7 +207,8 @@ Object.assign(XA, {
     L.foes = f.list;
     S.loot = L;
     S.lootSel = L.items[0] || null;
-    paintCamp(true);
+    /* V4 (PO 24.12.): gleich ins Formular, ohne Zwischenschritt */
+    lootToForm();
     /* Nutzertest 15.12.: Ergebnis zeigen – es steht im (sonst zugeklappten) Bereich «Beute und Erfahrung verteilen» */
     setTimeout(() => {
       const r = $('.lootres');
@@ -214,42 +217,46 @@ Object.assign(XA, {
   },
   lootItem: (t, a) => {
     S.lootSel = S.lootSel === a ? null : a;
-    paintCamp(true);
-  },
-  lootFill: () => {
-    const L = S.loot;
-    if (!L) return;
-    const nh = lootHeroes();
-    L.filled = true;
-    const rest = L.items
-      .filter((k) => k !== S.lootSel)
-      .map((k) => MAGIC_ITEMS[k].name)
-      .concat(
-        L.scroll ? [L.scroll] : [],
-        L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
-        /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
-        nh > 1 && L.gm % nh ? ['Rest ' + (L.gm % nh) + ' GM'] : []
-      );
-    S.gPre = {
-      to: 'all',
-      xp: (!lootXpDone(L) && Math.floor(L.xp / nh)) || '',
-      gm: Math.floor(L.gm / nh) || '',
-      item: S.lootSel || '',
-      text: rest.join(', '),
-      lootText: rest.join(', '),
-      xpOf: L.foes
-    };
-    paintCamp(true);
-    setTimeout(() => {
-      const b = $('[data-act="gift"]');
-      if (b) {
-        b.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        b.classList.add('glowbtn');
-        setTimeout(() => b.classList.remove('glowbtn'), 2400);
-      }
-    }, 60);
+    lootToForm(true);
   }
 });
+/* Was die SL von Hand getippt oder gewählt hat, bleibt stehen; nur die Vorgaben der letzten gewürfelten Beute werden ersetzt */
+function lootToForm(byChip) {
+  const L = S.loot;
+  if (!L) return;
+  const nh = lootHeroes(),
+    old = S.gPre || {};
+  L.filled = true;
+  const rest = L.items
+    .filter((k) => k !== S.lootSel)
+    .map((k) => MAGIC_ITEMS[k].name)
+    .concat(
+      L.scroll ? [L.scroll] : [],
+      L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
+      /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
+      nh > 1 && L.gm % nh ? ['Rest ' + (L.gm % nh) + ' GM'] : []
+    );
+  S.gPre = {
+    to: 'all',
+    xp: (!lootXpDone(L) && Math.floor(L.xp / nh)) || '',
+    gm: Math.floor(L.gm / nh) || '',
+    item: S.lootSel || '',
+    text: rest.join(', '),
+    lootText: rest.join(', '),
+    xpOf: L.foes
+  };
+  const hand = {};
+  for (const [k, id] of Object.entries({ to: 'gTo', xp: 'gXp', gm: 'gGm', item: 'gItem', text: 'gText' })) {
+    const v = $('#' + id)?.value;
+    if (!v || v === 'all' || (byChip && k === 'item')) continue;
+    const own = v !== String(old[k] ?? '') ? v : old.hand?.[k];
+    if (own) hand[k] = own;
+  }
+  Object.assign(S.gPre, hand, { hand });
+  /* freier Eintrag: Getipptes und Wertsachen zusammen, sonst fehlte eines von beiden */
+  if (hand.text) S.gPre.text = S.gPre.lootText = [hand.text, rest.join(', ')].filter(Boolean).join('\n');
+  paintCamp(true);
+}
 /* Gegner merken, bevor ein Kampf beendet wird (danach sind sie weg) */
 document.addEventListener(
   'click',

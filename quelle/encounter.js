@@ -684,6 +684,12 @@ function encOpts() {
   if (re) S.encRes = re.checked;
   return { groupInit: S.encGrp !== false, rollHp: !!S.encRoll, surprised: !!S.encSur, reserve: !!S.encRes };
 }
+/* V5 (PO 24.12.): Nach dem Einsetzen ist der Planer leer, sonst kamen die alten Gegner mit der Verstärkung nochmals.
+   Dieselbe Gruppe holt «Gegner aus dem laufenden Kampf übernehmen» zurück. */
+function encReset() {
+  S.enc = { name: '', mobs: [{ mid: '', n: 1 }], lv: S.enc?.lv || '', np: S.enc?.np || '' };
+  S.encSur = S.encRes = false;
+}
 const updNpc = (id, fn, logx, hpSpec) => {
   const c = S.combat;
   if (!id || !npcCtxOK(null, id)) return false;
@@ -933,6 +939,7 @@ Object.assign(XA, {
     const rows = encDraftRows(E.mobs);
     if (!rows?.length) return encWarn();
     if (!encInsert(rows, E.name, encOpts())) return false;
+    encReset();
     S.modal = null;
     $('#modal').hidden = true;
     return true;
@@ -941,6 +948,7 @@ Object.assign(XA, {
     const s = encLoad()[encInt(a, 0, 39) ?? -1];
     if (!s) return;
     if (!encInsert(s.mobs, s.name, encOpts())) return false;
+    S.encSur = S.encRes = false;
     S.modal = null;
     $('#modal').hidden = true;
   },
@@ -1629,6 +1637,110 @@ function dmgReqIncoming(p, r) {
   h.a20 = !!atk && atk.crit === true;
   S.dmgQ = (S.dmgQ || []).concat([h]).slice(-100);
   if (!promptOpen()) dmgReqFlush();
+  else if (S.dmgPend && !S.dmgPend.solo && dmgReqSame(S.dmgPend, h) && $('#prompt [data-act="dmgReq"]')) {
+    /* weitere Ziele desselben Zaubers treffen ein, während das Fenster schon offen ist: nachführen. Kurz gesperrt, damit
+       ein Tipp auf den alten Knopf nicht den neuen auslöst */
+    dmgReqShow();
+    S.dmgLock = Date.now() + 500;
+  }
+}
+/* V1 (PO 24.12.): Anfragen desselben Zaubers (gleicher Absender, Wurf und SG, binnen 15 s) bestätigt die SL gemeinsam */
+function dmgReqSame(a, b) {
+  const sig = (x) =>
+    JSON.stringify([String(x.k).replace(/:\d+$/, ''), x.f, x.label, x.a, x.ty, x.sv || null, x.c || null, x.p || null]);
+  return !!a.sv && a !== b && a.id !== b.id && Math.abs(a.t - b.t) < 15000 && sig(a) === sig(b);
+}
+/* Rettungswurf des Gegners: mit Bestiariumswert gleich digital */
+function dmgReqRoll(h, n) {
+  if (h.sv && h.svr === undefined)
+    h.svr =
+      dmgSvr(h.k) ||
+      (typeof npcSaveResult === 'function'
+        ? dmgSvr(h.k, npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null)
+        : null);
+}
+function dmgReqGroup(h) {
+  const ids = new Set();
+  return [h].concat((S.dmgQ || []).filter((x) => !x.solo && dmgReqSame(h, x))).filter((x) => {
+    const n = dmgReqNpc(x);
+    if (!n || ids.has(x.id)) return false;
+    ids.add(x.id);
+    dmgReqRoll(x, n);
+    return !!x.svr; /* ohne bekannten Rettungswurf entscheidet die SL einzeln */
+  });
+}
+function dmgReqGroupPrompt(g, left) {
+  const h = g[0],
+    what = h.c ? [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · ') || 'die Wirkung tritt ein' : '';
+  S.dmgGrp = g;
+  orbPrompt(
+    '<div class="pr sv-area"><b>' +
+      esc(h.by) +
+      ': ' +
+      esc(h.label) +
+      (h.c ? '' : ' · ' + esc(h.a) + ' Schaden' + (h.ty ? ' (' + esc(h.ty) + ')' : '')) +
+      '</b><p>' +
+      esc(h.sv.ab) +
+      '-RW SG ' +
+      esc(h.sv.dc) +
+      (h.c ? ' · misslungen: ' + esc(what) : '') +
+      (left > 0 ? ' · danach noch ' + left + ' weitere' : '') +
+      '</p><div class="sv-area-list">' +
+      g
+        .map((x) => {
+          const n = dmgReqNpc(x),
+            sg = h.c ? null : dmgReqSuggest(x, n);
+          if (sg) x.adj = sg.total;
+          return (
+            '<div class="sv-res"><b>' +
+            esc(n.name) +
+            '</b>: ' +
+            esc(x.svr.detail) +
+            (sg
+              ? ' → <b>' +
+                (sg.total ? esc(sg.total) + ' Schaden' : 'kein Schaden') +
+                '</b>' +
+                (n.hpMax ? ' (TP ' + esc(n.hp) + '/' + esc(n.hpMax) + ')' : '') +
+                (sg.notes.length ? '<br>⚠ ' + esc(sg.notes.join(' · ')) : '')
+              : '') +
+            '</div>'
+          );
+        })
+        .join('') +
+      '</div><div class="chips end"><button class="btn ghost" data-act="dmgReq" data-arg="solo">Einzeln</button><button class="btn" data-act="dmgReq" data-arg="all">Alle eintragen</button></div></div>',
+    { noRoll: true }
+  );
+}
+/* alle Zeilen als eine Buchung; geht das Speichern schief, bleiben alle Anfragen offen (GT-03) */
+function dmgReqAll(g) {
+  const c = S.combat,
+    live = g.filter((x) => dmgReqNpc(x));
+  const hit = live.map((x) => ({ x, n: dmgReqNpc(x) })).filter(({ x, n }) => x.adj > 0 && Number.isSafeInteger(n.hp));
+  if (hit.length) {
+    const hp = new Map(hit.map(({ x, n }) => [n.id, Math.max(0, n.hp - x.adj)]));
+    const npcs = c.npcs.map((x) => (hp.has(x.id) ? Object.assign({}, x, { hp: hp.get(x.id) }) : x));
+    let log = c.log;
+    for (const { x, n } of hit)
+      log = clog({ log }, n.name + ' erleidet ' + x.adj + ' Schaden von ' + x.by + ' (TP ' + hp.get(n.id) + ')');
+    const ok = hpSaveCombat(
+      Object.assign({}, c, {
+        npcs,
+        effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
+        t: Date.now(),
+        log
+      }),
+      hit.map(({ x, n }) => ({ target: n.id, kind: 'delta', value: -x.adj }))
+    );
+    if (ok === false) {
+      orbPrompt('');
+      bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfragen bleiben offen.');
+      return;
+    }
+  }
+  S.dmgQ = (S.dmgQ || []).filter((x) => !g.includes(x));
+  g.forEach((x) => dmgDoneAdd(x.k));
+  orbPrompt('');
+  setTimeout(() => dmgReqFlush(), 0);
 }
 /* Grosstest GT (ChatGPT 15.12.): Schlüssel je Anfrage (Gerät + Zeitstempel). Erledigte Anfragen merkt sich das SL-Gerät je Raum,
    damit eine nach dem Neuladen der SL nachgereichte Anfrage ankommt, eine erledigte aber nicht zweimal (GT-05). */
@@ -1730,22 +1842,25 @@ function npcDmgMod(mid, dtype) {
   return { cl, sug };
 }
 function dmgReqFlush() {
+  if (!promptOpen()) dmgReqShow();
+}
+function dmgReqShow() {
   const q = S.dmgQ || [];
-  if (!q.length || !isDM() || promptOpen()) return;
+  S.dmgGrp = null;
+  if (!q.length || !isDM()) return;
   const h = q[0],
     n = dmgReqNpc(h);
   if (!n) {
     dmgDoneAdd(q.shift().k);
-    return dmgReqFlush();
+    return dmgReqShow();
   }
   S.dmgPend = h;
   /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
-  if (h.sv && h.svr === undefined)
-    h.svr =
-      dmgSvr(h.k) ||
-      (typeof npcSaveResult === 'function'
-        ? dmgSvr(h.k, npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null)
-        : null);
+  dmgReqRoll(h, n);
+  if (h.svr && !h.solo) {
+    const g = dmgReqGroup(h);
+    if (g.length > 1) return dmgReqGroupPrompt(g, q.length - g.length);
+  }
   if (h.c) return condReqPrompt(h, n, q.length);
   const sg = dmgReqSuggest(h, n),
     cl = sg.notes;
@@ -1841,7 +1956,7 @@ function condReqPrompt(h, n, left) {
     { noRoll: true }
   );
 }
-function condReqGo(h, a) {
+function condReqGo(h, a, more) {
   const n = dmgReqNpc(h),
     what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · '),
     ok = a === 'cok';
@@ -1865,7 +1980,7 @@ function condReqGo(h, a) {
     S.dmgPend = null;
     orbPrompt('');
     bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
-    return;
+    return false;
   }
   if (n)
     pushLog({
@@ -1883,11 +1998,28 @@ function condReqGo(h, a) {
     });
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   dmgDoneAdd(h.k);
+  if (more) return true;
   orbPrompt('');
   setTimeout(() => dmgReqFlush(), 0);
+  return true;
 }
 XA.dmgReq = (t, a) => {
   const h = S.dmgPend;
+  if (Date.now() < (S.dmgLock || 0)) return;
+  if (a === 'solo' || a === 'all') {
+    const g = S.dmgGrp;
+    if (!h || !g || !isDM()) return;
+    S.dmgGrp = S.dmgPend = null;
+    if (a === 'solo') {
+      g.forEach((x) => (x.solo = true));
+      return dmgReqShow();
+    }
+    if (!h.c) return dmgReqAll(g);
+    for (const x of g) if (!condReqGo(x, x.svr.save === 'fail' ? 'cfail' : 'cok', true)) return;
+    orbPrompt('');
+    setTimeout(() => dmgReqFlush(), 0);
+    return;
+  }
   if (h && h.c && isDM() && ['cok', 'cfail'].includes(String(a))) {
     S.dmgPend = null;
     return condReqGo(h, a);
@@ -2496,7 +2628,7 @@ function chkSection() {
         chip((S.chkTo || []).includes(u), esc(p.char || '?'), 'data-act="chkTo" data-arg="' + esc(u) + '"')
       )
       .join('') +
-    chip(false, 'alle', 'data-act="chkTo" data-arg="*"') +
+    chip(!(S.chkTo || []).length, 'alle', 'data-act="chkTo" data-arg="*"') +
     '</div>' +
     '<div class="chips end"><button class="btn sm" data-act="chkSend">Anfordern</button></div>';
   if (reqs.length)
@@ -2549,18 +2681,19 @@ XA.chkTo = (t, a) => {
   chkGrab();
   const all = players().map(([u]) => u);
   let to = (S.chkTo || []).slice();
-  if (a === '*') to = to.length === all.length ? [] : all;
+  /* V7 (PO 24.12.): leer heisst «alle»; ein Tipp auf einen Namen wählt nur diesen */
+  if (a === '*') to = [];
   else {
     const i = to.indexOf(a);
     if (i >= 0) to.splice(i, 1);
     else to.push(a);
   }
-  S.chkTo = to;
+  S.chkTo = to.length === all.length ? [] : to;
   paintCamp();
 };
 XA.chkSend = () => {
   chkGrab();
-  const to = (S.chkTo || []).filter((u) => S.table[u]);
+  const to = (S.chkTo || []).length ? S.chkTo.filter((u) => S.table[u]) : players().map(([u]) => u);
   if (!to.length) {
     bannerToast('Wer soll würfeln?', 'Wähle mindestens einen Helden.');
     return;

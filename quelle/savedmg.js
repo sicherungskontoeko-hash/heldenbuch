@@ -39,6 +39,18 @@ const SAVE_AREA_LIMIT = {
 function damageTableTargets() {
   return onlineFight() ? order().filter((x) => x.npc && Number.isSafeInteger(x.hp) && x.hp > 0) : [];
 }
+/* V1 (PO 24.12.): betroffene Gegner ankreuzen statt je Gegner eine Liste zu öffnen */
+function areaPick(id, x, on) {
+  return (
+    '<label class="sv-pick"><input type="checkbox" id="' +
+    id +
+    '"' +
+    (on ? ' checked' : '') +
+    '><span>' +
+    esc(x.name) +
+    '</span></label>'
+  );
+}
 function svAreaRender(o) {
   const targets = damageTableTargets().filter(
     (x) => !ongoingAlready(cur(), o.ongoingId, x.key) && !(o.slArea && x.ally)
@@ -58,21 +70,10 @@ function svAreaRender(o) {
         esc(o.ab) +
         '-Rettungswurf SG ' +
         o.dc +
-        '</b><p>Welche Gegner trifft der Zauber (höchstens ' +
-        o.areaMax +
-        ')? Du würfelst den Schaden einmal; die SL würfelt für jeden Gegner den Rettungswurf und trägt ein.</p><div class="sv-area-list">' +
-        targets
-          .map(
-            (x, i) =>
-              '<label class="sv-area-row"><span>' +
-              esc(x.name) +
-              '</span><select id="svArea' +
-              i +
-              '"><option value="">Nicht betroffen</option><option value="sl"' +
-              (x.key === o.tgt ? ' selected' : '') +
-              '>Betroffen</option></select></label>'
-          )
-          .join('') +
+        '</b><p>Wen trifft es (höchstens ' +
+        Math.min(o.areaMax, 25) +
+        ')? Die Rettungswürfe macht die SL.</p><div class="sv-area-list">' +
+        targets.map((x, i) => areaPick('svArea' + i, x, x.key === o.tgt)).join('') +
         '</div><div class="chips end"><button class="link" data-act="svRes" data-arg="none">Ohne Schaden weiter</button><button class="btn" data-act="svRes" data-arg="areaSl">Schaden würfeln (' +
         esc(o.expr.replace(/-/g, '−')) +
         ') – an die SL</button></div></div>',
@@ -606,7 +607,7 @@ XA.svRes = (t, a) => {
   if (a === 'areaSl') {
     if (!o.slArea || !o.areaKeys) return;
     const live = new Set(damageTableTargets().map((x) => x.key));
-    const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.value === 'sl');
+    const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.checked);
     /* GT-02: höchstens 25 Anfragen auf einmal (Verlauf und Spielerdokument tragen die letzten 30 Einträge) */
     const max = Math.min(o.areaMax, 25);
     if (!keys.length || keys.length > max || keys.some((k) => !live.has(k))) {

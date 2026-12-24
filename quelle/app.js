@@ -9756,6 +9756,15 @@ function partyHtml() {
       : '')
   );
 }
+/* V2 (PO 24.12.): Während des Kampfs ist der Tischkopf eine Zeile (Raum, Verbindung); alles Übrige liegt unter «⋯» */
+const campHeadCls = () => (S.combat?.active ? ' infight' + (S.campHd ? ' hdopen' : '') : '');
+function campHeadPaint() {
+  const el = $('.camp');
+  if (!el) return;
+  if (!S.combat?.active) S.campHd = false;
+  el.className = 'camp' + campHeadCls();
+  $('.chmore', el)?.setAttribute('aria-expanded', String(!!S.campHd));
+}
 function renderCamp() {
   if (!S.camp && isApp()) return appJoinHtml();
   if (!S.camp) {
@@ -9768,9 +9777,13 @@ function renderCamp() {
     );
   }
   return (
-    '<div class="camp"><header class="shead"><div><h1>' +
+    '<div class="camp' +
+    campHeadCls() +
+    '"><header class="shead"><div><h1>' +
     esc(S.camp) +
-    '</h1><div id="campStat">' +
+    '</h1><button class="btn sm ghost chmore" data-act="campHead" aria-label="Tisch: Einstellungen und Einladen" aria-expanded="' +
+    !!S.campHd +
+    '">⋯</button><div id="campStat">' +
     campStatus() +
     '</div>' +
     myNameLine() +
@@ -9859,6 +9872,7 @@ function boxHtml(el, h) {
 }
 function paintCamp() {
   applyTheme();
+  campHeadPaint();
   let chg = false;
   const dmb = $('#dmBox');
   if (dmb) chg = boxHtml(dmb, dmHtml()) || chg;
@@ -13327,9 +13341,18 @@ document.addEventListener('click', (ev) => {
           inv ? { inv } : {}
         )
       );
+      /* V6 (PO 24.12.): Die SL ohne eigenen Helden wählt als Nächstes ohnehin die Gegner */
+      if (isDM() && dmOut(UID) && typeof encPlanner === 'function') {
+        S.enc = S.enc || { name: '', mobs: [{ mid: '', n: 1 }], lv: '', np: '' };
+        encPlanner();
+      }
       setTimeout(() => {
         if (typeof initCall === 'function') initCall();
       }, 300);
+    },
+    campHead: () => {
+      S.campHd = !S.campHd;
+      campHeadPaint();
     },
     fightGo: () => {
       const o = order().filter((x) => !skipTurn(x));
@@ -13396,6 +13419,15 @@ document.addEventListener('click', (ev) => {
         if (Date.now() - turnEndAt < 500) return;
         turnEndAt = Date.now();
       }
+      /* V3 (PO 24.12.): Ein laut RK klarer Fehlschlag wird mit «Weiter» abgeschlossen; ein möglicher Treffer bleibt offen */
+      if (
+        isDM() &&
+        S.npcA?.name &&
+        S.npcA.fightId === (S.combat?.id || '') &&
+        typeof npcClearMiss === 'function' &&
+        npcClearMiss(S.npcA)
+      )
+        XA.npcMiss();
       /* Nutzertest 15.12.: bei 0 TP gehört der Todesrettungswurf zum Zug – nicht still überspringen */
       if (
         ch &&
