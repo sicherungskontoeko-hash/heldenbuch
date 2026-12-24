@@ -2789,6 +2789,12 @@ XA.srDone = (t, a, p, ch) => {
   const c = derive(ch, S.hb);
   const P = ch.play;
   if (P.raging) rageEnd(P, 'kurze Rast (1 Stunde)'); /* Nutzertest 15.12.: Kampfrausch dauert höchstens 10 Minuten */
+  /* NT-14 (Nutzertest 24.12.): Wirkungen bis 10 Minuten (Segnen, Schild …) überdauern die Stunde Rast nicht */
+  for (const k of Object.keys(P.fxDur || {}))
+    if ((FX_DUR[k] || P.fxDur[k]) <= 100) {
+      if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P);
+      fxSet(P, k, false);
+    }
   if (P.hp == null) P.hp = c.hpMax;
   const pools = hdPools(c, P);
   const det = [];

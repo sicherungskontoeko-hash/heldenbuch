@@ -1169,6 +1169,12 @@ XA.npcAtk = (t, a) => {
           ? tg[0].k
           : ''
   };
+  /* NT-11 (Nutzertest 24.12.): aus dem Gegnerfenster angegriffen – die Trefferfrage lag unsichtbar dahinter */
+  if (S.modal === 'npc') {
+    S.modal = null;
+    S.npcEdit = null;
+    $('#modal').hidden = true;
+  }
   const pending = S.npcA;
   setTimeout(
     () => {

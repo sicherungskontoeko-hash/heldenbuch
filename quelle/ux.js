@@ -327,7 +327,8 @@ function undoBar() {
 /* den Schritt snap → after am Helden zurücknehmen */
 function undoApply(ch, snap, after) {
   const now = JSON.parse(undoSnap(ch)),
-    d = undoMove(after ? JSON.parse(after) : now, JSON.parse(snap), now);
+    d = undoMove(after ? JSON.parse(after) : now, JSON.parse(snap), now),
+    conc = ch.play.concEff;
   Object.assign(ch, {
     play: d.play,
     items: d.items,
@@ -339,6 +340,7 @@ function undoApply(ch, snap, after) {
     hpRolls: d.hpRolls
   });
   if (d.coins) ch.coins = d.coins;
+  if (typeof effConcUndo === 'function') effConcUndo(ch, conc);
   if (after) ch.play.hp = Math.min(+ch.play.hp || 0, derive(ch, S.hb).hpMax);
   if (typeof orbPrompt === 'function') {
     S.dp = null;

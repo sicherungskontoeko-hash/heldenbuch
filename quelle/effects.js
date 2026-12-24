@@ -711,8 +711,35 @@ function effConcEnd(spellId, effectId) {
     if (S.camp !== camp || !c?.active || c.id !== combatId) return;
     const keep = (c.effects || []).filter((e) => !ids.has(e.id));
     if (keep.length === (c.effects || []).length) return;
+    /* NT-10: gemerkt, damit ↶ die vorherige Konzentration samt Folgewirkungen zurückholen kann */
+    const gone = (c.effects || []).filter((e) => ids.has(e.id) || ids.has(e.parent));
+    effRemember(c, gone);
     effSave({ effects: keep, rem: (c.rem || []).filter((r) => !ids.has(r.eff)) });
   }, 0);
+}
+function effRemember(c, effects) {
+  S.effGone = [{ fight: c.id, round: c.round || 1, effects }].concat(S.effGone || []).slice(0, 10);
+}
+/* NT-10 (Nutzertest 24.12.): ↶ nach einem Konzentrationswechsel liess den neuen Zauber am Tisch stehen, und die alte
+   Konzentration endete als «Dauer abgelaufen», weil ihr Eintrag schon gelöscht war. was = Eintrag vor dem ↶. */
+function effConcUndo(ch, was) {
+  const c = S.combat,
+    now = ch.play.conc ? ch.play.concEff : null,
+    me = 'p:' + UID;
+  if (!S.camp || !UID || !c?.active || (was || null) === (now || null)) return;
+  const list = c.effects || [];
+  const mine = (e) => !!was && e.src === me && (e.id === was || e.parent === was);
+  let effects = list.filter((e) => !mine(e));
+  const g =
+    now && !effects.some((e) => e.id === now)
+      ? (S.effGone || []).find((x) => x.fight === c.id && x.effects.some((e) => e.id === now))
+      : null;
+  if (effects.length !== list.length) effRemember(c, list.filter(mine)); /* für ↷ */
+  if (g) {
+    const past = Math.max(0, (c.round || 1) - g.round);
+    effects = effects.concat(g.effects.map((e) => ({ ...e, left: e.left - past })).filter((e) => e.left > 0));
+  }
+  if (g || effects.length !== list.length) effSave({ effects });
 }
 const condKeys = (a) =>
   Array.isArray(a) ? [...new Set(a.filter((k) => typeof k === 'string' && ownKey(COND, k)))] : [];

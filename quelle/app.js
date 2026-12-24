@@ -2025,7 +2025,7 @@ function dmgRoll(ch) {
         '. SL verwaltet den Zielzustand.'
     );
   }
-  const mast =
+  let mast =
     late && ['sap', 'slow', 'vex', 'cleave'].includes(a.mastery)
       ? {
           note: 'Meisterschaft ' + MASTERY[a.mastery][0] + ': ursprünglichen Zeitpunkt und Folgeeffekt durch SL prüfen.'
@@ -2073,6 +2073,11 @@ function dmgRoll(ch) {
       a.name + ': ' + r.total + ' Schaden',
       (k) => {
         d.tgt = k;
+        /* NT-12 (Nutzertest 24.12.): Schwächen, Verlangsamen, Bedrängen und Umwerfen brauchen das eben gewählte Ziel */
+        if (k && !late && dpSameTurn(d, ch) && ['sap', 'slow', 'vex', 'topple'].includes(a.mastery)) {
+          mast = masteryHit(ch, c, a, d);
+          commit();
+        }
         apply();
       },
       { rolled: true }
@@ -11451,6 +11456,11 @@ function curEntry() {
   const o = order();
   return o.find((x) => x.key === (S.combat && S.combat.turn)) || null;
 }
+/* NT-13: Wer erst im eigenen Zug auf 0 TP fällt, würfelt den Todesrettungswurf erst zu Beginn des nächsten Zugs */
+function downAtTurnStart(ch) {
+  const m = S.turnSnap && S.turnSnap[ch.id];
+  return !m || JSON.parse(m.snap).play.hp === 0;
+}
 function nextTurn() {
   const c = S.combat;
   const o = order();
@@ -11829,7 +11839,12 @@ function paintTurn() {
   let next = null;
   if (cur) {
     const i = o.findIndex((x) => x.key === cur.key);
-    next = o[(i + 1) % o.length];
+    /* besiegte Gegner werden übersprungen, also auch hier nicht als Nächste nennen */
+    next =
+      o
+        .slice(i + 1)
+        .concat(o.slice(0, i + 1))
+        .find((x) => !skipTurn(x)) || null;
   }
   /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
   const gone = !cur && !!c.turn && o.length > 0;
@@ -13094,6 +13109,9 @@ document.addEventListener('click', (ev) => {
       else if (/^slots\.[1-9]$/.test(path) && v <= (c.spell.slots[+path.slice(6) - 1] || 0)) P.slots[path.slice(6)] = v;
       else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max)) {
         const was = +P.res[path.slice(4)] || 0;
+        /* NT-15 (Nutzertest 24.12.): Tatendrang über den Punkt verbrauchte nur die Nutzung, die Aktion blieb verbraucht */
+        if (path === 'res.as' && v === was + 1 && inFight(ch) && !offTurn() && !turnSt(ch).aSurge)
+          return turnRun(ch, 'f:surge');
         P.res[path.slice(4)] = v;
         /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
         if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)
@@ -13252,6 +13270,7 @@ document.addEventListener('click', (ev) => {
         !ch.play.dead &&
         !ch.play.stable &&
         !turnSt(ch).ds &&
+        downAtTurnStart(ch) &&
         !confirm(
           'Todesrettungswurf noch nicht gewürfelt. Zug trotzdem beenden?\nBei 0 TP würfelst du zu Beginn jedes Zuges einen.'
         )
