@@ -555,7 +555,8 @@ Object.assign(XA, {
     if (!ownKey(BESTIARY, a) || !npcCtxOK(t)) return false;
     if ((c.npcs || []).length >= ENC_LIMIT) return encWarn();
     const M = BESTIARY[a];
-    const same = (c.npcs || []).filter((x) => x.mid === a).length;
+    const own = (x) => x.mid === a;
+    const same = typeof mobNo === 'function' ? mobNo(c.npcs, own) : (c.npcs || []).filter(own).length;
     const r = 1 + Math.floor(rnd() * 20);
     const npc = {
       id: encNewId(),

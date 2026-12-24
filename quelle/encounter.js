@@ -198,12 +198,18 @@ function encRating(xp, levels) {
             : 'Über „Hoch“ – sehr gefährlich';
   return { b, label, cls: xp <= b[0] ? 'lo' : xp <= b[1] ? 'mid' : xp <= b[2] ? 'hi' : 'xx' };
 }
+/* NT-07 (Nutzertest 24.12.): höchste vergebene Nummer dieser Art. Die Anzahl allein ergab nach dem Entfernen von «1» ein
+   zweites «Goblin-Krieger 2». */
+function mobNo(list, own) {
+  const l = (list || []).filter(own);
+  return l.reduce((a, x) => Math.max(a, +(/ (\d{1,4})$/.exec(String(x.name || '')) || [])[1] || 0), l.length);
+}
 function mkMobs(mid, n, opts, existing) {
   const M = ownKey(BESTIARY, mid) ? BESTIARY[mid] : null;
   n = encInt(n, 1, ENC_ROW_LIMIT);
   if (!M || n === null) return [];
   opts = opts || {};
-  const same = (existing || []).filter((x) => x.mid === mid).length;
+  const same = mobNo(existing, (x) => x.mid === mid);
   const out = [];
   const d20i = () => {
     const a1 = 1 + Math.floor(rnd() * 20);
@@ -764,7 +770,10 @@ Object.assign(XA, {
       name: (
         x.name.replace(/ \d+$/, '') +
         ' ' +
-        (c.npcs.filter((y) => (y.mid || y.name) === (x.mid || x.name)).length + 1)
+        (mobNo(c.npcs, (y) =>
+          x.mid ? y.mid === x.mid : String(y.name).replace(/ \d+$/, '') === x.name.replace(/ \d+$/, '')
+        ) +
+          1)
       ).slice(0, 200),
       v: x.grp ? x.v : r + (+x.dex || 0),
       cond: []
@@ -1290,7 +1299,7 @@ XA.npcHit = () => {
     (ct ? ct.name : (S.table[uid] || {}).char || 'Der Held') +
       ' bekommt ' +
       amt +
-      ' Schaden zum Eintragen angezeigt, sobald das Gerät verbunden ist.'
+      ' Schaden zum Eintragen angezeigt. Schläft das Handy gerade, kommt es später an.'
   );
   hitFlush();
 };
@@ -1382,6 +1391,9 @@ function hitPrompt(h) {
   }
   const hx = typeof hitExtras === 'function' ? hitExtras(h, ch) : { html: '', half: '', mix: '' };
   /* Nutzertest 15.12.: Treffer kam verspätet (z. B. nach Offline) und der Schaden wurde inzwischen von Hand eingetragen */
+  const hitInfo = [esc(h.dtype || ''), h.crit ? 'kritischer Treffer' : '', h.atk != null ? 'Angriff ' + esc(h.atk) : '']
+    .filter(Boolean)
+    .join(' · ');
   const man = S.hpManual && S.hpManual.cid === ch.id && Number.isFinite(h.t) && S.hpManual.t > h.t ? S.hpManual : null;
   orbPrompt(
     '<div class="pr' +
@@ -1393,10 +1405,9 @@ function hitPrompt(h) {
       ': ' +
       esc(h.amount) +
       ' Schaden</b><p>' +
-      esc(h.dtype || '') +
-      (h.crit ? ' · kritischer Treffer' : '') +
-      (h.atk != null ? ' · Angriff ' + esc(h.atk) : '') +
-      '. Eintragen?' +
+      /* NT-08: ohne Schadensart stand hier «. Eintragen?» */
+      (hitInfo ? hitInfo + '. ' : '') +
+      'Eintragen?' +
       (hx.half || hx.mix ? ' <b class="okc">' + esc(hx.half || hx.mix) + '.</b>' : '') +
       '</p>' +
       (hx.mix
@@ -1468,8 +1479,7 @@ XA.hitApply = (t, a) => {
       total: n,
       detail:
         h.by +
-        ' · ' +
-        (h.dtype || '') +
+        (h.dtype ? ' · ' + h.dtype : '') +
         (+a < 1 ? ' (halbiert)' : '') +
         (old > 0 && x.hp === 0
           ? x.t === 'steed'
@@ -1509,8 +1519,7 @@ XA.hitApply = (t, a) => {
       total: n,
       detail:
         h.by +
-        ' · ' +
-        (h.dtype || '') +
+        (h.dtype ? ' · ' + h.dtype : '') +
         (unc ? ' (Unglaubliches Ausweichen)' : own != null ? ' (Teilresistenz)' : +a < 1 ? ' (halbiert)' : ''),
       share: true
     });

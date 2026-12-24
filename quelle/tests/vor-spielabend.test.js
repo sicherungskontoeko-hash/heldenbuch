@@ -605,6 +605,51 @@ const until = async (p, fn, arg, ms = 8000) =>
     });
     T('Leerer Raum weist auf den Raumcode hin, sonst nicht', JSON.stringify(allein) === '[true,false,false]', allein);
 
+    /* NT-07: Nummern der Gegner bleiben eindeutig, auch nach dem Entfernen von «1» */
+    const nt07 = await p.evaluate(() => {
+      const mid = Object.keys(BESTIARY)[0];
+      const zwei = mkMobs(mid, 2, {}, []);
+      const namen = zwei.slice(1).concat(mkMobs(mid, 1, {}, zwei.slice(1))).map((x) => x.name);
+      const eins = mkMobs(mid, 1, {}, []);
+      const dazu = mkMobs(mid, 1, {}, eins).map((x) => x.name);
+      return [new Set(namen).size, / 3$/.test(namen[1]), / \d/.test(eins[0].name.replace(BESTIARY[mid][0], '')), / 2$/.test(dazu[0])];
+    });
+    T('NT-07 Gegnernamen bleiben eindeutig', JSON.stringify(nt07) === '[2,true,false,true]', nt07);
+
+    /* NT-08: Treffer ohne Schadensart zeigt keinen leeren Satz */
+    const nt08 = await p.evaluate(() => {
+      const text = (h) => {
+        hitPrompt({ cid: cur().id, by: 'Odem', amount: 5, crit: false, t: Date.now(), ...h });
+        const x = document.querySelector('#prompt p').textContent;
+        S.hitPend = null;
+        orbPrompt('');
+        return x;
+      };
+      return [text({ dtype: '' }), text({ dtype: 'Feuer', atk: 17 })];
+    });
+    T(
+      'NT-08 Treffer ohne Schadensart ohne leeren Satz',
+      /^Eintragen\?/.test(nt08[0]) && /^Feuer · Angriff 17\. Eintragen\?/.test(nt08[1]),
+      nt08
+    );
+
+    /* NT-09: Die Meldung zur Übertragung nennt den Code, und er steht gleich unter dem Knopf */
+    const nt09 = await p.evaluate(() => {
+      XA.txSend(null, null, null, cur());
+      const c = S.txCode;
+      const d = document.createElement('div');
+      d.innerHTML = transferHtml();
+      const nachKnopf = d.querySelector('[data-act="txSend"]').closest('.row').nextElementSibling;
+      const r = [
+        [...document.querySelectorAll('#mini .mt.big')].some((x) => x.textContent.includes(c)),
+        nachKnopf.className === 'txcode' && nachKnopf.textContent.includes(c)
+      ];
+      txOutClear();
+      S.txCode = '';
+      return r;
+    });
+    T('NT-09 Übertragungscode ist sofort sichtbar', JSON.stringify(nt09) === '[true,true]', nt09);
+
     /* NT-06: dieselbe Sicherung zweimal laden ergibt keinen zweiten gleichen Helden; ein anderer Stand kommt weiter dazu */
     const nt06 = await p.evaluate(() => {
       const n = () => Object.keys(S.chars).length;

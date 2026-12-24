@@ -5785,10 +5785,11 @@ function appJoinHtml() {
 }
 function transferHtml() {
   return (
-    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
+    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button></div>' +
     (S.txCode
       ? '<p class="txcode">Code: <b>' + esc(S.txCode) + '</b> <small>– gültig, bis er empfangen wurde</small></p>'
       : '') +
+    '<div class="row"><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
     '</section>'
   );
 }
@@ -5833,7 +5834,8 @@ XA.txSend = (t, a, p, ch) => {
   HBDB.doc('transfer/' + c).set({ heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() });
   hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now(), h: txHash(ch) }));
   txOutWatch();
-  pushLog({ label: 'Übertragung bereit', total: c, detail: 'Gib diesen Code auf dem anderen Gerät ein.' });
+  /* NT-09 (Nutzertest 24.12.): die Meldung nannte den Code nicht, und er stand erst weiter unten */
+  pushLog({ label: 'Code: ' + c, total: '→', detail: 'Gib ihn auf dem anderen Gerät unter «Code empfangen» ein.' });
   render();
 };
 XA.txRecv = () => {
