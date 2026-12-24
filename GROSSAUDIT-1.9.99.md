@@ -390,3 +390,39 @@ Alle 12 Klassen Stufe 1 und Aufstieg bis 5, Start auf Stufe 5 und 11 (Magier, K�
 
 ### Nicht geprüft
 Echte Handys und Safari, D&D-Beyond-PDF, legendäre Aktionen, alle Abenteuerkämpfe durchgespielt, Metamagie (die App zählt nur Punkte), eigene Inhalte «✦».
+
+## Bereich 6: Tests
+
+Ein Agent hat 21 Fehler absichtlich in eine Kopie eingebaut und die Suiten darüber laufen lassen. 15 wurden erkannt, einer war wirkungslos, fünf blieben unbemerkt. Die falschen Ergebnisse der fünf sind ein zweites Mal nachgestellt. **In der App sind diese fünf Stellen heute richtig; es fehlt nur der Schutz vor künftigen Fehlern.**
+
+### T-01 · mittel · Fünf Kernregeln ohne Prüfung
+| Eingebauter Fehler | Ergebnis richtig | Ergebnis mit Fehler |
+|---|---|---|
+| Ein Zauberplatz zu viel (`app.js:7475`) | 4 von 4 | 5 von 4 |
+| Lange Rast senkt Erschöpfung nicht (`extra.js:4324`) | 2 → 1 | 2 → 2 |
+| Lange Rast gibt Trefferwürfel nicht zurück (`extra.js:4307`) | 2 → 0 verbraucht | 2 → 2 |
+| Konzentration: Schaden durch 3 statt 2 (`app.js:8265`) | SG 20 bei 40 Schaden | SG 13 |
+| Gleiche Initiative: GES verkehrt (`app.js:11333`) | GES 4 vor GES 1 | GES 1 vor GES 4 |
+
+- **Vorschlag:** Fünf kurze Prüfungen in `rules.test.js`. **Aufwand:** klein.
+
+### T-02 · mittel · Release startet ohne Gesamttest
+- **Ort:** `.github/workflows/build.yml`, `tests.yml:8`. Aus den Workflows gelesen, nicht ausgelöst.
+- **Tatsächlich:** Ein Push auf `main` baut und veröffentlicht sofort. Der Gesamttest läuft nur auf Arbeitszweigen, `main` hat keine Pflichtprüfung. Heute schützt nur die Arbeitsweise.
+- **Vorschlag:** Auf GitHub «Gesamttest» als Pflichtprüfung für `main` einstellen (macht der PO). Kein Code nötig.
+
+### T-03 · tief · Zugleisten-Fuzz prüft nicht alle Klassen und bleibt bei null Fällen grün
+- **Ort:** `tests/turnfuzz.test.js:19`, `tests/run-all.sh:302`.
+- **Schritte:** `node tests/turnfuzz.test.js gibtsnicht` ergibt «ran 0 bad 0», Exit 0. In der Liste von `run-all.sh` fehlen Formwandler, Gedankenformer, Bollwerk, Fadenlenker, Vollstrecker und Seuchenträger.
+- **Nachgeholt:** alle sechs Klassen einzeln, 1140 Aktionen, kein Fehler.
+- **Vorschlag:** Sechs Klassen ergänzen, bei null Fällen Exit 1.
+
+### Verdacht (nicht nachgestellt)
+- `net.test.js:34`: «Klartext wird verworfen» prüft nach 1,2 s nur, dass nichts da ist. Käme die Nachricht später, bliebe der Test grün.
+- `net.test.js` und `combat2.test.js` waren unter Last je einmal rot, danach grün.
+
+### Ohne Befund
+Alle Testdateien stehen in `run-all.sh`; kein verschluckter Fehlschlag gefunden (Suche im Code).
+
+### Nicht geprüft
+Lange Suiten (overlap, affe, zufallsspieler, klick, gross, kontrast, handy, desktop, echt, stimmung, perf) gegen die fünf unbemerkten Fehler; andere Zeitzonen; Mitternacht.
