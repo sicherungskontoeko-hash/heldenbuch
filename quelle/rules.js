@@ -3372,6 +3372,11 @@ XA.ongoingResolve = (t, id) => {
     });
     if (tgt.startsWith('n:') && onlineFight() && damageTableTargets().some((x) => x.key === tgt))
       applyPrompt(tgt, r.total, s.name, '', null, null, 'Feuer');
+    else if (!tgt && r.total > 0)
+      dmgTgtAsk(
+        s.name + ': ' + r.total + ' Schaden',
+        (k) => k && applyPrompt(k, r.total, s.name, '', null, null, 'Feuer')
+      );
     return;
   }
   return saveDmg({
@@ -3418,11 +3423,6 @@ const FOLLOW = {
   sunbeam: { cost: 'a', n: 'Sonnenstrahl: neue Lichtlinie', save: 'KON', expr: () => '6W8' },
   'flame-blade': {
     cost: 'a',
-    else if (!tgt && r.total > 0)
-      dmgTgtAsk(
-        s.name + ': ' + r.total + ' Schaden',
-        (k) => k && applyPrompt(k, r.total, s.name, '', null, null, 'Feuer')
-      );
     n: 'Flammenklinge: angreifen',
     atk: true,
     expr: (L, m) => 3 + L - 2 + 'W6' + (m ? sgn(m) : '')

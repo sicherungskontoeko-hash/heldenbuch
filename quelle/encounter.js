@@ -1692,6 +1692,7 @@ function dmgReqFlush() {
   /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
   if (h.sv && h.svr === undefined)
     h.svr = typeof npcSaveResult === 'function' ? npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null : null;
+  if (h.c) return condReqPrompt(h, n, q.length);
   const sg = dmgReqSuggest(h, n),
     cl = sg.notes;
   const std = { x: 0, 0.5: Math.floor(h.a / 2), 1: h.a, 2: h.a * 2 };
@@ -1712,7 +1713,6 @@ function dmgReqFlush() {
           ? ' (' + esc(h.ty) + ')'
           : '') +
       ' auf ' +
-  if (h.c) return condReqPrompt(h, n, q.length);
       esc(n.name) +
       '</b><p>' +
       esc(h.label) +
@@ -1754,26 +1754,6 @@ function dmgReqFlush() {
     { noRoll: true }
   );
 }
-XA.dmgReq = (t, a) => {
-  const h = S.dmgPend;
-  if (!h || !isDM() || !['x', '0.5', '1', '2', 'adj'].includes(String(a))) return;
-  if (a === 'adj' && !Number.isSafeInteger(h.adj)) return;
-  S.dmgPend = null;
-  const c = S.combat,
-    n = a !== 'x' ? dmgReqNpc(h) : null;
-  const dmg = a === 'adj' ? h.adj : Math.floor(h.a * Number(a));
-  if (n && Number.isSafeInteger(n.hp) && dmg > 0) {
-    const hp = Math.max(0, n.hp - dmg);
-    const npcs = c.npcs.map((x) => (x.id === h.id ? Object.assign({}, x, { hp }) : x));
-    const ok = hpSaveCombat(
-      Object.assign({}, c, {
-        npcs,
-        effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
-        t: Date.now(),
-        log: clog(c, n.name + ' erleidet ' + dmg + ' Schaden von ' + h.by + ' (TP ' + hp + ')')
-      }),
-      [{ target: h.id, kind: 'delta', value: -dmg }]
-    );
 /* PO 24.12.: Zustandszauber eines Spielers auf einen Gegner – die SL würfelt den Rettungswurf und trägt den Zustand ein */
 function condReqPrompt(h, n, left) {
   const what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
@@ -1833,12 +1813,32 @@ function condReqGo(h, a) {
   orbPrompt('');
   setTimeout(() => dmgReqFlush(), 0);
 }
-    /* GT-03: nicht gespeichert → Anfrage bleibt offen */
-    if (ok === false) {
+XA.dmgReq = (t, a) => {
+  const h = S.dmgPend;
   if (h && h.c && isDM() && ['cok', 'cfail'].includes(String(a))) {
     S.dmgPend = null;
     return condReqGo(h, a);
   }
+  if (!h || !isDM() || !['x', '0.5', '1', '2', 'adj'].includes(String(a))) return;
+  if (a === 'adj' && !Number.isSafeInteger(h.adj)) return;
+  S.dmgPend = null;
+  const c = S.combat,
+    n = a !== 'x' ? dmgReqNpc(h) : null;
+  const dmg = a === 'adj' ? h.adj : Math.floor(h.a * Number(a));
+  if (n && Number.isSafeInteger(n.hp) && dmg > 0) {
+    const hp = Math.max(0, n.hp - dmg);
+    const npcs = c.npcs.map((x) => (x.id === h.id ? Object.assign({}, x, { hp }) : x));
+    const ok = hpSaveCombat(
+      Object.assign({}, c, {
+        npcs,
+        effects: typeof hxBlightPrune === 'function' ? hxBlightPrune(c, npcs) : c.effects,
+        t: Date.now(),
+        log: clog(c, n.name + ' erleidet ' + dmg + ' Schaden von ' + h.by + ' (TP ' + hp + ')')
+      }),
+      [{ target: h.id, kind: 'delta', value: -dmg }]
+    );
+    /* GT-03: nicht gespeichert → Anfrage bleibt offen */
+    if (ok === false) {
       orbPrompt('');
       bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
       return;

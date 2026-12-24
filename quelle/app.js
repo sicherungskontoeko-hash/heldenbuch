@@ -2680,7 +2680,6 @@ function saHit() {
       if (cur() === ch && max > 0) vampHealPrompt(ch, max, r.real && add.length ? null : baseDamage);
     } else saAdvance(o);
   };
-  if (
   const apply = () => {
     if (
       o.tgt &&
@@ -2693,6 +2692,7 @@ function saHit() {
     after();
   };
   /* B-01 (Grossaudit): wie beim Waffenangriff */
+  if (
     !o.tgt &&
     r.total > 0 &&
     !(o.sid === 'sorcerous-burst' && r.real) &&
@@ -7982,8 +7982,8 @@ function outgoingResolutionOpen() {
     resolutionLive('readyCtx', 'readyGo') ||
     resolutionLive('arcanePend', 'arcaneGo') ||
     resolutionLive('sv', 'svRes') ||
-    resolutionLive('applyPend', 'applyDmg') ||
     resolutionLive('tgtAsk', 'tgtAsk') ||
+    resolutionLive('applyPend', 'applyDmg') ||
     resolutionLive('healPend', 'healGo') ||
     resolutionLive('sc', 'scRes') ||
     resolutionLive('lohPend', 'tLoh') ||
@@ -8964,7 +8964,6 @@ function playerDoc(v) {
                 ? { sv: { ab: r.nq.sv.ab.slice(0, 12), dc: r.nq.sv.dc, h: r.nq.sv.h ? 1 : 0 } }
                 : {}),
               /* GT-04: Teilschäden je Schadensart */
-              ...(typeof dmgReqParts === 'function' && dmgReqParts(r.nq.p, r.nq.a)
               /* PO 24.12.: Zustand bei misslungenem Rettungswurf (l Zustände, x/k Wirkung, e/s Zaubereffekt, d Dauer) */
               ...(nvPlain(r.nq.c) && Array.isArray(r.nq.c.l)
                 ? {
@@ -8979,6 +8978,7 @@ function playerDoc(v) {
                     )
                   }
                 : {}),
+              ...(typeof dmgReqParts === 'function' && dmgReqParts(r.nq.p, r.nq.a)
                 ? { p: dmgReqParts(r.nq.p, r.nq.a) }
                 : {})
             }
@@ -11757,6 +11757,7 @@ function fightHtml() {
   return h;
 }
 function paintTurn() {
+  if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
   const el = $('#turnbar');
   if (!el) {
     if (!S.camp || !S.combat?.active) turnPill(false); /* Kampfende in einer anderen Ansicht */
@@ -11781,6 +11782,8 @@ function paintTurn() {
     const i = o.findIndex((x) => x.key === cur.key);
     next = o[(i + 1) % o.length];
   }
+  /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
+  const gone = !cur && !!c.turn && o.length > 0;
   const meWaiting = waiting().some((x) => x.me);
   const meAway =
     (S.myInit && S.myInit.away && S.myInit.cid === c.id) ||
@@ -11820,7 +11823,6 @@ function paintTurn() {
         ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
           esc(cur.key) +
           '">Begleiterzug beenden</button>'
-  if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
         : (cur || gone) && (!S.meta.dm || isDM())
           ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
           : '') +
@@ -11848,8 +11850,6 @@ function paintTurn() {
 }
 /* Eigener Zug gut sichtbar: grosse Ansage zu Zugbeginn (wird auch vorgelesen) und ein schwebender Knopf «Zug beenden»,
    solange die Zugleiste oben weggescrollt ist. Über dem Würfelfenster nie: dort steht das Ergebnis. */
-  /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
-  const gone = !cur && !!c.turn && o.length > 0;
 function turnCall(round) {
   document.querySelectorAll('.turncall').forEach((x) => x.remove());
   const ch = S.chars[S.cur];
@@ -11874,6 +11874,14 @@ function turnPill(mine) {
     p.innerHTML =
       '<b>⚔<span class="tpx"> Du bist am Zug</span></b><button class="btn sm ghost" data-act="turnGo" aria-label="Angriff und Aktionen"><span class="tpx">Angriff · </span>Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
     document.body.appendChild(p);
+    /* B-02 (Grossaudit): Höhe der Würfelmeldung, damit der Knopf darüber steht statt darunter zu verschwinden */
+    const toast = $('#toast');
+    if (toast && typeof ResizeObserver === 'function')
+      new ResizeObserver((_, ro) => {
+        if (!p.isConnected) return ro.disconnect();
+        const h = Math.ceil(toast.getBoundingClientRect().height);
+        p.style.setProperty('--toast-h', (h ? h + 8 : 0) + 'px');
+      }).observe(toast);
   }
   turnPillVis();
 }
@@ -11938,14 +11946,6 @@ function warnTarget(c, w) {
   if (/^Hintergrund-Boni/.test(w)) return [1, 'a-bgplus'];
   if (/^Volk wählen/.test(w)) return [1, 'a-species'];
   if (/^Hintergrund wählen/.test(w)) return [1, 'a-bg'];
-    /* B-02 (Grossaudit): Höhe der Würfelmeldung, damit der Knopf darüber steht statt darunter zu verschwinden */
-    const toast = $('#toast');
-    if (toast && typeof ResizeObserver === 'function')
-      new ResizeObserver((_, ro) => {
-        if (!p.isConnected) return ro.disconnect();
-        const h = Math.ceil(toast.getBoundingClientRect().height);
-        p.style.setProperty('--toast-h', (h ? h + 8 : 0) + 'px');
-      }).observe(toast);
   if (/^(Punktekauf|Standardwerte|4W6 würfeln|Basiswerte)/.test(w)) return [2, 'a-abil'];
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
@@ -12587,18 +12587,18 @@ document.addEventListener('click', (ev) => {
         S.edit = null;
         return;
       }
-      const KEEP = ['id', 'play', 'items', 'inv', 'coins', 'comps', 'xp', 'notes', 'updated'];
       /* D-10 (Grossaudit): Inventar und Gold bleiben, darum die Startpakete von vor dem Bearbeiten wiederherstellen */
       const kits = ['cls', 'bg'].filter((s) => (c0.startKit || {})[s] !== (e.snap.startKit || {})[s]);
       kits.forEach((s) => kitUndo(c0, s));
+      const KEEP = ['id', 'play', 'items', 'inv', 'coins', 'comps', 'xp', 'notes', 'updated'];
       for (const k of Object.keys(c0)) if (!KEEP.includes(k)) delete c0[k];
       for (const [k, v] of Object.entries(e.snap)) if (!KEEP.includes(k)) c0[k] = v;
-      S.edit = null;
       for (const s of kits) {
         const k = kitOf(c0, s);
         /* Waffen und Rüstung stehen schon im alten Stand: hier nur Inventar und Gold */
         if (k) kitApply({ armor: '', weapons: [], inv: c0.inv, coins: coinsOf(c0) }, k);
       }
+      S.edit = null;
       S.cur = c0.id;
       S.view = 'sheet';
       commit();
