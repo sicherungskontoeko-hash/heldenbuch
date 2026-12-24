@@ -71,13 +71,13 @@ async function hbSeal(key, obj, context = '') {
   /* Was die Empfänger ohnehin verwerfen (HB_MAX_MSG), gar nicht erst senden – nie unverschlüsselt ausweichen */
   if (env.length > HB_MAX_MSG) {
     if (typeof bannerToast === 'function' && Date.now() - (hbSeal.warned || 0) > 60000)
-      ((hbSeal.warned = Date.now()),
+      (hbSeal.warned = Date.now()),
         bannerToast(
           'Nicht gesendet',
           'Die Daten sind zu gross für den Online-Tisch (höchstens ' +
             HB_MAX_MSG / 1e6 +
             ' MB verschlüsselt). Ein kleineres Porträt hilft.'
-        ));
+        );
     throw Object.assign(new Error('Nachricht zu gross'), { code: 'too_large' });
   }
   return env;

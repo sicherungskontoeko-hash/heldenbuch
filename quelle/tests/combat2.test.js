@@ -83,8 +83,9 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   await p.evaluate(() => { S.view = 'camp'; render(); });
   T('SL sieht das Ergebnis in der Übersicht', await p.evaluate(() => /Brakk \d+ ✗/.test(document.querySelector('.srres').textContent) && /Lyra …/.test(document.querySelector('.srres').textContent)));
   /* Helden löschen */
-  await p.evaluate(() => { for (const id of Object.keys(S.chars)) { const bt = document.createElement('button'); bt.dataset.act = 'delChar'; bt.dataset.arg = id; document.body.appendChild(bt); bt.click(); bt.remove(); } S.view = 'sheet'; render(); });
-  T('Alle Helden löschbar, kein automatischer Ersatz', await p.evaluate(() => Object.keys(S.chars).length === 0 && /Noch kein Held/.test($('#view').textContent)));
+  await p.evaluate(() => { for (const id of Object.keys(S.chars)) { const bt = document.createElement('button'); bt.dataset.act = 'delChar'; bt.dataset.arg = id; document.body.appendChild(bt); bt.click(); bt.remove(); } });
+  /* Ansicht setzen und lesen in einem Zug: die Speicherbestätigung (atomicAdopt) wechselt ohne Helden planmässig zur Heldenliste */
+  T('Alle Helden löschbar, kein automatischer Ersatz', await p.evaluate(() => (S.view = 'sheet', render(), true) && Object.keys(S.chars).length === 0 && /Noch kein Held/.test($('#view').textContent)));
   await p.evaluate(() => { S.view = 'build'; render(); S.view = 'camp'; render(); S.view = 'heroes'; render(); });
   T('Ohne Helden laufen alle Seiten', true);
   /* Bestiarium */
