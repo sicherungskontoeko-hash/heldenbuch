@@ -975,6 +975,23 @@ function advOverview(A, st, X) {
     '</div>';
   return h + '</section>';
 }
+/* NT-25 (Nutzertest 24.12.): paintCamp hält den Knopf aktuell, auch wenn die Szene offen bleibt */
+function advAnsHtml() {
+  return typeof ansOpenList === 'function' && S.camp && typeof isDM === 'function' && isDM() && ansOpenList().length
+    ? '<button class="btn sm" data-act="ansOpen">💬 Ansagen ' + ansOpenList().length + '</button>'
+    : '';
+}
+/* NT-21 (Nutzertest 24.12.): je Gegenstand eine Zeile; Klammern enthalten Hinweise für die SL (Proben, Preise, Folgen) */
+function lootLines(items) {
+  return items
+    .map((x) =>
+      advPlain(x)
+        .replace(/^-\s+/, '')
+        .replace(/\s*\([^()]*\)/g, '')
+        .trim()
+    )
+    .join('\n');
+}
 function advChapter(A, st, X) {
   const C = advCh(A, st.ch);
   const ci = A.chapters.indexOf(C);
@@ -985,9 +1002,9 @@ function advChapter(A, st, X) {
     esc(C.kicker) +
     (C.level && !/Stufe/.test(C.sub || '') ? ' · Stufe ' + esc(C.level) : '') +
     '</div><div class="chips">' +
-    (typeof ansOpenList === 'function' && S.camp && typeof isDM === 'function' && isDM() && ansOpenList().length
-      ? '<button class="btn sm" data-act="ansOpen">💬 Ansagen ' + ansOpenList().length + '</button>'
-      : '') +
+    '<span id="advAns">' +
+    advAnsHtml() +
+    '</span>' +
     '<button class="btn sm ghost" data-act="chrOpen" title="Chronik, Personen, Orte und Aufträge">📜 Chronik</button>' +
     (typeof slBtn === 'function' ? slBtn() : '') +
     '</div></div><h2>' +
@@ -1382,12 +1399,9 @@ Object.assign(XA, {
       bannerToast('Nur die Spielleitung', 'Handouts teilt die Spielleitung am Tisch.');
       return;
     }
-    const title =
-      r.b.title && r.b.title !== 'Vorlesetext'
-        ? r.b.title.replace(/^Vorlesetext\s*·\s*/, '')
-        : r.Sc
-          ? r.Sc.title
-          : r.C.title;
+    const own = String(r.b.title || '').replace(/^Vorlesetext(\s*·\s*)?/, '');
+    /* NT-24: «Bei 5 Punkten oder mehr» und «Phase 2» sind Hinweise für die SL, kein Titel für die Spieler */
+    const title = own && !/^(Bei|Wenn|Falls|Phase)\b/.test(own) ? own : r.Sc ? r.Sc.title : r.C.title;
     saveMeta({
       handouts: (S.meta.handouts || [])
         .concat([{ id: uidX(), title, text: r.b.ps.map(advPlain).join('\n\n'), t: Date.now() }])
@@ -1410,11 +1424,13 @@ Object.assign(XA, {
       xp: '',
       gm: gm || '',
       item: '',
-      text: r.b.items.map((x) => advPlain(x).replace(/^-\s+/, '')).join(' · ')
+      text: lootLines(r.b.items)
     };
+    S.gPre.lootText = S.gPre.text; /* fragt vor «an alle», wie gewürfelte Beute */
     S.view = 'camp';
     render();
     advGlowGift();
+    bannerToast('Beute im Formular', 'Den Eintrag lesen die Spieler genau so. Streiche, was sie nicht wissen sollen.');
   },
   advGive: (t, a) => {
     const A = advCurA();
@@ -1428,7 +1444,11 @@ Object.assign(XA, {
       xp: '',
       gm: '',
       item: MAGIC_ITEMS[row.item] ? row.item : '',
-      text: row.name + ' (' + advPlain(row.rule) + ')'
+      /* NT-22: heisst der Gegenstand schon so, kam er doppelt an (magischer Gegenstand und Ausrüstung) */
+      text:
+        MAGIC_ITEMS[row.item] && MAGIC_ITEMS[row.item].name === row.name
+          ? ''
+          : row.name + ' (' + advPlain(row.rule) + ')'
     };
     S.view = 'camp';
     render();

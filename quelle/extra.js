@@ -1290,7 +1290,7 @@ function kitUndo(ch, src) {
       co.gm = Math.max(0, (+co.gm || 0) - k.gm);
     }
   }
-  if (orig) (e.kit = e.kit || {})[src] = { had, left: stock() };
+  if (orig && !(e.kit || {})[src]) (e.kit = e.kit || {})[src] = { had, left: stock() };
   if (ch.startKit && typeof ch.startKit === 'object') delete ch.startKit[src];
 }
 function kitBlock(ch, c) {
@@ -3748,7 +3748,13 @@ function giveGoAct(t, a) {
     return;
   }
   const have = Math.max(1, Math.floor(+x.qty || 1));
-  const n = Math.max(1, Math.min(have, 9999, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const want = Math.floor(+($('#giveQty') || {}).value || 1);
+  /* NT-27 (Nutzertest 24.12.): 500 getippt bei 93 GM gab ohne Rückfrage alles weg */
+  if (want > have) {
+    bannerToast('So viel hast du nicht', 'Du hast ' + have + '. Trage eine kleinere Zahl ein.');
+    return;
+  }
+  const n = Math.max(1, Math.min(9999, want));
   const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
   if (g.k === 'it') g.mi = x.id;
   else {
@@ -4031,7 +4037,11 @@ function dmTools() {
       ) +
       field(
         'Oder freier Eintrag',
-        '<input type="text" id="gText" placeholder="z. B. Karte zur Schwarzen Feste"' + gv('text') + '>'
+        '<textarea id="gText" rows="' +
+          Math.min(6, String(G.text || '').split('\n').length) +
+          '" placeholder="z. B. Karte zur Schwarzen Feste (je Zeile ein Eintrag)">' +
+          esc(G.text || '') +
+          '</textarea>'
       ) +
       '</div><label class="chk"><input type="checkbox" id="gInsp"> Heldeninspiration</label><div class="chips"><button class="btn sm" data-act="gift">Verteilen</button></div></details>';
     h +=
@@ -4060,7 +4070,12 @@ function dmTools() {
       ho
         .map(
           (x) =>
-            '<details class="ho"><summary><b>' +
+            /* NT-23: ein offenes Handout bleibt offen, wenn die Altersangabe weiterspringt */
+            '<details class="ho dmd" data-k="ho_' +
+            esc(x.id) +
+            '"' +
+            (S.dmOpen && S.dmOpen['ho_' + x.id] ? ' open' : '') +
+            '><summary><b>' +
             esc(x.title || 'Handout') +
             '</b><small>' +
             ago(x.t) +
@@ -4188,7 +4203,12 @@ function applyMeta() {
         shortRestOpen(ch);
         /* Nutzertest 15.12.: offenes Rastfenster übersteht Neuladen (dieser Tab) */
         if (S.modal === 'srest') srestMark(M.rest.id + '|' + ch.id);
-      } else doRest(ch, M.rest.kind, true);
+      } else {
+        doRest(ch, M.rest.kind, true);
+        /* NT-20: ↶ einer Handlung von vor der Rast brächte alte Zauberplätze und Konzentration zurück */
+        for (const k of ['undo', 'redo']) if (S[k]) S[k] = S[k].filter((u) => u.id !== ch.id);
+        if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
+      }
       /* Meldung nur, wenn kein Rast-Fenster offen ist (das Fenster sagt es schon) */
       if (S.modal !== 'srest')
         bannerToast(
@@ -4228,8 +4248,13 @@ function applyMeta() {
     }
     if (g.text) {
       ch.inv = ch.inv || [];
-      ch.inv.push({ n: g.text, qty: 1, kg: 0 });
-      got.push(g.text);
+      /* NT-21: je Zeile ein Eintrag; «Sieg über …» ist eine Notiz zur Erfahrung, kein Gegenstand */
+      const lines = String(g.text)
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      for (const n of lines) if (!/^Sieg über /.test(n)) ch.inv.push({ n, qty: 1, kg: 0 });
+      got.push(...lines);
     }
     if (g.insp === true) {
       if (!ch.play.insp) {
@@ -5243,7 +5268,7 @@ const XA = {
           g.xp && g.xp + ' EP',
           g.gm && g.gm + ' GM',
           g.item && MAGIC_ITEMS[g.item].name,
-          g.text,
+          (g.text || '').replace(/\n+/g, ', '),
           g.insp && 'Heldeninspiration'
         ]
           .filter(Boolean)

@@ -399,9 +399,15 @@ const FX_SPELL = {
 };
 /* Zauber, die Treffer verstärken (Schaden bei jedem passenden Treffer, solange sie wirken) */
 const RIDERS = {
-  cmantle: { s: 4, n: () => 1, tag: 'Mantel des Kreuzritters (gleissend)' },
+  cmantle: { s: 4, n: () => 1, tag: 'Mantel des Kreuzritters (gleissend)', ty: 'Gleissend' },
   ewpn: { s: 4, n: (L) => (L >= 7 ? 3 : L >= 5 ? 2 : 1), tag: 'Elementarwaffe' },
-  cme: { s: 8, n: (L) => 2 + Math.max(0, L - 4), tag: 'Niedere Elementare', ask: 'Ziel in deiner 4,5-m-Emanation' }
+  cme: {
+    s: 8,
+    n: (L) => 2 + Math.max(0, L - 4),
+    tag: 'Niedere Elementare',
+    ty: 'Elementar (Art nach Wahl)',
+    ask: 'Ziel in deiner 4,5-m-Emanation'
+  }
 };
 const FX_DUR = {
   hxSwarmView: 1,
@@ -2795,6 +2801,9 @@ XA.srDone = (t, a, p, ch) => {
       if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P);
       fxSet(P, k, false);
     }
+  /* NT-34: auch Konzentration ohne eigene Wirkung auf dem Bogen (Person festhalten auf einen Gegner) */
+  const cr = P.conc && getSpell(P.conc.id) && durRounds(getSpell(P.conc.id).dur);
+  if (cr && cr <= 100) endConc(P);
   if (P.hp == null) P.hp = c.hpMax;
   const pools = hdPools(c, P);
   const det = [];
@@ -2908,7 +2917,7 @@ function masteryHit(ch, c, a, d) {
   const m = a.mastery;
   if (!m || !MASTERY[m] || a.ws) return {};
   const P = ch.play;
-  const abm = c.mod[a.ab] || 0;
+  const abm = a.tsMod ?? c.mod[a.ab] ?? 0;
   const dc = 8 + abm + c.pb;
   const tg = d.tgt;
   if (m === 'topple')
@@ -3007,7 +3016,7 @@ function grazeMiss(ch) {
   const c = derive(ch, S.hb);
   const a = d.a || c.attacks[d.i];
   if (!a || a.mastery !== 'graze' || a.ws) return;
-  const v = Math.max(0, c.mod[a.ab] || 0);
+  const v = Math.max(0, a.tsMod ?? c.mod[a.ab] ?? 0);
   if (v)
     pushLog({
       label: a.name + ': Streifen',

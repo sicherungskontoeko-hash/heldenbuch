@@ -1470,6 +1470,7 @@ function derive(ch, hb) {
           name: A.name + ' (geworfen)',
           ranged: true,
           melee: false,
+          thrownMelee: true /* bleibt eine Nahkampfwaffe: Niederstrecken und Strahlende Schläge gelten */,
           gwf: false,
           vers: null,
           dmg2: null,

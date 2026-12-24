@@ -75,6 +75,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* Nutzertest 15.12.: Münzen übergeben */
   const gq0 = await Q.evaluate(() => +coinsOf(cur()).gm || 0);
   await P.evaluate(() => { coinsOf(cur()).gm = 33; commit(false); render(); document.querySelector('[data-act="giveOpen"][data-kind="coin"][data-arg="gm"]').click(); });
+  await P.evaluate(() => { document.getElementById('giveQty').value = '500'; document.querySelector('#modal [data-act="giveGo"]').click(); });
+  T('NT-27 500 getippt bei 33 GM: nichts geht weg, das Fenster bleibt', await P.evaluate(() => coinsOf(cur()).gm === 33 && !!document.getElementById('giveQty')));
   await P.evaluate(() => { document.getElementById('giveQty').value = '10'; document.querySelector('#modal [data-act="giveGo"]').click(); });
   T('Gold: Geber hat 10 GM weniger', await P.evaluate(() => coinsOf(cur()).gm === 23));
   T('… Empfänger 10 GM mehr, nicht im Gepäck', await Q.waitForFunction((g) => +coinsOf(cur()).gm === g + 10 && !(cur().inv || []).some((x) => /Goldmünzen/.test(x.n)), gq0, { timeout: 10000 }).then(() => true, () => false), await Q.evaluate(() => ({ gm: coinsOf(cur()).gm, inv: cur().inv })));

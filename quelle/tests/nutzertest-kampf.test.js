@@ -207,6 +207,14 @@ const until = async (p, fn, arg, ms = 8000) =>
     );
     await pl.evaluate(() => orbPrompt(''));
 
+    /* die Schadensanfrage dazu bei der SL abschliessen, sonst verdeckt sie je nach Reihenfolge die späteren */
+    await until(sl, () => (S.dmgQ || []).length > 0);
+    await sl.evaluate(() => {
+      S.dmgQ = [];
+      S.dmgPend = null;
+      orbPrompt('');
+    });
+
     /* NT-15: Tatendrang über das Kästchen bei den Ressourcen */
     const surge = await pl.evaluate(() => {
       S.dp = null;
@@ -235,6 +243,49 @@ const until = async (p, fn, arg, ms = 8000) =>
       return [a, b];
     });
     T('NT-13 Todesrettungswurf erst ab dem nächsten Zugbeginn', JSON.stringify(down) === '[false,true]', down);
+
+    /* NT-16: Gegner ohne Werte als gewähltes Ziel; NT-17: Anfrage bleibt offen, solange nicht gespeichert werden kann */
+    await sl.evaluate(() =>
+      saveCombat({
+        ...S.combat,
+        npcs: S.combat.npcs.concat([{ id: 'owerte', name: 'Schatten', v: 2, dex: 0 }]),
+        t: Date.now()
+      })
+    );
+    await until(pl, () => S.combat.npcs.some((x) => x.id === 'owerte'));
+    await pl.evaluate(() => {
+      S.tgt = 'n:owerte';
+      orbPrompt('');
+      turnReset(cur(), true);
+      cur().spells = ['hold-person'];
+      castSpell(cur(), 'hold-person', 2);
+    });
+    const knopf = await until(pl, () => !!document.querySelector('#prompt [data-act=scRes][data-arg=sl]'));
+    if (knopf) await pl.locator('#prompt [data-act=scRes][data-arg=sl]').click();
+    T(
+      'NT-16 Zustand auf «Gegner ohne Werte» kommt bei der SL an',
+      await until(sl, () => !!document.querySelector('#prompt [data-act=dmgReq][data-arg=cfail]')),
+      [knopf, await pl.evaluate(() => $('#prompt').innerText)]
+    );
+    const nt17 = await sl.evaluate(() => {
+      const sc = saveCombat,
+        vor = (S.dmgQ || []).length;
+      saveCombat = () => {};
+      document.querySelector('#prompt [data-act=dmgReq][data-arg=cfail]').click();
+      const offen = vor - (S.dmgQ || []).length;
+      saveCombat = sc;
+      dmgReqFlush();
+      return offen;
+    });
+    const wieder = await until(sl, () => !!document.querySelector('#prompt [data-act=dmgReq][data-arg=cfail]'));
+    if (wieder) await sl.locator('#prompt [data-act=dmgReq][data-arg=cfail]').click();
+    T(
+      'NT-17 nicht gespeichert: Anfrage bleibt offen und lässt sich nachholen',
+      nt17 === 0 &&
+        wieder &&
+        (await until(sl, () => (S.combat.effects || []).some((e) => e.tgt === 'n:owerte' && e.conds?.length))),
+      [nt17, wieder, await sl.evaluate(() => S.combat.effects)]
+    );
 
     /* NT-11: SL greift aus dem Gegnerfenster an */
     await sl.evaluate(() => {
@@ -281,6 +332,29 @@ const until = async (p, fn, arg, ms = 8000) =>
       return [!!P.fx.bless, !!P.fx.hex, S.modal];
     });
     T('NT-14 Kurze Rast beendet Segnen, nicht aber einstündige Wirkungen', !rast[0] && rast[1], rast);
+    /* NT-20: lange Gruppenrast – ↶ von vorher bringt keine alten Zauberplätze zurück */
+    await pl.evaluate(() => {
+      $('#modal').hidden = true;
+      S.modal = null;
+      const P = cur().play;
+      P.slots = { 1: 2 };
+      undoBefore('cast');
+      P.slots = { 1: 3 };
+      commit();
+    });
+    await pl.waitForTimeout(80);
+    const vorRast = await pl.evaluate(() => S.undo.filter((u) => u.id === S.cur).length);
+    await sl.evaluate(() => saveMeta({ rest: { id: 'nt20', kind: 'long', t: Date.now() } }));
+    const gerastet = await until(pl, () => !cur().play.slots[1]);
+    const nachRast = await pl.evaluate(() => {
+      undoDo();
+      return +cur().play.slots[1] || 0;
+    });
+    T('NT-20 ↶ nach der Gruppenrast lässt die Zauberplätze voll', vorRast > 0 && gerastet && nachRast === 0, [
+      vorRast,
+      gerastet,
+      nachRast
+    ]);
     T('keine Programmfehler', !errs.length, errs);
   } catch (e) {
     T('Ablauf ohne Abbruch', false, e.message);

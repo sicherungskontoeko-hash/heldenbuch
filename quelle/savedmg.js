@@ -361,8 +361,8 @@ function saveDmg(o) {
   if (
     !o.tgt &&
     !o.tgtAsked &&
-    !o.areaMax &&
-    !o.ongoingId &&
+    /* NT-32 (Nutzertest 24.12.): Mondstrahl und andere Dauerzauber fragten nie nach dem Ziel, der Schaden war weg */
+    (o.ongoingId ? S.meta?.dm && !isDM() : !o.areaMax) &&
     dmgTgtAsk(
       o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')',
       (k) => {
@@ -371,7 +371,7 @@ function saveDmg(o) {
         else o.tgt = k;
         saveDmg(o);
       },
-      { multi: !o.failConds?.length }
+      { multi: !o.failConds?.length && !o.ongoingId }
     )
   )
     return true;

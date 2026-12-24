@@ -496,6 +496,41 @@ const until = async (p, fn, arg, ms = 8000) =>
       nt01
     );
 
+    /* NT-18: über einen Umweg zurück zum selben Paket – Verwerfen füllt nichts auf */
+    const nt18 = await p.evaluate(() => {
+      const nimm = (arg) => {
+        const t = document.createElement('button');
+        t.dataset.act = 'kitTake';
+        t.dataset.arg = arg;
+        document.body.appendChild(t);
+        t.click();
+        t.remove();
+      };
+      const ch = cur();
+      ch.bg = 'soldier';
+      ch.coins = { pm: 0, gm: 0, em: 0, sm: 0, km: 0 };
+      ch.inv = [];
+      ch.startKit = {};
+      nimm('bg:0');
+      cur().coins.gm = 0;
+      cur().inv = [];
+      const stand = () => JSON.stringify([+cur().coins.gm || 0, cur().inv.map((x) => x.qty + ' ' + x.n).sort()]);
+      const vor = stand();
+      S.edit = { id: ch.id, snap: JSON.parse(JSON.stringify(cur())) };
+      kitUndo(cur(), 'bg');
+      nimm('bg:0');
+      kitUndo(cur(), 'bg');
+      nimm('bg:0');
+      const mitten = stand();
+      const t = document.createElement('button');
+      t.dataset.act = 'editDrop';
+      document.body.appendChild(t);
+      t.click();
+      t.remove();
+      return [mitten !== vor, stand() === vor, vor, stand()];
+    });
+    T('NT-18 Verwerfen nach Umweg zum selben Paket füllt nichts auf', nt18[0] && nt18[1], nt18);
+
     /* PO 24.12.: Arkane und Natürliche Erholung holen die Zauberplätze in der kurzen Rast zurück (SRD 5.2.1) */
     const erh = await p.evaluate(() => {
       const ch = cur();
@@ -649,6 +684,32 @@ const until = async (p, fn, arg, ms = 8000) =>
       return r;
     });
     T('NT-09 Übertragungscode ist sofort sichtbar', JSON.stringify(nt09) === '[true,true]', nt09);
+
+    /* NT-19: eine Handlung mit Ja/Nein-Rückfrage ist ein eigener Schritt für ↶ */
+    const nt19 = await p.evaluate(async () => {
+      const ch = cur(),
+        warte = (ms) => new Promise((r) => setTimeout(r, ms)),
+        g0 = +(ch.coins || {}).gm || 0;
+      S.undo = [];
+      XA.nt19 = () => {
+        if (!confirm('Test: Gold nehmen?')) return;
+        cur().coins = { ...cur().coins, gm: g0 + 7 };
+        commit();
+      };
+      const b = document.createElement('button');
+      b.dataset.act = 'nt19';
+      document.querySelector('#view').appendChild(b);
+      b.click();
+      await warte(60);
+      document.querySelector('#ynDlg [data-yn="1"]').click();
+      await warte(60);
+      const n = S.undo.length,
+        g1 = +cur().coins.gm;
+      undoDo();
+      delete XA.nt19;
+      return [n, g1 - g0, (+cur().coins.gm || 0) - g0];
+    });
+    T('NT-19 Handlung mit Rückfrage lässt sich zurücknehmen', JSON.stringify(nt19) === '[1,7,0]', nt19);
 
     /* NT-06: dieselbe Sicherung zweimal laden ergibt keinen zweiten gleichen Helden; ein anderer Stand kommt weiter dazu */
     const nt06 = await p.evaluate(() => {

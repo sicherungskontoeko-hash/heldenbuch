@@ -156,7 +156,11 @@ function lootBox() {
     ' · <b>' +
     L.xp.toLocaleString('de-CH') +
     ' EP</b>' +
-    (nh > 1 ? ' (' + Math.floor(L.xp / nh).toLocaleString('de-CH') + ' je Held)' : '') +
+    (lootXpDone(L)
+      ? ' (schon verteilt)'
+      : nh > 1
+        ? ' (' + Math.floor(L.xp / nh).toLocaleString('de-CH') + ' je Held)'
+        : '') +
     '</p>' +
     (L.vals.length
       ? '<p class="lootv">Wertsachen (' +
@@ -198,6 +202,7 @@ Object.assign(XA, {
       bannerToast('Keine Gegner', 'Setze zuerst Gegner aus dem Bestiarium in einen Kampf.');
       return;
     }
+    L.foes = f.list;
     S.loot = L;
     S.lootSel = L.items[0] || null;
     paintCamp(true);
@@ -215,6 +220,7 @@ Object.assign(XA, {
     const L = S.loot;
     if (!L) return;
     const nh = lootHeroes();
+    L.filled = true;
     const rest = L.items
       .filter((k) => k !== S.lootSel)
       .map((k) => MAGIC_ITEMS[k].name)
@@ -226,11 +232,12 @@ Object.assign(XA, {
       );
     S.gPre = {
       to: 'all',
-      xp: Math.floor(L.xp / nh) || '',
+      xp: (!lootXpDone(L) && Math.floor(L.xp / nh)) || '',
       gm: Math.floor(L.gm / nh) || '',
       item: S.lootSel || '',
       text: rest.join(', '),
-      lootText: rest.join(', ')
+      lootText: rest.join(', '),
+      xpOf: L.foes
     };
     paintCamp(true);
     setTimeout(() => {
@@ -300,6 +307,7 @@ Object.assign(XA, {
     S.gPre = Object.assign({}, S.gPre || {}, {
       to: 'all',
       xp: Math.floor(F.xp / nh) || '',
+      xpOf: S.lastFoes,
       text: (S.gPre && S.gPre.text) || 'Sieg über ' + F.names
     });
     S.fightDone = null;
@@ -320,16 +328,31 @@ Object.assign(XA, {
 });
 /* Nach dem Verteilen: Vorbelegung und Beute leeren */
 const _gift0 = XA.gift;
+/* NT-26 (Nutzertest 24.12.): EP eines Kampfs nur einmal vorschlagen, ob über «EP verteilen» oder die gewürfelte Beute */
+function lootXpDone(L) {
+  return !!L?.foes?.length && S.xpDone === L.foes;
+}
 XA.gift = function () {
   S.gKeep = null;
+  const n0 = S.meta?.gifts?.at(-1)?.id,
+    xpOf = S.gPre?.xpOf;
   const r = _gift0.apply(this, arguments);
   /* Nutzertest 15.12.: Gegenstand nicht an alle – bleibt für einen Helden im Formular */
   const keep = S.gKeep;
   S.gKeep = null;
   S.gPre = keep;
+  const g = S.meta?.gifts?.at(-1),
+    sent = !!g && g.id !== n0;
+  if (sent && g.xp && xpOf) {
+    S.xpDone = xpOf;
+    if (xpOf === S.lastFoes) S.fightDone = null;
+  }
   if (!keep) {
-    S.loot = null;
-    S.lootSel = null;
+    /* gewürfelt, aber noch nicht übernommen: bleibt stehen, sonst wäre die Beute ohne Meldung weg */
+    if (sent && S.loot?.filled) {
+      S.loot = null;
+      S.lootSel = null;
+    }
   } else paintCamp(true);
   return r;
 };

@@ -1210,6 +1210,16 @@ XA.npcMiss = () => {
   orbPrompt('');
   hitFlush();
 };
+/* NT-35 (Nutzertest 24.12.): «Stich + Gift» mit Anteilen («5 Stich + 10 Gift»), wenn sie aus den Würfeln eindeutig sind.
+   Steht im Text der Schadensart, damit ältere App-Versionen es ebenfalls anzeigen. */
+function dtypeParts(dtype, dmg, groups, amt) {
+  const ty = String(dtype || '').split(/\s*\+\s*/),
+    g = (groups || []).map((x) => (x.sign || 1) * x.rolls.reduce((a, b) => a + b, 0));
+  if (ty.length !== 2 || !ty.every(Boolean)) return dtype;
+  const second = g.length === 2 ? g[1] : g.length === 1 && /^\d+\+\d*W/.test(String(dmg).replace(/\s/g, '')) ? g[0] : 0,
+    first = amt - second;
+  return second > 0 && first > 0 ? first + ' ' + ty[0] + ' + ' + second + ' ' + ty[1] : dtype;
+}
 /* MA68-12: Treffer einzeln nacheinander (eigene Schadensart, Kritisch, Zusatzeffekt), nie zu einem Sammeltreffer verschmolzen */
 function hitFlush() {
   const q = S.hitQ || [];
@@ -1259,7 +1269,7 @@ XA.npcHit = () => {
   const h = {
     by: o.name,
     amount: amt,
-    dtype: o.dtype,
+    dtype: dtypeParts(o.dtype, o.dmg, S.log[0]?.groups, amt),
     crit,
     atk: o.total,
     nat: o.nat,
@@ -1419,7 +1429,9 @@ function hitPrompt(h) {
       (hx.mix
         ? '<div class="chips"><label>Anderer Betrag <input id="hitAmt" type="number" min="0" max="' +
           esc(h.amount) +
-          '" step="1" inputmode="numeric"></label><button class="btn sm" data-act="hitApply" data-arg="own">Diesen eintragen</button></div>'
+          '"' +
+          (hx.own != null ? ' value="' + esc(hx.own) + '"' : '') +
+          ' step="1" inputmode="numeric"></label><button class="btn sm" data-act="hitApply" data-arg="own">Diesen eintragen</button></div>'
         : '') +
       (man
         ? '<p class="badc">⚠ Du hast nach diesem Treffer schon selbst ' +
@@ -1434,7 +1446,7 @@ function hitPrompt(h) {
       '" data-act="hitApply" data-arg="0.5">Halb (' +
       esc(Math.floor(h.amount / 2)) +
       ')</button><button class="btn' +
-      (hx.half || man ? ' ghost' : '') +
+      (hx.half || hx.own != null || man ? ' ghost' : '') +
       '" data-act="hitApply" data-arg="1">Voll (' +
       esc(h.amount) +
       ')</button></div></div>'
@@ -1447,7 +1459,7 @@ XA.hitApply = (t, a) => {
   if (
     !hitButtonOK(t, h) ||
     !ch ||
-    !['0', '0.5', '1', 'own'].includes(String(a)) ||
+    !(['0', '0.5', '1', 'own'].includes(String(a)) || (String(a) === '0.25' && t?.dataset?.uncanny)) ||
     !Number.isSafeInteger(h.amount) ||
     h.amount < 0
   )
@@ -1463,7 +1475,10 @@ XA.hitApply = (t, a) => {
     }
     a = own ? '1' : '0';
   }
-  if (t?.dataset?.uncanny && (String(a) !== '0.5' || derive(ch, S.hb).lv('rog') < 5 || h.atk == null || canAct(ch)))
+  if (
+    t?.dataset?.uncanny &&
+    (!['0.5', '0.25'].includes(String(a)) || derive(ch, S.hb).lv('rog') < 5 || h.atk == null || canAct(ch))
+  )
     return;
   S.hitPend = null;
   orbPrompt('');
@@ -1526,7 +1541,13 @@ XA.hitApply = (t, a) => {
       detail:
         h.by +
         (h.dtype ? ' · ' + h.dtype : '') +
-        (unc ? ' (Unglaubliches Ausweichen)' : own != null ? ' (Teilresistenz)' : +a < 1 ? ' (halbiert)' : ''),
+        (unc
+          ? ' (Unglaubliches Ausweichen' + (+a < 0.5 ? ' und Resistenz' : '') + ')'
+          : own != null
+            ? ' (Teilresistenz)'
+            : +a < 1
+              ? ' (halbiert)'
+              : ''),
       share: true
     });
     if (unc) commitChar(ch);
@@ -1605,6 +1626,7 @@ function dmgReqIncoming(p, r) {
     .sort((x, y) => y.t - x.t);
   const atk = w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) || w20[0];
   h.atk = atk ? atk.total : null;
+  h.a20 = !!atk && atk.crit === true;
   S.dmgQ = (S.dmgQ || []).concat([h]).slice(-100);
   if (!promptOpen()) dmgReqFlush();
 }
@@ -1639,6 +1661,19 @@ function dmgDoneAdd(key) {
   try {
     localStorage.setItem('hb_dmgdone_' + (S.camp || ''), JSON.stringify(d));
   } catch (e) {}
+}
+/* NT-29 (Nutzertest 24.12.): Lädt die SL bei offener Anfrage neu, bleibt der Rettungswurf des Gegners derselbe */
+function dmgSvr(key, r) {
+  const d = dmgDoneLoad(),
+    l = Array.isArray(d.r) ? d.r : [];
+  if (r === undefined) return l.find((x) => Array.isArray(x) && x[0] === key && nvPlain(x[1]))?.[1] || null;
+  if (r) {
+    d.r = l.concat([[key, r]]).slice(-50);
+    try {
+      localStorage.setItem('hb_dmgdone_' + (S.camp || ''), JSON.stringify(d));
+    } catch (e) {}
+  }
+  return r;
 }
 /* nach dem Beitritt: Anfragen aus den letzten 10 Minuten nachholen, aber nur solche nach dem ersten Start dieses Merkers */
 function dmgReqLate(r) {
@@ -1706,7 +1741,11 @@ function dmgReqFlush() {
   S.dmgPend = h;
   /* Nutzertest 15.12.: Rettungswurf des Gegners würfelt die SL – mit Bestiariumswert gleich digital */
   if (h.sv && h.svr === undefined)
-    h.svr = typeof npcSaveResult === 'function' ? npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null : null;
+    h.svr =
+      dmgSvr(h.k) ||
+      (typeof npcSaveResult === 'function'
+        ? dmgSvr(h.k, npcSaveResult('n:' + n.id, h.sv.ab, h.sv.dc, 'roll') || null)
+        : null);
   if (h.c) return condReqPrompt(h, n, q.length);
   const sg = dmgReqSuggest(h, n),
     cl = sg.notes;
@@ -1714,6 +1753,8 @@ function dmgReqFlush() {
   /* Vorschlag: der passende Standardknopf, sonst ein eigener Knopf mit dem errechneten Betrag (z. B. RW geschafft + Resistenz) */
   let sug = !sg.known && !sg.mod ? '' : Object.keys(std).find((k) => std[k] === sg.total) || 'adj';
   if (sug === 'x' && sg.total === 0 && !sg.mod && !(h.sv && h.svr)) sug = '';
+  /* NT-36: Angriff unter der RK (keine natürliche 20) – vorgeschlagen war trotzdem «Voll» */
+  if (!h.sv && h.atk != null && !h.a20 && n.ac && h.atk < n.ac) sug = 'x';
   h.adj = sg.total;
   const bc = (k) => (k === sug ? 'btn' : 'btn ghost');
   orbPrompt(
@@ -1804,13 +1845,28 @@ function condReqGo(h, a) {
   const n = dmgReqNpc(h),
     what = [condNames(condKeys(h.c.l)), h.c.x].filter(Boolean).join(' · '),
     ok = a === 'cok';
-  if (n && !ok)
+  const gone = !!(
+    n &&
+    !ok &&
+    h.c.e &&
+    !(S.combat.effects || []).some((e) => e.id === h.c.e && e.src === h.src && !e.tgt)
+  );
+  const saved =
+    !n ||
+    ok ||
     condApply(
       { effId: h.c.e, spell: h.c.s, conds: condKeys(h.c.l), fx: h.c.x, dur: h.c.d, tgt: 'n:' + n.id, label: h.label },
       n,
       h.src,
       what
     );
+  /* NT-17: nicht gespeichert → Anfrage bleibt offen (wie GT-03); Zauber schon beendet → ehrlich als wirkungslos melden */
+  if (!saved && !gone) {
+    S.dmgPend = null;
+    orbPrompt('');
+    bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
+    return;
+  }
   if (n)
     pushLog({
       label: h.label + ' (' + h.by + ')',
@@ -1820,7 +1876,9 @@ function condReqGo(h, a) {
         ': ' +
         h.sv.ab +
         '-Rettungswurf ' +
-        (ok ? 'geschafft' + (h.c.k ? ' – ' + h.c.k : '') : 'misslungen' + (what ? ' – ' + what : '')),
+        (ok
+          ? 'geschafft' + (h.c.k ? ' – ' + h.c.k : '')
+          : 'misslungen' + (gone ? ' – wirkungslos, der Zauber ist schon beendet' : what ? ' – ' + what : '')),
       share: true
     });
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);

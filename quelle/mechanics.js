@@ -333,6 +333,11 @@ XA.scRes = (t, a) => {
     return;
   if (a === 'sl') {
     const live = new Set(damageTableTargets().map((x) => x.key));
+    /* NT-16: auch «Gegner ohne Werte» (keine TP hinterlegt) kann das einzelne Ziel sein, wie in dmgTgtAsk */
+    if (!o.areaKeys && o.tgt)
+      order()
+        .filter((x) => x.key === o.tgt && x.npc && !(x.hpMax && +x.hp <= 0))
+        .forEach((x) => live.add(x.key));
     const keys = o.areaKeys ? o.areaKeys.filter((k, i) => $('#scArea' + i)?.value === 'sl') : [o.tgt];
     if (!keys.length || keys.length > Math.min(o.areaMax || 1, 25) || keys.some((k) => !live.has(k))) {
       bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + Math.min(o.areaMax || 1, 25) + ' Gegner.');
@@ -511,7 +516,7 @@ function condApply(o, n, src, what) {
       log: clog(c, n.name + ': ' + o.label + (what ? ' – ' + what : ''))
     })
   );
-  return true;
+  return S.combat !== c; /* unverändert: nicht gespeichert (z. B. Stand nach dem Wiederverbinden noch unvollständig) */
 }
 
 /* ---- 2. Zustand des Ziels beim Gegnerangriff ---- */
@@ -684,6 +689,7 @@ function hasEvasion(c) {
   return !!(c.lv && (c.lv('rog') >= 7 || c.lv('mon') >= 7));
 }
 function shieldInfo(ch, c, h) {
+  if (ch.play.raging) return null; /* im Kampfrausch wird nicht gezaubert */
   if (!h || h.atk == null || h.nat === 20 || !c.spell || !(c.spell.byId || {}).shield || (ch.play.fx || {}).shield)
     return null;
   const s = getSpell('shield', S.hb);
@@ -740,7 +746,7 @@ function hitExtras(h, ch) {
   try {
     c = derive(ch, S.hb);
   } catch (e) {
-    return { html: '', half: '', mix: '' };
+    return { html: '', half: '', mix: '', own: null };
   }
   const out = [];
   let half = '';
@@ -754,6 +760,14 @@ function hitExtras(h, ch) {
   if (res.length && cov) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
   else if (res.length)
     mix = res[0][1] + ': nur der Anteil ' + res.map(([t]) => t).join(' und ') + ' zählt halb. Den Anteil nennt die SL';
+  /* NT-35: Anteile stehen in der Schadensart und ergeben den ganzen Treffer – dann rechnet die App */
+  let own = null;
+  const pt = types.map((x) => /^(\d+) (.+)$/.exec(x)).filter(Boolean);
+  if (mix && pt.length === types.length && pt.reduce((s, m) => s + +m[1], 0) === h.amount) {
+    const hit = (ty) => res.some(([t]) => ty.toLowerCase().includes(t.toLowerCase()));
+    own = pt.reduce((s, m) => s + (hit(m[2]) ? Math.floor(+m[1] / 2) : +m[1]), 0);
+    mix = res[0][1] + ': ' + res.map(([t]) => t).join(' und ') + ' zählt halb, zusammen ' + own;
+  }
   const sh = shieldInfo(ch, c, h);
   if (sh)
     out.push(
@@ -764,15 +778,20 @@ function hitExtras(h, ch) {
         '</button>'
     );
   if (c.lv && c.lv('rog') >= 5 && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
+    /* RK-06: zuerst das Ausweichen, dann die Resistenz (21 → 10 → 5) */
     out.push(
-      '<button class="btn sm ghost" data-act="hitApply" data-arg="0.5" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen (' +
-        Math.floor(h.amount / 2) +
+      '<button class="btn sm ghost" data-act="hitApply" data-arg="' +
+        (half ? '0.25' : '0.5') +
+        '" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen' +
+        (half ? ' mit Resistenz' : '') +
+        ' (' +
+        Math.floor(h.amount / (half ? 4 : 2)) +
         ')</button>'
     );
   if (silhouetteItem(ch, c, h))
     out.push('<button class="btn sm ghost" data-act="hitSilhouette">Mantel: Treffer abwehren (SL)</button>');
   if (h.rider) out.push('<span class="hint">Danach: ' + esc(riderShort(h.rider)) + '</span>');
-  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half, mix };
+  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half, mix, own };
 }
 XA.hitShield = (t) => {
   const h = S.hitPend;

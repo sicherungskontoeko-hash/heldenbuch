@@ -40,7 +40,7 @@ function ynConfirm(m) {
 }
 window.confirm = ynConfirm;
 /* Führt einen Klick aus; bei offener Rückfrage Dialog zeigen und mit der Antwort wiederholen */
-function ynRun(run, ans) {
+function ynRun(run, ans, act = undoPending && undoPending.act) {
   const prev = YN.ctx,
     prevAns = YN.ans;
   const x = (YN.ctx = { sig: ynSig(), asked: null, ans: ans || [] });
@@ -66,7 +66,11 @@ function ynRun(run, ans) {
   if (!x.asked) return;
   /* Rückfrage unterwegs abgefangen und danach weitergearbeitet: nicht wiederholen, sonst würde etwas doppelt geschehen */
   if (!thrown && ynSig() !== x.sig) return console.warn('Rückfrage übersprungen:', x.asked);
-  ynShow(x.asked, (a) => ynRun(run, x.ans.concat({ m: x.asked, a })));
+  ynShow(x.asked, (a) => {
+    /* NT-19: die Antwort führt die Handlung erst aus – sonst fehlte der Schritt bei ↶ und «Zug zurückspulen» */
+    if (act) undoBefore(act);
+    ynRun(run, x.ans.concat({ m: x.asked, a }), act);
+  });
 }
 /* Frage, deren Antwort erst nach einer bereits geschehenen Wirkung gebraucht wird (z. B. «War der neue Wurf erfolgreich?»):
    kein Wiederholen, sondern Dialog zeigen und mit der Antwort fortfahren. Ist window.confirm ersetzt (Einbettung, Tests),
@@ -76,7 +80,11 @@ function ynLater(m, cont) {
     return cont(
       window.confirm === ynConfirm ? YN.native(String(m) + '\n\nOK = Ja · Abbrechen = Nein') : window.confirm(m)
     );
-  ynShow(m, (a) => ynRun(() => cont(a)));
+  const act = undoPending && undoPending.act;
+  ynShow(m, (a) => {
+    if (act) undoBefore(act);
+    ynRun(() => cont(a), null, act);
+  });
 }
 /* Nach einem Neuaufbau der Ansicht: derselbe Knopf (gleiche Aktion, gleiches Argument, gleicher Pfad) im aktuellen DOM */
 function ynTwin(t) {

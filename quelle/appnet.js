@@ -157,6 +157,7 @@ class HbMqtt {
     this.subs = new Map();
     this.unsubT = new Map();
     this.queue = new Map();
+    this.unack = new Map(); /* gesendet, aber vom Server noch nicht zurückgemeldet */
     this.state = 'offline';
     this.listeners = new Set();
     this.buf = new Uint8Array(0);
@@ -223,6 +224,7 @@ class HbMqtt {
       clearInterval(this.ping);
       if (this.ws === ws) {
         this.ws = null;
+        this.requeue();
         this.setState('offline');
         if (this.want) this.later();
       }
@@ -342,6 +344,7 @@ class HbMqtt {
         if (qos === 1) this.send(new Uint8Array([0x40, 2, id[0], id[1]]));
       }
       const msg = new TextDecoder().decode(body.slice(p));
+      if (this.unack.get(topic)?.[0] === msg) this.unack.delete(topic); /* Echo: der Server hat es */
       this.dispatch(topic, msg);
     }
   }
@@ -411,14 +414,24 @@ class HbMqtt {
     this.flushTimer = null;
     if (this.state !== 'online') return;
     for (const [topic, entry] of this.queue) {
-      if (this.pub(topic, ...entry) && this.queue.get(topic) === entry) this.queue.delete(topic);
+      if (this.pub(topic, entry[0], entry[1]) && this.queue.get(topic) === entry) {
+        this.queue.delete(topic);
+        if (entry[2]) this.unack.set(topic, entry);
+      }
     }
     if (this.queue.size) this.flushTimer = setTimeout(() => this.flushQueue(), 1000);
   }
-  publish(topic, payload, retain) {
+  /* NT-28 (Nutzertest 24.12.): Auf einer tauben Leitung («Online», aber nichts kommt durch) gingen Zugwechsel und Wirkungen
+     verloren. Was der Server nicht zurückgemeldet hat, wird nach dem Abriss wie ohne Netz Geschriebenes erneut gesendet. */
+  requeue() {
+    for (const [topic, entry] of this.unack)
+      if (!this.queue.has(topic) && this.subs.has(topic)) this.queue.set(topic, entry);
+    this.unack.clear();
+  }
+  publish(topic, payload, retain, keep) {
     // Keep the latest retained write per topic, even if a previous attempt failed.
     // A successful WebSocket send is NOT a broker delivery acknowledgement (QoS 0).
-    const entry = [payload, retain];
+    const entry = [payload, retain, !!keep];
     this.queue.set(topic, entry);
     this.start();
     if (this.state === 'online') this.flushQueue();
@@ -446,6 +459,7 @@ HbMqtt.prototype.drop = function () {
   clearInterval(this.ping);
   clearTimeout(this.probeT);
   this.ws = null;
+  this.requeue();
   this.setState('offline');
   if (this.want) this.later();
 };
@@ -572,7 +586,13 @@ function hbDoc(path) {
       if (opts?.cache !== false) HB_CACHE.set(path, value);
       return hbRetainedWrite(path, async () => {
         const t = await hbTopic(path);
-        HBNET.publish(t.topic, await hbSeal(t.key, value, hbHpContext(path, t.topic)), true);
+        /* nur der Kampfstand: Rundenstand (N-06), TP-Buchungen und Spielerdokument haben eigene Wege */
+        HBNET.publish(
+          t.topic,
+          await hbSeal(t.key, value, hbHpContext(path, t.topic)),
+          true,
+          /\/state\/combat$/.test(path)
+        );
       });
     },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */

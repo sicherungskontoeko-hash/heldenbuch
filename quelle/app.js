@@ -739,6 +739,11 @@ function sampleChar() {
 }
 
 /* ---------- Würfeln ---------- */
+function innateSpell(c) {
+  const id = S.atkSpell,
+    cls = id ? spellCtx(c, id).cls : null;
+  return id ? cls === 'sor' : (c.char.multi || []).length === 0;
+}
 function parseKind(k) {
   const p = String(k || 'check').split(':');
   return { type: p[0], ab: p[1] || null, skill: p[2] || null, prof: +(p[3] || 0) };
@@ -813,7 +818,8 @@ function rollState(kind, ch = cur()) {
     const fx = P.fx || {};
     if (k.type === 'attack' && fx.aim && !offTurn()) adv.push('Ruhiges Zielen');
     if (k.type === 'attack' && c.lv('bar') >= 2 && fx.reckless && k.ab === 'str') adv.push('Tollkühner Angriff');
-    if (k.type === 'attack' && fx.innate && k.ab === 'spell') adv.push('Angeborene Zauberei');
+    /* RK-04: nur Zauber des Zauberers; ohne bekannten Zauber gilt es, wenn die Klasse allein ist */
+    if (k.type === 'attack' && fx.innate && k.ab === 'spell' && innateSpell(c)) adv.push('Angeborene Zauberei');
   }
   if (typeof tgtMods === 'function') {
     const tm = tgtMods(k);
@@ -1225,6 +1231,7 @@ function weaponAttack(ch, i, o = {}) {
     return;
   if (o.trueStrike)
     a = Object.assign({}, a, {
+      tsMod: o.trueStrike.mod /* RK-07: Umwerfen und Streifen rechnen mit dem Attribut des Angriffswurfs */,
       atk: a.atk - c.mod[a.ab] + o.trueStrike.mod,
       dmod: a.dmod - c.mod[a.ab] + o.trueStrike.mod,
       atkParts: ['Treffsicherheit: ' + AB_K[o.trueStrike.ab] + ' ' + sgn(o.trueStrike.mod)].concat(
@@ -1376,6 +1383,19 @@ function dpDiscard(d, notify = false) {
       'Held, Raum, Kampf oder Dialog wurde gewechselt. Verbrauchte Aktionen bleiben verbraucht.'
     );
   return false;
+}
+/* RK-01 (Regelprüfung 24.12., SRD 5.2.1): Göttliches Niederstrecken ist ein Zauber (nicht im Kampfrausch, nicht in Tiergestalt
+   vor Tierzauber, Druide 18) und gilt für Nahkampfwaffen, auch geworfene */
+const MELEE_TOUCH = new Set(['shocking-grasp', 'chill-touch', 'vampiric-touch', 'flame-blade']);
+/* Die Waffe oder Hand schlägt zu, nicht der Wirkende: Abstand zum Ziel unbekannt */
+const MELEE_SPELL = new Set(['spiritual-weapon', 'arcane-hand', 'arcane-sword', 'conjure-fey']);
+const spCmeHtml = (P) =>
+  P.fx && P.fx.cme
+    ? '<label class="chk"><input type="checkbox" id="spCme" checked> Niedere Elementare: Ziel in deiner 4,5-m-Emanation</label>'
+    : '';
+function smiteOK(ch, c, a) {
+  const P = ch.play;
+  return c.lv('pal') >= 2 && (!a.ranged || !!a.thrownMelee) && !P.raging && (!P.ws || c.lv('dru') >= 18);
 }
 function dpSameTurn(d, ch) {
   return !d.leftTurn && (!d.turnRef || (d.turnRef === turnSt(ch) && d.turnKey === turnKeyNow(ch)));
@@ -1715,7 +1735,7 @@ function renderDmgPrompt() {
     );
   }
   let smite = '';
-  if (!late && c.lv('pal') >= 2 && !a.ranged) {
+  if (!late && smiteOK(ch, c, a)) {
     const lv = slotLevels(c, getSpell('divine-smite'));
     const free = c.res.find((r) => r.k === 'smite');
     const freeLeft = free ? free.max - (+P.res.smite || 0) : 0;
@@ -1751,19 +1771,24 @@ function renderDmgPrompt() {
   if (fxP.raging && a.rage) fx.push('Kampfrausch +' + c.rageDmg);
   if (a.mastery && MASTERY[a.mastery]) fx.push('Meisterschaft ' + MASTERY[a.mastery][0]);
   if (d.ts) fx.push('Treffsicherheit');
-  if (c.lv('pal') >= 11 && !a.ranged) fx.push('Strahlende Schläge');
+  if (c.lv('pal') >= 11 && (!a.ranged || a.thrownMelee)) fx.push('Strahlende Schläge');
   orbPrompt(
     '<div class="pr resolution-card dp-card' +
       (d.crit ? ' crit' : '') +
       '"><b>' +
       esc(a.name) +
       ': ' +
-      (d.crit ? 'Kritischer Treffer! ' : '') +
+      (d.crit && !(d.autoCrit && !d.crit0) ? 'Kritischer Treffer! ' : '') +
       'Angriff ' +
       d.total +
       '</b><p>' +
       (d.crit
-        ? 'Alle Schadenswürfel werden verdoppelt.'
+        ? d.autoCrit && !d.crit0
+          ? /* NT-36: gelähmt oder bewusstlos heisst kritisch, wenn der Angriff trifft – nicht automatisch getroffen */
+            'Trifft das die RK des Ziels? ' +
+            slTag() +
+            ' Wenn ja, ist es ein kritischer Treffer (Ziel gelähmt oder bewusstlos).'
+          : 'Alle Schadenswürfel werden verdoppelt.'
         : d.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag() + '') +
@@ -1888,14 +1913,15 @@ function dmgRoll(ch) {
     once.push('sneak');
   }
   if (fxP.fx && fxP.fx.hm && d.hm !== false && markOk(fxP, 'hm', d.tgt))
-    parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
-  if (fxP.fx && fxP.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst' });
+    parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers', ty: 'Energie' });
+  if (fxP.fx && fxP.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst', ty: 'Gleissend' });
   for (const [k, R] of Object.entries(RIDERS))
     if (fxP.fx && fxP.fx[k] && (k !== 'ewpn' || a.idx !== undefined) && d['r_' + k] !== false)
-      parts.push({ n: R.n(+fxP.fx[k + '_L'] || 1), s: R.s, tag: R.tag });
+      parts.push({ n: R.n(+fxP.fx[k + '_L'] || 1), s: R.s, tag: R.tag, ty: R.ty });
   if (fxP.fx && fxP.fx.hex && d.hex !== false && markOk(fxP, 'hex', d.tgt))
-    parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)' });
-  if (c.lv('pal') >= 11 && !a.ranged) parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge' });
+    parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)', ty: 'nekrotisch' });
+  if (c.lv('pal') >= 11 && (!a.ranged || a.thrownMelee))
+    parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge', ty: 'Gleissend' });
   let smiteNote = '';
   const hxGroups = new Set();
   let hxJudged = null;
@@ -1946,8 +1972,7 @@ function dmgRoll(ch) {
     const sp = getSpell('divine-smite'),
       free = c.res.find((r) => r.k === 'smite');
     const valid =
-      c.lv('pal') >= 2 &&
-      !a.ranged &&
+      smiteOK(ch, c, a) &&
       sp &&
       (d.smite === 'free'
         ? free && (+P.res.smite || 0) < free.max
@@ -1973,7 +1998,7 @@ function dmgRoll(ch) {
       P.slots[lvl] = (+P.slots[lvl] || 0) + 1;
       smiteNote = ' · Platz Grad ' + lvl + ' für Niederstrecken verbraucht';
     }
-    parts.push({ n: 1 + lvl + (d.fiend ? 1 : 0), s: 8, tag: 'Niederstrecken' });
+    parts.push({ n: 1 + lvl + (d.fiend ? 1 : 0), s: 8, tag: 'Niederstrecken', ty: 'Gleissend' });
     if (typeof tSpend === 'function') tSpend(ch, 'b', 'Göttliches Niederstrecken', true);
     if (d.smite !== 'free' && !offTurn()) turnSt(ch).slotSpell = true;
   }
@@ -2046,6 +2071,24 @@ function dmgRoll(ch) {
       ? { manual: true }
       : { tooth: toothAmount, other: Math.max(0, r.total - toothAmount) }
     : null;
+  /* RK-03 (Regelprüfung 24.12.): die SL bekommt die Schadensart, bei Zusatzwürfeln je Art getrennt. Vorher kam nur die Summe an,
+     Verwundbarkeit und Resistenz blieben ohne Hinweis. */
+  const dice = parts.filter((p) => p.n && p.s),
+    typed = {};
+  let sendType = a.dtype || '',
+    sendSplit = split;
+  if (dice.some((p) => p.ty) && !split) {
+    if (!r.real && a.dtype && r.groups.length === dice.length) {
+      dice.forEach((p, i) => {
+        if (p.ty) typed[p.ty] = (typed[p.ty] || 0) + r.groups[i].rolls.reduce((x, y) => x + y, 0);
+      });
+      const extra = Object.entries(typed).map(([type, amount]) => ({ type, amount })),
+        own = r.total - extra.reduce((x, p) => x + p.amount, 0);
+      if (own >= 0 && S.meta?.dm && !isDM() && onlineFight())
+        sendSplit = { parts: [{ type: a.dtype, amount: own }, ...extra] };
+    }
+    sendType = '';
+  } else if (split) sendType = '';
   if (fastEligible) ch.play.hxFast.ready = false;
   S.dp = null;
   commit();
@@ -2058,7 +2101,9 @@ function dmgRoll(ch) {
       : null;
   const apply = () => {
     if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
-      applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, split, undefined, { weaponDamage: true });
+      applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, sendSplit, sendType || undefined, {
+        weaponDamage: true
+      });
     else {
       if (follow) follow();
       orbPrompt(mast.prompt || '');
@@ -2168,7 +2213,7 @@ function spellAttack(ch, s, count, expr, tail, note, atk, options = {}) {
     camp: S.camp,
     concRef: s.conc && ch.play.conc?.id === s.id ? ch.play.conc : null,
     phase: 'next',
-    kind: options.kind || 'attack:spell',
+    kind: options.kind || '' /* leer: saAttack entscheidet Nah- oder Fernkampf nach dem Zauber (RK-02) */,
     dtype: options.dtype || '',
     ice: s.id === 'ice-knife' ? S.iceKnife : null
   };
@@ -2321,19 +2366,34 @@ function saAttack() {
   o.phase = 'rolling';
   o.tgt = tgt;
   S.lastAttack = null;
-  const total = d20(o.atk ?? c.spell.atk, lbl, {
-    kind: o.kind || 'attack:spell',
-    crit: 20,
-    hxAdv: focus ? 'Fokussierter Schlag' : null
-  });
+  /* RK-02 (Regelprüfung 24.12.): Zauberangriffe im Nahkampf sind keine Fernkampfangriffe; Berührung heisst immer in 1,5 m */
+  const touch = MELEE_TOUCH.has(o.sid),
+    dist0 = S.atkDist;
+  S.atkSpell = o.sid || '';
+  if (touch) S.atkDist = 'near';
+  let total, touchCrit;
+  try {
+    total = d20(o.atk ?? c.spell.atk, lbl, {
+      kind: o.kind || (touch || MELEE_SPELL.has(o.sid) ? 'attack:spell:melee' : 'attack:spell'),
+      crit: 20,
+      hxAdv: focus ? 'Fokussierter Schlag' : null
+    });
+    touchCrit = touch && tgtAutoCrit(o);
+  } finally {
+    S.atkSpell = '';
+    S.atkDist = dist0;
+  }
   if (total === null) {
     S.sa = null;
     return;
   }
+  const crit0 = !!S.lastAttack?.crit;
+  if (touchCrit && S.lastAttack && !S.lastAttack.fumble) S.lastAttack.crit = true; /* gelähmt oder bewusstlos, 1,5 m */
   if (focus) commitChar(ch, false);
   if (['hx_mind', 'hx_mind_force'].includes(o.sid)) (o.hxPulseTargets ||= []).push(o.tgt);
   const la = S.lastAttack || {};
   o.crit = !!la.crit;
+  o.autoCrit = !!touchCrit && !crit0;
   o.fumble = !!la.fumble;
   o.phase = 'result';
   o.total = total;
@@ -2506,12 +2566,14 @@ function renderSaResult(o) {
       esc(o.name) +
       (o.count > 1 ? ' · ' + o.k + ' von ' + o.count : '') +
       ': ' +
-      (o.crit ? 'Kritischer Treffer! ' : '') +
+      (o.crit && !o.autoCrit ? 'Kritischer Treffer! ' : '') +
       'Angriff ' +
       o.total +
       '</b><p>' +
       (o.crit
-        ? 'Die Schadenswürfel werden verdoppelt.'
+        ? o.autoCrit
+          ? 'Trifft das die RK des Ziels? ' + slTag() + ' Wenn ja, ist es ein kritischer Treffer.'
+          : 'Die Schadenswürfel werden verdoppelt.'
         : o.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag()) +
@@ -2528,6 +2590,7 @@ function renderSaResult(o) {
           BURST_TYPES.map((x) => '<option>' + esc(x) + '</option>').join('') +
           '</select></label>'
         : '') +
+      spCmeHtml(cur().play) +
       hxMindHitHtml(o) +
       fcAttackItemHtml(cur(), o.attackRoll, 'spell') +
       '<div class="chips end"><button class="btn ghost" data-act="saCancel">Abbrechen</button><button class="btn ghost" data-act="saMiss">Verfehlt</button><button class="btn" data-act="saHit"' +
@@ -2632,6 +2695,12 @@ function saHit() {
     base += '+1W6';
     add.push('Verhexen');
     extraTypes.push('nekrotisch');
+  }
+  /* RK-05: Niedere Elementare beschwören gilt für jeden Angriff in der Emanation, auch mit Zaubern */
+  if (P.fx && P.fx.cme && $('#spCme')?.checked) {
+    base += '+' + RIDERS.cme.n(+P.fx.cme_L || 1) + 'W8';
+    add.push(RIDERS.cme.tag);
+    extraTypes.push(RIDERS.cme.ty);
   }
   const expr = o.crit ? base.replace(/(\d+)W(\d+)/g, (m, n, d) => 2 * n + 'W' + d) : base;
   const r = rollExpr(expr),
@@ -8180,10 +8249,16 @@ function orbAttack() {
   if (o.tgt) o.seen.push(o.tgt);
   o.phase = 'rolling';
   S.lastAttack = null;
-  const total = d20(o.atk ?? spellCtx(c, 'chromatic-orb').atk, 'Chromatische Kugel · ' + who + ': Angriff', {
-    kind: 'attack:spell',
-    crit: 20
-  });
+  S.atkSpell = 'chromatic-orb';
+  let total;
+  try {
+    total = d20(o.atk ?? spellCtx(c, 'chromatic-orb').atk, 'Chromatische Kugel · ' + who + ': Angriff', {
+      kind: 'attack:spell',
+      crit: 20
+    });
+  } finally {
+    S.atkSpell = '';
+  }
   if (total === null) {
     S.orb = null;
     orbPrompt('');
@@ -8208,7 +8283,9 @@ function orbAttack() {
         : o.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag()) +
-      '</p><div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"' +
+      '</p>' +
+      spCmeHtml(ch.play) +
+      '<div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"' +
       (o.fumble ? ' disabled' : '') +
       '>' +
       (o.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') +
@@ -8253,7 +8330,16 @@ function orbHit(t) {
   if (!orbOwner(o) || !orbButtonOK(t, o) || o.phase !== 'result' || o.fumble) return;
   o.phase = 'applying';
   const crit = !!o.crit,
-    r = rollExpr((crit ? o.n * 2 : o.n) + 'W8');
+    P = cur().play,
+    /* RK-05: Mal des Jägers, Verhexen und Niedere Elementare zählen auch bei der Kugel */
+    plus = [];
+  if (P.fx && P.fx.hm && markOk(P, 'hm', o.tgt || ''))
+    plus.push([1, derive(cur(), S.hb).lv('ran') >= 20 ? 10 : 6, 'Energie', 'Mal des Jägers']);
+  if (P.fx && P.fx.hex && markOk(P, 'hex', o.tgt || '')) plus.push([1, 6, 'nekrotisch', 'Verhexen']);
+  if (P.fx && P.fx.cme && $('#spCme')?.checked)
+    plus.push([RIDERS.cme.n(+P.fx.cme_L || 1), 8, RIDERS.cme.ty, RIDERS.cme.tag]);
+  const f = crit ? 2 : 1,
+    r = rollExpr([[o.n, 8], ...plus].map(([n, s]) => n * f + 'W' + s).join('+'));
   if (r.invalid) {
     S.orb = null;
     orbPrompt('');
@@ -8275,16 +8361,30 @@ function orbHit(t) {
     crit,
     groups: r.groups,
     total: r.total,
-    detail: r.detail + (o.dtype ? ' · ' + o.dtype : '') + tail + (r.real ? ' · Pasch manuell bestätigen.' : ''),
+    detail:
+      r.detail +
+      (o.dtype ? ' · ' + o.dtype : '') +
+      (plus.length ? ' · inkl. ' + plus.map((x) => x[3]).join(', ') : '') +
+      tail +
+      (r.real ? ' · Pasch manuell bestätigen.' : ''),
     sides: 8,
     nat: r.total,
     pairVals: pairs,
     cid: o.cid
   });
+  const split =
+    plus.length && !r.real && r.groups?.length === plus.length + 1
+      ? {
+          parts: r.groups.map((g, i) => ({
+            type: i ? plus[i - 1][2] : o.dtype || '',
+            amount: g.rolls.reduce((a, b) => a + b, 0)
+          }))
+        }
+      : null;
   const after = () => orbAfterDamage(o, pairs, !!r.real);
   const apply = () =>
     o.tgt?.startsWith('n:') && onlineFight()
-      ? applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, null, o.dtype)
+      ? applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, split, plus.length ? undefined : o.dtype)
       : after();
   /* B-01 (Grossaudit): wie beim Waffenangriff */
   if (
@@ -9764,6 +9864,8 @@ function paintCamp() {
       chg = boxHtml(dmt, dmTools()) || chg;
   }
   checkMercy();
+  const an = $('#advAns');
+  if (an && typeof advAnsHtml === 'function' && an.innerHTML !== advAnsHtml()) an.innerHTML = advAnsHtml();
   const b = $('#partyBox');
   if (b) chg = boxHtml(b, partyHtml()) || chg;
   const c = $('#campStat');
@@ -11117,7 +11219,9 @@ function hpAcceptCombat(incoming) {
   if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
   if (S.combat && S.combat.active && (!prev || !prev.active || prev.id !== S.combat.id)) {
     if (!S.myInit || S.myInit.cid !== S.combat.id) {
-      if (!(typeof initCall === 'function' && initCall())) bannerToast('Kampf beginnt!', 'Würfelt Initiative.');
+      /* NT-31: nicht bei der SL, die ihn selbst begonnen oder neu geladen hat (die Meldung lag über der Kampfliste) */
+      if (!(typeof initCall === 'function' && initCall()) && !isDM() && !slBakGet(S.camp))
+        bannerToast('Kampf beginnt!', 'Würfelt Initiative.');
     }
   }
   paintCamp();
@@ -12652,7 +12756,9 @@ document.addEventListener('click', (ev) => {
         return;
       }
       /* D-10 (Grossaudit): Inventar und Gold bleiben, darum die Startpakete von vor dem Bearbeiten wiederherstellen */
-      const kits = ['cls', 'bg'].filter((s) => (c0.startKit || {})[s] !== (e.snap.startKit || {})[s]);
+      const kits = ['cls', 'bg'].filter(
+        (s) => (e.kit || {})[s] || (c0.startKit || {})[s] !== (e.snap.startKit || {})[s]
+      ); /* NT-18: auch über einen Umweg zurück zum selben Paket */
       kits.forEach((s) => kitUndo(c0, s));
       const KEEP = ['id', 'play', 'items', 'inv', 'coins', 'comps', 'xp', 'notes', 'updated'];
       for (const k of Object.keys(c0)) if (!KEEP.includes(k)) delete c0[k];
@@ -13112,6 +13218,10 @@ document.addEventListener('click', (ev) => {
         /* NT-15 (Nutzertest 24.12.): Tatendrang über den Punkt verbrauchte nur die Nutzung, die Aktion blieb verbraucht */
         if (path === 'res.as' && v === was + 1 && inFight(ch) && !offTurn() && !turnSt(ch).aSurge)
           return turnRun(ch, 'f:surge');
+        /* NT-37 (zwei Tester): ebenso Tiergestalt (ohne Formwahl) und Bardische Inspiration (ohne Empfänger) */
+        if (path === 'res.ws' && v === was + 1 && !P.ws && !offTurn()) return turnRun(ch, 'f:wshape');
+        if (path === 'res.insp' && v === was + 1 && inFight(ch) && !offTurn() && !turnSt(ch).b)
+          return turnRun(ch, 'f:binsp');
         P.res[path.slice(4)] = v;
         /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
         if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)

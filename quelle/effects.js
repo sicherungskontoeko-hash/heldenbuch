@@ -957,12 +957,17 @@ function effBadges(key, lead) {
         ' · ' +
         esc(r.name) +
         (canRoll(r)
-          ? r.tgt.startsWith('p:')
+          ? /* NT-33: nach dem Würfeln ist der passende Knopf hervorgehoben */
+            r.tgt.startsWith('p:')
             ? '<button class="btn sm" data-act="remRoll" data-arg="' + esc(r.id) + '">Würfeln</button>'
             : remNpcButton(r) +
-              '<button class="btn sm" data-act="remRes" data-arg="' +
+              '<button class="btn sm' +
+              (remNpcRolls.get(remNpcKey(r))?.save === 'fail' ? ' ghost' : '') +
+              '" data-act="remRes" data-arg="' +
               esc(r.id) +
-              '" data-ok="1">Geschafft</button><button class="btn sm ghost" data-act="remRes" data-arg="' +
+              '" data-ok="1">Geschafft</button><button class="btn sm' +
+              (remNpcRolls.get(remNpcKey(r))?.save === 'fail' ? '' : ' ghost') +
+              '" data-act="remRes" data-arg="' +
               esc(r.id) +
               '" data-ok="0">Misslungen</button>'
           : '') +

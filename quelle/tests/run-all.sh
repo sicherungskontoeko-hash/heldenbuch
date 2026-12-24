@@ -268,6 +268,9 @@ run "Grossaudit 23.12.: Schwere Waffen, Kerbe, Paktklinge, Todesrettungswurf, Du
 run "Grossaudit 23.12.: Beute und Schadensanfrage überstehen taube Leitung und Neuladen, SL ohne Helden (grossaudit-netz.test.js)" node tests/grossaudit-netz.test.js
 run "Paket vor dem Spielabend 24.12.: Ziel nachfragen, SL würfelt bei Zuständen, Rast im Kampf, Rückgängig, Tierwerte (vor-spielabend.test.js)" node tests/vor-spielabend.test.js
 run "Nutzertest 24.12. am Tisch: Konzentration und ↶, Trefferfrage, Meisterschaft, Todesrettung, Rast, Tatendrang (nutzertest-kampf.test.js)" node tests/nutzertest-kampf.test.js
+run "Nutzertest 24.12.: Beute, Handouts, Ansagen im Abenteuer (nutzertest-abenteuer.test.js)" node tests/nutzertest-abenteuer.test.js
+run "Nutzertest 24.12.: taube Leitung, Rettungswurf und Name der SL (nutzertest-netz.test.js)" node tests/nutzertest-netz.test.js
+run "Regelprüfung 24.12. nach SRD 5.2.1: Niederstrecken, Nahkampfzauber, Schadensart an die SL, Resistenz und Ausweichen (regelpruefung.test.js)" node tests/regelpruefung.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js

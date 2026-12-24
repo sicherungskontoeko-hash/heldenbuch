@@ -806,7 +806,11 @@ document.addEventListener(
                   g.xp && g.xp + ' EP',
                   g.gm && g.gm + ' GM',
                   g.item && MAGIC_ITEMS[g.item] && MAGIC_ITEMS[g.item].name,
-                  g.text && (g.text.length > 90 ? g.text.slice(0, 90).replace(/\s\S*$/, '') + ' …' : g.text)
+                  g.text &&
+                    (g.text.length > 90 ? g.text.slice(0, 90).replace(/\s\S*$/, '') + ' …' : g.text).replace(
+                      /\n+/g,
+                      ', '
+                    )
                 ]
                   .filter(Boolean)
                   .join(', ')
