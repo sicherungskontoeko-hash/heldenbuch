@@ -114,8 +114,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await rlSL();
   ok = await until(SL, () => (S.dmgQ || []).some((h) => h.label === 'Kurzschwert'), 10000);
   T('GT-05: offene Anfrage ist nach Neuladen der SL wieder da', ok, await SL.evaluate(() => S.dmgQ));
-  await SL.evaluate(() => { const b = document.querySelector('#prompt [data-act="dmgReq"][data-arg="x"]'); if (b) b.click(); });
-  await until(SL, () => !(S.dmgQ || []).length, 5000);
+  /* seit NT-66 liegt die älteste Anfrage zuoberst (vorher die neueste): alle offenen erledigen */
+  for (let i = 0; i < 40 && (await SL.evaluate(() => (S.dmgQ || []).length)); i++) {
+    await SL.evaluate(() => { S.dmgLock = 0; const b = document.querySelector('#prompt [data-act="dmgReq"][data-arg="x"]') || document.querySelector('#prompt [data-act="dmgReq"][data-arg="solo"]'); if (b) b.click(); });
+    await sleep(60);
+  }
+  T('GT-05: alle offenen Anfragen erledigt', await SL.evaluate(() => !(S.dmgQ || []).length));
   await rlSL();
   await sleep(2500);
   T('GT-05: erledigte Anfrage kommt nach erneutem Neuladen nicht nochmal', await SL.evaluate(() => !(S.dmgQ || []).some((h) => h.label === 'Kurzschwert')), await SL.evaluate(() => S.dmgQ));

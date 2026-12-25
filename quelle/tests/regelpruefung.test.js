@@ -232,9 +232,11 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.meta = { dm: 'andere' };
     S.tgt = '';
     saveDmg({ label: 'Mondstrahl', expr: '2W10', ab: 'KON', dc: 14, half: true, type: 'Gleissend', areaMax: 40, ongoingId: 'moonbeam' });
-    const frage = /Welchen Gegner trifft es/.test(pTxt());
-    document.querySelector('#prompt [data-act=tgtAsk][data-arg="1"]')?.click();
-    const r = [frage, S.sv?.tgt];
+    /* seit NT-67 über das Fenster zum Ankreuzen: gefragt wird weiterhin, und der Schaden geht an die SL */
+    const frage = /Wen trifft es/.test(pTxt());
+    document.getElementById('svArea1').checked = true;
+    document.querySelector('#prompt [data-act=svRes][data-arg=areaSl]').click();
+    const r = [frage, 'n:' + S.log.find((x) => x.nq)?.nq.id];
     S.sv = null;
     S.meta = {};
     return r.join() === 'true,n:b' || r;
