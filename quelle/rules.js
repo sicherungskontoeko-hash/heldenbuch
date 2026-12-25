@@ -2970,6 +2970,7 @@ function masteryHit(ch, c, a, d) {
     const other = onlineFight()
       ? order().filter((x) => x.npc && !x.ally && x.key !== tg && !(x.hpMax && +x.hp <= 0))
       : null;
+    if (other && !other.length) return {}; /* NT-76: kein zweites Ziel, kein Fenster */
     const btn = (k, l) =>
       '<button class="btn' +
       (k ? ' ghost' : '') +
@@ -2984,11 +2985,7 @@ function masteryHit(ch, c, a, d) {
       note: 'Durchspalten möglich',
       prompt:
         '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button>' +
-        (other
-          ? other.length
-            ? other.map((x) => btn(x.key, x.name)).join('')
-            : '<span class="hint">Kein weiteres Ziel am Tisch.</span>'
-          : btn('', 'Zweites Ziel angreifen')) +
+        (other ? other.map((x) => btn(x.key, x.name)).join('') : btn('', 'Zweites Ziel angreifen')) +
         '</div></div>'
     };
   }
@@ -3102,6 +3099,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     max: options.pool ? Number.MAX_SAFE_INTEGER : typeof multi === 'number' ? multi : 6,
     pool: options.pool ? amount : null,
     full: !!options.full,
+    halfCap: !!options.halfCap,
     cures: condKeys(options.cures)
   };
   const h = S.healPend;
@@ -3143,7 +3141,9 @@ function healPrompt(ch, amount, name, multi, options = {}) {
         : '') +
       '<p>Auf wen' +
       (multi ? ' (mehrere möglich)' : '') +
-      '? Trefferpunkte steigen höchstens bis zum Maximum.</p><div class="chips">' +
+      '? Trefferpunkte steigen höchstens bis ' +
+      (h.halfCap ? 'zur Hälfte des Maximums' : 'zum Maximum') +
+      '.</p><div class="chips">' +
       (S.healPend.allowSelf
         ? '<button class="btn sm" data-act="healGo" data-arg="me"' +
           (h.prayer && ch.play.res.hb_prayer_received ? ' disabled' : '') +
@@ -3200,6 +3200,26 @@ XA.healGo = (t, a, p, ch) => {
     const raw = $('#healPoolAmount')?.value;
     amount = Number(raw);
     if (!raw || !Number.isSafeInteger(amount) || amount <= 0 || amount > h.pool) return;
+    /* NT-82: «Bewahrung des Lebens» heilt höchstens bis zur Hälfte des Maximums */
+    if (h.halfCap) {
+      const x =
+        a === 'me'
+          ? { hp: ch.play.hp ?? derive(ch, S.hb).hpMax, hpMax: derive(ch, S.hb).hpMax }
+          : a.startsWith('u:')
+            ? S.table[a.slice(2)]
+            : (S.combat?.npcs || []).find((n) => 'n:' + n.id === a);
+      const room = x && Number.isFinite(x.hp) && x.hpMax > 0 ? Math.max(0, Math.floor(x.hpMax / 2) - x.hp) : amount;
+      if (amount > room) {
+        bannerToast(
+          room ? 'Höchstens ' + room + ' TP' : 'Schon bei der Hälfte',
+          room
+            ? 'Mehr geht nur bis zur Hälfte des Maximums. Tippe das Ziel nochmals an.'
+            : 'Dieses Ziel bekommt nichts.'
+        );
+        if (room) $('#healPoolAmount').value = room;
+        return;
+      }
+    }
   }
   if (a === 'me') {
     if (h.allowSelf === false) return;

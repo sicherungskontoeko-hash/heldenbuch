@@ -551,20 +551,24 @@ function langList(ch) {
     .map((x) => x.trim())
     .filter(Boolean);
 }
+/* NT-74 (Nutzertest 24.12., SRD «Thieves' Cant and one other language of your choice»): Schurken wählen eine Sprache mehr;
+   die Klassensprache selbst zählt nicht mit */
+const LANG_CLS = { rog: 'Diebessprache', dru: 'Druidisch' };
+const langFree = (ch) => (ch.cls === 'rog' ? 3 : 2);
+const langLeft = (ch) =>
+  langFree(ch) - langList(ch).filter((n) => n !== 'Gemeinsprache' && n !== LANG_CLS[ch.cls]).length;
 function langPicker(ch) {
   const have = langList(ch);
   const row = (l) => l.map((n) => chip(have.includes(n), n, 'data-act="langT" data-arg="' + esc(n) + '"')).join('');
-  /* NT-74 (Nutzertest 24.12., SRD «Thieves' Cant and one other language of your choice»): Schurken wählen eine Sprache mehr;
-     die Klassensprache selbst zählt nicht mit */
-  const free = ch.cls === 'rog' ? 3 : 2,
-    own = { rog: 'Diebessprache', dru: 'Druidisch' }[ch.cls];
-  const extra = have.filter((n) => n !== 'Gemeinsprache' && n !== own).length;
+  const free = langFree(ch),
+    own = LANG_CLS[ch.cls],
+    left = langLeft(ch);
   return (
     '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und ' +
     (free > 2 ? 'drei' : 'zwei') +
     ' weitere Sprachen deiner Wahl. ' +
     (own ? 'Dazu kennst du ' + own + '. ' : 'Manche Merkmale geben mehr. ') +
-    (extra < free ? 'Noch <b>' + (free - extra) + '</b> frei.' : (free > 2 ? 'Drei' : 'Zwei') + ' weitere gewählt.') +
+    (left > 0 ? 'Noch <b>' + left + '</b> frei.' : (free > 2 ? 'Drei' : 'Zwei') + ' weitere gewählt.') +
     '</p><div class="chips">' +
     row(LANGS_STD) +
     '</div><details class="langrare"><summary>Seltene Sprachen</summary><div class="chips">' +
@@ -712,6 +716,9 @@ function normChar(c) {
     delete c.startKit;
   if (c.favs !== undefined && !(Array.isArray(c.favs) && c.favs.every((x) => typeof x === 'string'))) delete c.favs;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
+  /* NT-75 (Nutzertest 25.12.): Übergaben kamen seit dem 12.12. als «nicht getragen» an und wirkten nie. Einen Schalter dafür
+     gibt es nicht, false kann also nur von dort stammen. */
+  if (Array.isArray(c.items)) for (const x of c.items) if (x && x.eq === false) x.eq = true;
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
     if (ak) c.alignment = ALIGN[ak].name;
@@ -4742,8 +4749,8 @@ function buildOpen(c) {
   if (c.masteryN && used < can)
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
   /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
-  const langN = langList(ch).filter((n) => n !== 'Gemeinsprache').length;
-  if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: STEP_END });
+  const langN = langLeft(ch);
+  if (langN > 0) out.push({ t: 'Sprachen: noch ' + langN + ' wählen', st: STEP_END });
   return out;
 }
 function buildNoWeapon(ch) {
@@ -7772,11 +7779,20 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     });
     return;
   }
+  /* NT-77 (Nutzertest 25.12., SRD «Empowered Evocation»): INT-Mod auf einen Schadenswurf der Magier-Hervorrufung */
+  const evo =
+    s.school === 'evo' && ctxS.cls === 'wiz' && c.lv('wiz') >= 10 && c.subOf('wiz') === 'evoker' ? c.mod.int : 0;
+  const evoAdd = (x) => (evo > 0 && x ? x + '+' + evo : x);
   const dice = spellDice(s, lvl || s.lvl, c, abMod, { noSlot: s.lvl > 0 && !slotUsed });
   const label = s.name + (s.lvl && lvl > s.lvl ? ' (Grad ' + lvl + ')' : '');
   if (id === 'chromatic-orb') {
     commit();
-    return chromaticOrb(ch, lvl || 1, used, concNote);
+    return chromaticOrb(
+      ch,
+      lvl || 1,
+      used,
+      concNote + (evo > 0 ? ' · Ermächtigte Hervorrufung: +' + evo + ' auf einen Schadenswurf' : '')
+    );
   }
   if (id === 'prismatic-spray' || id === 'power-word-kill' || id === 'toll-the-dead') {
     commit();
@@ -7854,12 +7870,13 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     return;
   }
   const L2 = lvl || s.lvl;
-  const tailX =
+  let tailX =
     (used ? used + ' verbraucht' : s.lvl ? '' : 'Zaubertrick') +
     concNote +
     (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
   if (id === 'magic-missile') {
     const n = 3 + Math.max(0, L2 - 1);
+    if (evo > 0) tailX += ' · Ermächtigte Hervorrufung: +' + evo + ' auf ein Geschoss';
     commit();
     if (!missileAsk(ch, n, s.name, tailX)) missileRoll(n, s.name, tailX);
     return;
@@ -7869,6 +7886,10 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     let count = 1,
       expr = (spellDice(s, L2, c, abMod) || '').replace('−', '-'),
       note = '';
+    if (evo > 0 && id !== 'scorching-ray') {
+      expr = evoAdd(expr);
+      note = 'Ermächtigte Hervorrufung +' + evo;
+    } else if (evo > 0) note = 'Ermächtigte Hervorrufung: +' + evo + ' auf einen der Strahlen';
     if (id === 'eldritch-blast') {
       count = c.level >= 17 ? 4 : c.level >= 11 ? 3 : c.level >= 5 ? 2 : 1;
       const ag = (ch.invocations || []).includes('agonizing') ? c.mod.cha : 0;
@@ -7968,7 +7989,8 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     commit();
     return saveDmg({
       label,
-      expr: dice,
+      expr: evoAdd(dice),
+      flat: Math.max(0, evo),
       ab: sv[1],
       dc: ctxS.dc,
       half: sdat ? !!sdat.half : /Hälfte|halbe[nr]? Schaden/.test(s.text),
@@ -7982,6 +8004,7 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
       tail:
         (used ? used + ' verbraucht' : s.lvl ? '' : 'Zaubertrick') +
         concNote +
+        (evo > 0 ? ' · Ermächtigte Hervorrufung +' + evo : '') +
         (s.matUsed ? ' · Material verbraucht: ' + s.mat : '')
     });
   }
@@ -12066,6 +12089,8 @@ function paintTurn() {
   }
   /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
   const gone = !cur && !!c.turn && o.length > 0;
+  /* NT-76: ein liegen gebliebenes «Durchspalten» gehört zum eigenen Zug und hielt sonst die Schadensabfrage zurück */
+  if (cur && !mine && $('#prompt [data-act="cleave"]')) orbPrompt('');
   const meWaiting = waiting().some((x) => x.me);
   const meAway =
     /* NT-69: die SL ohne eigenen Helden greift nicht ein («Nur einige …» zeigte ihr einen toten Knopf) */

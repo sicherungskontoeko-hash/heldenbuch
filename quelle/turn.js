@@ -442,7 +442,8 @@ const FEAT_ACTIONS = [
           ab: 'WEI',
           dc: 8 + c.pb + c.mod.wis,
           conds: ['frightened', 'incapacitated'],
-          fx: (sear ? S.log[0].total + ' gleissender Schaden, dann ' : '') + '1 Minute oder bis es Schaden erleidet',
+          ...(sear ? { dmg: S.log[0].total, dtype: 'gleissend' } : {}),
+          fx: (sear ? S.log[0].total + ' gleissender Schaden · ' : '') + '1 Minute oder bis es Schaden erleidet',
           areaMax: 25
         });
     }
@@ -460,7 +461,7 @@ const FEAT_ACTIONS = [
         'Verteile ' + 5 * c.lv('cle') + ' TP auf Kreaturen in 9 m (höchstens bis zur Hälfte ihres Maximums).'
       );
       /* NT-72: vorher nur Text, die TP liessen sich nicht verteilen */
-      healPrompt(ch, 5 * c.lv('cle'), 'Bewahrung des Lebens', true, { pool: true });
+      healPrompt(ch, 5 * c.lv('cle'), 'Bewahrung des Lebens', true, { pool: true, halfCap: true });
     }
   },
   {

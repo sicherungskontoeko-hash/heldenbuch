@@ -1,4 +1,4 @@
-/* Nutzertest 24.12., zweiter Durchgang mit anderen Klassen (NT-48 bis NT-73): nachgebesserter Angriff bei der SL, Handauflegen,
+/* Nutzertest 24.12., zweiter Durchgang mit anderen Klassen (NT-48 bis NT-85): nachgebesserter Angriff bei der SL, Handauflegen,
    Schwächen nach Ablehnung, Gehässiger Spott, Verhexen (Ziel, Dauer), Anrufungen, Druide, Waldläufer, Tierform, Kacheln.
    Aufruf: node tests/nutzertest-klassen.test.js (braucht index.html) */
 const { chromium } = require('playwright'),
@@ -470,6 +470,139 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const f = (cls, languages) => /Noch <b>(\d)|gewählt\./.exec(langPicker({ cls, languages }))?.[1] || 'voll';
     const r = [f('rog', 'Gemeinsprache, Diebessprache, Elfisch'), f('dru', 'Druidisch, Elfisch'), f('fig', 'Elfisch, Orkisch')];
     return r.join() === '2,1,voll' || r;
+  });
+  /* ---- vierter Durchgang (NT-75 bis NT-85) ---- */
+  await t('NT-75 Übergebener Umhang des Schutzes wirkt beim neuen Besitzer, alte Übergaben werden beim Laden geheilt', () => {
+    const h = mk({ cls: 'wiz', level: 5 });
+    const id = Object.keys(MAGIC_ITEMS).find((k) => MAGIC_ITEMS[k].name === 'Umhang des Schutzes');
+    const ac0 = derive(h, S.hb).ac;
+    S.camp = 'RAUM';
+    giveCollect({ u1: { char: 'Grom', give: [{ id: 'g' + Date.now(), to: UID, k: 'it', mi: id, n: 'Umhang', qty: 1, t: Date.now() }] } });
+    const x = h.items?.at(-1);
+    if (!x) return 'nicht angekommen';
+    x.att = true;
+    const neu = derive(h, S.hb).ac - ac0;
+    x.eq = false; /* so kamen Übergaben seit dem 12.12. an */
+    const alt = derive(h, S.hb).ac - ac0;
+    normChar(h);
+    const r = [neu, alt, derive(h, S.hb).ac - ac0];
+    return r.join() === '1,0,1' || r;
+  });
+  await t('NT-76 Durchspalten: ohne zweites Ziel kein Fenster; ein offenes schliesst mit dem Zugwechsel', () => {
+    const h = sp({ cls: 'fig', level: 5 }, { str: 16 });
+    const m = () => masteryHit(h, derive(h, S.hb), { mastery: 'cleave', ab: 'str', melee: true }, { tgt: 'n:a', i: 0 });
+    const mit = !!m().prompt;
+    orbPrompt(m().prompt);
+    let bar = document.getElementById('turnbar');
+    paintTurn();
+    const offen = !!document.querySelector('#prompt [data-act=cleave]');
+    S.combat.turn = 'n:a';
+    paintTurn();
+    const zu = !document.querySelector('#prompt [data-act=cleave]');
+    S.combat.npcs.pop();
+    const r = [mit, !!bar, offen, zu, m().prompt || ''];
+    return r.join('|') === 'true|true|true|true|' || r;
+  });
+  await t('NT-77 Ermächtigte Hervorrufung: +INT-Mod bei Magier-Hervorrufungen ab Stufe 10, sonst nicht', () => {
+    const lauf = (level, sub, id, lvl) => {
+      const h = mk({ cls: 'wiz', level, sub, cantrips: ['fire-bolt'], spells: ['fireball', 'phantasmal-force', 'ice-storm'] }, { int: 18 });
+      S.sv = S.sc = null;
+      orbPrompt('');
+      castSpell(h, id, lvl);
+      const x = S.sv?.expr || S.sa?.expr || S.sa?.o?.expr || pTxt();
+      S.sv = S.sa = null;
+      orbPrompt('');
+      return x;
+    };
+    const r = [lauf(10, 'evoker', 'fireball', 3), lauf(9, 'evoker', 'fireball', 3), lauf(10, 'evoker', 'fire-bolt', 0), lauf(10, 'evoker', 'ice-storm', 4)];
+    return (r[0] === '8W6+4' && r[1] === '8W6' && /2W10\+4/.test(r[2]) && /\+4$/.test(r[3])) || r;
+  });
+  await t('NT-77 Ermächtigter Eissturm: der Zuschlag zählt zur ersten Schadensart, die Arten bleiben getrennt', () => {
+    const h = mk({ cls: 'wiz', level: 10, sub: 'evoker', spells: ['ice-storm'] }, { int: 18 });
+    S.sv = null;
+    castSpell(h, 'ice-storm', 4);
+    XA.svRes(document.querySelector('#prompt [data-act=svRes][data-arg=fail]'), 'fail');
+    const e = S.log.find((x) => x.damageParts);
+    const r = e && [e.damageParts.length, e.damageParts.reduce((s, x) => s + x.amount, 0) === e.total, e.damageParts[0].amount - e.groups[0].rolls.reduce((s, x) => s + x, 0)];
+    orbPrompt('');
+    return String(r) === '2,true,4' || r || S.log[0];
+  });
+  await t('NT-78 Widersteht der Gegner, liest der Spieler das auch so', () => {
+    sl();
+    const c = { l: ['paralyzed'], x: '', k: '', e: '', s: '', d: '' };
+    anfrage({ a: 0, sv: { ab: 'WEI', dc: 14, h: 0 }, c }, [], 'Person festhalten');
+    wahl('cok');
+    const a = S.log[0].label + S.log[0].total;
+    anfrage({ a: 0, sv: { ab: 'WEI', dc: 14, h: 0 }, c }, [], 'Person festhalten');
+    wahl('cfail');
+    const r = [a, S.log[0].label + S.log[0].total];
+    return r.join('|') === 'Goblin a widersteht: Person festhalten✗|Person festhalten wirkt auf Goblin a✓' || r;
+  });
+  await t('NT-79 Aufstieg: eine freie Waffenmeisterschaft steht unter «Jetzt entscheiden»', () => {
+    const h = mk({ cls: 'bar', level: 10 });
+    h.weapons = [{ w: 'greataxe', mastery: true }, { w: 'handaxe', mastery: true }, { w: 'spear', mastery: true }, { w: 'club' }];
+    const a = luOpen(derive(h, S.hb)).filter((x) => /Waffenmeisterschaften: noch 1/.test(x)).length;
+    h.weapons[3].mastery = true;
+    const r = [a, luOpen(derive(h, S.hb)).filter((x) => /Waffenmeisterschaften: noch/.test(x)).length];
+    return r.join() === '1,0' || r;
+  });
+  await t('NT-80 Umwerfen auf zwei Ziele: der zweite Treffer wird vor seinem Umwerfen bestätigt', () => {
+    sl();
+    const c = { l: ['prone'], x: '', k: '', e: '', s: '', d: '' },
+      sv = { ab: 'KON', dc: 40, h: 0 };
+    S.combat.npcs.forEach((n) => (n.mid = 'ogre')); /* mit Bestiariumswerten würfelt die App den Rettungswurf */
+    anfrage({ a: 9 });
+    anfrage({ a: 0, sv, c }, [], 'Umwerfen');
+    anfrage({ a: 7, id: 'b' });
+    anfrage({ a: 0, id: 'b', sv, c }, [], 'Umwerfen');
+    wahl('1');
+    dmgReqFlush();
+    wahl(document.querySelector('#prompt [data-act=dmgReq][data-arg=all]') ? 'all' : 'cfail');
+    dmgReqFlush();
+    const h = S.dmgPend;
+    wahl('x');
+    const r = [h?.id, h?.a, S.dmgQ.length, S.combat.npcs[1].cond.length];
+    orbPrompt('');
+    return r.join() === 'b,7,0,0' || r;
+  });
+  await t('NT-81 Untote versengen: die SL bucht den Schaden mit dem Zustand, bei geschafftem Rettungswurf nichts', () => {
+    const lauf = (a) => {
+      sl();
+      anfrage({ a: 18, ty: 'gleissend', sv: { ab: 'WEI', dc: 14, h: 0 }, c: { l: ['frightened'], x: '', k: '', e: '', s: '', d: '' } }, [], 'Untote vertreiben');
+      wahl(a);
+      orbPrompt('');
+      return S.combat.npcs[0].hp + ':' + S.combat.npcs[0].cond.join();
+    };
+    const r = [lauf('cfail'), lauf('cok')];
+    return r.join('|') === '32:frightened|50:' || r;
+  });
+  await t('NT-82 Bewahrung des Lebens heilt höchstens bis zur Hälfte des Maximums', () => {
+    const h = sp({ cls: 'cle', level: 5, sub: 'life' }, { wis: 16 });
+    turnRun(h, 'f:preserve');
+    const go = (u) => XA.healGo(document.querySelector('#prompt [data-act=healGo][data-arg="' + u + '"]'), u, '', h);
+    go('u:u1');
+    const vor = [document.getElementById('healPoolAmount').value, S.healPend.pool];
+    go('u:u1');
+    const e = S.log[0];
+    const r = [...vor, e.total, e.to, S.healPend.pool, /Hälfte des Maximums/.test(pTxt())];
+    return r.join() === '10,25,10,u1,15,true' || r;
+  });
+  await t('NT-84 Bewusstlos gibt es weder Schild noch Unglaubliches Ausweichen', () => {
+    const h = mk({ cls: 'wiz', level: 5, spells: ['shield'], prepared: ['shield'] }, { int: 16 });
+    const c = derive(h, S.hb),
+      hit = { atk: c.ac + 1, amount: 5, dtype: 'Hieb', by: 'x' };
+    const wach = /hitShield/.test(hitExtras(hit, h).html);
+    h.play.hp = 0;
+    const r = [wach, /hitShield/.test(hitExtras(hit, h).html)];
+    return r.join() === 'true,false' || r;
+  });
+  await t('NT-85 Geisterwächter: sind alle Gegner im Zug schon dran, öffnet kein altes Fenster', () => {
+    const h = sp({ cls: 'cle', level: 5 }, { wis: 16 });
+    h.play.conc = { id: 'spirit-guardians', name: 'Geisterwächter' };
+    h.play.conc.ongoing = { id: 'spirit-guardians', grade: 3, dc: 14, mod: 3, type: 'gleissend', seen: [], key: null, camp: S.camp, fightId: 'k1' };
+    ongoingMark(h, 'spirit-guardians', ['n:a', 'n:b']);
+    XA.ongoingResolve(null, 'spirit-guardians');
+    return (document.getElementById('prompt').hidden && !S.sv) || pTxt();
   });
   if (errors.length) {
     fail++;

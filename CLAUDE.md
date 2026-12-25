@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-74 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
+Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-85 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -64,6 +64,8 @@ Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - Punkte unter «Ressourcen» für Tatendrang, Tiergestalt und Bardische Inspiration lösen die Fähigkeit aus (`turnRun`), statt nur zu zählen.
 - Gruppenrast im laufenden Kampf wartet (`S.restWait`, `restWaits`/`restWaitCheck`) bis zum Kampfende. Rückgängig (`undoMove`) nimmt nur den eigenen Schritt zurück, Beute und Treffer von danach bleiben.
 - Neuladen mitten im Ablauf: `openSave`/`openResume` (sessionStorage `hb_open_*`, 10 min), `srestMark` (kurze Gruppenrast).
+- `paintCamp` zeichnet `#dmTools` nicht neu, solange dort ein Feld den Fokus hat: Wer nach einer Auswahl Werte ins Formular schreibt, muss vorher den Fokus lösen (`lootToForm`, NT-83).
+- `items[].eq` hat keinen Schalter in der App; `false` hiess bis 1.9.99 «übergeben und wirkungslos», `normChar` setzt es beim Laden auf `true` (NT-75).
 - Hinweis: Bestiarium-Merkmale nennen kaum «Resistenz gegen …», der Resistenzvorschlag (`npcDmgMod`) greift selten.
 
 ## Bauen und testen
@@ -108,5 +110,5 @@ node tests/<name>.test.js    # einzelne Suite
 - 14.12.: Vorabend 2 (App-Version am Tisch, Übergaben je Gerät), Meldungsrauschen.
 - 15.12.: Nutzertests mit 17 Opus-Rollen in fünf Runden (SL-Name, Schadensanfrage an die SL, Neuladen mitten im Ablauf u. v. m.), Runde 2 mit 6 Haiku + 1 Sonnet (Flächenzauber an die SL, Gegnerangriff erst mit Ziel, «Losspielen» fragt), 3 Haiku-Kontrolltests (Übergaben korrekt), Grosstest ChatGPT GT-01–07 (Schadensanfragen gehen nicht verloren). Releases 1.9.93–1.9.95.
 - 16.12.: Aufräumen 2 (Teilschäden ohne Doppelcode, tote Ausdrücke, CLAUDE.md verdichtet).
-- 24.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, zweiter Durchgang mit anderen Klassen. Neue Suiten: `vereinfachungen`, `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `nutzertest-klassen`, `regelpruefung`.
+- 24.–25.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, danach drei weitere Durchgänge mit anderen Klassen und Stufen (bis 10). Neue Suiten: `vereinfachungen`, `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `nutzertest-klassen`, `regelpruefung`.
 - 23.–24.12.: Grossaudit 1.9.99 (sechs Bereiche); PR #99 und Paket vor dem Spielabend (Ziel nachfragen, Rast im Kampf, Rückgängig, Startpaket beim Verwerfen, Tierwerte SRD 5.2.1, Bedienung am Handy, Importprüfung, fünf Kernregel-Tests).

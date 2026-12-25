@@ -406,8 +406,11 @@ function saveDmg(o) {
     !o.failConds?.length &&
     slFoes().length
   );
-  if (o.slArea && svAreaRender(o)) return true;
-  o.slArea = false;
+  if (o.slArea) {
+    /* NT-85: alle Ziele in diesem Zug schon ausgewertet – vorher öffnete danach das alte Fenster ohne Ziel */
+    if (!svAreaRender(o)) S.sv = null;
+    return true;
+  }
   if (o.slSv) {
     orbPrompt(
       '<div class="pr svp resolution-card"><b>' +
@@ -734,6 +737,7 @@ XA.svRes = (t, a) => {
     r.groups.every((g) => g.sign === 1 && Array.isArray(g.rolls))
       ? o.types.map((type, i) => ({ type, amount: r.groups[i].rolls.reduce((sum, v) => sum + v, 0) }))
       : null;
+  if (typed && o.flat > 0) typed[0].amount += o.flat; /* NT-77: fester Zuschlag zählt zur ersten Schadensart */
   const typedOK = typed && typed.reduce((sum, p) => sum + p.amount, 0) === r.total;
   const parts = typedOK ? typed : null;
   const half = parts ? parts.reduce((sum, p) => sum + Math.floor(p.amount / 2), 0) : Math.floor(r.total / 2);

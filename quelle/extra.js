@@ -3850,7 +3850,7 @@ function giveCollect(table) {
       if (g.k === 'it') {
         if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
         ch.items = ch.items || [];
-        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: true, qty: g.qty, w: '' });
       } else if (g.cur && ownKey(COIN_NAME, g.cur)) {
         const co = coinsOf(ch);
         co[g.cur] = (+co[g.cur] || 0) + g.qty;
@@ -5241,7 +5241,12 @@ const XA = {
       to === 'all' &&
       nAll > 1 &&
       /* Notizen wie «Sieg über …» dürfen an alle; nachgefragt wird bei Gegenstand und Wertsachen aus der Beute */
-      (g.item || (g.text && S.gPre && S.gPre.lootText && g.text === S.gPre.lootText)) &&
+      /* NT-83: auch wenn der Text nach einem Wechsel nicht mehr buchstabengleich ist, zählt jede enthaltene Wertsache */
+      (g.item ||
+        (g.text &&
+          String(S.gPre?.lootText || '')
+            .split(', ')
+            .some((x) => x && g.text.includes(x)))) &&
       !confirm(
         'Gegenstand und Notiz an jeden Helden einzeln geben (' +
           nAll +

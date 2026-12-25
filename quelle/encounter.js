@@ -1720,7 +1720,10 @@ function dmgReqIncoming(p, r) {
 function dmgReqSame(a, b) {
   const sig = (x) =>
     JSON.stringify([String(x.k).replace(/:\d+$/, ''), x.f, x.label, x.a, x.ty, x.sv || null, x.c || null, x.p || null]);
-  return !!a.sv && a !== b && a.id !== b.id && Math.abs(a.t - b.t) < 15000 && sig(a) === sig(b);
+  /* NT-80: Umwerfen gehört zu je einem Treffer – nicht mit dem nächsten Ziel zusammenfassen, dessen Treffer noch offen ist */
+  return (
+    !!a.sv && a.label !== 'Umwerfen' && a !== b && a.id !== b.id && Math.abs(a.t - b.t) < 15000 && sig(a) === sig(b)
+  );
 }
 /* Rettungswurf des Gegners: mit Bestiariumswert gleich digital */
 function dmgReqRoll(h, n) {
@@ -2047,6 +2050,27 @@ function condReqGo(h, a, more) {
     h.c.e &&
     !(S.combat.effects || []).some((e) => e.id === h.c.e && e.src === h.src && !e.tgt)
   );
+  const live = n && !ok && !gone && h.a > 0 ? Math.floor(h.a * Number(npcDmgMod(n.mid, h.ty).sug)) : 0;
+  if (live > 0 && Number.isSafeInteger(n.hp)) {
+    const hp = Math.max(0, n.hp - live),
+      c = S.combat;
+    if (
+      hpSaveCombat(
+        Object.assign({}, c, {
+          npcs: c.npcs.map((x) => (x.id === n.id ? Object.assign({}, x, { hp }) : x)),
+          t: Date.now(),
+          log: clog(c, n.name + ' erleidet ' + live + ' Schaden von ' + h.by + ' (TP ' + hp + ')')
+        }),
+        [{ target: n.id, kind: 'delta', value: -live }]
+      ) === false
+    ) {
+      S.dmgPend = null;
+      orbPrompt('');
+      bannerToast('Nicht eingetragen', 'Der Kampfstand liess sich gerade nicht speichern. Die Anfrage bleibt offen.');
+      return false;
+    }
+    h.a = 0; /* gebucht: ein zweiter Versuch (Zustand nicht gespeichert) zieht nicht nochmals ab */
+  }
   const saved =
     !n ||
     ok ||
@@ -2065,8 +2089,9 @@ function condReqGo(h, a, more) {
   }
   if (n)
     pushLog({
-      label: h.label + ' (' + h.by + ')',
-      total: ok ? '✓' : '✗',
+      /* NT-78: «Verwandlung ✓» las sich für den Spieler wie ein Erfolg, dabei hatte der Gegner widerstanden */
+      label: ok ? n.name + ' widersteht: ' + h.label : h.label + ' wirkt auf ' + n.name,
+      total: ok ? '✗' : '✓',
       detail:
         n.name +
         ': ' +

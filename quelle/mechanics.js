@@ -299,8 +299,9 @@ function condToSl(o, keys) {
       nq: {
         id: n.id,
         f: S.combat.id,
-        a: 0,
-        ty: '',
+        /* NT-81: Schaden bei misslungenem Rettungswurf (Untote versengen) bucht die SL mit */
+        a: Number.isSafeInteger(o.dmg) && o.dmg > 0 ? o.dmg : 0,
+        ty: o.dmg ? String(o.dtype || '').slice(0, 40) : '',
         sv: { ab: String(o.ab).slice(0, 12), dc: o.dc, h: 0 },
         c: {
           l: o.conds || [],
@@ -689,6 +690,7 @@ function hasEvasion(c) {
   return !!(c.lv && (c.lv('rog') >= 7 || c.lv('mon') >= 7));
 }
 function shieldInfo(ch, c, h) {
+  if (canAct(ch)) return null; /* NT-84: bewusstlos oder kampfunfähig gibt es keine Reaktion */
   if (ch.play.raging) return null; /* im Kampfrausch wird nicht gezaubert */
   if (!h || h.atk == null || h.nat === 20 || !c.spell || !(c.spell.byId || {}).shield || (ch.play.fx || {}).shield)
     return null;
@@ -777,7 +779,7 @@ function hitExtras(h, ch) {
         (sh.blocks ? ' wehrt ab (RK ' + (c.ac + 5) + ')' : ' reicht nicht') +
         '</button>'
     );
-  if (c.lv && c.lv('rog') >= 5 && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
+  if (c.lv && c.lv('rog') >= 5 && !canAct(ch) && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
     /* RK-06: zuerst das Ausweichen, dann die Resistenz (21 → 10 → 5) */
     out.push(
       '<button class="btn sm ghost" data-act="hitApply" data-arg="' +

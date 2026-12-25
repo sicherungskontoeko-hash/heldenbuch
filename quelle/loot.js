@@ -259,6 +259,9 @@ function lootToForm(byChip) {
   Object.assign(S.gPre, hand, { hand });
   /* freier Eintrag: Getipptes und Wertsachen zusammen, sonst fehlte eines von beiden */
   if (hand.text) S.gPre.text = S.gPre.lootText = [hand.text, rest.join(', ')].filter(Boolean).join('\n');
+  /* NT-83 (Nutzertest 25.12.): paintCamp zeichnet nicht, solange ein Feld den Fokus hat – nach dem Tipp auf «An» blieben die
+     alten Beträge und Texte stehen, und die Rückfrage vor «an alle» erkannte die Wertsachen nicht mehr */
+  if ($('#dmTools')?.contains(document.activeElement)) document.activeElement.blur();
   paintCamp(true);
 }
 document.addEventListener('change', (ev) => {

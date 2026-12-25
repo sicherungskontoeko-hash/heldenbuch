@@ -72,6 +72,34 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       console.log('✘ ' + name + ': ' + e.message);
     }
   };
+  await t('NT-83 Wertsachen aus der Beute: Rückfrage vor «an alle» auch nach Goldänderung und Empfängerwechsel', () => {
+    tisch();
+    S.view = 'camp';
+    S.loot = { gm: 47, xp: 100, vals: [{ n: 'ein geschliffener Granat', v: 250 }], items: [], scroll: null, foes: [{}] };
+    render();
+    lootToForm();
+    const F = (id) => document.getElementById(id);
+    const wahlAn = (v) => {
+      F('gTo').value = v;
+      F('gTo').dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    F('gGm').focus();
+    F('gGm').value = '50';
+    F('gGm').dispatchEvent(new Event('input', { bubbles: true }));
+    wahlAn('b');
+    const an = F('gText').value;
+    wahlAn('all');
+    const text = F('gText').value,
+      gm = F('gGm').value;
+    let fragen = 0;
+    const c0 = window.confirm;
+    window.confirm = () => (fragen++, false);
+    XA.gift(document.querySelector('[data-act=gift]'), '');
+    window.confirm = c0;
+    const g = S.meta.gifts.at(-1);
+    const r = [an, text, gm, fragen, g?.gm, g?.text || ''];
+    return (fragen === 1 && !g?.text && an === 'ein geschliffener Granat (250 GM)' && text === 'ein geschliffener Granat (250 GM), Rest 1 GM') || r;
+  });
   await t('NT-21 Beute aus dem Abenteuer: ohne Klammerhinweise, je Gegenstand eine Zeile, fragt vor «an alle»', () => {
     tisch();
     const A = advGet('krug');
