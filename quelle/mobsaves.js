@@ -171,6 +171,98 @@ const MOB_SAVES = {
   'young-white': [4, 3, 4, 2, 3, 1],
   zombie: [1, -2, 3, -4, 0, -3]
 };
+/* ---------- Immun (i), resistent (r), verwundbar (v) gegen Schadensarten aus dem SRD 5.2.1 (PO 25.12.) ---------- */
+const MOB_DMG = {
+  'adult-red': { i: 'Feuer' },
+  'air-elemental': { i: 'Gift Schall', r: 'Wucht Blitz Stich Hieb' },
+  'animated-armor': { i: 'Gift Psychisch' },
+  archmage: { i: 'Psychisch' },
+  assassin: { r: 'Gift' },
+  'awakened-tree': { r: 'Wucht Stich', v: 'Feuer' },
+  balor: { i: 'Feuer Gift', r: 'Kälte Blitz' },
+  'barbed-devil': { i: 'Feuer Gift', r: 'Kälte' },
+  'black-pudding': { i: 'Säure Kälte Blitz Hieb' },
+  'black-wyrmling': { i: 'Säure' },
+  'blue-wyrmling': { i: 'Blitz' },
+  'bone-devil': { i: 'Feuer Gift', r: 'Kälte' },
+  'clay-golem': { i: 'Säure Gift Psychisch', r: 'Wucht Stich Hieb' },
+  couatl: { i: 'Psychisch Gleissend', r: 'Wucht Stich Hieb' },
+  deva: { r: 'Gleissend' },
+  djinni: { i: 'Blitz Schall' },
+  'dust-mephit': { i: 'Gift', v: 'Feuer' },
+  'earth-elemental': { i: 'Gift', v: 'Schall' },
+  efreeti: { i: 'Feuer' },
+  'fire-elemental': { i: 'Feuer Gift', r: 'Wucht Stich Hieb' },
+  'fire-giant': { i: 'Feuer' },
+  'flesh-golem': { i: 'Blitz Gift' },
+  'flying-sword': { i: 'Gift Psychisch' },
+  'frost-giant': { i: 'Kälte' },
+  gargoyle: { i: 'Gift' },
+  'gelatinous-cube': { i: 'Säure' },
+  ghast: { i: 'Gift', r: 'Nekrotisch' },
+  ghost: { i: 'Nekrotisch Gift', r: 'Säure Wucht Kälte Feuer Blitz Stich Hieb Schall' },
+  ghoul: { i: 'Gift' },
+  'giant-eagle': { r: 'Nekrotisch Gleissend' },
+  'giant-owl': { r: 'Nekrotisch Gleissend' },
+  'gray-ooze': { r: 'Säure Kälte Feuer' },
+  'green-wyrmling': { i: 'Gift' },
+  'hell-hound': { i: 'Feuer' },
+  hezrou: { i: 'Gift', r: 'Kälte Feuer Blitz' },
+  homunculus: { i: 'Gift' },
+  'ice-mephit': { i: 'Kälte Gift', v: 'Feuer' },
+  imp: { i: 'Feuer Gift', r: 'Kälte' },
+  'iron-golem': { i: 'Feuer Gift Psychisch' },
+  lich: { i: 'Nekrotisch Gift', r: 'Kälte Blitz' },
+  mimic: { i: 'Säure' },
+  mummy: { i: 'Nekrotisch Gift', v: 'Feuer' },
+  'mummy-lord': { i: 'Nekrotisch Gift', v: 'Feuer' },
+  'night-hag': { r: 'Kälte Feuer' },
+  nightmare: { i: 'Feuer' },
+  'ochre-jelly': { i: 'Blitz Hieb', r: 'Säure' },
+  'ogre-zombie': { i: 'Gift' },
+  'pit-fiend': { i: 'Feuer Gift', r: 'Kälte' },
+  'polar-bear': { r: 'Kälte' },
+  quasit: { i: 'Gift', r: 'Kälte Feuer Blitz' },
+  'red-wyrmling': { i: 'Feuer' },
+  remorhaz: { i: 'Kälte Feuer' },
+  'rug-of-smothering': { i: 'Gift Psychisch' },
+  sahuagin: { r: 'Säure Kälte' },
+  shadow: { i: 'Nekrotisch Gift', r: 'Säure Kälte Feuer Blitz Schall', v: 'Gleissend' },
+  'shambling-mound': { i: 'Blitz', r: 'Kälte Feuer' },
+  'shield-guardian': { i: 'Gift' },
+  skeleton: { i: 'Gift', v: 'Wucht' },
+  specter: { i: 'Nekrotisch Gift', r: 'Säure Wucht Kälte Feuer Blitz Stich Hieb Schall' },
+  'stone-golem': { i: 'Gift Psychisch' },
+  succubus: { r: 'Kälte Feuer Gift Psychisch' },
+  'swarm-of-rats': { r: 'Wucht Stich Hieb' },
+  treant: { r: 'Wucht Stich', v: 'Feuer' },
+  unicorn: { i: 'Gift' },
+  vampire: { r: 'Nekrotisch' },
+  'vampire-spawn': { r: 'Nekrotisch' },
+  vrock: { i: 'Gift', r: 'Kälte Feuer Blitz' },
+  'water-elemental': { i: 'Gift', r: 'Säure Feuer' },
+  'white-wyrmling': { i: 'Kälte' },
+  wight: { i: 'Gift', r: 'Nekrotisch' },
+  'will-o-wisp': { i: 'Blitz Gift', r: 'Säure Wucht Kälte Feuer Nekrotisch Stich Hieb' },
+  'winter-wolf': { i: 'Kälte' },
+  wraith: { i: 'Nekrotisch Gift', r: 'Säure Wucht Kälte Feuer Stich Hieb' },
+  'young-black': { i: 'Säure' },
+  'young-red': { i: 'Feuer' },
+  'young-white': { i: 'Kälte' },
+  zombie: { i: 'Gift' }
+};
+function mobDmgText(mid) {
+  const d = Object.hasOwn(MOB_DMG, mid || '') ? MOB_DMG[mid] : null;
+  if (!d) return '';
+  return [
+    ['Immun', d.i],
+    ['Resistent', d.r],
+    ['Verwundbar', d.v]
+  ]
+    .filter((x) => x[1])
+    .map(([l, x]) => l + ' gegen ' + x.split(' ').join(', '))
+    .join(' · ');
+}
 const MSAVE_AB = ['STÄ', 'GES', 'KON', 'INT', 'WEI', 'CHA'];
 /* Shared NSC saving throws: only known SRD statblocks; SL chooses target and optional advantage/disadvantage. */
 const NPC_SAVE_MODES = ['roll', 'rollAdv', 'rollDis'];
@@ -288,6 +380,7 @@ function mobSaveRow(mid, name) {
           '</button>'
       )
       .join('') +
-    '</div>'
+    '</div>' +
+    (mobDmgText(mid) ? '<p class="hint mdmg">' + esc(mobDmgText(mid)) + '</p>' : '')
   );
 }

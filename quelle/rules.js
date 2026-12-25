@@ -432,7 +432,9 @@ const FX_DUR = {
   shield: 1,
   cme: 100,
   cmantle: 10,
-  ewpn: 600
+  ewpn: 600,
+  sof: 100,
+  haste: 10
 };
 function fxSet(P, k, on, src) {
   P.fx = P.fx || {};
@@ -3497,6 +3499,8 @@ function auraPulse(ch) {
   commitChar(ch, false);
   return healPrompt(ch, r.total, 'Aura der Lebenskraft', false, { concRef: ch.play.conc });
 }
+/* PO 25.12.: Mit SL am Tisch entscheidet sie ohnehin über den Schaden – die Rückfrage nach dem Auslöser entfällt */
+const slAtTable = () => !!S.meta?.dm && onlineFight();
 XA.ongoingResolve = (t, id) => {
   const ch = cur(),
     cfg = ONGOING_AREA[id];
@@ -3511,7 +3515,7 @@ XA.ongoingResolve = (t, id) => {
       return;
     return auraPulse(ch);
   }
-  if (!cfg || !confirm('SL: Gültiger Auslöser für die betroffenen Kreaturen?')) return;
+  if (!cfg || (!slAtTable() && !confirm('SL: Gültiger Auslöser für die betroffenen Kreaturen?'))) return;
   const v = ch.play.conc.ongoing,
     s = getSpell(id, S.hb),
     e = SPELL_DATA[id];

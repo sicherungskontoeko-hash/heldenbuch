@@ -249,7 +249,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     remNpcRolls.set(remNpcKey(r), { save: 'fail', detail: '' });
     const d = document.createElement('div');
     d.style.width = '300px';
-    d.innerHTML = effBadges('n:a', true);
+    d.innerHTML = npcRemBox() + effBadges('n:a', true); /* NT-96: Knöpfe seit 25.12. oben im Kampf, in der Gegnerzeile nicht nochmals */
     document.body.appendChild(d);
     const breit = d.scrollWidth,
       g = [...d.querySelectorAll('[data-act=remRes]')].map((x) => x.classList.contains('ghost'));

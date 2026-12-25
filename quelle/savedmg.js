@@ -1037,6 +1037,7 @@ XA.elementalResolve = (t, a) => {
   )
     return;
   if (
+    !(a === 'first' && slAtTable()) &&
     !confirm(
       a === 'first'
         ? 'SL: Gültiger Auslöser und Geist hält keine Kreatur fest?'
@@ -1088,7 +1089,7 @@ XA.sphereResolve = () => {
     promptOpen()
   )
     return;
-  if (!confirm('SL: Gültiger Auslöser für dieses Ziel?')) return;
+  if (!slAtTable() && !confirm('SL: Gültiger Auslöser für dieses Ziel?')) return;
   saveDmg({
     label: 'Flammenkugel',
     expr: c.sphereGrade + 'W6',

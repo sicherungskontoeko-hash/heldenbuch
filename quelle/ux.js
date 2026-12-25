@@ -39,6 +39,15 @@ function ynConfirm(m) {
   return YN.native(/OK\s*=/.test(s) ? s : s + '\n\nOK = Ja · Abbrechen = Nein');
 }
 window.confirm = ynConfirm;
+/* NT-101: Texteingabe vor einer Ja/Nein-Frage – beim Wiederholen des Klicks gilt die erste Eingabe, statt nochmals zu fragen */
+function ynPrompt(m, d) {
+  const k = '\0' + m,
+    i = YN.ans.findIndex((x) => x.m === k);
+  if (i >= 0) return YN.ans.splice(i, 1)[0].a;
+  const a = window.prompt(m, d);
+  if (YN.ctx) YN.ctx.ans.push({ m: k, a });
+  return a;
+}
 /* Führt einen Klick aus; bei offener Rückfrage Dialog zeigen und mit der Antwort wiederholen */
 function ynRun(run, ans, act = undoPending && undoPending.act) {
   const prev = YN.ctx,
@@ -187,6 +196,7 @@ const UNDO_LABEL = {
 const undoSnap = (ch) =>
   JSON.stringify({
     play: ch.play,
+    mageArmor: !!ch.mageArmor /* wird beim Wirken gesetzt (PO 25.12.) */,
     items: ch.items || [],
     coins: ch.coins || null,
     inv: ch.inv || [],
@@ -261,7 +271,7 @@ function undoBefore(act) {
     const p = undoPending;
     undoPending = null;
     const c2 = S.chars[p.id];
-    if (!c2) return;
+    if (!c2 || p.drop) return;
     const after = undoSnap(c2);
     if (after === p.snap) return;
     S.undo = S.undo || [];
@@ -270,6 +280,12 @@ function undoBefore(act) {
     S.redo = (S.redo || []).filter((r) => r.id !== p.id); /* neue Änderung: Wiederholen verfällt */
     undoBar();
   }, 30);
+}
+/* Schritte eines Helden vergessen, auch den gerade laufenden (Erschaffen abgeschlossen) */
+function undoForget(id) {
+  if (undoPending && undoPending.id === id) undoPending.drop = true;
+  S.undo = (S.undo || []).filter((x) => x.id !== id);
+  S.redo = (S.redo || []).filter((x) => x.id !== id);
 }
 function undoBtnsRefresh(flash) {
   const nav = document.querySelector('.mnav[aria-label="Seiten des Bogens"]');
@@ -339,6 +355,7 @@ function undoApply(ch, snap, after) {
     conc = ch.play.concEff;
   Object.assign(ch, {
     play: d.play,
+    mageArmor: d.mageArmor,
     items: d.items,
     inv: d.inv,
     comps: d.comps,

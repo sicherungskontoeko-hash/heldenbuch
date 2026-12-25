@@ -18,6 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function proxy(port) {
   const P = { mode: 'pass', socks: new Set() };
   const s = net.createServer((c) => {
+    if (P.mode === 'stumm') return c.on('error', () => {}); /* nimmt an, antwortet nie */
     if (P.mode !== 'pass') return c.destroy();
     const u = net.connect(port, '127.0.0.1'),
       x = { c, u };
@@ -233,6 +234,22 @@ async function proxy(port) {
   }
   T('NT-29 Rettungswurf des Gegners bleibt nach dem Neuladen gleich', !!w[0] && w.every((x) => x === w[0]), w);
   T('NT-31 keine Meldung «Kampf beginnt!» bei der SL nach dem Neuladen', !start);
+
+  /* NT-94: Server nimmt die Verbindung an, antwortet aber nicht – bisher blieb es minutenlang bei «Verbinde …» */
+  const stumm = async () => {
+    B.px.mode = 'stumm';
+    await B.evaluate(() => (HBNET.drop(), HBNET.kick()));
+    await until(B, () => HBNET.state === 'verbinde', null, 5000);
+    await sleep(4500);
+    B.px.up();
+  };
+  await stumm();
+  const t1 = Date.now(),
+    auto = await until(B, () => HBNET.state === 'online', null, 20000);
+  T('NT-94 hängender Verbindungsversuch wird von selbst erneuert', auto, Date.now() - t1);
+  await stumm();
+  await B.evaluate(() => HBNET.kick());
+  T('NT-94 Antippen bricht den hängenden Versuch ab', await until(B, () => HBNET.state === 'online', null, 3000));
 
   T('Keine JavaScript-Fehler', !errs.length, errs.slice(0, 5));
   console.log(pass + ' / ' + (pass + fail) + ' bestanden');

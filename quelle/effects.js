@@ -398,7 +398,7 @@ function hxBlightDeath(ch, key, old) {
   if (c.lv('hxblight') < 3 || c.subOf('hxblight') !== 'spread') return false;
   const choices = order().filter((x) => x.key !== key && hxBlightTarget(x.key));
   if (!choices.length) return false;
-  const input = window.prompt(
+  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
     'Weitergabe: SL – sichtbaren Feind innerhalb 3 m wählen (Nummer), oder abbrechen.\n' +
       choices.map((x, i) => i + 1 + ': ' + x.name).join('\n'),
     ''
@@ -470,7 +470,7 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
     r = c.res.find((x) => x.k === 'hxb_spread'),
     u = r ? validResUsed(ch.play, r.k, r.max) : null,
     second = l >= 20 || (u !== null && u < r.max);
-  const input = window.prompt(
+  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
     'SL: Wähle ' +
       (second ? 'ein oder zwei verschiedene Ziele (Nummern durch Komma getrennt)' : 'ein neues Ziel (Nummer)') +
       ' in Reichweite von ' +
@@ -824,9 +824,61 @@ function npcConds(x) {
     )
   );
 }
+const AC_FX = { 'shield-of-faith': 'sof', haste: 'haste' };
+/* NT-95: Wer bekommt den Zauber? Bisher blieb der Effekt ohne Ziel und musste von Hand nachgetragen werden */
+function acFxCast(ch, s) {
+  const k = AC_FX[s.id];
+  if (!k) return false;
+  const me = 'p:' + UID,
+    id = ch.play.concEff;
+  if (!onlineFight() || !id || !effList().some((e) => e.id === id)) {
+    fxSet(ch.play, k, true, s.id);
+    return false;
+  }
+  const l = order().filter((x) => !x.npc || x.ally);
+  if (l.some((x) => x.key === S.tgt)) acFxTo(id, S.tgt);
+  else if (l.length < 2) acFxTo(id, me);
+  else
+    orbPrompt(
+      '<div class="pr"><b>' +
+        esc(s.name) +
+        ': +2 RK</b><p>Auf wen wirkt der Zauber?</p><div class="chips">' +
+        l
+          .map(
+            (x) =>
+              '<button class="btn sm" data-act="acFxTo" data-arg="' +
+              esc(x.key) +
+              '" data-eff="' +
+              esc(id) +
+              '">' +
+              esc(x.key === me ? 'Auf mich' : x.name) +
+              '</button>'
+          )
+          .join('') +
+        '</div></div>',
+      { noRoll: true }
+    );
+  return true;
+}
+function acFxTo(id, key) {
+  const c = S.combat,
+    e = c?.active && (c.effects || []).find((x) => x.id === id && x.src === 'p:' + UID);
+  if (!e || !order().some((x) => x.key === key)) return false;
+  return effSave({
+    effects: c.effects.map((x) => (x.id === id ? { ...x, tgt: key } : x)),
+    log: clog(c, e.name + ' wirkt auf ' + partName(key))
+  });
+}
+XA.acFxTo = (t, a) => {
+  orbPrompt('');
+  acFxTo(t.dataset.eff, a);
+};
 function effSyncMine() {
   const ch = S.chars[S.cur];
   if (!ch || !UID || !S.camp) return;
+  /* NT-90 (Nutzertest 25.12.): Nach dem Laden ist der Kampf noch unterwegs – bis dahin nichts beenden, sonst meldet die App
+     jedes Mal «Effekt endet», obwohl der Effekt weiterläuft */
+  if (!S.combat && S.combatSeen !== S.camp) return;
   const P = ch.play,
     me = 'p:' + UID,
     eff = effList();
@@ -846,6 +898,13 @@ function effSyncMine() {
           COND[k].name + (P.cond.includes(k) ? ' besteht aus anderem Grund weiter.' : ' ist vorbei.')
         );
     if (changed) condIncap(ch);
+  }
+  /* NT-95: Schild des Glaubens und Hast auf mir (auch von Mitspielern) zählen für die RK */
+  const acs = [...new Set(eff.filter((e) => e.tgt === me && AC_FX[e.spell]).map((e) => AC_FX[e.spell]))].sort();
+  if (acs.join() !== (P.effAc || []).join()) {
+    if (acs.length) P.effAc = acs;
+    else delete P.effAc;
+    changed = true;
   }
   if (P.conc && P.concEff && S.combat?.active && !eff.some((e) => e.id === P.concEff)) {
     const nm = P.conc.name;
@@ -885,6 +944,18 @@ function remNpcButton(r) {
   );
 }
 
+/* NT-96: Rettungswürfe der Gegner, die nach ihrem Zug fällig sind, stehen zuoberst – sonst blieben sie nach «Weiter» offen */
+function npcRemBox() {
+  const l = remList().filter((r) => r.tgt.startsWith('n:'));
+  if (!l.length) return '';
+  return (
+    '<div class="nturn nrem">' +
+    [...new Set(l.map((r) => r.tgt))]
+      .map((k) => '<div><b>' + esc(partName(k)) + ': Rettungswurf fällig</b>' + effBadges(k, true, true) + '</div>')
+      .join('') +
+    '</div>'
+  );
+}
 function remResolve(camp, cid, id, ok) {
   const c = S.combat;
   if (S.camp !== camp || !c?.active || c.id !== cid) return false;
@@ -923,9 +994,9 @@ function remResolve(camp, cid, id, ok) {
 }
 
 /* ---------- Anzeige ---------- */
-function effBadges(key, lead) {
-  const eff = effList().filter((e) => e.tgt === key || (!e.tgt && e.src === key));
-  const rem = remList().filter((r) => r.tgt === key);
+function effBadges(key, lead, remOnly) {
+  const eff = remOnly ? [] : effList().filter((e) => e.tgt === key || (!e.tgt && e.src === key));
+  const rem = remList().filter((r) => r.tgt === key && (remOnly || !(lead && key.startsWith('n:'))));
   let h = eff
     .map(
       (e) =>

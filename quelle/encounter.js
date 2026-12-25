@@ -1898,6 +1898,17 @@ function npcDmgMod(mid, dtype) {
   const ty = String(dtype || '')
     .trim()
     .replace(/[^A-Za-zÄÖÜäöü]/g, '');
+  /* PO 25.12.: zuerst die Werte aus dem SRD (mobsaves.js), sonst wie bisher der Freitext der Merkmale */
+  const d = typeof MOB_DMG !== 'undefined' && Object.hasOwn(MOB_DMG, mid || '') ? MOB_DMG[mid] : null;
+  if (d && ty)
+    for (const [k, l, sug] of [
+      ['i', 'Immun', '0'],
+      ['v', 'Verwundbar', '2'],
+      ['r', 'Resistent', '0.5']
+    ]) {
+      const hit = (d[k] || '').split(' ').find((x) => x && x.toLowerCase() === ty.toLowerCase());
+      if (hit) return { cl: [l + ' gegen ' + hit], sug };
+    }
   const cl =
     ty && M && typeof M[8] === 'string'
       ? M[8]
@@ -2370,19 +2381,25 @@ function hitDiscardStale(all) {
 function hitDone(h) {
   if (!h || h.heal || !h.fight || !Number.isFinite(h.t)) return;
   try {
+    /* NT-86 (Nutzertest 25.12.): nicht nur für die Sitzung – nach dem Schliessen und Öffnen der App kam jeder schon
+       eingetragene Treffer nochmals. Je Gerät reicht der laufende Kampf, ältere Merker fallen weg. */
     const k = 'hb_hit_' + h.fight;
-    if (h.t > (+sessionStorage.getItem(k) || 0)) sessionStorage.setItem(k, String(h.t));
+    if (h.t <= (+localStorage.getItem(k) || 0)) return;
+    for (const x of Object.keys(localStorage))
+      if (x.startsWith('hb_hit_') && x !== k && Date.now() - (+localStorage.getItem(x) || 0) > 2592e5)
+        localStorage.removeItem(x);
+    localStorage.setItem(k, String(h.t));
   } catch (e) {}
 }
 function hitCheck() {
   hitDiscardStale(false);
   const c = S.combat;
   if (!c || !c.hits) return;
-  /* GPT-03 (Audit 8.12.): «gesehen» im Speicher der Sitzung erst, wenn der Treffer eingetragen oder verworfen ist (hitDone);
+  /* GPT-03 (Audit 8.12.): «gesehen» dauerhaft (je Gerät) erst, wenn der Treffer eingetragen oder verworfen ist (hitDone);
      bis dahin nur im Arbeitsspeicher. So kommt eine offene Abfrage nach dem Neuladen wieder, eine erledigte nicht. */
   let seen = 0;
   try {
-    seen = +sessionStorage.getItem('hb_hit_' + c.id) || 0;
+    seen = +localStorage.getItem('hb_hit_' + c.id) || 0;
   } catch (e) {}
   S.hitSeen = S.hitSeen || {};
   seen = Math.max(seen, S.hitSeen[c.id] || 0);

@@ -261,6 +261,7 @@ const maDie = (c) =>
     [17, 12]
   ])(c.lv('mon'));
 
+const bwPrice = (c) => (c.lv('bw') >= 13 ? Math.ceil(c.lv('bw') / 2) : c.lv('bw') + 2);
 const FEAT_ACTIONS = [
   /* Barbar */
   {
@@ -939,6 +940,36 @@ const FEAT_ACTIONS = [
   },
   /* Eigene Klassen */
   {
+    /* NT-97 (Nutzertest 25.12.): Blutpreis stand nur im Text. Die TP bringen eine verbrauchte Blutladung zurück, damit gilt er
+       für alles, was Blutladungen kostet. */
+    id: 'bwprice',
+    n: 'Blutpreis',
+    cost: 'f',
+    active: true,
+    when: (c) => c.lv('bw') && (+c.char.play.res?.blood || 0) > 0,
+    sub: (c) => bwPrice(c) + ' TP statt 1 Blutladung · 1× pro Zug',
+    check: (ch, c) =>
+      onceUsed(ch, 'bw_price')
+        ? 'Nur einmal pro Zug.'
+        : ch.play.hp <= bwPrice(c)
+          ? 'Zu wenig TP: Du kannst dadurch nicht unter 1 TP fallen.'
+          : null,
+    run: (ch, c) => {
+      const P = ch.play,
+        n = bwPrice(c);
+      P.hp -= n;
+      P.res.blood = Math.max(0, (+P.res.blood || 0) - 1);
+      onceMark(ch, 'bw_price');
+      const rit = (c.optSets || []).find((o) => o.cls === 'bw'),
+        tmp = Math.max(
+          c.lv('bw') >= 10 && c.subOf('bw') === 'battle' ? n : 0,
+          (rit?.use || []).includes('gerinnung') ? n - c.lv('bw') : 0
+        );
+      if (tmp > 0) P.temp = Math.max(+P.temp || 0, tmp);
+      tLog('Blutpreis', n + ' TP geopfert, 1 Blutladung zurück.' + (tmp > 0 ? ' ' + tmp + ' temporäre TP.' : ''));
+    }
+  },
+  {
     id: 'bwheal',
     n: 'Blutstillung (Verbündeter)',
     cost: 'b',
@@ -980,6 +1011,15 @@ const FEAT_ACTIONS = [
         'Roter Faden',
         'Kreatur in 18 m markiert: +1' + RW_DIE(c.lv('bw')) + ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
       )
+  },
+  {
+    /* NT-98: Faden und Marke dürfen nach 0 TP des Ziels kostenlos weiter – bisher kostete jedes Versetzen eine Nutzung */
+    id: 'bwfadenmove',
+    n: 'Roten Faden übertragen',
+    cost: 'b',
+    when: (c) => c.lv('bw') >= 2 && (+c.char.play.res?.blood || 0) > 0,
+    sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
+    run: () => tLog('Roter Faden', 'Auf eine andere Kreatur in 18 m übertragen, keine Blutladung verbraucht.')
   },
   {
     id: 'bwsense',
@@ -1033,6 +1073,14 @@ const FEAT_ACTIONS = [
         'Fluchmarke',
         'Kreatur in 18 m markiert (+1' + RW_DIE(c.lv('fk')) + ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
       )
+  },
+  {
+    id: 'fkmove',
+    n: 'Fluchmarke versetzen',
+    cost: 'b',
+    when: (c) => c.lv('fk') && c.lv('fk') < 20 && (+c.char.play.res?.mark || 0) > 0,
+    sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
+    run: () => tLog('Fluchmarke', 'Auf eine andere Kreatur versetzt, keine Nutzung verbraucht.')
   },
   {
     id: 'fkmark20',

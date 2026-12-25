@@ -4384,6 +4384,10 @@ function doRest(ch, kind, silent, fromDialog) {
     P.raging = false;
     P.conc = null;
     P.fx = {};
+    if (P.mageCast) {
+      ch.mageArmor = false;
+      delete P.mageCast;
+    }
     if (ch.species === 'human') P.insp = true;
     (ch.comps || []).forEach((x) => {
       x.hp = compStat(c, x).hpMax;
@@ -4710,6 +4714,30 @@ function optUse(ch, key, k, paid) {
       'SL: Wähle entweder Heilung für Objekt/Konstrukt oder temporäre TP einer gerüsteten Kreatur; nur einen Betrag verwenden.'
     );
     i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
+  } else if (
+    ['echo', 'vergeltung'].includes(k) &&
+    i.dice.length === 1 &&
+    typeof onlineFight === 'function' &&
+    onlineFight()
+  ) {
+    /* NT-100 (Nutzertest 25.12.): Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL. Angreifer ist,
+       wer am Zug ist; sonst das gewählte Ziel, sonst fragt die App. */
+    const r = rollExpr(i.dice[0].expr),
+      n = r.invalid ? 0 : Math.max(0, r.total);
+    if (n) {
+      pushLog({
+        label: it.name + ': Schaden',
+        groups: r.groups,
+        total: n,
+        detail: r.detail + ' · nekrotisch',
+        cid: ch.id
+      });
+      const npc = (x) => typeof x === 'string' && order().some((o2) => o2.key === x && o2.npc && !o2.ally),
+        to = [S.combat.turn, S.tgt].find(npc),
+        go = (x) => x && applyPrompt(x, n, it.name, '', null, null, 'Nekrotisch');
+      if (to) go(to);
+      else dmgTgtAsk(it.name + ': ' + n + ' Schaden', go, { rolled: true });
+    }
   } else {
     i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
     if (key === 'curses' && k !== 'vergeltung' && o.lvl >= 11)

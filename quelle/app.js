@@ -2019,6 +2019,17 @@ function dmgRoll(ch) {
       smiteNote = ' · Platz Grad ' + lvl + ' für Niederstrecken verbraucht';
     }
     parts.push({ n: 1 + lvl + (d.fiend ? 1 : 0), s: 8, tag: 'Niederstrecken', ty: 'Gleissend' });
+    /* NT-93 (Nutzertest 25.12.): bei lockeren Regeln derselbe Hinweis wie bei jeder anderen Bonusaktion */
+    if (inFight(ch) && !rule('strict')) {
+      const why = [
+        tLeft(ch, 'b') <= 0 ? 'Bonusaktion schon verbraucht' : '',
+        d.smite !== 'free' && turnTrack() && turnSt(ch).slotSpell && !offTurn() ? 'zweiter Zauberplatz im Zug' : ''
+      ].filter(Boolean);
+      if (why.length) {
+        bannerToast(why[0], 'Göttliches Niederstrecken wurde trotzdem ausgeführt (Regeln locker).');
+        ruleNote(ch, why[0], 'Göttliches Niederstrecken: ' + why.join(', ') + '.', false);
+      }
+    }
     if (typeof tSpend === 'function') tSpend(ch, 'b', 'Göttliches Niederstrecken', true);
     if (d.smite !== 'free' && !offTurn()) turnSt(ch).slotSpell = true;
   }
@@ -2200,8 +2211,7 @@ function bloodLance(ch, single) {
   if (ch.play.raging) ch.play.rageKeep = true; /* Klassenmerkmal, kein Zauber */
   const rit = c.optSets.find((o) => o.cls === 'bw');
   const tail =
-    (rit?.use.includes('ausbluten') ? 'Ausbluten: Bewegungsrate −3 m bis zu deinem nächsten Zug (SL). ' : '') +
-    (c.lv('bw') >= 2 ? 'Roter Faden und weitere bedingte Blutmerkmale: SL berücksichtigt.' : '');
+    (rit?.use.includes('ausbluten') ? 'Ausbluten: Bewegungsrate −3 m bis zu deinem nächsten Zug (SL). ' : '') + '';
   commitChar(ch);
   spellAttack(
     ch,
@@ -2578,7 +2588,13 @@ function hxMindApplyHit(ch, o, ids) {
   commitChar(ch, false);
   return xs;
 }
+/* NT-99: Roter Faden gilt für jeden Schaden, also auch für die Blutlanze (einmal pro Zug, gemeinsam mit den Waffen gezählt) */
+function saFadenDie(ch, o) {
+  const c = o.sid === 'blood-lance' && derive(ch, S.hb);
+  return c && c.lv('bw') >= 2 && !onceUsed(ch, 'xd_bwfaden') ? RW_DIE(c.lv('bw')) : '';
+}
 function renderSaResult(o) {
+  const faden = saFadenDie(cur(), o);
   if (S.sa !== o || o.phase !== 'result' || saStale()) return;
   orbPrompt(
     '<div class="pr resolution-card' +
@@ -2612,6 +2628,11 @@ function renderSaResult(o) {
           '</select></label>'
         : '') +
       spCmeHtml(cur().play) +
+      (faden
+        ? '<label class="chk"><input type="checkbox" id="saFaden"> Roter Faden: Ziel ist markiert (+1' +
+          esc(faden) +
+          ')</label>'
+        : '') +
       hxMindHitHtml(o) +
       fcAttackItemHtml(cur(), o.attackRoll, 'spell') +
       '<div class="chips end"><button class="btn ghost" data-act="saCancel">Abbrechen</button><button class="btn ghost" data-act="saMiss">Verfehlt</button><button class="btn" data-act="saHit"' +
@@ -2722,6 +2743,13 @@ function saHit() {
     base += '+' + RIDERS.cme.n(+P.fx.cme_L || 1) + 'W8';
     add.push(RIDERS.cme.tag);
     extraTypes.push(RIDERS.cme.ty);
+  }
+  const faden = $('#saFaden')?.checked && saFadenDie(ch, o);
+  if (faden) {
+    base += '+1' + faden;
+    add.push('Roter Faden');
+    extraTypes.push('Nekrotisch');
+    onceMark(ch, 'xd_bwfaden');
   }
   const expr = o.crit ? base.replace(/(\d+)W(\d+)/g, (m, n, d) => 2 * n + 'W' + d) : base;
   const r = rollExpr(expr),
@@ -5678,7 +5706,7 @@ function renderBuild(c) {
         if (info.arcanum && info.arcanum.length) {
           const arc = getP(ch, info.path + 'arcanum') || {};
           body +=
-            '<h3>Mystisches Arkanum</h3><div class="row">' +
+            '<h3 id="a-arcanum">Mystisches Arkanum</h3><div class="row">' +
             info.arcanum
               .map((g) =>
                 field(
@@ -7701,6 +7729,19 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     turnSt(ch).witchCast = true;
   }
   if (RIDERS[FX_SPELL[id]]) P.fx[FX_SPELL[id] + '_L'] = lvl || s.lvl;
+  if (typeof acFxCast === 'function') acFxCast(ch, s);
+  /* PO 25.12.: Magierrüstung stellt die RK beim Wirken selbst um (nur ohne Rüstung; auf Mitspieler gewirkt schalten diese sie
+     selbst ein). Sie hält 8 Stunden und endet deshalb mit der langen Rast. */
+  if (
+    id === 'mage-armor' &&
+    !ch.mageArmor &&
+    c.armorType === 'none' &&
+    !/^p:/.test(S.tgt && S.tgt !== 'p:' + UID ? S.tgt : '')
+  ) {
+    ch.mageArmor = true;
+    P.mageCast = true;
+    bannerToast('Magierrüstung', 'Deine RK ist jetzt ' + derive(ch, S.hb).ac + '.');
+  }
   if (id === 'shield') {
     commit();
     pushLog({
@@ -8056,6 +8097,10 @@ function orbPrompt(html, options = {}) {
   }
   if (options.noRoll) orbPrompt.roll = null;
   const r = orbPrompt.roll;
+  /* NT-88 (Nutzertest 25.12.): ein neues langes Fenster begann dort, wohin im vorherigen geblättert war (oft ganz unten) */
+  const ttl = (/<b[^>]*>(.*?)<\/b>/.exec(html) || [])[1] || '',
+    fresh = p.hidden || ttl !== orbPrompt.ttl;
+  orbPrompt.ttl = ttl;
   /* Steht Wurf und Ergebnis schon in der Rückfrage, zeigt der Streifen nur noch die Würfeldetails (eine Zeile statt Doppelung) */
   const ptxt = r
     ? html
@@ -8082,6 +8127,7 @@ function orbPrompt(html, options = {}) {
           '</small></div>'
       : '') + html;
   p.hidden = false;
+  if (fresh) p.scrollTop = 0;
 }
 /* Eine begonnene Handlung bleibt an den ursprünglichen Helden gebunden. */
 function pendingOwnerOK(p, label) {
@@ -11086,6 +11132,8 @@ function hpCompareTurnProgress(incoming, known) {
   return forward === backward ? 0 : forward ? 1 : -1;
 }
 function hpAcceptCombat(incoming) {
+  if (incoming || (typeof HBNET !== 'undefined' && HBNET.state === 'online'))
+    S.combatSeen = S.camp; /* NT-90: ab jetzt ist der Kampfstand bekannt */
   hpRetryClosed();
   hpEndAck();
   // A missing retained document is not a fight-end command. After an
@@ -11921,6 +11969,7 @@ function fightHtml() {
           .join(' ') +
         '</div>';
   }
+  if (lead && typeof npcRemBox === 'function') h += npcRemBox();
   if (lead && cur && cur.npc && typeof npcTurnBox === 'function') h += npcTurnBox(c, cur);
   h +=
     '<ol class="order">' +
@@ -12202,7 +12251,11 @@ function turnPill(mine) {
 }
 XA.turnGo = () => {
   /* NT-63 (Nutzertest 24.12.): aus «Fähigkeiten» oder «Ausrüstung» sprang der Knopf nur nach oben, die Angriffe stehen im Reiter «Kampf» */
-  const tab = !['kampf', 'alle'].includes(mgOf());
+  const ch = cur();
+  if (!ch) return;
+  const tab = !['kampf', 'alle'].includes(
+    mgOf(derive(ch, S.hb))
+  ); /* NT-87: ohne Werte brach es im Reiter «Zauber» ab */
   if (S.view !== 'sheet' || tab) {
     S.view = 'sheet';
     if (tab) XA.mg(null, 'kampf');
@@ -12268,6 +12321,7 @@ function warnTarget(c, w) {
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
   if (/^Anrufungen/.test(w)) return [3, 'a-inv'];
+  if (/^Mystisches Arkanum/.test(w)) return [4, 'a-arcanum'];
   if (/Zaubertricks/.test(w)) return [4, 'a-cantrips'];
   if (/vorbereitete Zauber|Vorbereitete Zauber/.test(w)) return [4, 'a-prep'];
   if (/Waffenmeisterschaften|^Keine Waffe eingetragen/.test(w)) return [5, 'a-weapons'];
@@ -12796,6 +12850,7 @@ document.addEventListener('click', (ev) => {
         )
           return;
         delete ch.building;
+        undoForget(ch.id); /* NT-89: ↶ auf dem Bogen führte sonst zurück in den halbfertigen Helden (0 TP) */
         if (S.edit && S.edit.id === ch.id) S.edit = null;
         persist('c', ch.id);
       }

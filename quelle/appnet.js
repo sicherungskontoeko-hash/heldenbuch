@@ -89,7 +89,8 @@ const HB_MAX_MSG = 3e6,
 /* R4-06: Lebenszeichen der Verbindung (Ping-Abstand, Funkstille bis zum Neuaufbau, Antwortfrist nach dem Aufwachen) */
 const HB_PING_MS = 10000,
   HB_DEAD_MS = 22000,
-  HB_PROBE_MS = 5000;
+  HB_PROBE_MS = 5000,
+  HB_OPEN_MS = 12000;
 async function hbOpen(key, msg, context = '') {
   if (!msg || typeof msg !== 'string' || msg.length > HB_MAX_MSG) return null;
   let o;
@@ -172,6 +173,7 @@ class HbMqtt {
   setState(s) {
     if (this.state === s) return;
     this.state = s;
+    if (s !== 'verbinde') clearTimeout(this.openT);
     this.listeners.forEach((f) => {
       try {
         f(s);
@@ -206,6 +208,12 @@ class HbMqtt {
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     this.buf = new Uint8Array(0);
+    /* NT-94 (Nutzertest 25.12.): Antwortet der Server nicht, blieb es minutenlang bei «Verbinde …» – nach 12 s neu versuchen */
+    this.openAt = Date.now();
+    clearTimeout(this.openT);
+    this.openT = setTimeout(() => {
+      if (this.ws === ws && this.state === 'verbinde') this.drop();
+    }, HB_OPEN_MS);
     ws.onopen = () => {
       const id = 'hb-' + hbUid().slice(-10) + '-' + Math.random().toString(36).slice(2, 6);
       this.send(this.pkt(0x10, [this.str('MQTT'), [4, 0x02, 0, 60]], [this.str(id)]));
@@ -442,7 +450,11 @@ const HBNET = new HbMqtt();
    oder wird die App wieder sichtbar, sofort neu verbinden. Solange ein Tisch offen und die Verbindung weg ist: Anzeige «offline». */
 HbMqtt.prototype.kick = function () {
   if (this.want && this.state === 'online') return this.probe();
-  if (!this.want || this.state === 'online' || (this.ws && this.state === 'verbinde')) return;
+  if (!this.want || this.state === 'online') return;
+  if (this.ws && this.state === 'verbinde') {
+    if (Date.now() - (this.openAt || 0) < 4000) return; /* NT-94: Antippen bricht einen hängenden Versuch ab */
+    this.drop();
+  }
   this.retry = 0;
   clearTimeout(this.rt);
   this.open();

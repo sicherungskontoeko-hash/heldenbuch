@@ -950,6 +950,15 @@ function derive(ch, hb) {
     ac += 2;
     acParts.push('Schlachtanzug +2');
   }
+  /* NT-95 (Nutzertest 25.12.): Schild des Glaubens und Hast (SRD je +2 RK), selbst gewirkt oder als Effekt am Tisch */
+  for (const [k, l] of [
+    ['sof', 'Schild des Glaubens +2'],
+    ['haste', 'Hast +2']
+  ])
+    if (ch.play.fx?.[k] || (Array.isArray(ch.play.effAc) && ch.play.effAc.includes(k))) {
+      ac += 2;
+      acParts.push(l);
+    }
   c.ac = ac;
   c.acParts = acParts;
   c.armorStealthDis = !!ar.stealth;
@@ -958,9 +967,9 @@ function derive(ch, hb) {
   c.armorType = ar.type;
 
   /* --- Initiative, Bewegung, Sinne --- */
-  let init = c.mod.dex + jack + c.checkBonus;
+  /* PO 25.12.: Alleskönner zählt nicht für die Initiative (SRD 5.2.1: nur Proben mit einer Fertigkeit ohne Übung) */
+  let init = c.mod.dex + c.checkBonus;
   const initParts = ['GES ' + sgn(c.mod.dex)];
-  if (jack) initParts.push('Alleskönner +' + jack);
   initParts.push(...c.checkParts);
   c.feats.forEach((x) => {
     if (x.f.init === 'pb') {
@@ -1149,7 +1158,8 @@ function derive(ch, hb) {
 
   /* --- Zauber (auch Multiclassing) --- */
   const casters = classList.filter((e) => e.C.caster);
-  const sc = { has: casters.length > 0, classes: [] };
+  const sc = { has: casters.length > 0, classes: [] },
+    arcSpells = [];
   let casterLvl = 0;
   casters.forEach((e) => {
     if (e.C.caster === 'full') casterLvl += e.lvl;
@@ -1215,8 +1225,11 @@ function derive(ch, hb) {
       info.arcanum = [6, 7, 8, 9].filter((g) => el >= { 6: 11, 7: 13, 8: 15, 9: 17 }[g]);
       const arc = src.arcanum || {};
       info.arcanum.forEach((g) => {
-        if (arc[g])
-          res.push({ k: 'arc' + g, n: 'Arkanum: ' + (getSpell(arc[g], hb) || {}).name, max: 1, reset: 'long' });
+        const s = arc[g] && getSpell(arc[g], hb);
+        /* NT-91/92 (Nutzertest 25.12.): Das Arkanum war nur ein Kästchen – jetzt ein Zauber mit einer Nutzung je langer Rast */
+        if (!s) return warn.push('Mystisches Arkanum: Zauber für Grad ' + g + ' wählen.');
+        res.push({ k: 'arc' + g, n: 'Arkanum: ' + s.name, max: 1, reset: 'long', spellId: s.id });
+        arcSpells.push(s.id);
       });
     }
     sc.classes.push(info);
@@ -1242,7 +1255,7 @@ function derive(ch, hb) {
   for (const info of sc.classes)
     for (const id of info.always.concat(info.cantrips, info.prepared)) if (!sc.byId[id]) sc.byId[id] = info;
   /* Zusatzzauber aus Spezies und Magie-Eingeweihter */
-  const extra = [];
+  const extra = arcSpells.map((id) => ({ id, src: 'Mystisches Arkanum', ab: 'cha' }));
   if (sp.spells) {
     const ab = ch.speciesSpellAbility || 'wis';
     sp.spells(c).forEach((id) => {
