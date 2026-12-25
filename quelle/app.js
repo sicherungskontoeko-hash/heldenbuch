@@ -554,10 +554,17 @@ function langList(ch) {
 function langPicker(ch) {
   const have = langList(ch);
   const row = (l) => l.map((n) => chip(have.includes(n), n, 'data-act="langT" data-arg="' + esc(n) + '"')).join('');
-  const extra = have.filter((n) => n !== 'Gemeinsprache').length;
+  /* NT-74 (Nutzertest 24.12., SRD «Thieves' Cant and one other language of your choice»): Schurken wählen eine Sprache mehr;
+     die Klassensprache selbst zählt nicht mit */
+  const free = ch.cls === 'rog' ? 3 : 2,
+    own = { rog: 'Diebessprache', dru: 'Druidisch' }[ch.cls];
+  const extra = have.filter((n) => n !== 'Gemeinsprache' && n !== own).length;
   return (
-    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und zwei weitere Sprachen deiner Wahl. Manche Merkmale geben mehr; Schurken kennen zusätzlich die Diebessprache, Druiden Druidisch. ' +
-    (extra < 2 ? 'Noch <b>' + (2 - extra) + '</b> frei.' : 'Zwei weitere gewählt.') +
+    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und ' +
+    (free > 2 ? 'drei' : 'zwei') +
+    ' weitere Sprachen deiner Wahl. ' +
+    (own ? 'Dazu kennst du ' + own + '. ' : 'Manche Merkmale geben mehr. ') +
+    (extra < free ? 'Noch <b>' + (free - extra) + '</b> frei.' : (free > 2 ? 'Drei' : 'Zwei') + ' weitere gewählt.') +
     '</p><div class="chips">' +
     row(LANGS_STD) +
     '</div><details class="langrare"><summary>Seltene Sprachen</summary><div class="chips">' +
@@ -2114,6 +2121,7 @@ function dmgRoll(ch) {
       if (follow) follow();
       orbPrompt(mast.prompt || '');
     }
+    if (mast.toSl) mast.toSl();
   };
   /* B-01 (Grossaudit): ohne Ziel nachfragen statt den Schaden still verpuffen zu lassen */
   if (
@@ -6538,11 +6546,15 @@ function renderSheet(c) {
   if (S.camp && typeof ansBox === 'function') h += ansBox('sheet');
   if (P.hp <= 0)
     h +=
-      '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b><span>Erfolge</span>' +
+      '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b>' +
+      (P.stable ? '<span class="okc">Stabil: keine Würfe mehr, bis du Schaden nimmst.</span>' : '') +
+      '<div class="dsr"><span>Erfolge</span>' +
       pips('ds0', 3, P.ds[0], 'Todesrettungswurf Erfolg', ['angekreuzt', 'offen']) +
-      '<span>Fehlschläge</span>' +
+      '</div><div class="dsr"><span>Fehlschläge</span>' +
       pips('ds1', 3, P.ds[1], 'Todesrettungswurf Fehlschlag', ['angekreuzt', 'offen']) +
-      '<button class="btn sm" data-act="deathRoll">Würfeln</button></div>';
+      '</div>' +
+      (P.stable ? '' : '<button class="btn sm" data-act="deathRoll">Würfeln</button>') +
+      '</div>';
   /* Am Handy rücken ruhige Zeilen (nichts aktiv) hinter die Angriffe – siehe CSS «M01». Aktives bleibt oben. */
   const fxOn = Object.entries(P.fx || {}).some(([k, v]) => v && !k.endsWith('_L') && !k.endsWith('Tgt'));
   const quiet = !P.insp && !P.raging && !c.lv('bar') && !P.conc && !fxOn;
@@ -7889,6 +7901,11 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
     concNote +
     saveNote +
     (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
+  if (id === 'spare-the-dying') {
+    pushLog({ label, total: '✦', detail: 'Eine Kreatur mit 0 TP wird stabil · ' + tail, cid: ch.id, share: true });
+    commit();
+    return stabAsk(ch, s.name);
+  }
   /* MA68-15: Heilung (Heal) – feste 70 TP, +10 je Grad über 6, Jünger des Lebens dazu; beendet blind, taub, vergiftet */
   if (id === 'heal') {
     const life = c.lv('cle') >= 3 && c.subOf('cle') === 'life' && slotUsed ? 2 + L2 : 0;
@@ -9316,8 +9333,9 @@ function joinCamp(v, silent) {
             d3conflict();
           } catch (e) {}
       }, 0);
+      /* NT-66: in der Reihenfolge des Spielers (erst der Treffer, dann das Umwerfen) */
       for (const [uid, p] of Object.entries(table))
-        for (const r of p.rolls) {
+        for (const r of p.rolls.slice().sort((x, y) => x.t - y.t)) {
           try {
             const k = uid + ':' + r.t;
             if (!seen.has(k)) {
@@ -9338,6 +9356,7 @@ function joinCamp(v, silent) {
                 if (r.nq && typeof dmgReqIncoming === 'function')
                   dmgReqIncoming(Object.assign({ uid }, p), r); /* PO 15.12. */
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
+                if (!r.secret && typeof stabIncoming === 'function') stabIncoming(p, r); /* NT-65 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
                 if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
               }
@@ -12010,6 +12029,12 @@ function fightHtml() {
 }
 function paintTurn() {
   if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
+  /* NT-68 (Nutzertest 24.12.): endet der Kampf, bevor alle gewürfelt haben, blieb das Fenster «Kampf!» mit totem Knopf stehen */
+  if (S.modal === 'initcall' && !(S.camp && S.combat?.active && S.combat.id === S.initCalled)) {
+    S.modal = null;
+    const m = $('#modal');
+    if (m) m.hidden = true;
+  }
   const el = $('#turnbar');
   if (!el) {
     if (!S.camp || !S.combat?.active) turnPill(false); /* Kampfende in einer anderen Ansicht */
@@ -12043,8 +12068,10 @@ function paintTurn() {
   const gone = !cur && !!c.turn && o.length > 0;
   const meWaiting = waiting().some((x) => x.me);
   const meAway =
-    (S.myInit && S.myInit.away && S.myInit.cid === c.id) ||
-    (notIn(UID, S.table[UID]) && !(S.myInit && S.myInit.cid === c.id && !S.myInit.away));
+    /* NT-69: die SL ohne eigenen Helden greift nicht ein («Nur einige …» zeigte ihr einen toten Knopf) */
+    !dmOut(UID) &&
+    ((S.myInit && S.myInit.away && S.myInit.cid === c.id) ||
+      (notIn(UID, S.table[UID]) && !(S.myInit && S.myInit.cid === c.id && !S.myInit.away)));
   el.innerHTML =
     '<div class="wrap tb' +
     (mine ? ' mine' : '') +
@@ -13305,8 +13332,14 @@ document.addEventListener('click', (ev) => {
       const v = +arg;
       if (!Number.isInteger(v) || v < 0) return;
       const c = derive(ch, S.hb);
-      if (path === 'ds0' && v <= 3) P.ds[0] = v;
-      else if (path === 'ds1' && v <= 3) {
+      if (path === 'ds0' && v <= 3) {
+        P.ds[0] = v;
+        /* NT-65: drei von Hand angekreuzte Erfolge stabilisieren wie drei gewürfelte */
+        if (v >= 3 && P.hp <= 0) {
+          P.stable = true;
+          P.ds = [0, 0];
+        }
+      } else if (path === 'ds1' && v <= 3) {
         P.ds[1] = v;
         if (v >= 3) fall(P);
       } else if (path === 'pact' && c.spell.pact && v <= c.spell.pact.n) P.pact = v;

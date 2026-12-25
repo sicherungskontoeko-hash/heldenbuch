@@ -432,7 +432,19 @@ const FEAT_ACTIONS = [
         'Untote vertreiben',
         'Untote in 9 m: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.wis) + ' oder 1 Minute verängstigt und kampfunfähig.'
       );
-      if (c.lv('cle') >= 5) tRoll(Math.max(1, c.mod.wis) + 'W8', 'Untote versengen');
+      const sear = c.lv('cle') >= 5;
+      if (sear) tRoll(Math.max(1, c.mod.wis) + 'W8', 'Untote versengen');
+      /* NT-66: mit SL am Tisch wählt der Spieler die Untoten, die Rettungswürfe macht die SL */
+      if (S.meta?.dm && !isDM() && slFoes().length)
+        saveCond({
+          label: 'Untote vertreiben',
+          cid: ch.id,
+          ab: 'WEI',
+          dc: 8 + c.pb + c.mod.wis,
+          conds: ['frightened', 'incapacitated'],
+          fx: (sear ? S.log[0].total + ' gleissender Schaden, dann ' : '') + '1 Minute oder bis es Schaden erleidet',
+          areaMax: 25
+        });
     }
   },
   {
@@ -442,11 +454,14 @@ const FEAT_ACTIONS = [
     res: 'cd',
     when: (c) => c.lv('cle') >= 3 && c.subOf('cle') === 'life',
     sub: (c) => 5 * c.lv('cle') + ' TP verteilen',
-    run: (ch, c) =>
+    run: (ch, c) => {
       tLog(
         'Bewahrung des Lebens',
         'Verteile ' + 5 * c.lv('cle') + ' TP auf Kreaturen in 9 m (höchstens bis zur Hälfte ihres Maximums).'
-      )
+      );
+      /* NT-72: vorher nur Text, die TP liessen sich nicht verteilen */
+      healPrompt(ch, 5 * c.lv('cle'), 'Bewahrung des Lebens', true, { pool: true });
+    }
   },
   {
     id: 'divint',

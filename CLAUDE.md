@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. **Stand: 24.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-42 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
+Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-74 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -28,9 +28,9 @@ Lies diese Datei zuerst. **Stand: 24.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - Nur noch **Tisch-Protokoll 7**; gespeicherte Abschlüsse mit 6 werden beim Lesen auf 7 gehoben. Modus ohne Tisch-Transaktionen bleibt nur für die Testfassung `index.html` (DB = null) und Test-Attrappen.
 - GK05-T08 = B: begonnener Angriff/Schadensdialog darf nach Zugwechsel abgeschlossen werden; neue Angriffe gesperrt.
 - **15.12. «SL soll das machen, Spieler geht das nichts an»:** Gegner sind Sache der SL. Spieler sehen keine Gegner-TP. Mit SL am Tisch trägt ein Spieler keinen Schaden an Gegnern ein, sondern schickt eine Anfrage; Rettungswürfe von Gegnern würfelt die SL.
-- **24.12.:** Das gilt auch für Zustände («Person festhalten» usw.): Der Spieler wählt nur das Ziel, die SL würfelt den Rettungswurf und trägt ein.
+- **24.12.:** Das gilt auch für Zustände («Person festhalten» usw.): Der Spieler wählt nur das Ziel, die SL würfelt den Rettungswurf und trägt ein. Ebenso Umwerfen, Untote vertreiben und die Folgewirkung von Geisterwächter (NT-66/67).
 - **24.12. Vereinfachungen V1–V7 («los»):** Flächenzauber: Gegner ankreuzen (`areaPick`), SL bestätigt alle Ziele eines Zaubers mit einem Tipp (`dmgReqGroup`/`dmgReqAll`, «Einzeln» bleibt); Tischkopf im Kampf eine Zeile mit «⋯» (`campHeadPaint`); «Weiter» schliesst einen laut RK klaren Fehlschlag ab; gewürfelte Beute steht gleich im Formular (`lootToForm`); Planer nach dem Einsetzen leer (`encReset`); «Kampf beginnen» öffnet die Gegnerwahl; Probe ohne Auswahl gilt für alle (Rettungswürfe nicht, dort hängt Schaden dran). V8 (Rast-Menü) und V9 (Heldenbau) erst nach dem Spielabend.
-- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`/`c`, `sl` für die SL ohne Helden). Gemischte App-Versionen: nur Hinweis, keine Sperre.
+- Neue Felder im Spielerdokument sind für ältere Versionen unsichtbar (bisher `prof`, `give`, `rest`, `av`, `nq` mit `sv`/`p`/`c`, `sl` für die SL ohne Helden, `reck` tollkühner Angriff). Neue Felder brauchen Versand (`meDoc`) **und** Empfang (`playerDoc`, `take(...)`). Gemischte App-Versionen: nur Hinweis, keine Sperre.
 - Nicht umgesetzt (PO «nicht einbauen»): Online-Anzeige je Spieler für die SL (bräuchte neues Netzfeld). Bewusst nicht: Raumcode mit Umlauten/Kürzung (bestehende Codes brächen).
 
 **Regeln und Spiel**
@@ -56,6 +56,7 @@ Lies diese Datei zuerst. **Stand: 24.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - Grundsatz: eine zustandsändernde Handlung = **ein** validierter Weg, keine knopfspezifischen Sonderpfade.
 - Dateien, die Tests einzeln einlesen (app.js, rules.js, encounter.js, extra.js, effects.js, chronik.js, adventure.js, search.js u. a.): dort `typeof`-Absicherungen und Kopien nicht entfernen.
 - Schadensanfrage an die SL: `applyPrompt` (Spieler, SL am Tisch) → Verlaufseintrag `pub:'sl'` mit `nq` {id, f, a, ty, sv?, p?}; SL: Empfang in app.js (Schlüssel `uid:t`, `pushLog` vergibt je Gerät eindeutige Zeitstempel) → `dmgReqIncoming` → `S.dmgQ` → `dmgReqFlush` → `XA.dmgReq` (Vorschlag `dmgReqSuggest`, erledigte je Raum in `hb_dmgdone_<Raum>`, Nachholen nach Neuladen `dmgReqLate`, 10 min). Flächenzauber mit SL: `saveDmg` → `o.slArea`, `svRes 'areaSl'` (höchstens 25 Ziele).
+- «Die Sterbenden verschonen»: `stabAsk` → geteilter Eintrag «Stabilisiert …» mit `to` → `stabIncoming` (encounter.js). Ziele für Fenster an die SL: `slFoes` (auch Gegner ohne Werte). Zauber aus Anrufungen beliebig oft: `INV_SPELL`, `c.atWill`.
 - Schaden oder Zustand ohne gewähltes Ziel im Kampf: `dmgTgtAsk` (savedmg.js) fragt nach dem Gegner. Zustände an die SL: `condToSl` → `nq.c` → `condReqPrompt`/`condReqGo` → `condApply` (Effekt unter dem Zaubereffekt des Spielers, `parent`).
 - Begonnene Auswertung nach Zugwechsel: Fenster mit `late: true` (bezahlter Zauber, Treffer, Heilung, Kugel) bleiben gültig, bis der eigene nächste Zug beginnt (`resolutionTurnOK`, app.js). Dialoge ohne `late` (Tiergestalt, Vorbereiten, Arkane Erholung) verfallen beim Zugwechsel, dort ist noch nichts bezahlt.
 - Taube Leitung («Online», aber nichts kommt durch): appnet.js merkt unbestätigte Kampfstände (`unack`, nur Pfad `/state/combat`) und sendet sie nach der Wiederverbindung nochmals (`requeue`).
@@ -83,6 +84,7 @@ node tests/<name>.test.js    # einzelne Suite
 - Android-Release: Maven-Central-Drosselung (429) mit Gradle-Cache, drei Versuchen und Google-Spiegel behoben.
 - Cloud-Sitzungen: Zweige löschen geht nicht (Proxy 403, PO räumt auf GitHub auf); PR eröffnen über REST (`gh api repos/.../pulls`), GraphQL ist gesperrt.
 
+- Auf dem PC des PO (8 Kerne) laufen alle Suiten in rund 15 min: `node C:\Users\admin\.fc-testshim\parallel.js <quelle> <ergebnisordner>` mehrmals aufrufen, bis «FERTIG» erscheint (Etappen unter 10 min, Portsuiten auf einer Spur, ohne `overlap`).
 - Beim PO (Windows, ausserhalb des Repos): Drehbuch `..\Spielabend-Drehbuch.md`, Spielerzettel `..\Spielerzettel.md`, Testumgebung `C:\Users\admin\.fc-testshim\` (gesamttest.sh, bauen.sh, suiten.sh), Repo mit `core.autocrlf=false`. fc-marke B02 vergleicht PNG-Icons per Bildpunkt (Linux-zlib komprimiert anders). Ergänzende dev.198-/D150-Prüfungen: `archive/claude-content-dev198:_rueckgabe/`.
 - RC1 erst nach bestandenem Spielabend, integriertem Gesamttest und PO-Freigabe.
 
@@ -106,5 +108,5 @@ node tests/<name>.test.js    # einzelne Suite
 - 14.12.: Vorabend 2 (App-Version am Tisch, Übergaben je Gerät), Meldungsrauschen.
 - 15.12.: Nutzertests mit 17 Opus-Rollen in fünf Runden (SL-Name, Schadensanfrage an die SL, Neuladen mitten im Ablauf u. v. m.), Runde 2 mit 6 Haiku + 1 Sonnet (Flächenzauber an die SL, Gegnerangriff erst mit Ziel, «Losspielen» fragt), 3 Haiku-Kontrolltests (Übergaben korrekt), Grosstest ChatGPT GT-01–07 (Schadensanfragen gehen nicht verloren). Releases 1.9.93–1.9.95.
 - 16.12.: Aufräumen 2 (Teilschäden ohne Doppelcode, tote Ausdrücke, CLAUDE.md verdichtet).
-- 24.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, zweiter Durchgang mit anderen Klassen. Neue Suiten: `vereinfachungen`, `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `regelpruefung`.
+- 24.12.: Nutzertest vor dem Release mit 16 Rollen in drei Stufen, zweiter Durchgang mit anderen Klassen. Neue Suiten: `vereinfachungen`, `nutzertest-kampf`, `nutzertest-abenteuer`, `nutzertest-netz`, `nutzertest-klassen`, `regelpruefung`.
 - 23.–24.12.: Grossaudit 1.9.99 (sechs Bereiche); PR #99 und Paket vor dem Spielabend (Ziel nachfragen, Rast im Kampf, Rückgängig, Startpaket beim Verwerfen, Tierwerte SRD 5.2.1, Bedienung am Handy, Importprüfung, fünf Kernregel-Tests).

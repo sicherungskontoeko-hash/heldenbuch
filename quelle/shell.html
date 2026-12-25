@@ -259,6 +259,11 @@ td{font-family:var(--f-display);color:var(--gold-hi)}
 .hpbar{height:7px;background:var(--sunk);border-radius:4px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)}.hpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--wine),var(--ember),var(--gold));transition:width .35s}
 .hpctl{display:flex;gap:6px;flex-wrap:wrap}.hpctl input{width:80px;flex:none}
 .death{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(var(--wine-rgb),.1);border:1px solid var(--wine);border-radius:14px;padding:10px 14px;margin-top:9px}
+/* NT-73: Beschriftung und Kästchen je Zeile zusammen; angekreuzt ist gefüllt, offen leer (umgekehrt zu den Ressourcenpunkten) */
+.death>b{flex:1 1 100%}.death .dsr{display:flex;align-items:center;gap:10px;flex:1 1 100%}.death .dsr>span{min-width:6.5em}
+#view .sheet .death button.pip,html[data-fp] #view .sheet .death button.pip{background:transparent;border-color:var(--muted);box-shadow:none}
+#view .sheet .death .dsr button.pip.used,html[data-fp] #view .sheet .death .dsr button.pip.used{background:#86b27a;border-color:#86b27a}
+#view .sheet .death .dsr+.dsr button.pip.used,html[data-fp] #view .sheet .death .dsr+.dsr button.pip.used{background:var(--wine);border-color:var(--wine)}
 .strow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-block:10px}
 .exh{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted)}.exh select{width:auto}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start}

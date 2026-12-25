@@ -280,7 +280,9 @@ function distPrompt(i, o) {
           .map((x) => COND[x].name)
           .join(', ')
       ) +
-      ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. ' +
+      ((t.cond || []).some((x) => x === 'paralyzed' || x === 'unconscious')
+        ? ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. '
+        : ': Vorteil und Nachteil hängen vom Abstand ab. ') +
       slTag('Abstand bestätigen Spieler/Spielleitung – ohne Karte misst die App nicht') +
       '</p><div class="chips end"><button class="btn ghost" data-act="atkDist" data-arg="far">Weiter als 1,5 m</button><button class="btn" data-act="atkDist" data-arg="near">Innerhalb 1,5 m</button></div></div>'
   );
@@ -2921,6 +2923,13 @@ function masteryHit(ch, c, a, d) {
   const abm = a.tsMod ?? c.mod[a.ab] ?? 0;
   const dc = 8 + abm + c.pb;
   const tg = d.tgt;
+  /* NT-66 (PO 24.12.: Rettungswürfe von Gegnern macht die SL): Umwerfen fragte noch den Spieler */
+  const topN = m === 'topple' && S.meta?.dm && !isDM() && typeof tgtNpc === 'function' ? tgtNpc(tg) : null;
+  if (topN && !topN.ally)
+    return {
+      note: 'Umwerfen: KON-Rettungswurf SG ' + dc + ' würfelt die SL',
+      toSl: () => condToSl({ label: 'Umwerfen', cid: ch.id, ab: 'KON', dc, conds: ['prone'] }, [tg])
+    };
   if (m === 'topple')
     return {
       note: 'Umwerfen: KON-Rettungswurf SG ' + dc + ', sonst liegt das Ziel',

@@ -227,6 +227,9 @@ function lootToForm(byChip) {
   const nh = lootHeroes(),
     old = S.gPre || {};
   L.filled = true;
+  /* NT-70 (Nutzertest 24.12.): an einen einzelnen Helden gehen alle Münzen, nicht nur sein Anteil (der Rest war still weg) */
+  const to1 = $('#gTo')?.value || old.to || 'all',
+    share = to1 === 'all' ? nh : 1;
   const rest = L.items
     .filter((k) => k !== S.lootSel)
     .map((k) => MAGIC_ITEMS[k].name)
@@ -234,12 +237,13 @@ function lootToForm(byChip) {
       L.scroll ? [L.scroll] : [],
       L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
       /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
-      nh > 1 && L.gm % nh ? ['Rest ' + (L.gm % nh) + ' GM'] : []
+      share > 1 && L.gm % share ? ['Rest ' + (L.gm % share) + ' GM'] : []
     );
   S.gPre = {
     to: 'all',
     xp: (!lootXpDone(L) && Math.floor(L.xp / nh)) || '',
-    gm: Math.floor(L.gm / nh) || '',
+    gm: Math.floor(L.gm / share) || '',
+    roll: true,
     item: S.lootSel || '',
     text: rest.join(', '),
     lootText: rest.join(', '),
@@ -257,6 +261,13 @@ function lootToForm(byChip) {
   if (hand.text) S.gPre.text = S.gPre.lootText = [hand.text, rest.join(', ')].filter(Boolean).join('\n');
   paintCamp(true);
 }
+document.addEventListener('change', (ev) => {
+  if (ev.target?.id === 'gTo' && S.loot && S.gPre?.roll) {
+    /* «Alle» nach einem Helden: die Handauswahl nicht aus der letzten Vorgabe zurückholen */
+    if (ev.target.value === 'all' && S.gPre.hand) delete S.gPre.hand.to;
+    lootToForm();
+  }
+});
 /* Gegner merken, bevor ein Kampf beendet wird (danach sind sie weg) */
 document.addEventListener(
   'click',

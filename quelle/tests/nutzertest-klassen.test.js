@@ -1,4 +1,4 @@
-/* Nutzertest 24.12., zweiter Durchgang mit anderen Klassen (NT-48 bis NT-63): nachgebesserter Angriff bei der SL, Handauflegen,
+/* Nutzertest 24.12., zweiter Durchgang mit anderen Klassen (NT-48 bis NT-73): nachgebesserter Angriff bei der SL, Handauflegen,
    Schwächen nach Ablehnung, Gehässiger Spott, Verhexen (Ziel, Dauer), Anrufungen, Druide, Waldläufer, Tierform, Kacheln.
    Aufruf: node tests/nutzertest-klassen.test.js (braucht index.html) */
 const { chromium } = require('playwright'),
@@ -82,7 +82,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       return h;
     };
     window.anfrage = (nq, rolls = [], label = 'Langschwert') => {
-      const t = Date.now();
+      const t = (window.anfT = Math.max(Date.now(), (window.anfT || 0) + 1)); /* je Anfrage eindeutig wie pushLog */
       const e = { label, total: nq.a, detail: '', t, nq: { id: 'a', f: 'k1', ty: '', ...nq } };
       dmgReqIncoming({ uid: 'u1', char: 'Runa', rolls: rolls.map((x, i) => ({ sides: 0, t: t - 1000 + i, ...x })).concat([e]) }, e);
       return t;
@@ -270,6 +270,206 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     XA.turnGo();
     const r = [o, S.mg, a?.dmg, a?.dmg2];
     return r.join() === '1,kampf,1W8+5,1W10+3' || r;
+  });
+  /* ---- dritter Durchgang (NT-64 bis NT-73) ---- */
+  await p.evaluate(() => {
+    /* Spieler am Tisch mit SL «sl» und zwei Mitspielern */
+    window.sp = (o, base) => {
+      const h = mk(o, base);
+      fight();
+      S.meta = { dm: 'sl' };
+      S.table = {
+        [UID]: { char: h.name, hp: 10, hpMax: 10, rolls: [] },
+        u1: { char: 'Runa', hp: 0, hpMax: 20, rolls: [] },
+        u2: { char: 'Borin', hp: 9, hpMax: 20, rolls: [] }
+      };
+      S.sv = S.sc = S.healPend = S.tgtAsk = null;
+      orbPrompt('');
+      return h;
+    };
+    window.tap = (sel) => {
+      const e = document.querySelector('#prompt ' + sel);
+      if (!e) throw Error('fehlt: ' + sel + ' in ' + document.getElementById('prompt').textContent);
+      e.click();
+    };
+    window.nqs = () => S.log.filter((x) => x.nq);
+  });
+  await t('NT-64 Die SL sieht als Angriff nur einen Angriffswurf, nie Initiative oder Probe; Streifen ist kein Fehlschlag', () => {
+    const lauf = (nq, rolls, label) => {
+      sl();
+      S.combat.npcs[0].ac = 18;
+      anfrage(nq, rolls, label);
+      const r = [S.dmgPend.atk, /btn ghost/.test(document.querySelector('#prompt [data-arg="x"]').className)];
+      orbPrompt('');
+      return r.join('/');
+    };
+    const r = [
+      lauf({ a: 4 }, [{ label: 'Zweihandschwert: Angriff', total: 17, sides: 20 }], 'Zweihandschwert: Streifen'),
+      lauf({ a: 9, sv: { ab: 'WEI', dc: 15, h: 1 } }, [{ label: 'Initiative', total: 7, sides: 20 }], 'Geisterwächter · Folgewirkung'),
+      lauf({ a: 9 }, [{ label: 'Motiv erkennen', total: 11, sides: 20 }], 'Zauberfeuer'),
+      lauf({ a: 9 }, [{ label: 'Dolch: Angriff', total: 11, sides: 20 }], 'Dolch')
+    ];
+    return (r[0] === '/true' && r[1].startsWith('/') && r[2] === '/true' && r[3] === '11/false') || r;
+  });
+  await t('NT-65 Die Sterbenden verschonen: der einzige Sterbende wird adressiert und ist auf seinem Gerät stabil', () => {
+    const h = sp({ cls: 'cle', level: 5 }, { wis: 16 });
+    h.cantrips = ['spare-the-dying'];
+    castSpell(h, 'spare-the-dying', 0);
+    const e = S.log.find((x) => x.to === 'u1');
+    if (!e) return S.log.slice(0, 3).map((x) => x.label + ':' + x.detail);
+    /* Empfänger */
+    const z = mk({ cls: 'fig', level: 5 });
+    fight();
+    z.play.hp = 0;
+    z.play.ds = [1, 2];
+    orbPrompt('<div class="pr"><button data-act="deathRoll">x</button></div>');
+    stabIncoming({ char: 'Oda' }, { ...e, to: 'fremd' });
+    const vor = !!z.play.stable;
+    stabIncoming({ char: 'Oda' }, { ...e, to: UID });
+    const r = [vor, z.play.stable, z.play.ds.join(), !document.querySelector('#prompt [data-act="deathRoll"]')];
+    return r.join('|') === 'false|true|0,0|true' || r;
+  });
+  await t('NT-65 Drei von Hand angekreuzte Erfolge stabilisieren, der Bogen sagt es', () => {
+    const z = mk({ cls: 'fig', level: 5 });
+    z.play.hp = 0;
+    S.view = 'sheet';
+    S.mg = 'alle';
+    render();
+    for (let i = 0; i < 3; i++) document.querySelectorAll('.death [data-path="ds0"]')[i].click();
+    const x = document.querySelector('.death').textContent;
+    return (z.play.stable === true && /Stabil/.test(x) && !document.querySelector('.death [data-act="deathRoll"]')) || x;
+  });
+  await t('NT-66 Umwerfen: die SL bekommt den Rettungswurf, der Spieler wird nicht gefragt', () => {
+    const h = sp({ cls: 'fig', level: 5 }, { str: 16 });
+    const m = masteryHit(h, derive(h, S.hb), { mastery: 'topple', ab: 'str' }, { tgt: 'n:a' });
+    m.toSl?.();
+    const q = nqs()[0]?.nq;
+    const r = [m.prompt || '', q?.sv?.ab, q?.sv?.dc, q?.c?.l?.join()];
+    return r.join('|') === '|KON|14|prone' || r;
+  });
+  await t('NT-66 «Verfehlt» nimmt das Umwerfen dieses Treffers mit, «Voll» lässt es stehen', () => {
+    const lauf = (a) => {
+      sl();
+      anfrage({ a: 9 });
+      anfrage({ a: 0, sv: { ab: 'KON', dc: 14, h: 0 }, c: { l: ['prone'], x: '', k: '', e: '', s: '', d: '' } }, [], 'Umwerfen');
+      wahl(a);
+      const n = S.dmgQ.length;
+      orbPrompt('');
+      return n;
+    };
+    const r = [lauf('x'), lauf('1')];
+    return r.join() === '0,1' || r;
+  });
+  await t('NT-66 Untote vertreiben: Untote ankreuzen, die SL würfelt; der Schaden steht dabei', () => {
+    const h = sp({ cls: 'cle', level: 5 }, { wis: 16 });
+    S.tgt = '';
+    turnRun(h, 'f:turnu');
+    const x = pTxt();
+    document.getElementById('scArea1').checked = true;
+    S.sc.ready = 0;
+    tap('[data-act="scRes"][data-arg="sl"]');
+    const q = nqs().map((e) => e.nq);
+    const r = [q.length, q[0]?.id, q[0]?.sv?.ab, q[0]?.c?.l?.join(), /gleissender Schaden/.test(q[0]?.c?.x)];
+    return r.join('|') === '1|b|WEI|frightened,incapacitated|true' || [r, x];
+  });
+  await t('NT-67 Geisterwächter: Folgewirkung über das Fenster zum Ankreuzen, SL würfelt, im selben Zug nicht doppelt', () => {
+    const h = sp({ cls: 'cle', level: 5 }, { wis: 16 });
+    h.play.conc = { id: 'spirit-guardians', name: 'Geisterwächter' };
+    h.play.conc.ongoing = { id: 'spirit-guardians', grade: 3, dc: 14, mod: 3, type: 'gleissend', seen: [], key: null, camp: S.camp, fightId: 'k1' };
+    S.tgt = '';
+    XA.ongoingResolve(null, 'spirit-guardians');
+    const n = document.querySelectorAll('#prompt .sv-pick').length;
+    document.getElementById('svArea0').checked = true;
+    tap('[data-act="svRes"][data-arg="areaSl"]');
+    const q = nqs().map((e) => e.nq);
+    XA.ongoingResolve(null, 'spirit-guardians');
+    const rest = [...document.querySelectorAll('#prompt .sv-pick')].map((e) => e.textContent).join();
+    const r = [n, q.length, q[0]?.id, q[0]?.sv?.dc, q[0]?.sv?.h, rest];
+    return r.join('|') === '2|1|a|14|1|Goblin b' || r;
+  });
+  await t('NT-68 Das Fenster «Kampf!» schliesst sich, wenn der Kampf vorher endet', () => {
+    mk({ cls: 'fig', level: 1 });
+    fight();
+    S.meta = { dm: 'sl' };
+    S.table = {};
+    S.myInit = null;
+    S.initCalled = null;
+    S.modal = null;
+    initCall();
+    const auf = S.modal;
+    paintTurn();
+    const noch = S.modal;
+    S.combat = { ...S.combat, active: false };
+    paintTurn();
+    const r = [auf, noch, S.modal, document.getElementById('modal').hidden];
+    return r.join('|') === 'initcall|initcall||true' || r;
+  });
+  await t('NT-69 «Nur einige …»: die SL ohne Helden sieht kein «Eingreifen», ein nicht gewählter Spieler schon', () => {
+    mk({ cls: 'fig', level: 1 });
+    fight();
+    S.combat.inv = ['u1'];
+    S.table = { u1: { char: 'Runa', rolls: [] } };
+    S.myInit = null;
+    let bar = document.getElementById('turnbar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'turnbar';
+      document.body.append(bar);
+    }
+    const lauf = (dm) => {
+      S.meta = { dm };
+      paintTurn();
+      return /Eingreifen/.test(bar.textContent);
+    };
+    const r = [lauf(UID), lauf('sl')];
+    return r.join() === 'false,true' || r;
+  });
+  await t('NT-70 Gewürfelte Beute: an einen Helden gehen alle Münzen, an alle der Anteil; nach dem Verteilen kommt nichts nach', () => {
+    sl();
+    S.table = { u1: { char: 'Runa', rolls: [] }, u2: { char: 'Borin', rolls: [] } };
+    const box = document.createElement('div');
+    box.innerHTML =
+      '<select id="gTo"><option value="all">a</option><option value="u1">r</option></select><input id="gXp"><input id="gGm"><input id="gItem"><input id="gText">';
+    document.body.append(box);
+    const pc = window.paintCamp;
+    window.paintCamp = () => {};
+    S.gPre = null;
+    S.loot = { gm: 47, xp: 100, vals: [], items: [], scroll: null, foes: [{}] };
+    lootToForm();
+    const a = [S.gPre.gm, S.gPre.text];
+    const wahlAn = (v) => {
+      document.getElementById('gTo').value = v;
+      document.getElementById('gTo').dispatchEvent(new Event('change', { bubbles: true }));
+      return [S.gPre.gm, S.gPre.text];
+    };
+    const c = wahlAn('u1'),
+      d = wahlAn('all');
+    S.gPre = { to: '', item: 'x' }; /* Gegenstand noch offen: Gold ist schon verteilt */
+    wahlAn('u1');
+    const e = S.gPre.gm;
+    window.paintCamp = pc;
+    box.remove();
+    return JSON.stringify([a, c, d, e ?? null]) === '[[23,"Rest 1 GM"],[47,""],[23,"Rest 1 GM"],null]' || [a, c, d, e];
+  });
+  await t('NT-71 Feuerball: auch «Gegner ohne Werte» lassen sich ankreuzen, besiegte nicht', () => {
+    sp({ cls: 'wiz', level: 5 }, { int: 16 });
+    S.combat.npcs.push({ id: 'c', name: 'Späher', v: 3, cond: [] }, { id: 'd', name: 'Tot', v: 2, hp: 0, hpMax: 9, cond: [] });
+    saveDmg({ label: 'Feuerball', expr: '8W6', ab: 'GES', dc: 14, half: true, type: 'Feuer', areaMax: 40 });
+    const l = [...document.querySelectorAll('#prompt .sv-pick')].map((e) => e.textContent).join();
+    document.getElementById('svArea2').checked = true;
+    tap('[data-act="svRes"][data-arg="areaSl"]');
+    return (l === 'Goblin a,Goblin b,Späher' && nqs()[0]?.nq.id === 'c') || [l, nqs().length];
+  });
+  await t('NT-72 Bewahrung des Lebens: die TP lassen sich verteilen', () => {
+    const h = sp({ cls: 'cle', level: 5, subs: { cle: 'life' } }, { wis: 16 });
+    h.sub = 'life';
+    turnRun(h, 'f:preserve');
+    return document.getElementById('healPoolAmount')?.value === '25' || [pTxt(), S.log[0]];
+  });
+  await t('NT-74 Sprachen: Schurken wählen drei, die Klassensprache zählt nicht mit; andere zwei', () => {
+    const f = (cls, languages) => /Noch <b>(\d)|gewählt\./.exec(langPicker({ cls, languages }))?.[1] || 'voll';
+    const r = [f('rog', 'Gemeinsprache, Diebessprache, Elfisch'), f('dru', 'Druidisch, Elfisch'), f('fig', 'Elfisch, Orkisch')];
+    return r.join() === '2,1,voll' || r;
   });
   if (errors.length) {
     fail++;

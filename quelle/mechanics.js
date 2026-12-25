@@ -252,7 +252,7 @@ function saveCond(o) {
 /* Spieler mit SL am Tisch: betroffene Gegner wählen und an die SL geben */
 function condSlRender(o, n) {
   const many = o.areaMax > 1;
-  const foes = many ? damageTableTargets().filter((x) => !x.ally) : [];
+  const foes = many ? slFoes() : [];
   if (many && !foes.length) return false;
   const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
   if (many) o.areaKeys = foes.map((x) => x.key);
@@ -327,7 +327,7 @@ XA.scRes = (t, a) => {
   )
     return;
   if (a === 'sl') {
-    const live = new Set(damageTableTargets().map((x) => x.key));
+    const live = new Set(slFoes().map((x) => x.key));
     /* NT-16: auch «Gegner ohne Werte» (keine TP hinterlegt) kann das einzelne Ziel sein, wie in dmgTgtAsk */
     if (!o.areaKeys && o.tgt)
       order()

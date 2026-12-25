@@ -51,9 +51,11 @@ function areaPick(id, x, on) {
     '</span></label>'
   );
 }
+/* NT-71: Ziele, die der Spieler an die SL meldet – auch «Gegner ohne Werte» (die SL entscheidet dort von Hand) */
+const slFoes = () => (onlineFight() ? order().filter((x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0)) : []);
 function svAreaRender(o) {
-  const targets = damageTableTargets().filter(
-    (x) => !ongoingAlready(cur(), o.ongoingId, x.key) && !(o.slArea && x.ally)
+  const targets = (o.slArea ? slFoes() : damageTableTargets()).filter(
+    (x) => !ongoingAlready(cur(), o.ongoingId, x.key)
   );
   if (!targets.length) {
     bannerToast('Keine neuen Ziele', 'Alle verfügbaren NSC wurden in diesem Zug bereits ausgewertet.');
@@ -364,7 +366,8 @@ function saveDmg(o) {
     !o.tgt &&
     !o.tgtAsked &&
     /* NT-32 (Nutzertest 24.12.): Mondstrahl und andere Dauerzauber fragten nie nach dem Ziel, der Schaden war weg */
-    (o.ongoingId ? S.meta?.dm && !isDM() : !o.areaMax) &&
+    /* NT-67: Dauerzauber ohne Zusatzwirkung (Geisterwächter) nehmen gleich das Fenster zum Ankreuzen */
+    (o.ongoingId ? S.meta?.dm && !isDM() && !!o.failConds?.length : !o.areaMax) &&
     dmgTgtAsk(
       o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')',
       (k) => {
@@ -401,8 +404,7 @@ function saveDmg(o) {
     onlineFight() &&
     o.areaMax &&
     !o.failConds?.length &&
-    !o.ongoingId &&
-    damageTableTargets().some((x) => !x.ally)
+    slFoes().length
   );
   if (o.slArea && svAreaRender(o)) return true;
   o.slArea = false;
@@ -606,7 +608,7 @@ XA.svRes = (t, a) => {
   if (o.slArea && a === 'none') delete o.areaKeys;
   if (a === 'areaSl') {
     if (!o.slArea || !o.areaKeys) return;
-    const live = new Set(damageTableTargets().map((x) => x.key));
+    const live = new Set(slFoes().map((x) => x.key));
     const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.checked);
     /* GT-02: höchstens 25 Anfragen auf einmal (Verlauf und Spielerdokument tragen die letzten 30 Einträge) */
     const max = Math.min(o.areaMax, 25);
@@ -617,6 +619,7 @@ XA.svRes = (t, a) => {
     S.sv = null;
     orbPrompt('');
     if (o.concRef && cur()?.play.conc !== o.concRef) return;
+    ongoingMark(cur(), o.ongoingId, keys);
     const r = rollExpr(o.expr.replace(/−/g, '-'));
     if (r.invalid) {
       pushLog({ label: o.label, total: '✗', detail: r.detail });

@@ -1604,6 +1604,65 @@ function healIncoming(p, r) {
     t: r.t
   });
 }
+/* NT-65 (Nutzertest 24.12.): «Die Sterbenden verschonen» kam beim Sterbenden nur als Text an, er musste weiter würfeln.
+   Gleicher Weg wie die Heilung: geteilter Verlaufseintrag mit Ziel-ID, kein neues Netzfeld. */
+function stabAsk(ch, name) {
+  const l = S.camp ? players().filter(([u, p]) => u !== UID && p && p.hpMax && +p.hp <= 0) : [];
+  if (!l.length) return;
+  const one = l.length === 1 ? l[0] : l.find(([u]) => S.tgt === 'p:' + u);
+  if (one) return stabSend(ch, name, one[0]);
+  S.stab = { cid: ch.id, name };
+  orbPrompt(
+    '<div class="pr"><b>' +
+      esc(name) +
+      '</b><p>Wen stabilisierst du?</p><div class="chips">' +
+      l
+        .map(
+          ([u, p]) =>
+            '<button class="btn sm" data-act="stabGo" data-arg="' +
+            esc(u) +
+            '">' +
+            esc(tableCharLabel(u, p)) +
+            '</button>'
+        )
+        .join('') +
+      '</div></div>',
+    { noRoll: true }
+  );
+}
+function stabSend(ch, name, uid) {
+  const n = (S.table[uid] || {}).char || 'Mitspieler';
+  pushLog({
+    label: name + ' → ' + n,
+    total: '✓',
+    detail: 'Stabilisiert ' + n + ' – keine Todesrettungswürfe mehr, bis neuer Schaden kommt',
+    cid: ch.id,
+    share: true,
+    pub: 'all',
+    to: uid
+  });
+}
+XA.stabGo = (t, a) => {
+  const o = S.stab,
+    ch = cur();
+  S.stab = null;
+  orbPrompt('');
+  if (o && ch && ch.id === o.cid && S.table?.[a]) stabSend(ch, o.name, a);
+};
+function stabIncoming(p, r) {
+  const ch = cur();
+  if (!ch || !r || r.to !== UID || !/^Stabilisiert /.test(String(r.detail || ''))) return;
+  const P = ch.play;
+  if (!(P.hp <= 0) || P.dead || P.stable) return;
+  stabilize(ch);
+  if ($('#prompt [data-act="deathRoll"]')) orbPrompt('');
+  bannerToast('Stabil', (p.char || 'Ein Mitspieler') + ' hat ' + ch.name + ' stabilisiert.');
+  commitChar(ch);
+}
+function stabilize(ch) {
+  ch.play.stable = true;
+  ch.play.ds = [0, 0];
+}
 /* PO 15.12.: Schaden eines Spielers an einem Gegner kommt als Anfrage bei der SL an (Feld nq im Verlaufseintrag);
    die SL sieht Angriffswurf, RK und TP und trägt mit einem Tipp ein. Mehrere Anfragen warten in S.dmgQ. */
 function dmgReqNpc(h) {
@@ -1639,7 +1698,13 @@ function dmgReqIncoming(p, r) {
         r.t - x.t < 120000
     )
     .sort((x, y) => y.t - x.t);
-  const atk = w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) || w20[0];
+  /* NT-64 (Nutzertest 24.12.): ohne passenden Angriffswurf galt irgendein W20 (Initiative, Probe) als Angriff, bei «Streifen»
+     sogar der verfehlte Wurf selbst – vorgeschlagen war «Verfehlt», der Schaden ging verloren */
+  const atk =
+    h.sv || /: Streifen$/.test(h.label)
+      ? null
+      : w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) ||
+        w20.find((x) => /: Angriff/.test(String(x.label || '')));
   h.atk = atk ? atk.total : null;
   h.a20 = !!atk && atk.crit === true;
   S.dmgQ = (S.dmgQ || []).concat([h]).slice(-100);
@@ -2066,8 +2131,16 @@ XA.dmgReq = (t, a) => {
       return;
     }
   }
-  if (a === 'x') mastTakeBack(h);
-  else if (h.sv && n && dmg > 0) failRider(h.label, 'n:' + n.id, h.src);
+  if (a === 'x') {
+    mastTakeBack(h);
+    /* NT-66: kein Treffer, also auch kein Umwerfen */
+    (S.dmgQ || [])
+      .filter((x) => x.c && x.label === 'Umwerfen' && x.src === h.src && x.id === h.id && Math.abs(x.t - h.t) < 5000)
+      .forEach((x) => {
+        S.dmgQ = S.dmgQ.filter((y) => y !== x);
+        dmgDoneAdd(x.k);
+      });
+  } else if (h.sv && n && dmg > 0) failRider(h.label, 'n:' + n.id, h.src);
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   dmgDoneAdd(h.k);
   orbPrompt('');
