@@ -398,7 +398,7 @@ function hxBlightDeath(ch, key, old) {
   if (c.lv('hxblight') < 3 || c.subOf('hxblight') !== 'spread') return false;
   const choices = order().filter((x) => x.key !== key && hxBlightTarget(x.key));
   if (!choices.length) return false;
-  const input = window.prompt(
+  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
     'Weitergabe: SL – sichtbaren Feind innerhalb 3 m wählen (Nummer), oder abbrechen.\n' +
       choices.map((x, i) => i + 1 + ': ' + x.name).join('\n'),
     ''
@@ -470,7 +470,7 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
     r = c.res.find((x) => x.k === 'hxb_spread'),
     u = r ? validResUsed(ch.play, r.k, r.max) : null,
     second = l >= 20 || (u !== null && u < r.max);
-  const input = window.prompt(
+  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
     'SL: Wähle ' +
       (second ? 'ein oder zwei verschiedene Ziele (Nummern durch Komma getrennt)' : 'ein neues Ziel (Nummer)') +
       ' in Reichweite von ' +
@@ -711,8 +711,35 @@ function effConcEnd(spellId, effectId) {
     if (S.camp !== camp || !c?.active || c.id !== combatId) return;
     const keep = (c.effects || []).filter((e) => !ids.has(e.id));
     if (keep.length === (c.effects || []).length) return;
+    /* NT-10: gemerkt, damit ↶ die vorherige Konzentration samt Folgewirkungen zurückholen kann */
+    const gone = (c.effects || []).filter((e) => ids.has(e.id) || ids.has(e.parent));
+    effRemember(c, gone);
     effSave({ effects: keep, rem: (c.rem || []).filter((r) => !ids.has(r.eff)) });
   }, 0);
+}
+function effRemember(c, effects) {
+  S.effGone = [{ fight: c.id, round: c.round || 1, effects }].concat(S.effGone || []).slice(0, 10);
+}
+/* NT-10 (Nutzertest 24.12.): ↶ nach einem Konzentrationswechsel liess den neuen Zauber am Tisch stehen, und die alte
+   Konzentration endete als «Dauer abgelaufen», weil ihr Eintrag schon gelöscht war. was = Eintrag vor dem ↶. */
+function effConcUndo(ch, was) {
+  const c = S.combat,
+    now = ch.play.conc ? ch.play.concEff : null,
+    me = 'p:' + UID;
+  if (!S.camp || !UID || !c?.active || (was || null) === (now || null)) return;
+  const list = c.effects || [];
+  const mine = (e) => !!was && e.src === me && (e.id === was || e.parent === was);
+  let effects = list.filter((e) => !mine(e));
+  const g =
+    now && !effects.some((e) => e.id === now)
+      ? (S.effGone || []).find((x) => x.fight === c.id && x.effects.some((e) => e.id === now))
+      : null;
+  if (effects.length !== list.length) effRemember(c, list.filter(mine)); /* für ↷ */
+  if (g) {
+    const past = Math.max(0, (c.round || 1) - g.round);
+    effects = effects.concat(g.effects.map((e) => ({ ...e, left: e.left - past })).filter((e) => e.left > 0));
+  }
+  if (g || effects.length !== list.length) effSave({ effects });
 }
 const condKeys = (a) =>
   Array.isArray(a) ? [...new Set(a.filter((k) => typeof k === 'string' && ownKey(COND, k)))] : [];
@@ -797,9 +824,79 @@ function npcConds(x) {
     )
   );
 }
+const AC_FX = { 'shield-of-faith': 'sof', haste: 'haste' };
+/* NT-95: Wer bekommt den Zauber? Bisher blieb der Effekt ohne Ziel und musste von Hand nachgetragen werden */
+function acFxCast(ch, s) {
+  const k = AC_FX[s.id];
+  if (!k) return false;
+  const me = 'p:' + UID,
+    id = ch.play.concEff;
+  if (!onlineFight() || !id || !effList().some((e) => e.id === id)) {
+    /* NT-103: Ausserhalb des Kampfs gibt es keinen Effekt am Tisch – mit Mitspielern trotzdem fragen, statt den Wirker anzunehmen */
+    if (S.camp && Object.keys(S.table || {}).some((u) => u !== UID && S.table[u]?.char))
+      orbPrompt(
+        '<div class="pr"><b>' +
+          esc(s.name) +
+          ': +2 RK</b><p>Auf wen wirkt der Zauber?</p><div class="chips"><button class="btn sm" data-act="acFxSelf" data-arg="' +
+          esc(s.id) +
+          '">Auf mich</button><button class="btn sm" data-act="acFxSelf" data-arg="">Auf jemand anderen</button></div></div>',
+        { noRoll: true }
+      );
+    else fxSet(ch.play, k, true, s.id);
+    return false;
+  }
+  const l = order().filter((x) => !x.npc || x.ally);
+  if (l.some((x) => x.key === S.tgt)) acFxTo(id, S.tgt);
+  else if (l.length < 2) acFxTo(id, me);
+  else
+    orbPrompt(
+      '<div class="pr"><b>' +
+        esc(s.name) +
+        ': +2 RK</b><p>Auf wen wirkt der Zauber?</p><div class="chips">' +
+        l
+          .map(
+            (x) =>
+              '<button class="btn sm" data-act="acFxTo" data-arg="' +
+              esc(x.key) +
+              '" data-eff="' +
+              esc(id) +
+              '">' +
+              esc(x.key === me ? 'Auf mich' : x.name) +
+              '</button>'
+          )
+          .join('') +
+        '</div></div>',
+      { noRoll: true }
+    );
+  return true;
+}
+function acFxTo(id, key) {
+  const c = S.combat,
+    e = c?.active && (c.effects || []).find((x) => x.id === id && x.src === 'p:' + UID);
+  if (!e || !order().some((x) => x.key === key)) return false;
+  return effSave({
+    effects: c.effects.map((x) => (x.id === id ? { ...x, tgt: key } : x)),
+    log: clog(c, e.name + ' wirkt auf ' + partName(key))
+  });
+}
+XA.acFxSelf = (t, a) => {
+  const ch = cur();
+  orbPrompt('');
+  if (!a) return bannerToast('+2 RK beim Ziel', 'Ausserhalb des Kampfs rechnet ihr sie selbst dazu.');
+  if (!ch || !Object.hasOwn(AC_FX, a) || ch.play.conc?.id !== a) return;
+  fxSet(ch.play, AC_FX[a], true, a);
+  commit();
+};
+XA.acFxTo = (t, a) => {
+  orbPrompt('');
+  acFxTo(t.dataset.eff, a);
+};
 function effSyncMine() {
   const ch = S.chars[S.cur];
   if (!ch || !UID || !S.camp) return;
+  /* NT-90 (Nutzertest 25.12.): Nach dem Laden ist der Kampf noch unterwegs – bis dahin nichts beenden, sonst meldet die App
+     jedes Mal «Effekt endet», obwohl der Effekt weiterläuft */
+  if (!S.combat && S.combatSeen !== S.camp) return;
   const P = ch.play,
     me = 'p:' + UID,
     eff = effList();
@@ -820,10 +917,17 @@ function effSyncMine() {
         );
     if (changed) condIncap(ch);
   }
+  /* NT-95: Schild des Glaubens und Hast auf mir (auch von Mitspielern) zählen für die RK */
+  const acs = [...new Set(eff.filter((e) => e.tgt === me && AC_FX[e.spell]).map((e) => AC_FX[e.spell]))].sort();
+  if (acs.join() !== (P.effAc || []).join()) {
+    if (acs.length) P.effAc = acs;
+    else delete P.effAc;
+    changed = true;
+  }
   if (P.conc && P.concEff && S.combat?.active && !eff.some((e) => e.id === P.concEff)) {
     const nm = P.conc.name;
     endConc(P);
-    bannerToast('Dauer abgelaufen', nm + ' endet.');
+    bannerToast('Zauber endet', nm + ' wirkt nicht mehr.'); /* Dauer abgelaufen, Ziel befreit oder von der SL beendet */
     changed = true;
   }
   for (const r of remList().filter((r) => r.tgt === me))
@@ -858,14 +962,30 @@ function remNpcButton(r) {
   );
 }
 
+/* NT-96: Rettungswürfe der Gegner, die nach ihrem Zug fällig sind, stehen zuoberst – sonst blieben sie nach «Weiter» offen */
+function npcRemBox() {
+  const l = remList().filter((r) => r.tgt.startsWith('n:'));
+  if (!l.length) return '';
+  return (
+    '<div class="nturn nrem">' +
+    [...new Set(l.map((r) => r.tgt))]
+      .map((k) => '<div><b>' + esc(partName(k)) + ': Rettungswurf fällig</b>' + effBadges(k, true, true) + '</div>')
+      .join('') +
+    '</div>'
+  );
+}
+const ENDS_ON_SAVE = new Set(['hold-person', 'hold-monster', 'hideous-laughter']);
 function remResolve(camp, cid, id, ok) {
   const c = S.combat;
   if (S.camp !== camp || !c?.active || c.id !== cid) return false;
   const r = (c.rem || []).find((x) => x.id === id);
   if (!r) return false;
   const rem = (c.rem || []).filter((x) => x.id !== id && (!ok || x.eff !== r.eff));
-  const effects = ok ? (c.effects || []).filter((e) => e.id !== r.eff) : c.effects;
   const source = (c.effects || []).find((e) => e.id === r.eff);
+  let effects = ok ? (c.effects || []).filter((e) => e.id !== r.eff) : c.effects;
+  /* NT-102 (Nutzertest 25.12.): War es das letzte Ziel, endet der Zauber – sonst hielt der Wirker die Konzentration weiter */
+  if (ok && source?.parent && !effects.some((e) => e.parent === source.parent))
+    effects = effects.filter((e) => e.id !== source.parent || !ENDS_ON_SAVE.has(e.spell));
   if (
     !effSave({
       rem,
@@ -896,9 +1016,9 @@ function remResolve(camp, cid, id, ok) {
 }
 
 /* ---------- Anzeige ---------- */
-function effBadges(key, lead) {
-  const eff = effList().filter((e) => e.tgt === key || (!e.tgt && e.src === key));
-  const rem = remList().filter((r) => r.tgt === key);
+function effBadges(key, lead, remOnly) {
+  const eff = remOnly ? [] : effList().filter((e) => e.tgt === key || (!e.tgt && e.src === key));
+  const rem = remList().filter((r) => r.tgt === key && (remOnly || !(lead && key.startsWith('n:'))));
   let h = eff
     .map(
       (e) =>
@@ -930,12 +1050,17 @@ function effBadges(key, lead) {
         ' · ' +
         esc(r.name) +
         (canRoll(r)
-          ? r.tgt.startsWith('p:')
+          ? /* NT-33: nach dem Würfeln ist der passende Knopf hervorgehoben */
+            r.tgt.startsWith('p:')
             ? '<button class="btn sm" data-act="remRoll" data-arg="' + esc(r.id) + '">Würfeln</button>'
             : remNpcButton(r) +
-              '<button class="btn sm" data-act="remRes" data-arg="' +
+              '<button class="btn sm' +
+              (remNpcRolls.get(remNpcKey(r))?.save === 'fail' ? ' ghost' : '') +
+              '" data-act="remRes" data-arg="' +
               esc(r.id) +
-              '" data-ok="1">Geschafft</button><button class="btn sm ghost" data-act="remRes" data-arg="' +
+              '" data-ok="1">Geschafft</button><button class="btn sm' +
+              (remNpcRolls.get(remNpcKey(r))?.save === 'fail' ? '' : ' ghost') +
+              '" data-act="remRes" data-arg="' +
               esc(r.id) +
               '" data-ok="0">Misslungen</button>'
           : '') +

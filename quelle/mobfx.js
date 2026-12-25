@@ -319,6 +319,19 @@ function npcTurnBox(c, cur) {
   const n = x.atkN || 0;
   const done = !!max && n >= max;
   const ma = M && (/Mehrfachangriff[^.]*/.exec(M[8] || '') || [])[0];
+  /* NT-96 (Nutzertest 25.12.): Zustand, Befall und Rettungswurf am Zugende gehören auf die Karte, nicht nur weiter unten */
+  const key = 'n:' + x.id,
+    eff = typeof effList === 'function' ? effList().filter((e) => e.tgt === key) : [],
+    inc = condExpanded(npcConds(x)).filter((k, i, l) => COND[k].fx?.incap && (k !== 'incapacitated' || l.length === 1)),
+    bl = typeof hxBlightWinner === 'function' && hxBlightWinner(eff, key, c.round + ':' + key),
+    warn = []
+      .concat(inc.length ? [inc.map((k) => COND[k].name).join(', ') + ': keine Aktionen'] : [])
+      .concat(bl ? ['Befall: jetzt 1W' + hxBlightDie(bl) + ' nekrotisch'] : [])
+      .concat(
+        eff
+          .filter((e) => e.save?.ab && e.save.when !== 'start')
+          .map((e) => 'Am Zugende ' + AB_K[e.save.ab] + '-Rettungswurf SG ' + e.save.dc + ' (' + e.name + ')')
+      );
   return (
     '<div class="nturn' +
     (done ? ' done' : '') +
@@ -338,13 +351,14 @@ function npcTurnBox(c, cur) {
         (ma && max > 1 ? ' · ' + esc(ma.replace(/^Mehrfachangriff:?\s*/, '')) : '')
       : 'Gegner ohne Werte: Angriffe würfelst du selbst') +
     '</small></div>' +
+    (warn.length ? '<p class="badc">⚠ ' + esc(warn.join(' · ')) + '</p>' : '') +
     '<div class="chips">' +
     (M
       ? M[7]
           .map(
             (a, j) =>
               '<button class="btn sm' +
-              (done ? ' ghost' : '') +
+              (done || inc.length ? ' ghost' : '') +
               '" data-act="npcAtk" data-arg="' +
               esc(x.id) +
               '" data-j="' +
@@ -358,7 +372,7 @@ function npcTurnBox(c, cur) {
           .join('')
       : '') +
     '<button class="btn sm' +
-    (done || !M ? ' glowbtn' : ' ghost') +
+    (done || !M || inc.length ? ' glowbtn' : ' ghost') +
     '" data-act="turnEnd">Zug beenden ▸</button></div>' +
     (done
       ? '<p class="hint">Alle Angriffe gemacht. Noch Bewegung, Bonusaktion oder eine Fähigkeit? Sonst Zug beenden.</p>'

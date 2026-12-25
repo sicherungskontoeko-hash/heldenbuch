@@ -1264,6 +1264,12 @@ function kitInvTake(ch, n, q) {
 }
 function kitUndo(ch, src) {
   const k = kitOf(ch, src);
+  /* NT-01 (Nutzertest 24.12.): beim Bearbeiten merken, was vom ursprünglichen Paket noch da war und herauskam; «Änderungen
+     verwerfen» gibt genau das zurück. Ausgegebenes Gold und Weggelegtes kam sonst wieder dazu. */
+  const e = typeof S !== 'undefined' && S.edit && S.edit.id === ch.id ? S.edit : null;
+  const orig = !!k && !!e && ch.startKit[src] === (e.snap.startKit || {})[src];
+  const stock = () => JSON.parse(JSON.stringify({ inv: ch.inv || [], coins: coinsOf(ch) }));
+  const had = orig ? stock() : null;
   if (k) {
     /* Was das andere Paket ebenfalls bringt, bleibt (kitApply trägt Rüstung und Waffen nur einmal ein) */
     const o = kitOf(ch, src === 'cls' ? 'bg' : 'cls') || {};
@@ -1284,6 +1290,7 @@ function kitUndo(ch, src) {
       co.gm = Math.max(0, (+co.gm || 0) - k.gm);
     }
   }
+  if (orig && !(e.kit || {})[src]) (e.kit = e.kit || {})[src] = { had, left: stock() };
   if (ch.startKit && typeof ch.startKit === 'object') delete ch.startKit[src];
 }
 function kitBlock(ch, c) {
@@ -2727,7 +2734,7 @@ const BESTIARY = {
     '2W8+4',
     '12 m',
     0,
-    [['Hauer', 3, '1W6+1', 'Hieb']],
+    [['Hauer', 3, '1W6+1', 'Stich']],
     'Sturmangriff: +1W6 nach 6 m Anlauf, Ziel liegt (STÄ SG 11).'
   ],
   'brown-bear': [
@@ -3741,7 +3748,13 @@ function giveGoAct(t, a) {
     return;
   }
   const have = Math.max(1, Math.floor(+x.qty || 1));
-  const n = Math.max(1, Math.min(have, 9999, Math.floor(+($('#giveQty') || {}).value || 1)));
+  const want = Math.floor(+($('#giveQty') || {}).value || 1);
+  /* NT-27 (Nutzertest 24.12.): 500 getippt bei 93 GM gab ohne Rückfrage alles weg */
+  if (want > have) {
+    bannerToast('So viel hast du nicht', 'Du hast ' + have + '. Trage eine kleinere Zahl ein.');
+    return;
+  }
+  const n = Math.max(1, Math.min(9999, want));
   const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
   if (g.k === 'it') g.mi = x.id;
   else {
@@ -3837,7 +3850,7 @@ function giveCollect(table) {
       if (g.k === 'it') {
         if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
         ch.items = ch.items || [];
-        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: false, qty: g.qty, w: '' });
+        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: true, qty: g.qty, w: '' });
       } else if (g.cur && ownKey(COIN_NAME, g.cur)) {
         const co = coinsOf(ch);
         co[g.cur] = (+co[g.cur] || 0) + g.qty;
@@ -4024,7 +4037,11 @@ function dmTools() {
       ) +
       field(
         'Oder freier Eintrag',
-        '<input type="text" id="gText" placeholder="z. B. Karte zur Schwarzen Feste"' + gv('text') + '>'
+        '<textarea id="gText" rows="' +
+          Math.min(6, String(G.text || '').split('\n').length) +
+          '" placeholder="z. B. Karte zur Schwarzen Feste (je Zeile ein Eintrag)">' +
+          esc(G.text || '') +
+          '</textarea>'
       ) +
       '</div><label class="chk"><input type="checkbox" id="gInsp"> Heldeninspiration</label><div class="chips"><button class="btn sm" data-act="gift">Verteilen</button></div></details>';
     h +=
@@ -4053,7 +4070,12 @@ function dmTools() {
       ho
         .map(
           (x) =>
-            '<details class="ho"><summary><b>' +
+            /* NT-23: ein offenes Handout bleibt offen, wenn die Altersangabe weiterspringt */
+            '<details class="ho dmd" data-k="ho_' +
+            esc(x.id) +
+            '"' +
+            (S.dmOpen && S.dmOpen['ho_' + x.id] ? ' open' : '') +
+            '><summary><b>' +
             esc(x.title || 'Handout') +
             '</b><small>' +
             ago(x.t) +
@@ -4167,7 +4189,13 @@ function applyMeta() {
   const restSeen = nvOwn(P.restBy, S.camp)
     ? P.restBy[S.camp]
     : P.restSeen; /* FC-15: je Raum, sonst holt ein Raumwechsel eine alte Rast nach */
-  if (M.rest && M.rest.id !== restSeen) {
+  if (M.rest && M.rest.id !== restSeen && !P.dead && restWaits(M.rest)) {
+    /* K-03 (Grossaudit): Kampf läuft noch – die Rast bleibt offen (SL sieht «…») und kommt mit dem Kampfende */
+  } else if (M.rest && M.rest.id !== restSeen) {
+    S.restWait = '';
+    /* von der SL angeordnet: ein eigener Kampf ohne Tisch sperrt sie nicht */
+    if (P.localFight && !onlineFight() && typeof RULE_REST === 'object')
+      Object.assign(RULE_REST, { id: ch.id, t: Date.now() });
     P.restSeen = M.rest.id;
     P.restBy[S.camp] = M.rest.id;
     if (!P.dead) {
@@ -4175,7 +4203,12 @@ function applyMeta() {
         shortRestOpen(ch);
         /* Nutzertest 15.12.: offenes Rastfenster übersteht Neuladen (dieser Tab) */
         if (S.modal === 'srest') srestMark(M.rest.id + '|' + ch.id);
-      } else doRest(ch, M.rest.kind, true);
+      } else {
+        doRest(ch, M.rest.kind, true);
+        /* NT-20: ↶ einer Handlung von vor der Rast brächte alte Zauberplätze und Konzentration zurück */
+        for (const k of ['undo', 'redo']) if (S[k]) S[k] = S[k].filter((u) => u.id !== ch.id);
+        if (typeof undoBtnsRefresh === 'function') undoBtnsRefresh();
+      }
       /* Meldung nur, wenn kein Rast-Fenster offen ist (das Fenster sagt es schon) */
       if (S.modal !== 'srest')
         bannerToast(
@@ -4215,8 +4248,13 @@ function applyMeta() {
     }
     if (g.text) {
       ch.inv = ch.inv || [];
-      ch.inv.push({ n: g.text, qty: 1, kg: 0 });
-      got.push(g.text);
+      /* NT-21: je Zeile ein Eintrag; «Sieg über …» ist eine Notiz zur Erfahrung, kein Gegenstand */
+      const lines = String(g.text)
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      for (const n of lines) if (!/^Sieg über /.test(n)) ch.inv.push({ n, qty: 1, kg: 0 });
+      got.push(...lines);
     }
     if (g.insp === true) {
       if (!ch.play.insp) {
@@ -4242,6 +4280,27 @@ function applyMeta() {
 }
 
 /* ---------- Rast (gemeinsam für Knopf und Spielleitung) ---------- */
+/* K-03 (Grossaudit): Eine Gruppenrast im laufenden Kampf verpuffte und galt trotzdem als erhalten. Jetzt wartet sie bis zum
+   Kampfende (paintTurn ruft restWaitCheck). Kurz nach dem Verbinden ist der Kampfstand noch unterwegs: so lange auch warten. */
+function restWaits(rest) {
+  if (!rule('restcombat')) return false;
+  const fight = onlineFight(),
+    early = !S.combat && typeof netSettled === 'function' && !netSettled();
+  if (!fight && !early) return false;
+  if (fight && S.restWait !== rest.id)
+    bannerToast(
+      rest.kind === 'long' ? 'Lange Rast folgt' : 'Kurze Rast folgt',
+      'Der Kampf läuft noch. Sobald die SL ihn beendet, bekommst du die Rast.'
+    );
+  if (early) setTimeout(restWaitCheck, 5000);
+  S.restWait = rest.id;
+  return true;
+}
+function restWaitCheck() {
+  if (!S.restWait || onlineFight()) return;
+  S.restWait = '';
+  applyMeta();
+}
 let srestResumed = false;
 function srestMark(v) {
   const k = 'hb_open_srest_' + S.camp;
@@ -4325,6 +4384,10 @@ function doRest(ch, kind, silent, fromDialog) {
     P.raging = false;
     P.conc = null;
     P.fx = {};
+    if (P.mageCast) {
+      ch.mageArmor = false;
+      delete P.mageCast;
+    }
     if (ch.species === 'human') P.insp = true;
     (ch.comps || []).forEach((x) => {
       x.hp = compStat(c, x).hpMax;
@@ -4580,6 +4643,33 @@ function optAct(key, text) {
   if (m) return featureCost(m[1]);
   return featureCost(text.replace(/^[^:]*(?:Solange|Immer) aktiv:[^.]*\./, ''));
 }
+/* NT-105 (Nutzertest 25.12.): Runen und Module mit Rettungswurf oder Schaden gehen wie Zauber an die SL (vorher nur Text).
+   half/type = Schaden mit Rettungswurf, conds/fx = Zustand; ohne ab = direkter Schaden am Angreifer */
+const OPT_FOE = {
+  donner: {
+    ab: 'KON',
+    type: 'Schall',
+    half: true,
+    areaMax: 25,
+    tail: 'Bei Misserfolg wird das Ziel 3 m weggestossen.'
+  },
+  flamme: { ab: 'GES', type: 'Feuer', half: true, areaMax: 25 },
+  tesla: { ab: 'GES', type: 'Blitz', half: true, areaMax: 25 },
+  gravitation: {
+    ab: 'STÄ',
+    type: 'Wucht',
+    half: true,
+    areaMax: 25,
+    tail: 'Bei Misserfolg festgesetzt bis zum Ende deines nächsten Zuges.'
+  },
+  bann: { ab: 'STÄ', conds: [], fx: 'Bewegungsrate 0 bis zum Ende deines nächsten Zuges' },
+  bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges', dur: 'min' },
+  haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', dur: 'tgt', areaMax: 25 },
+  blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', dur: 'end', areaMax: 25 },
+  frost: { type: 'Kälte' },
+  echo: { type: 'Nekrotisch' },
+  vergeltung: { type: 'Nekrotisch' }
+};
 /* Ein Weg für Knopf und Zugleiste (MA68-05/06/07/09): nur gewählte, freigeschaltete Optionen; erst alles prüfen,
    dann Aktion und Ressource verbuchen; jede Rune einzeln einmal pro kurzer Rast (ab Stufe 20 zweimal) */
 function optUse(ch, key, k, paid) {
@@ -4619,6 +4709,7 @@ function optUse(ch, key, k, paid) {
       (i.cost ? i.cost + ' Nutzung(en)/Ressourcen verbraucht · ' : '') + it.text + ' · SL bestätigt Ziel und Auslöser.',
     share: true
   });
+  if (key === 'runes' && o.lvl >= 6 && RUNES[k]?.[1] === 'Waffe') turnSt(ch).runeOver = S.tgt || '-';
   const personal = (expr, kind, label) => {
     const r = rollExpr(expr);
     if (!r.invalid) {
@@ -4644,15 +4735,46 @@ function optUse(ch, key, k, paid) {
   else if (key === 'modules' && k === 'rakete') fxSet(P, 'maRocket', true);
   else if (key === 'modules' && k === 'daempfer') {
     const mod = c.mod.int + (o.lvl >= 10 && c.subOf('ma') === 'combat' ? o.lvl : 0);
-    rollDmg('1W10' + (mod >= 0 ? '+' : '') + mod, it.name + ': Schadensminderung (SL)');
+    /* NT-107: bei offener Schadensfrage gleich abziehen (wie «Angriffe abwehren») */
+    const less = rollDmg('1W10' + (mod >= 0 ? '+' : '') + mod, it.name + ': Schadensminderung (SL)');
+    if (typeof hitLess === 'function') hitLess(less, it.name);
   } else if (key === 'modules' && k === 'reparatur') {
     tLog(
       it.name,
       'SL: Wähle entweder Heilung für Objekt/Konstrukt oder temporäre TP einer gerüsteten Kreatur; nur einen Betrag verwenden.'
     );
     i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
+  } else if (key === 'modules' && k === 'schock') {
+    /* NT-106: Die Zelle nimmt nur die Reaktion; der Blitzschaden steckt im waffenlosen Schlag selbst */
+  } else if (OPT_FOE[k]?.ab && onlineFight()) {
+    const x = OPT_FOE[k],
+      dc = 8 + c.pb + c.mod.int;
+    commitChar(ch);
+    if (x.conds) saveCond({ label: it.name, cid: ch.id, dc, ...x });
+    else saveDmg({ label: it.name, expr: i.dice[0].expr, dc, ...x });
+  } else if (OPT_FOE[k] && i.dice.length === 1 && typeof onlineFight === 'function' && onlineFight()) {
+    /* NT-100 (Nutzertest 25.12.): Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL. Angreifer ist,
+       wer am Zug ist; sonst das gewählte Ziel, sonst fragt die App. */
+    const r = rollExpr(i.dice[0].expr),
+      n = r.invalid ? 0 : Math.max(0, r.total);
+    if (n) {
+      pushLog({
+        label: it.name + ': Schaden',
+        groups: r.groups,
+        total: n,
+        detail: r.detail + ' · ' + OPT_FOE[k].type,
+        cid: ch.id
+      });
+      const npc = (x) => typeof x === 'string' && order().some((o2) => o2.key === x && o2.npc && !o2.ally),
+        to = [S.combat.turn, S.tgt].find(npc),
+        go = (x) => x && applyPrompt(x, n, it.name, '', null, null, OPT_FOE[k].type);
+      if (to) go(to);
+      else dmgTgtAsk(it.name + ': ' + n + ' Schaden', go, { rolled: true });
+    }
   } else {
-    i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
+    let less;
+    i.dice.forEach((d) => (less = rollDmg(d.expr, it.name + ': ' + d.what)));
+    if (k === 'schutz' && key === 'runes' && typeof hitLess === 'function') hitLess(less, it.name);
     if (key === 'curses' && k !== 'vergeltung' && o.lvl >= 11)
       rollDmg('1' + RW_DIE(o.lvl), 'Doppelfluch: nekrotisch oder psychisch (SL)');
   }
@@ -5115,6 +5237,24 @@ const XA = {
   },
   grpRest: (t, a) => {
     const me = cur();
+    /* K-03 (Grossaudit): vergessenes Kampfende – die Rast kommt dann bei allen, auch hier, mit dem Kampfende an */
+    if (onlineFight() && rule('restcombat')) {
+      if (
+        !confirm(
+          'Der Kampf läuft noch. Rast trotzdem geben?\nSie kommt bei allen erst an, wenn du den Kampf beendest. OK = Ja vormerken, Abbrechen = Nein'
+        )
+      )
+        return;
+      const id = uidX();
+      if (me && dmOut(UID)) {
+        me.play.restSeen = id;
+        me.play.restBy = Object.assign({}, nvPlain(me.play.restBy) ? me.play.restBy : {}, { [S.camp]: id });
+      }
+      S.restWait = id;
+      saveMeta({ rest: { id, kind: a, t: Date.now() } });
+      bannerToast('Rast vorgemerkt', 'Beende den Kampf, dann erhalten alle die Rast.');
+      return;
+    }
     /* R1-04 (Grossrunde 7.12.): Ein Fehltipp trifft die ganze Gruppe – kurz nachfragen */
     if (
       a === 'long' &&
@@ -5164,7 +5304,12 @@ const XA = {
       to === 'all' &&
       nAll > 1 &&
       /* Notizen wie «Sieg über …» dürfen an alle; nachgefragt wird bei Gegenstand und Wertsachen aus der Beute */
-      (g.item || (g.text && S.gPre && S.gPre.lootText && g.text === S.gPre.lootText)) &&
+      /* NT-83: auch wenn der Text nach einem Wechsel nicht mehr buchstabengleich ist, zählt jede enthaltene Wertsache */
+      (g.item ||
+        (g.text &&
+          String(S.gPre?.lootText || '')
+            .split(', ')
+            .some((x) => x && g.text.includes(x)))) &&
       !confirm(
         'Gegenstand und Notiz an jeden Helden einzeln geben (' +
           nAll +
@@ -5191,7 +5336,7 @@ const XA = {
           g.xp && g.xp + ' EP',
           g.gm && g.gm + ' GM',
           g.item && MAGIC_ITEMS[g.item].name,
-          g.text,
+          (g.text || '').replace(/\n+/g, ', '),
           g.insp && 'Heldeninspiration'
         ]
           .filter(Boolean)
@@ -5733,10 +5878,11 @@ function appJoinHtml() {
 }
 function transferHtml() {
   return (
-    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
+    '<section class="panel transfer"><h2>Helden zwischen Geräten übertragen</h2><p class="hint">Vom Handy auf den PC oder umgekehrt: Auf dem bisherigen Gerät „Aktiven Helden senden“ tippen, auf dem anderen Gerät den Code eingeben und „Empfangen“ tippen. Beide Geräte brauchen Internet.</p><div class="row"><button class="btn ghost" data-act="txSend">Aktiven Helden senden</button></div>' +
     (S.txCode
       ? '<p class="txcode">Code: <b>' + esc(S.txCode) + '</b> <small>– gültig, bis er empfangen wurde</small></p>'
       : '') +
+    '<div class="row"><label class="fld"><span>Code empfangen</span><input type="text" id="txCode" placeholder="z. B. 4K7M2Q" autocomplete="off" autocapitalize="characters"></label><button class="btn ghost" data-act="txRecv">Empfangen</button></div>' +
     '</section>'
   );
 }
@@ -5779,9 +5925,10 @@ XA.txSend = (t, a, p, ch) => {
   for (let i = 0; i < 6; i++) c += abc[Math.floor(rnd() * abc.length)];
   S.txCode = c;
   HBDB.doc('transfer/' + c).set({ heldenbuch: 1, chars: [ch], hb: Object.values(S.hb), t: Date.now() });
-  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now() }));
+  hbLs.set(TX_OUT, JSON.stringify({ code: c, id: ch.id, t: Date.now(), h: txHash(ch) }));
   txOutWatch();
-  pushLog({ label: 'Übertragung bereit', total: c, detail: 'Gib diesen Code auf dem anderen Gerät ein.' });
+  /* NT-09 (Nutzertest 24.12.): die Meldung nannte den Code nicht, und er stand erst weiter unten */
+  pushLog({ label: 'Code: ' + c, total: '→', detail: 'Gib ihn auf dem anderen Gerät unter «Code empfangen» ein.' });
   render();
 };
 XA.txRecv = () => {
@@ -5846,6 +5993,13 @@ let txRecvStop = null;
 const TX_OUT = 'hb_txOut',
   TX_OUT_MS = 7 * 864e5;
 let txOutOff = null;
+/* D-01 (Grossaudit): Prüfsumme des gesendeten Stands – hat sich der Held seither geändert, warnt die Entfernen-Frage */
+function txHash(ch) {
+  const s = JSON.stringify(ch, (k, v) => (k === 'updated' ? undefined : v));
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return s.length + '-' + h;
+}
 function txOutClear() {
   try {
     localStorage.removeItem(TX_OUT);
@@ -5887,11 +6041,15 @@ function txOutDone(o) {
   if (!ch) return;
   const name = ch.name || 'Held';
   pushLog({ label: 'Übertragung', total: '✓', detail: name + ' ist auf dem anderen Gerät angekommen.' });
+  const newer = typeof o.h === 'string' && o.h !== txHash(ch);
   ynShow(
-    name +
-      ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
-      name +
-      ' zweimal, und am Tisch taucht der Held doppelt auf.',
+    newer
+      ? name +
+          ' hat sich hier seit dem Senden verändert. Trotzdem hier entfernen?\nAuf dem anderen Gerät ist der ältere Stand. Um den neueren zu übertragen, behalte den Helden hier und sende ihn noch einmal. OK = Entfernen, Abbrechen = Behalten'
+      : name +
+          ' ist jetzt auf dem anderen Gerät. Hier entfernen?\nSonst gibt es ' +
+          name +
+          ' zweimal, und am Tisch taucht der Held doppelt auf.',
     (yes) => {
       if (!yes || !S.chars[o.id]) {
         render();
@@ -5911,6 +6069,7 @@ function txOutDone(o) {
       );
     }
   );
+  if (newer) document.querySelector('#ynDlg [data-yn="0"]')?.focus(); /* Vorgabe: behalten */
 }
 if (typeof window !== 'undefined')
   setTimeout(() => {
@@ -5962,7 +6121,7 @@ function appAutoJoin() {
     );
     return;
   }
-  if (sv && HB_BROKERS[sv[1]]) hbLs.set('hb_server', sv[1]);
+  if (sv && ownKey(HB_BROKERS, sv[1])) hbLs.set('hb_server', sv[1]);
   S.view = 'camp';
   setTimeout(() => joinCamp(code), 300);
 }

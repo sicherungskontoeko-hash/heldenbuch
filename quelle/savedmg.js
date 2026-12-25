@@ -39,9 +39,23 @@ const SAVE_AREA_LIMIT = {
 function damageTableTargets() {
   return onlineFight() ? order().filter((x) => x.npc && Number.isSafeInteger(x.hp) && x.hp > 0) : [];
 }
+/* V1 (PO 24.12.): betroffene Gegner ankreuzen statt je Gegner eine Liste zu öffnen */
+function areaPick(id, x, on) {
+  return (
+    '<label class="sv-pick"><input type="checkbox" id="' +
+    id +
+    '"' +
+    (on ? ' checked' : '') +
+    '><span>' +
+    esc(x.name) +
+    '</span></label>'
+  );
+}
+/* NT-71: Ziele, die der Spieler an die SL meldet – auch «Gegner ohne Werte» (die SL entscheidet dort von Hand) */
+const slFoes = () => (onlineFight() ? order().filter((x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0)) : []);
 function svAreaRender(o) {
-  const targets = damageTableTargets().filter(
-    (x) => !ongoingAlready(cur(), o.ongoingId, x.key) && !(o.slArea && x.ally)
+  const targets = (o.slArea ? slFoes() : damageTableTargets()).filter(
+    (x) => !ongoingAlready(cur(), o.ongoingId, x.key)
   );
   if (!targets.length) {
     bannerToast('Keine neuen Ziele', 'Alle verfügbaren NSC wurden in diesem Zug bereits ausgewertet.');
@@ -58,21 +72,10 @@ function svAreaRender(o) {
         esc(o.ab) +
         '-Rettungswurf SG ' +
         o.dc +
-        '</b><p>Welche Gegner trifft der Zauber (höchstens ' +
-        o.areaMax +
-        ')? Du würfelst den Schaden einmal; die SL würfelt für jeden Gegner den Rettungswurf und trägt ein.</p><div class="sv-area-list">' +
-        targets
-          .map(
-            (x, i) =>
-              '<label class="sv-area-row"><span>' +
-              esc(x.name) +
-              '</span><select id="svArea' +
-              i +
-              '"><option value="">Nicht betroffen</option><option value="sl"' +
-              (x.key === o.tgt ? ' selected' : '') +
-              '>Betroffen</option></select></label>'
-          )
-          .join('') +
+        '</b><p>Wen trifft es (höchstens ' +
+        Math.min(o.areaMax, 25) +
+        ')? Die Rettungswürfe macht die SL.</p><div class="sv-area-list">' +
+        targets.map((x, i) => areaPick('svArea' + i, x, x.key === o.tgt)).join('') +
         '</div><div class="chips end"><button class="link" data-act="svRes" data-arg="none">Ohne Schaden weiter</button><button class="btn" data-act="svRes" data-arg="areaSl">Schaden würfeln (' +
         esc(o.expr.replace(/-/g, '−')) +
         ') – an die SL</button></div></div>',
@@ -157,7 +160,7 @@ function svAreaApply(o, targets, full, half, parts) {
 function missileAsk(ch, n, label, tail) {
   const targets = damageTableTargets();
   if (!targets.length) return false;
-  const o = { ...resolutionRef(ch), missiles: n, label, tail, keys: targets.map((x) => x.key) };
+  const o = { ...resolutionRef(ch), late: true, missiles: n, label, tail, keys: targets.map((x) => x.key) };
   S.sv = o;
   orbPrompt(
     '<div class="pr resolution-card sv-area"><b>' +
@@ -300,6 +303,49 @@ function saveFailEffect(o, key) {
   effSave({ effects });
 }
 
+/* B-01 (Grossaudit): Ohne gewähltes Ziel verpuffte der Schaden still – die SL erfuhr nichts davon. Im Kampf am Tisch fragt die
+   App deshalb nach. cb(key) mit dem Ziel, '' für «ohne Ziel», 'multi' für mehrere Gegner (nur mit opt.multi).
+   Rückgabe false: nichts zu fragen (kein Kampf, kein lebender Gegner). */
+function dmgTgtAsk(title, cb, opt = {}) {
+  const ch = cur();
+  if (!ch || !onlineFight() || outgoingResolutionOpen()) return false;
+  const foes = order().filter((x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0));
+  if (!foes.length) return false;
+  /* gewürfelter Schaden darf wie bei Waffen auch nach einem Zugwechsel noch zugeteilt werden (GK05-T08) */
+  const o = (S.tgtAsk = {
+    ...resolutionRef(ch),
+    late: true,
+    ...(opt.rolled ? { weaponDamage: true, owner: ch, localFight: !!ch.play.localFight } : {}),
+    keys: foes.map((x) => x.key),
+    multi: !!opt.multi && foes.length > 1,
+    title,
+    cb
+  });
+  orbPrompt(
+    '<div class="pr resolution-card"><b>' +
+      esc(title) +
+      '</b><p>Welchen Gegner trifft es?</p><div class="chips">' +
+      foes
+        .map((x, i) => '<button class="btn sm" data-act="tgtAsk" data-arg="' + i + '">' + esc(x.name) + '</button>')
+        .join('') +
+      '</div><div class="chips end">' +
+      (o.multi ? '<button class="btn sm ghost" data-act="tgtAsk" data-arg="multi">Mehrere Gegner</button>' : '') +
+      '<button class="link" data-act="tgtAsk" data-arg="none">Anderes oder kein Ziel</button></div></div>'
+  );
+  resolutionStamp(o, 'tgtAsk');
+  return true;
+}
+XA.tgtAsk = (t, a) => {
+  const o = S.tgtAsk;
+  if (!o || !resolutionButtonOK(t, o, 'tgtAsk') || !resolutionLive('tgtAsk', 'tgtAsk') || !pendingOwnerOK(o, o.title))
+    return;
+  const key = a === 'none' ? '' : a === 'multi' && o.multi ? 'multi' : o.keys[+a];
+  if (key === undefined) return;
+  S.tgtAsk = null;
+  orbPrompt('');
+  o.cb(key);
+};
+
 function saveDmg(o) {
   if (
     !o ||
@@ -316,8 +362,26 @@ function saveDmg(o) {
     return false;
   }
   if (o.tgt === undefined) o.tgt = S.tgt || '';
+  if (
+    !o.tgt &&
+    !o.tgtAsked &&
+    /* NT-32 (Nutzertest 24.12.): Mondstrahl und andere Dauerzauber fragten nie nach dem Ziel, der Schaden war weg */
+    /* NT-67: Dauerzauber ohne Zusatzwirkung (Geisterwächter) nehmen gleich das Fenster zum Ankreuzen */
+    (o.ongoingId ? S.meta?.dm && !isDM() && !!o.failConds?.length : !o.areaMax) &&
+    dmgTgtAsk(
+      o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')',
+      (k) => {
+        o.tgtAsked = true;
+        if (k === 'multi') o.areaMax = 25;
+        else o.tgt = k;
+        saveDmg(o);
+      },
+      { multi: !o.failConds?.length && !o.ongoingId }
+    )
+  )
+    return true;
   if (ongoingAlready(cur(), o.ongoingId, o.tgt)) o.tgt = '';
-  Object.assign(o, resolutionRef(cur()));
+  Object.assign(o, resolutionRef(cur()), { late: true });
   S.sv = o;
   const tn = typeof tgtNpc === 'function' ? tgtNpc(o.tgt) : null;
   const ok = o.half ? 'halber Schaden' : 'kein Schaden';
@@ -340,11 +404,13 @@ function saveDmg(o) {
     onlineFight() &&
     o.areaMax &&
     !o.failConds?.length &&
-    !o.ongoingId &&
-    damageTableTargets().some((x) => !x.ally)
+    slFoes().length
   );
-  if (o.slArea && svAreaRender(o)) return true;
-  o.slArea = false;
+  if (o.slArea) {
+    /* NT-85: alle Ziele in diesem Zug schon ausgewertet – vorher öffnete danach das alte Fenster ohne Ziel */
+    if (!svAreaRender(o)) S.sv = null;
+    return true;
+  }
   if (o.slSv) {
     orbPrompt(
       '<div class="pr svp resolution-card"><b>' +
@@ -545,8 +611,8 @@ XA.svRes = (t, a) => {
   if (o.slArea && a === 'none') delete o.areaKeys;
   if (a === 'areaSl') {
     if (!o.slArea || !o.areaKeys) return;
-    const live = new Set(damageTableTargets().map((x) => x.key));
-    const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.value === 'sl');
+    const live = new Set(slFoes().map((x) => x.key));
+    const keys = o.areaKeys.filter((k, i) => $('#svArea' + i)?.checked);
     /* GT-02: höchstens 25 Anfragen auf einmal (Verlauf und Spielerdokument tragen die letzten 30 Einträge) */
     const max = Math.min(o.areaMax, 25);
     if (!keys.length || keys.length > max || keys.some((k) => !live.has(k))) {
@@ -556,6 +622,7 @@ XA.svRes = (t, a) => {
     S.sv = null;
     orbPrompt('');
     if (o.concRef && cur()?.play.conc !== o.concRef) return;
+    ongoingMark(cur(), o.ongoingId, keys);
     const r = rollExpr(o.expr.replace(/−/g, '-'));
     if (r.invalid) {
       pushLog({ label: o.label, total: '✗', detail: r.detail });
@@ -670,6 +737,7 @@ XA.svRes = (t, a) => {
     r.groups.every((g) => g.sign === 1 && Array.isArray(g.rolls))
       ? o.types.map((type, i) => ({ type, amount: r.groups[i].rolls.reduce((sum, v) => sum + v, 0) }))
       : null;
+  if (typed && o.flat > 0) typed[0].amount += o.flat; /* NT-77: fester Zuschlag zählt zur ersten Schadensart */
   const typedOK = typed && typed.reduce((sum, p) => sum + p.amount, 0) === r.total;
   const parts = typedOK ? typed : null;
   const half = parts ? parts.reduce((sum, p) => sum + Math.floor(p.amount / 2), 0) : Math.floor(r.total / 2);
@@ -706,6 +774,7 @@ XA.svRes = (t, a) => {
   e.detail += partText;
   if (parts) e.damageParts = parts.map((p) => ({ ...p, amount: a === 'ok' ? Math.floor(p.amount / 2) : p.amount }));
   pushLog(e);
+  if (a === 'fail' && !toSl && !area && String(o.tgt || '').startsWith('n:')) failRider(o.label, o.tgt, 'p:' + UID);
   if (area) {
     svAreaApply(o, area, r.total, half, parts);
     return;
@@ -968,6 +1037,7 @@ XA.elementalResolve = (t, a) => {
   )
     return;
   if (
+    !(a === 'first' && slAtTable()) &&
     !confirm(
       a === 'first'
         ? 'SL: Gültiger Auslöser und Geist hält keine Kreatur fest?'
@@ -1019,7 +1089,7 @@ XA.sphereResolve = () => {
     promptOpen()
   )
     return;
-  if (!confirm('SL: Gültiger Auslöser für dieses Ziel?')) return;
+  if (!slAtTable() && !confirm('SL: Gültiger Auslöser für dieses Ziel?')) return;
   saveDmg({
     label: 'Flammenkugel',
     expr: c.sphereGrade + 'W6',

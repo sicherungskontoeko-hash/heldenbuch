@@ -1,5 +1,14 @@
 /* ==== Stufenaufstieg-Assistent: 1. Aufstieg (Klasse, TP) · 2. Das ist neu (Merkmale + was sich verändert) · 3. Jetzt entscheiden ====
    Drei Schritte: Vorschau, Entscheidungen, Feier. */
+/* NT-79: neue Waffenmeisterschaft ist keine Warnung, gehört nach dem Aufstieg aber zu «Jetzt entscheiden» */
+const luOpen = (c) =>
+  c.warn.concat(
+    typeof buildOpen === 'function' && c.masteryN
+      ? buildOpen(c)
+          .map((x) => x.t)
+          .filter((x) => /^Waffenmeisterschaften: noch/.test(x))
+      : []
+  );
 function luPreview(ch, id, roll) {
   const t = jclone(ch);
   const b = derive(ch, S.hb);
@@ -243,7 +252,7 @@ function lvlUpOpen() {
     foot =
       '<button class="btn ghost" data-act="luBack">← Zurück</button><button class="btn big lugo" data-act="luGo">✦ Aufsteigen</button>';
   } else {
-    const w = c.warn;
+    const w = luOpen(c);
     body =
       '<div class="luhero done"><div><small>' +
       esc(ch.name) +
@@ -376,10 +385,11 @@ Object.assign(XA, {
     if (!luActive(3)) return;
     const ch = cur();
     const c = derive(ch, S.hb);
-    if (!/^\d+$/.test(a) || !c.warn[+a]) return;
+    const w = luOpen(c)[+a];
+    if (!/^\d+$/.test(a) || !w) return;
     S.lu = null;
     S.modal = null;
     $('#modal').hidden = true;
-    goWarn(c, c.warn[+a]);
+    goWarn(c, w);
   }
 });

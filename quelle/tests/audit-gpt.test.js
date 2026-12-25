@@ -131,7 +131,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t('GPT-03: offene Treffer kommen nach dem Neuladen wieder, eingetragene nicht', () => {
     const h = mk();
     try {
-      sessionStorage.removeItem('hb_hit_f1');
+      localStorage.removeItem('hb_hit_f1'); /* NT-86: Merker seit 25.12. je Gerät statt je Sitzung */
     } catch (e) {}
     S.combat.hits = [
       { by: 'Ghul', amount: 4, to: 'me', t: 101 },

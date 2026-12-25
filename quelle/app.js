@@ -551,13 +551,24 @@ function langList(ch) {
     .map((x) => x.trim())
     .filter(Boolean);
 }
+/* NT-74 (Nutzertest 24.12., SRD «Thieves' Cant and one other language of your choice»): Schurken wählen eine Sprache mehr;
+   die Klassensprache selbst zählt nicht mit */
+const LANG_CLS = { rog: 'Diebessprache', dru: 'Druidisch' };
+const langFree = (ch) => (ch.cls === 'rog' ? 3 : 2);
+const langLeft = (ch) =>
+  langFree(ch) - langList(ch).filter((n) => n !== 'Gemeinsprache' && n !== LANG_CLS[ch.cls]).length;
 function langPicker(ch) {
   const have = langList(ch);
   const row = (l) => l.map((n) => chip(have.includes(n), n, 'data-act="langT" data-arg="' + esc(n) + '"')).join('');
-  const extra = have.filter((n) => n !== 'Gemeinsprache').length;
+  const free = langFree(ch),
+    own = LANG_CLS[ch.cls],
+    left = langLeft(ch);
   return (
-    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und zwei weitere Sprachen deiner Wahl. Manche Merkmale geben mehr; Schurken kennen zusätzlich die Diebessprache, Druiden Druidisch. ' +
-    (extra < 2 ? 'Noch <b>' + (2 - extra) + '</b> frei.' : 'Zwei weitere gewählt.') +
+    '<h3 id="a-lang">Sprachen</h3><p class="hint">Du sprichst die Gemeinsprache und ' +
+    (free > 2 ? 'drei' : 'zwei') +
+    ' weitere Sprachen deiner Wahl. ' +
+    (own ? 'Dazu kennst du ' + own + '. ' : 'Manche Merkmale geben mehr. ') +
+    (left > 0 ? 'Noch <b>' + left + '</b> frei.' : (free > 2 ? 'Drei' : 'Zwei') + ' weitere gewählt.') +
     '</p><div class="chips">' +
     row(LANGS_STD) +
     '</div><details class="langrare"><summary>Seltene Sprachen</summary><div class="chips">' +
@@ -703,7 +714,11 @@ function normChar(c) {
     )
   )
     delete c.startKit;
+  if (c.favs !== undefined && !(Array.isArray(c.favs) && c.favs.every((x) => typeof x === 'string'))) delete c.favs;
   if (!Array.isArray(c.play.ds)) c.play.ds = [0, 0];
+  /* NT-75 (Nutzertest 25.12.): Übergaben kamen seit dem 12.12. als «nicht getragen» an und wirkten nie. Einen Schalter dafür
+     gibt es nicht, false kann also nur von dort stammen. */
+  if (Array.isArray(c.items)) for (const x of c.items) if (x && x.eq === false) x.eq = true;
   if (c.alignment && typeof alignKey === 'function') {
     const ak = alignKey(c.alignment);
     if (ak) c.alignment = ALIGN[ak].name;
@@ -738,6 +753,11 @@ function sampleChar() {
 }
 
 /* ---------- Würfeln ---------- */
+function innateSpell(c) {
+  const id = S.atkSpell,
+    cls = id ? spellCtx(c, id).cls : null;
+  return id ? cls === 'sor' : (c.char.multi || []).length === 0;
+}
 function parseKind(k) {
   const p = String(k || 'check').split(':');
   return { type: p[0], ab: p[1] || null, skill: p[2] || null, prof: +(p[3] || 0) };
@@ -812,7 +832,11 @@ function rollState(kind, ch = cur()) {
     const fx = P.fx || {};
     if (k.type === 'attack' && fx.aim && !offTurn()) adv.push('Ruhiges Zielen');
     if (k.type === 'attack' && c.lv('bar') >= 2 && fx.reckless && k.ab === 'str') adv.push('Tollkühner Angriff');
-    if (k.type === 'attack' && fx.innate && k.ab === 'spell') adv.push('Angeborene Zauberei');
+    /* NT-108 (Nutzertest 25.12.): Überladung (Runenmeister 6) stand nur im Text */
+    if (k.type === 'attack' && !offTurn() && turnSt(ch).runeOver && turnSt(ch).runeOver === (S.tgt || '-'))
+      adv.push('Überladung');
+    /* RK-04: nur Zauber des Zauberers; ohne bekannten Zauber gilt es, wenn die Klasse allein ist */
+    if (k.type === 'attack' && fx.innate && k.ab === 'spell' && innateSpell(c)) adv.push('Angeborene Zauberei');
   }
   if (typeof tgtMods === 'function') {
     const tm = tgtMods(k);
@@ -956,6 +980,10 @@ function d20(mod, label, opts = {}) {
     st.adv.push(opts.hxAdv);
     st.mode = st.dis.length ? 'normal' : 'adv';
   }
+  if (k.type === 'attack' && opts.dis) {
+    st.dis.push(opts.dis);
+    st.mode = st.adv.length ? 'normal' : 'dis';
+  }
   if (st.fail) {
     pushLog({
       label,
@@ -1028,10 +1056,17 @@ function d20(mod, label, opts = {}) {
   const crit = k.type === 'attack' && use >= (opts.crit || 20),
     fumble = k.type === 'attack' && use === 1;
   if (k.type === 'attack' && ch && st.adv.includes('Bedrängen')) fxSet(ch.play, 'vex', false);
+  if (k.type === 'attack' && !opts.preview && st.adv.includes('Angeschlagen') && onlineFight())
+    effSave({
+      effects: (S.combat.effects || []).filter(
+        (e) => !(e.tgt === S.tgt && /^Angeschlagen\b/.test(String(e.name || '')))
+      )
+    });
   if (k.type === 'attack' && ch?.play.fx?.aim && !opts.preview && !offTurn()) {
     turnSt(ch).aimLocked = true;
     fxSet(ch.play, 'aim', false);
   }
+  if (!opts.preview && ch && st.adv.includes('Überladung')) delete turnSt(ch).runeOver;
   if (k.type === 'attack') S.lastAttack = { crit, fumble, total, nat: use, mode: st.mode };
   if (k.type === 'init' && !opts.preview && S.combat && S.combat.active) setMyInit(total);
   /* Ohne Online-Tisch: Initiative würfeln heisst «der Kampf beginnt» – Kampfmodus an, damit die Zugregeln gelten */
@@ -1220,6 +1255,7 @@ function weaponAttack(ch, i, o = {}) {
     return;
   if (o.trueStrike)
     a = Object.assign({}, a, {
+      tsMod: o.trueStrike.mod /* RK-07: Umwerfen und Streifen rechnen mit dem Attribut des Angriffswurfs */,
       atk: a.atk - c.mod[a.ab] + o.trueStrike.mod,
       dmod: a.dmod - c.mod[a.ab] + o.trueStrike.mod,
       atkParts: ['Treffsicherheit: ' + AB_K[o.trueStrike.ab] + ' ' + sgn(o.trueStrike.mod)].concat(
@@ -1255,11 +1291,22 @@ function weaponAttack(ch, i, o = {}) {
       )
     )
       return;
+    /* R-02: Kerbe verschiebt den Zusatzangriff nur in die Angriffsaktion, sie gibt keinen zweiten dazu */
+    if (
+      onceUsed(ch, 'off') &&
+      !ruleGate(
+        ch,
+        'Der Zusatzangriff mit einer leichten Waffe geht nur einmal pro Zug, auch mit Kerbe.',
+        'Zweitwaffe schon benutzt'
+      )
+    )
+      return;
   }
   if (typeof tCountAttack === 'function' && !o.bonusPaid && !tCountAttack(ch, c, how)) return;
   if (!o.off && !o.bonusPaid && (!how || how === 'action') && a.light && a.idx !== undefined)
     turnSt(ch).lightIdx = a.idx;
   if (how === 'nick') onceMark(ch, 'nick');
+  if (o.off && !o.bonusPaid) onceMark(ch, 'off');
   if (ch.play.raging) ch.play.rageKeep = true;
   S.lastAttack = null;
   const fx = ch.play.fx || {};
@@ -1278,6 +1325,7 @@ function weaponAttack(ch, i, o = {}) {
       kind: 'attack:' + (o.trueStrike ? 'spell' : a.ab) + (a.melee ? ':melee' : ''),
       crit: hxStrike ? Math.min(c.critRange, 18) : c.critRange,
       ...(hxStrike ? { hxAdv: 'Henkersschlag' } : {}),
+      ...(a.heavyDis ? { dis: 'Schwere Waffe (' + (a.ranged ? 'GES' : 'STÄ') + ' unter 13)' } : {}),
       parts: (a.atkParts || []).concat(holy ? ['Heilige Waffe +' + holy] : [])
     }
   );
@@ -1359,6 +1407,19 @@ function dpDiscard(d, notify = false) {
       'Held, Raum, Kampf oder Dialog wurde gewechselt. Verbrauchte Aktionen bleiben verbraucht.'
     );
   return false;
+}
+/* RK-01 (Regelprüfung 24.12., SRD 5.2.1): Göttliches Niederstrecken ist ein Zauber (nicht im Kampfrausch, nicht in Tiergestalt
+   vor Tierzauber, Druide 18) und gilt für Nahkampfwaffen, auch geworfene */
+const MELEE_TOUCH = new Set(['shocking-grasp', 'chill-touch', 'vampiric-touch', 'flame-blade']);
+/* Die Waffe oder Hand schlägt zu, nicht der Wirkende: Abstand zum Ziel unbekannt */
+const MELEE_SPELL = new Set(['spiritual-weapon', 'arcane-hand', 'arcane-sword', 'conjure-fey']);
+const spCmeHtml = (P) =>
+  P.fx && P.fx.cme
+    ? '<label class="chk"><input type="checkbox" id="spCme" checked> Niedere Elementare: Ziel in deiner 4,5-m-Emanation</label>'
+    : '';
+function smiteOK(ch, c, a) {
+  const P = ch.play;
+  return c.lv('pal') >= 2 && (!a.ranged || !!a.thrownMelee) && !P.raging && (!P.ws || c.lv('dru') >= 18);
 }
 function dpSameTurn(d, ch) {
   return !d.leftTurn && (!d.turnRef || (d.turnRef === turnSt(ch) && d.turnKey === turnKeyNow(ch)));
@@ -1698,7 +1759,7 @@ function renderDmgPrompt() {
     );
   }
   let smite = '';
-  if (!late && c.lv('pal') >= 2 && !a.ranged) {
+  if (!late && smiteOK(ch, c, a)) {
     const lv = slotLevels(c, getSpell('divine-smite'));
     const free = c.res.find((r) => r.k === 'smite');
     const freeLeft = free ? free.max - (+P.res.smite || 0) : 0;
@@ -1734,19 +1795,24 @@ function renderDmgPrompt() {
   if (fxP.raging && a.rage) fx.push('Kampfrausch +' + c.rageDmg);
   if (a.mastery && MASTERY[a.mastery]) fx.push('Meisterschaft ' + MASTERY[a.mastery][0]);
   if (d.ts) fx.push('Treffsicherheit');
-  if (c.lv('pal') >= 11 && !a.ranged) fx.push('Strahlende Schläge');
+  if (c.lv('pal') >= 11 && (!a.ranged || a.thrownMelee)) fx.push('Strahlende Schläge');
   orbPrompt(
     '<div class="pr resolution-card dp-card' +
       (d.crit ? ' crit' : '') +
       '"><b>' +
       esc(a.name) +
       ': ' +
-      (d.crit ? 'Kritischer Treffer! ' : '') +
+      (d.crit && !(d.autoCrit && !d.crit0) ? 'Kritischer Treffer! ' : '') +
       'Angriff ' +
       d.total +
       '</b><p>' +
       (d.crit
-        ? 'Alle Schadenswürfel werden verdoppelt.'
+        ? d.autoCrit && !d.crit0
+          ? /* NT-36: gelähmt oder bewusstlos heisst kritisch, wenn der Angriff trifft – nicht automatisch getroffen */
+            'Trifft das die RK des Ziels? ' +
+            slTag() +
+            ' Wenn ja, ist es ein kritischer Treffer (Ziel gelähmt oder bewusstlos).'
+          : 'Alle Schadenswürfel werden verdoppelt.'
         : d.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag() + '') +
@@ -1834,7 +1900,8 @@ function dmgRoll(ch) {
   const parts = [];
   let flat = a.dmod;
   const once = [];
-  if (d.cleave && flat > 0) flat = 0;
+  /* R-05 (Grossaudit): beim zweiten Ziel entfällt nur ein positiver Attributsmodifikator, magische Boni bleiben */
+  if (d.cleave) flat -= Math.max(0, +c.mod[a.ab] || 0);
   const base = dieOf(d.two && a.vers && !ch.shield ? a.vers : a.die);
   const gwf = c.feats.some((x) => x.id === 'fs-gwf') && a.gwf && (a.twoOnly || d.two);
   const sav = a.idx !== undefined && d.savage && c.feats.some((x) => x.id === 'savage') && !dpOnceUsed(d, ch, 'savage');
@@ -1870,14 +1937,15 @@ function dmgRoll(ch) {
     once.push('sneak');
   }
   if (fxP.fx && fxP.fx.hm && d.hm !== false && markOk(fxP, 'hm', d.tgt))
-    parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers' });
-  if (fxP.fx && fxP.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst' });
+    parts.push({ n: 1, s: c.lv('ran') >= 20 ? 10 : 6, tag: 'Mal des Jägers', ty: 'Energie' });
+  if (fxP.fx && fxP.fx.df && a.idx !== undefined) parts.push({ n: 1, s: 4, tag: 'Göttliche Gunst', ty: 'Gleissend' });
   for (const [k, R] of Object.entries(RIDERS))
     if (fxP.fx && fxP.fx[k] && (k !== 'ewpn' || a.idx !== undefined) && d['r_' + k] !== false)
-      parts.push({ n: R.n(+fxP.fx[k + '_L'] || 1), s: R.s, tag: R.tag });
+      parts.push({ n: R.n(+fxP.fx[k + '_L'] || 1), s: R.s, tag: R.tag, ty: R.ty });
   if (fxP.fx && fxP.fx.hex && d.hex !== false && markOk(fxP, 'hex', d.tgt))
-    parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)' });
-  if (c.lv('pal') >= 11 && !a.ranged) parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge' });
+    parts.push({ n: 1, s: 6, tag: 'Verhexen (nekrotisch)', ty: 'nekrotisch' });
+  if (c.lv('pal') >= 11 && (!a.ranged || a.thrownMelee))
+    parts.push({ n: 1, s: 8, tag: 'Strahlende Schläge', ty: 'Gleissend' });
   let smiteNote = '';
   const hxGroups = new Set();
   let hxJudged = null;
@@ -1928,8 +1996,7 @@ function dmgRoll(ch) {
     const sp = getSpell('divine-smite'),
       free = c.res.find((r) => r.k === 'smite');
     const valid =
-      c.lv('pal') >= 2 &&
-      !a.ranged &&
+      smiteOK(ch, c, a) &&
       sp &&
       (d.smite === 'free'
         ? free && (+P.res.smite || 0) < free.max
@@ -1955,7 +2022,18 @@ function dmgRoll(ch) {
       P.slots[lvl] = (+P.slots[lvl] || 0) + 1;
       smiteNote = ' · Platz Grad ' + lvl + ' für Niederstrecken verbraucht';
     }
-    parts.push({ n: 1 + lvl + (d.fiend ? 1 : 0), s: 8, tag: 'Niederstrecken' });
+    parts.push({ n: 1 + lvl + (d.fiend ? 1 : 0), s: 8, tag: 'Niederstrecken', ty: 'Gleissend' });
+    /* NT-93 (Nutzertest 25.12.): bei lockeren Regeln derselbe Hinweis wie bei jeder anderen Bonusaktion */
+    if (inFight(ch) && !rule('strict')) {
+      const why = [
+        tLeft(ch, 'b') <= 0 ? 'Bonusaktion schon verbraucht' : '',
+        d.smite !== 'free' && turnTrack() && turnSt(ch).slotSpell && !offTurn() ? 'zweiter Zauberplatz im Zug' : ''
+      ].filter(Boolean);
+      if (why.length) {
+        bannerToast(why[0], 'Göttliches Niederstrecken wurde trotzdem ausgeführt (Regeln locker).');
+        ruleNote(ch, why[0], 'Göttliches Niederstrecken: ' + why.join(', ') + '.', false);
+      }
+    }
     if (typeof tSpend === 'function') tSpend(ch, 'b', 'Göttliches Niederstrecken', true);
     if (d.smite !== 'free' && !offTurn()) turnSt(ch).slotSpell = true;
   }
@@ -2007,7 +2085,7 @@ function dmgRoll(ch) {
         '. SL verwaltet den Zielzustand.'
     );
   }
-  const mast =
+  let mast =
     late && ['sap', 'slow', 'vex', 'cleave'].includes(a.mastery)
       ? {
           note: 'Meisterschaft ' + MASTERY[a.mastery][0] + ': ursprünglichen Zeitpunkt und Folgeeffekt durch SL prüfen.'
@@ -2028,6 +2106,24 @@ function dmgRoll(ch) {
       ? { manual: true }
       : { tooth: toothAmount, other: Math.max(0, r.total - toothAmount) }
     : null;
+  /* RK-03 (Regelprüfung 24.12.): die SL bekommt die Schadensart, bei Zusatzwürfeln je Art getrennt. Vorher kam nur die Summe an,
+     Verwundbarkeit und Resistenz blieben ohne Hinweis. */
+  const dice = parts.filter((p) => p.n && p.s),
+    typed = {};
+  let sendType = a.dtype || '',
+    sendSplit = split;
+  if (dice.some((p) => p.ty) && !split) {
+    if (!r.real && a.dtype && r.groups.length === dice.length) {
+      dice.forEach((p, i) => {
+        if (p.ty) typed[p.ty] = (typed[p.ty] || 0) + r.groups[i].rolls.reduce((x, y) => x + y, 0);
+      });
+      const extra = Object.entries(typed).map(([type, amount]) => ({ type, amount })),
+        own = r.total - extra.reduce((x, p) => x + p.amount, 0);
+      if (own >= 0 && S.meta?.dm && !isDM() && onlineFight())
+        sendSplit = { parts: [{ type: a.dtype, amount: own }, ...extra] };
+    }
+    sendType = '';
+  } else if (split) sendType = '';
   if (fastEligible) ch.play.hxFast.ready = false;
   S.dp = null;
   commit();
@@ -2038,12 +2134,38 @@ function dmgRoll(ch) {
           if (ok && fast) hxFastFinish(ch, d.tgt, d, fast);
         }
       : null;
-  if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
-    applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, split, undefined, { weaponDamage: true });
-  else {
-    if (follow) follow();
-    orbPrompt(mast.prompt || '');
-  }
+  const apply = () => {
+    if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
+      applyPrompt(d.tgt, r.total, a.name, mast.prompt || '', follow, sendSplit, sendType || undefined, {
+        weaponDamage: true
+      });
+    else {
+      if (follow) follow();
+      orbPrompt(mast.prompt || '');
+    }
+    if (mast.toSl) mast.toSl();
+  };
+  /* B-01 (Grossaudit): ohne Ziel nachfragen statt den Schaden still verpuffen zu lassen */
+  if (
+    !d.tgt &&
+    r.total > 0 &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk(
+      a.name + ': ' + r.total + ' Schaden',
+      (k) => {
+        d.tgt = k;
+        /* NT-12 (Nutzertest 24.12.): Schwächen, Verlangsamen, Bedrängen und Umwerfen brauchen das eben gewählte Ziel */
+        if (k && !late && dpSameTurn(d, ch) && ['sap', 'slow', 'vex', 'topple'].includes(a.mastery)) {
+          mast = masteryHit(ch, c, a, d);
+          commit();
+        }
+        apply();
+      },
+      { rolled: true }
+    )
+  )
+    return;
+  apply();
 }
 
 /* ---------- Angriffszauber und eigene Magieangriffe: getrennte Treffer je Strahl ---------- */
@@ -2093,8 +2215,7 @@ function bloodLance(ch, single) {
   if (ch.play.raging) ch.play.rageKeep = true; /* Klassenmerkmal, kein Zauber */
   const rit = c.optSets.find((o) => o.cls === 'bw');
   const tail =
-    (rit?.use.includes('ausbluten') ? 'Ausbluten: Bewegungsrate −3 m bis zu deinem nächsten Zug (SL). ' : '') +
-    (c.lv('bw') >= 2 ? 'Roter Faden und weitere bedingte Blutmerkmale: SL berücksichtigt.' : '');
+    (rit?.use.includes('ausbluten') ? 'Ausbluten: Bewegungsrate −3 m bis zu deinem nächsten Zug (SL). ' : '') + '';
   commitChar(ch);
   spellAttack(
     ch,
@@ -2121,13 +2242,14 @@ function spellAttack(ch, s, count, expr, tail, note, atk, options = {}) {
     atk,
     tgt: S.tgt || '',
     cid: ch.id,
+    late: true,
     turnRef: turnSt(ch),
     turnKey: turnKeyNow(ch),
     fightId: S.combat?.id || '',
     camp: S.camp,
     concRef: s.conc && ch.play.conc?.id === s.id ? ch.play.conc : null,
     phase: 'next',
-    kind: options.kind || 'attack:spell',
+    kind: options.kind || '' /* leer: saAttack entscheidet Nah- oder Fernkampf nach dem Zauber (RK-02) */,
     dtype: options.dtype || '',
     ice: s.id === 'ice-knife' ? S.iceKnife : null
   };
@@ -2144,8 +2266,7 @@ function saStale() {
     ch &&
     (!o.cid || ch.id === o.cid) &&
     (!o.turnRef ||
-      (turnSt(ch) === o.turnRef &&
-        turnKeyNow(ch) === o.turnKey &&
+      (resolutionTurnOK(o, ch) &&
         (S.combat?.id || '') === o.fightId &&
         (o.camp === undefined || o.camp === S.camp) &&
         (!o.concRef || ch.play.conc === o.concRef)))
@@ -2280,19 +2401,34 @@ function saAttack() {
   o.phase = 'rolling';
   o.tgt = tgt;
   S.lastAttack = null;
-  const total = d20(o.atk ?? c.spell.atk, lbl, {
-    kind: o.kind || 'attack:spell',
-    crit: 20,
-    hxAdv: focus ? 'Fokussierter Schlag' : null
-  });
+  /* RK-02 (Regelprüfung 24.12.): Zauberangriffe im Nahkampf sind keine Fernkampfangriffe; Berührung heisst immer in 1,5 m */
+  const touch = MELEE_TOUCH.has(o.sid),
+    dist0 = S.atkDist;
+  S.atkSpell = o.sid || '';
+  if (touch) S.atkDist = 'near';
+  let total, touchCrit;
+  try {
+    total = d20(o.atk ?? c.spell.atk, lbl, {
+      kind: o.kind || (touch || MELEE_SPELL.has(o.sid) ? 'attack:spell:melee' : 'attack:spell'),
+      crit: 20,
+      hxAdv: focus ? 'Fokussierter Schlag' : null
+    });
+    touchCrit = touch && tgtAutoCrit(o);
+  } finally {
+    S.atkSpell = '';
+    S.atkDist = dist0;
+  }
   if (total === null) {
     S.sa = null;
     return;
   }
+  const crit0 = !!S.lastAttack?.crit;
+  if (touchCrit && S.lastAttack && !S.lastAttack.fumble) S.lastAttack.crit = true; /* gelähmt oder bewusstlos, 1,5 m */
   if (focus) commitChar(ch, false);
   if (['hx_mind', 'hx_mind_force'].includes(o.sid)) (o.hxPulseTargets ||= []).push(o.tgt);
   const la = S.lastAttack || {};
   o.crit = !!la.crit;
+  o.autoCrit = !!touchCrit && !crit0;
   o.fumble = !!la.fumble;
   o.phase = 'result';
   o.total = total;
@@ -2456,7 +2592,31 @@ function hxMindApplyHit(ch, o, ids) {
   commitChar(ch, false);
   return xs;
 }
+/* NT-99: Roter Faden gilt für jeden Schaden, also auch für die Blutlanze (einmal pro Zug, gemeinsam mit den Waffen gezählt).
+   NT-109: Marionettenhieb, einmal je Fadenschlag-Aktion bei einem Treffer vom Träger */
+function saFadenDie(ch, o) {
+  const c = ch && derive(ch, S.hb);
+  if (!c) return null;
+  if (o.sid === 'blood-lance' && c.lv('bw') >= 2 && !onceUsed(ch, 'xd_bwfaden'))
+    return { die: '1' + RW_DIE(c.lv('bw')), n: 'Roter Faden', q: 'Ziel ist markiert', ty: 'Nekrotisch' };
+  const l = c.lv('hxthread');
+  if (
+    /^hx_thread/.test(o.sid || '') &&
+    l >= 3 &&
+    c.subOf('hxthread') === 'marionette' &&
+    o.origin === 'carrier' &&
+    !o.puppe
+  )
+    return {
+      die: '1W' + (l >= 18 ? 10 : l >= 14 ? 8 : 6),
+      n: 'Marionettenhieb',
+      q: 'Ziel höchstens 1,5 m vom Träger',
+      ty: 'Hieb'
+    };
+  return null;
+}
 function renderSaResult(o) {
+  const faden = saFadenDie(cur(), o);
   if (S.sa !== o || o.phase !== 'result' || saStale()) return;
   orbPrompt(
     '<div class="pr resolution-card' +
@@ -2465,12 +2625,14 @@ function renderSaResult(o) {
       esc(o.name) +
       (o.count > 1 ? ' · ' + o.k + ' von ' + o.count : '') +
       ': ' +
-      (o.crit ? 'Kritischer Treffer! ' : '') +
+      (o.crit && !o.autoCrit ? 'Kritischer Treffer! ' : '') +
       'Angriff ' +
       o.total +
       '</b><p>' +
       (o.crit
-        ? 'Die Schadenswürfel werden verdoppelt.'
+        ? o.autoCrit
+          ? 'Trifft das die RK des Ziels? ' + slTag() + ' Wenn ja, ist es ein kritischer Treffer.'
+          : 'Die Schadenswürfel werden verdoppelt.'
         : o.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag()) +
@@ -2486,6 +2648,12 @@ function renderSaResult(o) {
         ? '<label class="burst-type">Schadensart <select id="burstType"><option value="">Bitte wählen</option>' +
           BURST_TYPES.map((x) => '<option>' + esc(x) + '</option>').join('') +
           '</select></label>'
+        : '') +
+      spCmeHtml(cur().play) +
+      (faden
+        ? '<label class="chk"><input type="checkbox" id="saFaden"> ' +
+          esc(faden.n + ': ' + faden.q + ' (+' + faden.die) +
+          ')</label>'
         : '') +
       hxMindHitHtml(o) +
       fcAttackItemHtml(cur(), o.attackRoll, 'spell') +
@@ -2592,6 +2760,20 @@ function saHit() {
     add.push('Verhexen');
     extraTypes.push('nekrotisch');
   }
+  /* RK-05: Niedere Elementare beschwören gilt für jeden Angriff in der Emanation, auch mit Zaubern */
+  if (P.fx && P.fx.cme && $('#spCme')?.checked) {
+    base += '+' + RIDERS.cme.n(+P.fx.cme_L || 1) + 'W8';
+    add.push(RIDERS.cme.tag);
+    extraTypes.push(RIDERS.cme.ty);
+  }
+  const faden = $('#saFaden')?.checked && saFadenDie(ch, o);
+  if (faden) {
+    base += '+' + faden.die;
+    add.push(faden.n);
+    extraTypes.push(faden.ty);
+    if (o.sid === 'blood-lance') onceMark(ch, 'xd_bwfaden');
+    else o.puppe = true;
+  }
   const expr = o.crit ? base.replace(/(\d+)W(\d+)/g, (m, n, d) => 2 * n + 'W' + d) : base;
   const r = rollExpr(expr),
     mm = /W(\d+)/.exec(expr);
@@ -2644,22 +2826,38 @@ function saHit() {
       if (cur() === ch && max > 0) vampHealPrompt(ch, max, r.real && add.length ? null : baseDamage);
     } else saAdvance(o);
   };
+  const apply = () => {
+    if (
+      o.tgt &&
+      o.tgt.startsWith('n:') &&
+      typeof onlineFight === 'function' &&
+      onlineFight() &&
+      !(o.sid === 'sorcerous-burst' && r.real)
+    )
+      return applyPrompt(o.tgt, r.total, o.name, '', after, split, add.length ? '' : dtype);
+    after();
+  };
+  /* B-01 (Grossaudit): wie beim Waffenangriff */
   if (
-    o.tgt &&
-    o.tgt.startsWith('n:') &&
-    typeof onlineFight === 'function' &&
-    onlineFight() &&
-    !(o.sid === 'sorcerous-burst' && r.real)
+    !o.tgt &&
+    r.total > 0 &&
+    !(o.sid === 'sorcerous-burst' && r.real) &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk(o.name + ': ' + r.total + ' Schaden', (k) => {
+      o.tgt = k;
+      if (k && o.sid === 'witch-bolt' && o.concRef?.bolt && !o.concRef.bolt.tgt) o.concRef.bolt.tgt = k;
+      apply();
+    })
   )
-    return applyPrompt(o.tgt, r.total, o.name, '', after, split, add.length ? '' : dtype);
-  after();
+    return;
+  apply();
 }
 /* Vampirgriff: SL bestätigt den tatsächlich durch den Zauber verursachten nekrotischen Schaden.
    Andere Schadensquellen (auch Verhexen) sind keine Heilungsgrundlage. */
 function vampHealPrompt(ch, max, base) {
   if (!ch || cur() !== ch || ch.play.dead || !Number.isSafeInteger(max) || max < 1 || outgoingResolutionOpen())
     return false;
-  S.vampPend = { ...resolutionRef(ch), max };
+  S.vampPend = { ...resolutionRef(ch), late: true, max };
   orbPrompt(
     '<div class="pr resolution-card loh-card"><b>Vampirgriff: Heilung</b><p>SL bestätigt nur den tatsächlich durch Vampirgriff verursachten nekrotischen Schaden nach Resistenz, Immunität oder Verwundbarkeit. Zusatzschaden anderer Quellen zählt nicht.</p><label>Tatsächlicher Schaden <input id="vampDamage" type="number" min="0" max="' +
       max +
@@ -3053,9 +3251,10 @@ function showToast(e) {
       typeof e.total === 'number' || /^\d/.test(String(e.total)) ? ': ' + e.total : e.total === '✗' ? ' ✗' : '';
     return bannerToast(
       e.label + tot,
+      /* NT-02: nie mitten im Wort abbrechen («Konzentration a») */
       String(e.detail || '')
         .replace(/<[^>]*>/g, '')
-        .slice(0, 140)
+        .replace(/^([\s\S]{0,220})\s[\s\S]*$/, (all, x) => (all.length <= 220 ? all : x + ' …'))
     );
   }
   const head =
@@ -3291,6 +3490,7 @@ function featOptions(cat, hb, cls, lv) {
     )
       continue;
     if (cat === 'style' && f.cat !== 'style') continue;
+    if (cat === 'asi' && f.onlyCls) continue; /* Klassenwahl statt Talent */
     o.push([
       id,
       f.name +
@@ -4422,11 +4622,18 @@ function importJson(text) {
     persist('h', h.id);
   });
   let last = null;
-  const older = [];
+  const older = [],
+    same = [];
   P.chars.forEach((n) => {
     /* R4-03 (Grossrunde 7.12.): Gibt es denselben Helden schon in neuerem Stand, bleibt dieser aktiv; die Sicherung kommt als
        gekennzeichnete Kopie dazu. Überschrieben wird wie bisher nie. */
     const had = typeof n.id === 'string' && ownKey(S.chars, n.id) ? S.chars[n.id] : null;
+    /* NT-06 (Nutzertest 24.12.): dieselbe Sicherung zweimal geladen ergab zwei gleiche Helden ohne Unterschied */
+    if (had && +had.updated > 0 && +had.updated === +n.updated && JSON.stringify(had) === JSON.stringify(n)) {
+      same.push(had.name);
+      last = last || n.id;
+      return;
+    }
     const isOlder = !!had && +had.updated > 0 && +n.updated > 0 && +n.updated < +had.updated;
     if (
       typeof n.id !== 'string' ||
@@ -4458,6 +4665,8 @@ function importJson(text) {
         older.join(', ') +
         ' bleibt aktiv. Die Sicherung liegt als Kopie mit Datum in deinen Helden.'
     );
+  if (same.length)
+    bannerToast('Schon vorhanden', same.join(', ') + ' liegt in genau diesem Stand bereits auf diesem Gerät.');
   if (P.notes.length) bannerToast('Beim Laden bereinigt', P.notes.join(' · '));
   const ex = restoreExtras(P.extra);
   const d = { extra: P.extra };
@@ -4591,8 +4800,8 @@ function buildOpen(c) {
   if (c.masteryN && used < can)
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
   /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
-  const langN = langList(ch).filter((n) => n !== 'Gemeinsprache').length;
-  if (langN < 2) out.push({ t: 'Sprachen: noch ' + (2 - langN) + ' wählen', st: STEP_END });
+  const langN = langLeft(ch);
+  if (langN > 0) out.push({ t: 'Sprachen: noch ' + langN + ' wählen', st: STEP_END });
   return out;
 }
 function buildNoWeapon(ch) {
@@ -5325,6 +5534,7 @@ function renderBuild(c) {
         styleN +
         ')</h3><div class="opts">' +
         featOptions('style', S.hb)
+          .filter(([id]) => !FEATS[id]?.onlyCls || c.lv(FEATS[id].onlyCls) > 0 || ch.styles.includes(id))
           .map(([id, n]) => {
             const f = featById(id, S.hb);
             return (
@@ -5342,7 +5552,8 @@ function renderBuild(c) {
             );
           })
           .join('') +
-        '</div>';
+        '</div>' +
+        miPicker(c, 'style');
     }
     if (c.lv('wlk')) {
       body +=
@@ -5442,7 +5653,9 @@ function renderBuild(c) {
         (sc.classes.length > 1
           ? '<br>Mit Multiclassing werden die Zauberplätze gemeinsam berechnet; vorbereiten kannst du pro Klasse nur Zauber bis zu dem Grad, den die Klasse allein erreichen würde.'
           : '') +
-        '</p><p class="hint spleg">So liest du die Liste: <b>Zaubertricks</b> wirkst du beliebig oft, ohne Zauberplatz. <b>Vorbereitete Zauber</b> kosten einen Zauberplatz; nach einer langen Rast darfst du deine Auswahl ändern. <b>K</b> = Konzentration (nur ein solcher Zauber gleichzeitig), <b>R</b> = als Ritual ohne Zauberplatz möglich (10 Minuten länger). <b>Zauber-SG</b> = Schwierigkeitsgrad, den Gegner mit ihrem Rettungswurf schaffen müssen. Immer vorbereitete Zauber zählen nicht mit.</p>';
+        '</p><p class="hint spleg">So liest du die Liste: <b>Zaubertricks</b> wirkst du beliebig oft, ohne Zauberplatz. <b>Vorbereitete Zauber</b> kosten einen Zauberplatz. ' +
+        esc(spellSwapText(sc.classes)) +
+        ' <b>K</b> = Konzentration (nur ein solcher Zauber gleichzeitig), <b>R</b> = als Ritual ohne Zauberplatz möglich (10 Minuten länger). <b>Zauber-SG</b> = Schwierigkeitsgrad, den Gegner mit ihrem Rettungswurf schaffen müssen. Immer vorbereitete Zauber zählen nicht mit.</p>';
       sc.classes.forEach((info, ix) => {
         const chosenC = getP(ch, info.path + 'cantrips') || [];
         const chosenP = getP(ch, info.path + 'spells') || [];
@@ -5516,7 +5729,7 @@ function renderBuild(c) {
         if (info.arcanum && info.arcanum.length) {
           const arc = getP(ch, info.path + 'arcanum') || {};
           body +=
-            '<h3>Mystisches Arkanum</h3><div class="row">' +
+            '<h3 id="a-arcanum">Mystisches Arkanum</h3><div class="row">' +
             info.arcanum
               .map((g) =>
                 field(
@@ -5801,6 +6014,21 @@ function bonusText(h) {
   if (+h.uses) b.push(h.uses + '× pro ' + RESET_DE[h.reset || 'long']);
   return b.length ? ' · ' + b.join(', ') : '';
 }
+/* NT-57 (Nutzertest 24.12.): Wann vorbereitete Zauber wechseln, hängt an der Klasse (SRD «Changing Your Prepared Spells») */
+function spellSwapText(l) {
+  const one = [];
+  for (const [ids, t] of [
+    [['cle', 'dru', 'wiz'], 'nach einer langen Rast darfst du deine Auswahl ändern'],
+    [['pal', 'ran'], 'nach einer langen Rast darfst du einen Zauber austauschen'],
+    [['brd', 'sor', 'wlk'], 'bei jedem Stufenaufstieg darfst du einen Zauber austauschen']
+  ]) {
+    const n = l.filter((x) => ids.includes(x.id)).map((x) => x.name);
+    if (n.length) one.push((l.length > 1 ? n.join(', ') + ': ' : '') + t);
+  }
+  return one.length
+    ? one.map((x) => x[0].toUpperCase() + x.slice(1) + '.').join(' ')
+    : 'Wann du sie wechselst, steht bei deiner Klasse.';
+}
 function miPicker(c, slot) {
   const x = c.feats.find((f) => (f.slot === 'asi' ? 'asi' + f.lv : f.slot) === slot && f.f.mi);
   if (!x) return '';
@@ -5814,10 +6042,12 @@ function miPicker(c, slot) {
     '"><h4>' +
     esc(x.f.name) +
     '</h4><div class="row">' +
-    field(
-      'Zauberattribut',
-      sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
-    ) +
+    (x.f.miAb
+      ? ''
+      : field(
+          'Zauberattribut',
+          sel('mi.' + slot + '.ability', m.ability || miAbDefault(x.f.mi), abOpts(['int', 'wis', 'cha']))
+        )) +
     (x.f.miSpell === false
       ? ''
       : field(
@@ -6374,11 +6604,15 @@ function renderSheet(c) {
   if (S.camp && typeof ansBox === 'function') h += ansBox('sheet');
   if (P.hp <= 0)
     h +=
-      '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b><span>Erfolge</span>' +
+      '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b>' +
+      (P.stable ? '<span class="okc">Stabil: keine Würfe mehr, bis du Schaden nimmst.</span>' : '') +
+      '<div class="dsr"><span>Erfolge</span>' +
       pips('ds0', 3, P.ds[0], 'Todesrettungswurf Erfolg', ['angekreuzt', 'offen']) +
-      '<span>Fehlschläge</span>' +
+      '</div><div class="dsr"><span>Fehlschläge</span>' +
       pips('ds1', 3, P.ds[1], 'Todesrettungswurf Fehlschlag', ['angekreuzt', 'offen']) +
-      '<button class="btn sm" data-act="deathRoll">Würfeln</button></div>';
+      '</div>' +
+      (P.stable ? '' : '<button class="btn sm" data-act="deathRoll">Würfeln</button>') +
+      '</div>';
   /* Am Handy rücken ruhige Zeilen (nichts aktiv) hinter die Angriffe – siehe CSS «M01». Aktives bleibt oben. */
   const fxOn = Object.entries(P.fx || {}).some(([k, v]) => v && !k.endsWith('_L') && !k.endsWith('Tgt'));
   const quiet = !P.insp && !P.raging && !c.lv('bar') && !P.conc && !fxOn;
@@ -6641,6 +6875,10 @@ function renderSheet(c) {
             '</b><small>' +
             RESET_DE[r.reset] +
             (r.note ? ' · ' + r.note : '') +
+            /* nicht als note: doRest gibt Ressourcen mit note bei der kurzen Rast eine Nutzung zurück */
+            (typeof SLOT_REST !== 'undefined' && Object.prototype.hasOwnProperty.call(SLOT_REST, r.k)
+              ? ' · Plätze wählst du bei der kurzen Rast'
+              : '') +
             '</small></div>' +
             (r.max > 8
               ? '<div class="stepper sm"><button data-act="resUse" data-arg="' +
@@ -7178,7 +7416,9 @@ function spellCtx(c, id) {
 /* Nur die konkret zu diesem Zauber gehörenden Ressourcen zulassen. Gleichnamige Zauber sind nicht austauschbar. */
 function freeSpellResources(c, s) {
   const special = { 'divine-smite': 'smite', 'find-steed': 'steed', 'hunters-mark': 'fe' };
-  return c.res.filter((r) => r.spellId === s.id || (special[s.id] && r.k === special[s.id]));
+  /* NT-55: «beliebig oft ohne Zauberplatz» (Anrufungen) – eine Nutzung, die nie verbraucht wird */
+  const inf = c.atWill && c.atWill[s.id] ? [{ k: 'inf', n: c.atWill[s.id], max: 1, inf: true }] : [];
+  return inf.concat(c.res.filter((r) => r.spellId === s.id || (special[s.id] && r.k === special[s.id])));
 }
 function freeRes(c, s) {
   const l = freeSpellResources(c, s),
@@ -7410,7 +7650,11 @@ const NO_ROLL = new Set([
   'magic-weapon',
   'heroism'
 ]);
-function castSpell(ch, id, lvl, mode, resKey) {
+const MARK_HOURS = {
+  hex: (L) => (L >= 5 ? 24 : L >= 3 ? 8 : L >= 2 ? 4 : 1),
+  'hunters-mark': (L) => (L >= 5 ? 24 : L >= 3 ? 8 : 1)
+};
+function castSpell(ch, id, lvl, mode, resKey, noAsk) {
   const c = derive(ch, S.hb);
   const P = ch.play;
   const s = getSpell(id, S.hb);
@@ -7430,6 +7674,18 @@ function castSpell(ch, id, lvl, mode, resKey) {
     pushLog({ label: s.name, total: '✗', detail: 'Laufenden Angriffs-/Schadensdialog zuerst abschliessen.' });
     return;
   }
+  /* NT-53 (Nutzertest 24.12.): ohne gewähltes Ziel wirkte die Markierung auf jeden Gegner – zuerst fragen, erst danach bezahlen */
+  if (
+    MARK_HOURS[id] &&
+    !noAsk &&
+    !S.tgt &&
+    onlineFight() &&
+    dmgTgtAsk(s.name, (k) => {
+      if (k) S.tgt = k;
+      castSpell(ch, id, lvl, mode, resKey, true);
+    })
+  )
+    return;
   if (id === 'true-strike' && !c.attacks.some((x) => x.idx !== undefined && x.prof && !x.ws)) {
     bannerToast('Treffsicherheit', 'Keine geeignete Waffe mit Übung.');
     return;
@@ -7442,7 +7698,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
       pushLog({ label: s.name, total: '✗', detail: 'Keine passende freie Nutzung verfügbar' });
       return;
     }
-    P.res[r.k] = (+P.res[r.k] || 0) + 1;
+    if (!r.inf) P.res[r.k] = (+P.res[r.k] || 0) + 1;
     used = 'gratis (' + r.n + ')';
   } else if (s.lvl > 0 && mode !== 'ritual') {
     if (mode === 'pact') {
@@ -7475,9 +7731,13 @@ function castSpell(ch, id, lvl, mode, resKey) {
     const rounds = durRounds(s.dur);
     if (Number.isSafeInteger(rounds) && rounds > 0) P.conc.left = rounds;
   }
+  /* NT-54 (Nutzertest 24.12.): Verhexen und Mal des Jägers halten mit höherem Platz länger (SRD «Using a Higher-Level Spell Slot») */
+  const hours = MARK_HOURS[id]?.(lvl || s.lvl);
+  if (hours && P.conc) P.conc.left = 600 * hours;
   if (typeof effAddFromSpell === 'function') effAddFromSpell(ch, s);
   P.fx = P.fx || {};
   if (FX_SPELL[id]) fxSet(P, FX_SPELL[id], true, s.conc ? id : null);
+  if (hours) P.fxDur[FX_SPELL[id]] = 600 * hours;
   if (FOLLOW[id]) {
     P.fx['fo_' + id + '_L'] = lvl || s.lvl;
     if (s.conc && P.conc) {
@@ -7492,6 +7752,19 @@ function castSpell(ch, id, lvl, mode, resKey) {
     turnSt(ch).witchCast = true;
   }
   if (RIDERS[FX_SPELL[id]]) P.fx[FX_SPELL[id] + '_L'] = lvl || s.lvl;
+  if (typeof acFxCast === 'function') acFxCast(ch, s);
+  /* PO 25.12.: Magierrüstung stellt die RK beim Wirken selbst um (nur ohne Rüstung; auf Mitspieler gewirkt schalten diese sie
+     selbst ein). Sie hält 8 Stunden und endet deshalb mit der langen Rast. */
+  if (
+    id === 'mage-armor' &&
+    !ch.mageArmor &&
+    c.armorType === 'none' &&
+    !/^p:/.test(S.tgt && S.tgt !== 'p:' + UID ? S.tgt : '')
+  ) {
+    ch.mageArmor = true;
+    P.mageCast = true;
+    bannerToast('Magierrüstung', 'Deine RK ist jetzt ' + derive(ch, S.hb).ac + '.');
+  }
   if (id === 'shield') {
     commit();
     pushLog({
@@ -7570,11 +7843,20 @@ function castSpell(ch, id, lvl, mode, resKey) {
     });
     return;
   }
+  /* NT-77 (Nutzertest 25.12., SRD «Empowered Evocation»): INT-Mod auf einen Schadenswurf der Magier-Hervorrufung */
+  const evo =
+    s.school === 'evo' && ctxS.cls === 'wiz' && c.lv('wiz') >= 10 && c.subOf('wiz') === 'evoker' ? c.mod.int : 0;
+  const evoAdd = (x) => (evo > 0 && x ? x + '+' + evo : x);
   const dice = spellDice(s, lvl || s.lvl, c, abMod, { noSlot: s.lvl > 0 && !slotUsed });
   const label = s.name + (s.lvl && lvl > s.lvl ? ' (Grad ' + lvl + ')' : '');
   if (id === 'chromatic-orb') {
     commit();
-    return chromaticOrb(ch, lvl || 1, used, concNote);
+    return chromaticOrb(
+      ch,
+      lvl || 1,
+      used,
+      concNote + (evo > 0 ? ' · Ermächtigte Hervorrufung: +' + evo + ' auf einen Schadenswurf' : '')
+    );
   }
   if (id === 'prismatic-spray' || id === 'power-word-kill' || id === 'toll-the-dead') {
     commit();
@@ -7623,7 +7905,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
       ab: scAb,
       dc: ctxS.dc,
       conds: scd[0],
-      fx: scd[1],
+      fx: typeof scd[1] === 'function' ? scd[1](lvl || s.lvl) : scd[1],
       spell: id,
       areaMax: condSpellLimit(id, lvl || s.lvl),
       tail: [
@@ -7652,12 +7934,13 @@ function castSpell(ch, id, lvl, mode, resKey) {
     return;
   }
   const L2 = lvl || s.lvl;
-  const tailX =
+  let tailX =
     (used ? used + ' verbraucht' : s.lvl ? '' : 'Zaubertrick') +
     concNote +
     (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
   if (id === 'magic-missile') {
     const n = 3 + Math.max(0, L2 - 1);
+    if (evo > 0) tailX += ' · Ermächtigte Hervorrufung: +' + evo + ' auf ein Geschoss';
     commit();
     if (!missileAsk(ch, n, s.name, tailX)) missileRoll(n, s.name, tailX);
     return;
@@ -7667,6 +7950,10 @@ function castSpell(ch, id, lvl, mode, resKey) {
     let count = 1,
       expr = (spellDice(s, L2, c, abMod) || '').replace('−', '-'),
       note = '';
+    if (evo > 0 && id !== 'scorching-ray') {
+      expr = evoAdd(expr);
+      note = 'Ermächtigte Hervorrufung +' + evo;
+    } else if (evo > 0) note = 'Ermächtigte Hervorrufung: +' + evo + ' auf einen der Strahlen';
     if (id === 'eldritch-blast') {
       count = c.level >= 17 ? 4 : c.level >= 11 ? 3 : c.level >= 5 ? 2 : 1;
       const ag = (ch.invocations || []).includes('agonizing') ? c.mod.cha : 0;
@@ -7699,6 +7986,11 @@ function castSpell(ch, id, lvl, mode, resKey) {
     concNote +
     saveNote +
     (s.matUsed ? ' · Material verbraucht: ' + s.mat : '');
+  if (id === 'spare-the-dying') {
+    pushLog({ label, total: '✦', detail: 'Eine Kreatur mit 0 TP wird stabil · ' + tail, cid: ch.id, share: true });
+    commit();
+    return stabAsk(ch, s.name);
+  }
   /* MA68-15: Heilung (Heal) – feste 70 TP, +10 je Grad über 6, Jünger des Lebens dazu; beendet blind, taub, vergiftet */
   if (id === 'heal') {
     const life = c.lv('cle') >= 3 && c.subOf('cle') === 'life' && slotUsed ? 2 + L2 : 0;
@@ -7728,7 +8020,10 @@ function castSpell(ch, id, lvl, mode, resKey) {
   }
   /* MA68-16: Falsches Leben – temporäre TP (2W4 + 4, +5 je höherem Grad), ersetzen nur geringere temporäre TP */
   if (id === 'false-life') {
-    const r = rollExpr('2W4+' + (4 + 5 * Math.max(0, L2 - 1)));
+    const r =
+      resKey === 'inf'
+        ? { total: 12, detail: '2W4+4, Würfel zählen als Maximum' }
+        : rollExpr('2W4+' + (4 + 5 * Math.max(0, L2 - 1)));
     const old = +P.temp || 0;
     if (r.total > old) P.temp = r.total;
     pushLog({
@@ -7758,7 +8053,8 @@ function castSpell(ch, id, lvl, mode, resKey) {
     commit();
     return saveDmg({
       label,
-      expr: dice,
+      expr: evoAdd(dice),
+      flat: Math.max(0, evo),
       ab: sv[1],
       dc: ctxS.dc,
       half: sdat ? !!sdat.half : /Hälfte|halbe[nr]? Schaden/.test(s.text),
@@ -7772,6 +8068,7 @@ function castSpell(ch, id, lvl, mode, resKey) {
       tail:
         (used ? used + ' verbraucht' : s.lvl ? '' : 'Zaubertrick') +
         concNote +
+        (evo > 0 ? ' · Ermächtigte Hervorrufung +' + evo : '') +
         (s.matUsed ? ' · Material verbraucht: ' + s.mat : '')
     });
   }
@@ -7823,6 +8120,10 @@ function orbPrompt(html, options = {}) {
   }
   if (options.noRoll) orbPrompt.roll = null;
   const r = orbPrompt.roll;
+  /* NT-88 (Nutzertest 25.12.): ein neues langes Fenster begann dort, wohin im vorherigen geblättert war (oft ganz unten) */
+  const ttl = (/<b[^>]*>(.*?)<\/b>/.exec(html) || [])[1] || '',
+    fresh = p.hidden || ttl !== orbPrompt.ttl;
+  orbPrompt.ttl = ttl;
   /* Steht Wurf und Ergebnis schon in der Rückfrage, zeigt der Streifen nur noch die Würfeldetails (eine Zeile statt Doppelung) */
   const ptxt = r
     ? html
@@ -7849,6 +8150,7 @@ function orbPrompt(html, options = {}) {
           '</small></div>'
       : '') + html;
   p.hidden = false;
+  if (fresh) p.scrollTop = 0;
 }
 /* Eine begonnene Handlung bleibt an den ursprünglichen Helden gebunden. */
 function pendingOwnerOK(p, label) {
@@ -7877,6 +8179,12 @@ function resolutionRef(ch) {
     turnKey: ch ? turnKeyNow(ch) : null
   };
 }
+/* NT-38 (Nutzertest 24.12., wie GK05-T08): Ist die Handlung schon bezahlt (Zauberplatz weg, Wurf offen), darf sie nach einem
+   Weiterschalten noch abgeschlossen werden – bis der eigene nächste Zug beginnt. Vorher war der Zauber ohne Meldung verloren. */
+function resolutionTurnOK(o, ch) {
+  if (o.turnRef !== turnSt(ch)) return false;
+  return o.turnKey === turnKeyNow(ch) || (o.late === true && onlineFight() && S.combat.turn !== 'p:' + UID);
+}
 function resolutionCurrent(o) {
   const ch = o?.cid ? S.chars[o.cid] : null;
   return (
@@ -7885,9 +8193,7 @@ function resolutionCurrent(o) {
     o.camp === S.camp &&
     o.fightId === (S.combat?.active ? S.combat.id : null) &&
     (!ch ||
-      ((o.weaponDamage === true
-        ? o.owner === ch && !!ch.play.localFight === o.localFight
-        : o.turnRef === turnSt(ch) && o.turnKey === turnKeyNow(ch)) &&
+      ((o.weaponDamage === true ? o.owner === ch && !!ch.play.localFight === o.localFight : resolutionTurnOK(o, ch)) &&
         (!o.concRef || ch.play.conc === o.concRef)))
   );
 }
@@ -7930,6 +8236,7 @@ function outgoingResolutionOpen() {
     resolutionLive('readyCtx', 'readyGo') ||
     resolutionLive('arcanePend', 'arcaneGo') ||
     resolutionLive('sv', 'svRes') ||
+    resolutionLive('tgtAsk', 'tgtAsk') ||
     resolutionLive('applyPend', 'applyDmg') ||
     resolutionLive('healPend', 'healGo') ||
     resolutionLive('sc', 'scRes') ||
@@ -8068,6 +8375,7 @@ function chromaticOrb(ch, lvl, used, concNote) {
   if (!ch || cur() !== ch || !Number.isSafeInteger(lvl) || lvl < 1 || lvl > 9) return false;
   const o = (S.orb = {
     ...resolutionRef(ch),
+    late: true,
     lvl,
     n: 3 + Math.max(0, lvl - 1),
     max: lvl,
@@ -8108,10 +8416,16 @@ function orbAttack() {
   if (o.tgt) o.seen.push(o.tgt);
   o.phase = 'rolling';
   S.lastAttack = null;
-  const total = d20(o.atk ?? spellCtx(c, 'chromatic-orb').atk, 'Chromatische Kugel · ' + who + ': Angriff', {
-    kind: 'attack:spell',
-    crit: 20
-  });
+  S.atkSpell = 'chromatic-orb';
+  let total;
+  try {
+    total = d20(o.atk ?? spellCtx(c, 'chromatic-orb').atk, 'Chromatische Kugel · ' + who + ': Angriff', {
+      kind: 'attack:spell',
+      crit: 20
+    });
+  } finally {
+    S.atkSpell = '';
+  }
   if (total === null) {
     S.orb = null;
     orbPrompt('');
@@ -8136,7 +8450,9 @@ function orbAttack() {
         : o.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
           : 'Trifft das die RK des Ziels? ' + slTag()) +
-      '</p><div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"' +
+      '</p>' +
+      spCmeHtml(ch.play) +
+      '<div class="chips"><button class="btn ghost" data-act="orbMiss">Verfehlt</button><button class="btn" data-act="orbHit"' +
       (o.fumble ? ' disabled' : '') +
       '>' +
       (o.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') +
@@ -8181,7 +8497,16 @@ function orbHit(t) {
   if (!orbOwner(o) || !orbButtonOK(t, o) || o.phase !== 'result' || o.fumble) return;
   o.phase = 'applying';
   const crit = !!o.crit,
-    r = rollExpr((crit ? o.n * 2 : o.n) + 'W8');
+    P = cur().play,
+    /* RK-05: Mal des Jägers, Verhexen und Niedere Elementare zählen auch bei der Kugel */
+    plus = [];
+  if (P.fx && P.fx.hm && markOk(P, 'hm', o.tgt || ''))
+    plus.push([1, derive(cur(), S.hb).lv('ran') >= 20 ? 10 : 6, 'Energie', 'Mal des Jägers']);
+  if (P.fx && P.fx.hex && markOk(P, 'hex', o.tgt || '')) plus.push([1, 6, 'nekrotisch', 'Verhexen']);
+  if (P.fx && P.fx.cme && $('#spCme')?.checked)
+    plus.push([RIDERS.cme.n(+P.fx.cme_L || 1), 8, RIDERS.cme.ty, RIDERS.cme.tag]);
+  const f = crit ? 2 : 1,
+    r = rollExpr([[o.n, 8], ...plus].map(([n, s]) => n * f + 'W' + s).join('+'));
   if (r.invalid) {
     S.orb = null;
     orbPrompt('');
@@ -8203,16 +8528,43 @@ function orbHit(t) {
     crit,
     groups: r.groups,
     total: r.total,
-    detail: r.detail + (o.dtype ? ' · ' + o.dtype : '') + tail + (r.real ? ' · Pasch manuell bestätigen.' : ''),
+    detail:
+      r.detail +
+      (o.dtype ? ' · ' + o.dtype : '') +
+      (plus.length ? ' · inkl. ' + plus.map((x) => x[3]).join(', ') : '') +
+      tail +
+      (r.real ? ' · Pasch manuell bestätigen.' : ''),
     sides: 8,
     nat: r.total,
     pairVals: pairs,
     cid: o.cid
   });
+  const split =
+    plus.length && !r.real && r.groups?.length === plus.length + 1
+      ? {
+          parts: r.groups.map((g, i) => ({
+            type: i ? plus[i - 1][2] : o.dtype || '',
+            amount: g.rolls.reduce((a, b) => a + b, 0)
+          }))
+        }
+      : null;
   const after = () => orbAfterDamage(o, pairs, !!r.real);
-  if (o.tgt?.startsWith('n:') && onlineFight())
-    return applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, null, o.dtype);
-  after();
+  const apply = () =>
+    o.tgt?.startsWith('n:') && onlineFight()
+      ? applyPrompt(o.tgt, r.total, 'Chromatische Kugel', '', after, split, plus.length ? undefined : o.dtype)
+      : after();
+  /* B-01 (Grossaudit): wie beim Waffenangriff */
+  if (
+    !o.tgt &&
+    typeof dmgTgtAsk === 'function' &&
+    dmgTgtAsk('Chromatische Kugel: ' + r.total + ' Schaden', (k) => {
+      o.tgt = k;
+      if (k) o.seen.push(k);
+      apply();
+    })
+  )
+    return;
+  return apply();
 }
 function orbPair(t) {
   const o = S.orb;
@@ -8484,7 +8836,7 @@ function subEigenEdit(m, pre, clsId, hb) {
     '<select id="subSpAdd" data-pre="' +
     esc(pre) +
     '" aria-label="Zauber hinzufügen"><option value="">+ Zauber hinzufügen …</option>' +
-    list.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (Grad ' + s.lvl + ')</option>').join('') +
+    list.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (Grad ' + esc(s.lvl) + ')</option>').join('') +
     '</select>' +
     '<p class="hint">Merkmale der Unterklasse unter <b>Hausregeln</b> als «Merkmal / Fähigkeit» eintragen und dem Helden zuweisen.</p></div>'
   );
@@ -8506,7 +8858,7 @@ function renderHB() {
             esc(x.name) +
             '</b><small>' +
             HB_KIND[x.kind] +
-            (x.kind === 'spell' ? ' · Grad ' + (x.lvl || 0) : bonusText(x)) +
+            (x.kind === 'spell' ? ' · Grad ' + esc(x.lvl || 0) : bonusText(x)) +
             '</small></div><button class="btn sm ghost" data-act="hbEdit" data-arg="' +
             esc(x.id) +
             '">Bearbeiten</button></div>'
@@ -8685,6 +9037,44 @@ function myRolls(onlyPub) {
       ...(e.nq ? { nq: e.nq } : {}) /* PO 15.12.: Schadensanfrage an die SL */
     }));
 }
+/* N-02 (Grossaudit): Schadensanfragen an die SL stehen nur im Verlauf (Arbeitsspeicher). Ohne Netz geschickt und neu geladen,
+   waren sie weg. Darum je Raum auf dem Gerät (hb_nqout:<Raum>), bis der Server das eigene Spielerdokument damit zurückmeldet,
+   höchstens 10 min (wie dmgReqLate). Doppelt eintragen kann die SL sie nicht: der Schlüssel uid:t bleibt gleich. */
+const NQ_OUT = 'hb_nqout:',
+  NQ_OUT_MS = 600000;
+function nqOutGet() {
+  try {
+    const a = JSON.parse(localStorage.getItem(NQ_OUT + S.camp) || '[]');
+    return (Array.isArray(a) ? a : []).filter(
+      (x) => nvPlain(x) && nvPlain(x.e) && nvPlain(x.e.nq) && Date.now() - x.e.t < NQ_OUT_MS
+    );
+  } catch (e) {
+    return [];
+  }
+}
+function nqOutSet(a) {
+  try {
+    if (a.length) localStorage.setItem(NQ_OUT + S.camp, JSON.stringify(a.slice(-30)));
+    else localStorage.removeItem(NQ_OUT + S.camp);
+  } catch (e) {}
+}
+function nqOutAdd(e) {
+  if (S.camp && e && e.nq) nqOutSet(nqOutGet().concat([{ ch: S.cur, e }]));
+}
+function nqOutSeen(me) {
+  const a = nqOutGet();
+  if (!a.length || !me) return;
+  const left = a.filter((x) => !(me.rolls || []).some((r) => r.nq && r.t === x.e.t));
+  if (left.length !== a.length) nqOutSet(left);
+}
+function nqOutRestore() {
+  for (const x of nqOutGet()) {
+    if (S.log.some((e) => e.t === x.e.t)) continue;
+    LOG_PUB.set(x.e, { room: S.camp, mode: 'secret', ch: x.ch, pub: 'sl' });
+    S.log.push(x.e);
+  }
+  S.log.sort((a, b) => b.t - a.t);
+}
 /* FC-29: verbleibende Ressourcen kompakt (keine Inventare, Notizen oder Rohdaten), nur Zahlen und Ressourcennamen */
 function resSummary(c, P) {
   const o = {};
@@ -8700,8 +9090,22 @@ function resSummary(c, P) {
   if (c.level > 0) o.h = [left(c.level, P.hdUsed), c.level]; /* PL-06: Trefferwürfel */
   return o;
 }
+/* N-05 (Grossaudit): eine SL ohne eigenen Helden schickt nur Name und geteilte Würfe (sl: true). Empfänger halten das
+   getrennt in S.tableSl, damit sie nie als Mitspieler in Gruppe, Rast, Übergaben oder Initiative auftaucht. */
+function slDoc() {
+  return {
+    sl: true,
+    hpProtocol: DB?.hpTransactions ? 7 : 0,
+    char: 'Spielleitung',
+    pl: typeof myName === 'function' ? myName() : '',
+    rolls: S.share ? myRolls() : myRolls(true),
+    t: Date.now()
+  };
+}
+const canWriteMe = () => !!(S.camp && DB && (cur() || isDM()));
 function meDoc() {
   const ch = cur();
+  if (!ch) return slDoc();
   let c = null;
   try {
     c = derive(ch, S.hb);
@@ -8724,6 +9128,8 @@ function meDoc() {
     temp: ch.play.temp || 0,
     ac: c ? c.ac : 0,
     dodge: !!(ch.play.fx || {}).dodge,
+    /* NT-46 (Nutzertest 24.12.): Tollkühner Angriff – die SL sah nichts davon, dass Angriffe gegen den Barbaren Vorteil haben */
+    ...((ch.play.fx || {}).reckless ? { reck: true } : {}),
     cond: (ch.play.cond || []).filter((k) => COND[k]).map((k) => COND[k].name),
     rolls: S.share ? myRolls() : myRolls(true) /* GPT-04/09: Mitteilungen und SL-Hinweise auch ohne Würfelfreigabe */,
     ans: typeof ansMine === 'function' ? ansMine() : [],
@@ -8750,14 +9156,19 @@ function meDoc() {
    beim Verlassen des Felds (change), nicht nach jeder kurzen Tipppause */
 let meSlow = false;
 function queueMe() {
+  /* NT-104 (Nutzertest 25.12.): Ein neuer Held kam erst mit der nächsten Meldung der SL am Tisch an und verpasste genau diese
+     (erste Gruppenrast, erste Belohnung). Darum den Stand beim ersten Senden festhalten. */
+  const h = cur();
+  if (h && S.camp && (S.meta?.dm || S.meta?.rest) && !h.play.camps?.[S.camp] && typeof applyMeta === 'function')
+    applyMeta();
   const slow = meSlow;
   meSlow = false;
-  if (!S.camp || !DB || !cur()) return;
+  if (!canWriteMe()) return;
   clearTimeout(meTimer);
   meTimer = setTimeout(writeMe, slow ? 3000 : 250);
 }
 async function writeMe() {
-  if (!S.camp || !DB || !cur()) return;
+  if (!canWriteMe()) return;
   if (meBusy) {
     meDirty = true;
     return;
@@ -8846,6 +9257,20 @@ function playerDoc(v) {
                 ? { sv: { ab: r.nq.sv.ab.slice(0, 12), dc: r.nq.sv.dc, h: r.nq.sv.h ? 1 : 0 } }
                 : {}),
               /* GT-04: Teilschäden je Schadensart */
+              /* PO 24.12.: Zustand bei misslungenem Rettungswurf (l Zustände, x/k Wirkung, e/s Zaubereffekt, d Dauer) */
+              ...(nvPlain(r.nq.c) && Array.isArray(r.nq.c.l)
+                ? {
+                    c: Object.assign(
+                      { l: r.nq.c.l.filter((x) => typeof x === 'string' && ownKey(COND, x)).slice(0, 8) },
+                      Object.fromEntries(
+                        ['x', 'k', 'e', 's', 'd'].map((k) => [
+                          k,
+                          typeof r.nq.c[k] === 'string' ? r.nq.c[k].slice(0, 160) : ''
+                        ])
+                      )
+                    )
+                  }
+                : {}),
               ...(typeof dmgReqParts === 'function' && dmgReqParts(r.nq.p, r.nq.a)
                 ? { p: dmgReqParts(r.nq.p, r.nq.a) }
                 : {})
@@ -8864,6 +9289,7 @@ function playerDoc(v) {
   if (p.init && (!p.init.cid || (!p.init.away && !Number.isFinite(p.init.v)))) delete p.init;
   take('pas', NV.nul(NV.arr(NV.num(-100, 100), 3)));
   take('dv', NV.num(0, 1000));
+  take('sl', NV.bool);
   take('hpProtocol', NV.en([0, 1, 2, 3, 4, 5, 6, 7]));
   take('rs', (x) => {
     if (!nvPlain(x)) return undefined;
@@ -8926,7 +9352,7 @@ function playerDoc(v) {
       100
     )(x, q).slice(-100)
   );
-  for (const k of ['dead', 'deathFinal', 'dodge']) take(k, NV.bool);
+  for (const k of ['dead', 'deathFinal', 'dodge', 'reck']) take(k, NV.bool);
   for (const k of ['deadAt', 'diceAt', 't']) take(k, NV_T);
   take('species', NV.text(80));
   take('prof', (x) => (typeof storyProfIn === 'function' ? storyProfIn(x) : undefined));
@@ -8976,9 +9402,11 @@ function joinCamp(v, silent) {
   S.combatMetaReady = false;
   S.combatMetaWait = [];
   S.table = {};
+  S.tableSl = {};
   S.campErr = '';
   campJoinedAt = Date.now();
   seen.clear();
+  nqOutRestore();
   if (typeof dmgDoneLoad === 'function') dmgDoneLoad(); /* GT-05: Merker anlegen, bevor Anfragen eintreffen */
   saveCampPref();
   if (!DB) {
@@ -9002,8 +9430,9 @@ function joinCamp(v, silent) {
             d3conflict();
           } catch (e) {}
       }, 0);
+      /* NT-66: in der Reihenfolge des Spielers (erst der Treffer, dann das Umwerfen) */
       for (const [uid, p] of Object.entries(table))
-        for (const r of p.rolls) {
+        for (const r of p.rolls.slice().sort((x, y) => x.t - y.t)) {
           try {
             const k = uid + ':' + r.t;
             if (!seen.has(k)) {
@@ -9024,13 +9453,21 @@ function joinCamp(v, silent) {
                 if (r.nq && typeof dmgReqIncoming === 'function')
                   dmgReqIncoming(Object.assign({ uid }, p), r); /* PO 15.12. */
                 if (!r.secret && typeof healIncoming === 'function') healIncoming(p, r); /* F3 */
+                if (!r.secret && typeof stabIncoming === 'function') stabIncoming(p, r); /* NT-65 */
                 if (!r.secret && typeof inspIncoming === 'function') inspIncoming(p, r); /* R1-02 */
                 if (!r.secret && typeof interceptIncoming === 'function') interceptIncoming(p, r); /* R3-01 */
               }
             }
           } catch (e) {}
         }
+      S.tableSl = {};
+      for (const [u, p] of Object.entries(table))
+        if (p.sl) {
+          S.tableSl[u] = p;
+          delete table[u];
+        }
       S.table = table;
+      nqOutSeen(table[UID]);
       hpCheckPeers();
       try {
         if (typeof fbCollect === 'function') fbCollect(table);
@@ -9153,6 +9590,9 @@ if (typeof HBNET !== 'undefined' && HBNET.onState)
       return;
     }
     if (st !== 'online') return;
+    netEpoch++;
+    netOnlineAt = Date.now();
+    setTimeout(metaPendFallback, NET_SETTLE_MS + 100);
     const away = hbOfflineSince ? Date.now() - hbOfflineSince : 0;
     hbOfflineSince = 0;
     if (!S.camp) return;
@@ -9219,6 +9659,8 @@ function slRestoreSoon(tries = 4, ms = 3000) {
     if (!room || S.camp !== room || !DB) return;
     const o = slBakGet(room);
     if (!o) return;
+    /* N-06: erst wiederherstellen, wenn sicher ist, dass der Server wirklich keinen Stand hat */
+    if (!netSettled()) return slRestoreSoon(tries, 1000);
     if (S.metaMissing && o.meta && o.meta.dm === UID) {
       metaRef()
         .set(o.meta)
@@ -9277,6 +9719,7 @@ function leaveCamp() {
   S.meta = { dm: null, mercy: {} };
   S.camp = '';
   S.table = {};
+  S.tableSl = {};
   S.campErr = '';
   S.combat = null;
   S.combatRemote = null;
@@ -9287,7 +9730,7 @@ function leaveCamp() {
 }
 function tableRolls() {
   const all = [];
-  for (const [uid, p] of Object.entries(S.table))
+  for (const [uid, p] of Object.entries(S.table).concat(Object.entries(S.tableSl || {})))
     for (const r of p.rolls || [])
       if (!r.secret || uid === UID || isDM())
         all.push(
@@ -9484,6 +9927,15 @@ function partyHtml() {
       : '')
   );
 }
+/* V2 (PO 24.12.): Während des Kampfs ist der Tischkopf eine Zeile (Raum, Verbindung); alles Übrige liegt unter «⋯» */
+const campHeadCls = () => (S.combat?.active ? ' infight' + (S.campHd ? ' hdopen' : '') : '');
+function campHeadPaint() {
+  const el = $('.camp');
+  if (!el) return;
+  if (!S.combat?.active) S.campHd = false;
+  el.className = 'camp' + campHeadCls();
+  $('.chmore', el)?.setAttribute('aria-expanded', String(!!S.campHd));
+}
 function renderCamp() {
   if (!S.camp && isApp()) return appJoinHtml();
   if (!S.camp) {
@@ -9496,9 +9948,13 @@ function renderCamp() {
     );
   }
   return (
-    '<div class="camp"><header class="shead"><div><h1>' +
+    '<div class="camp' +
+    campHeadCls() +
+    '"><header class="shead"><div><h1>' +
     esc(S.camp) +
-    '</h1><div id="campStat">' +
+    '</h1><button class="btn sm ghost chmore" data-act="campHead" aria-label="Tisch: Einstellungen und Einladen" aria-expanded="' +
+    !!S.campHd +
+    '">⋯</button><div id="campStat">' +
     campStatus() +
     '</div>' +
     myNameLine() +
@@ -9587,6 +10043,7 @@ function boxHtml(el, h) {
 }
 function paintCamp() {
   applyTheme();
+  campHeadPaint();
   let chg = false;
   const dmb = $('#dmBox');
   if (dmb) chg = boxHtml(dmb, dmHtml()) || chg;
@@ -9597,6 +10054,8 @@ function paintCamp() {
       chg = boxHtml(dmt, dmTools()) || chg;
   }
   checkMercy();
+  const an = $('#advAns');
+  if (an && typeof advAnsHtml === 'function' && an.innerHTML !== advAnsHtml()) an.innerHTML = advAnsHtml();
   const b = $('#partyBox');
   if (b) chg = boxHtml(b, partyHtml()) || chg;
   const c = $('#campStat');
@@ -9615,7 +10074,47 @@ function paintCamp() {
     } catch (e) {}
   }
   paintTurn();
+  sheetFight();
+  sheetGive();
   if (typeof effSyncMine === 'function') effSyncMine();
+}
+/* NT-04 (Nutzertest 24.12.): Der Bogen zeigte nach dem Kampfende weiter «Kampf am Tisch · dein Zug» mit alten Gegnern; auch
+   Verstärkung oder ein Weiterschalten der SL kam in Zugleiste und Zielliste nicht an. Neu gezeichnet wird nur bei Änderung. */
+let sheetFightSig = null,
+  turnEndAt = 0,
+  sheetGiveSig = '';
+/* NT-40 (Nutzertest 24.12.): nach dem Neuladen im Reiter «Ausrüstung» fehlten die ⇄-Knöpfe, bis man einen Reiter antippte */
+function sheetGive() {
+  if (typeof giveTargets !== 'function') return;
+  const sig = S.camp + ':' + giveTargets().map(([u]) => u);
+  if (sig === sheetGiveSig) return;
+  const ae = document.activeElement;
+  if (S.view === 'sheet' && ['gear', 'alle'].includes(S.mg) && !S.modal && !promptOpen()) {
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; /* beim Tippen nicht neu zeichnen, später */
+    sheetGiveSig = sig;
+    render();
+  } else sheetGiveSig = sig;
+}
+function sheetFight() {
+  if (typeof turnBlock !== 'function' || typeof onlineFight !== 'function') return;
+  const on = onlineFight();
+  const sig = on
+    ? JSON.stringify([
+        S.combat.id,
+        offTurn(),
+        order().map((x) => [x.key, x.name, x.cond, x.npc && x.hpMax > 0 && x.hp <= 0])
+      ])
+    : '';
+  if (sig === sheetFightSig) return;
+  const el = document.querySelector('.turnblk'),
+    ch = S.view === 'sheet' && S.chars[S.cur];
+  if (el && ch) {
+    if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT')
+      return; /* offene Zielliste: später */
+    el.outerHTML = turnBlock(derive(ch, S.hb));
+    if (typeof addHelp === 'function') addHelp();
+  }
+  sheetFightSig = sig;
 }
 
 /* ---------- Tod, Spielleitung & Gnade ---------- */
@@ -9680,11 +10179,13 @@ function subMeta() {
   }
   if (!DB || !S.camp) return;
   const camp = S.camp;
+  metaPendLoad();
   try {
     metaUnsub = metaRef().onSnapshot(
       (snap) => {
         if (S.camp !== camp) return;
-        const chk = validateMetaDoc(!!(snap && snap.exists), snap && snap.exists ? snap.data() : null);
+        const raw = snap && snap.exists ? metaPendMerge(snap.data()) : null;
+        const chk = validateMetaDoc(!!(snap && snap.exists), raw);
         if (!chk.ok) {
           nvWarn('Rundenstand');
           return;
@@ -9693,7 +10194,7 @@ function subMeta() {
         S.meta = Object.assign({ dm: null, mercy: {} }, chk.doc || {});
         S.metaMissing = !(snap && snap.exists);
         if (chk.doc && S.meta.dm === UID) {
-          slBakPut('meta', snap.data());
+          slBakPut('meta', raw);
           /* bestehende Runden: Namen der SL nachtragen, damit Spieler nicht «unbekannt» sehen */
           const nm = dmOwnName();
           if (nm && S.meta.dmName !== nm) setTimeout(() => isDM() && saveMeta({ dmName: nm }), 0);
@@ -9718,6 +10219,68 @@ function subMeta() {
     metaUnsub = null;
   }
 }
+/* N-01/N-02 (Grossaudit): Tischdaten der SL (Beute, Rast, Proben, Handouts) gehen mit QoS 0 raus – auf einer tauben Leitung
+   oder beim Neuladen ohne Netz still verloren. Deshalb je Raum vormerken (hb_metaq:<Raum>, höchstens 12 h), bis der Server
+   sie zurückmeldet. Kommt nach dem Wiederverbinden der alte Stand, gilt die Vormerkung und wird einmal neu gesendet.
+   Hat inzwischen jemand anderes die Spielleitung, verfällt sie. */
+const META_Q = 'hb_metaq:',
+  META_Q_MS = 12 * 3600e3;
+let metaPend = null,
+  netEpoch = 0,
+  netOnlineAt = 0;
+/* N-06 (Grossaudit): Ohne Netz nichts auf Vorrat senden – die Warteschlange überschriebe sonst beim Verbinden den Stand einer
+   SL, die inzwischen übernommen hat. netSettled: verbunden, und der Stand vom Server hatte Zeit anzukommen. */
+const NET_SETTLE_MS = 4000;
+const netOnline = () => typeof HBDB === 'undefined' || DB !== HBDB || HBNET.state === 'online';
+const netSettled = () => netOnline() && Date.now() - netOnlineAt >= NET_SETTLE_MS;
+/* Hat der Server keinen Rundenstand mehr, kommt nach dem Verbinden keiner an: dann den eigenen mit der Vormerkung senden */
+function metaPendFallback() {
+  if (!metaPend || metaPend.net === netEpoch || !DB || !netSettled() || !isDM()) return;
+  metaPend.net = netEpoch;
+  metaRef()
+    .set(S.meta)
+    .catch(() => {});
+}
+function metaPendLoad() {
+  metaPend = null;
+  try {
+    const o = JSON.parse(localStorage.getItem(META_Q + S.camp) || 'null');
+    if (o && nvPlain(o.patch) && o.uid === UID && Date.now() - (+o.t || 0) < META_Q_MS)
+      metaPend = Object.assign(o, { net: -1 });
+  } catch (e) {}
+}
+function metaPendSet(patch) {
+  if (patch)
+    metaPend = {
+      uid: UID,
+      t: Date.now(),
+      net: netEpoch,
+      patch: Object.assign({}, metaPend && metaPend.patch, JSON.parse(JSON.stringify(patch)))
+    };
+  else metaPend = null;
+  try {
+    if (metaPend) localStorage.setItem(META_Q + S.camp, JSON.stringify(metaPend));
+    else localStorage.removeItem(META_Q + S.camp);
+  } catch (e) {}
+}
+/* Stand vom Server gegen die Vormerkung: bestätigt, verfallen oder noch offen (dann mit den eigenen Änderungen) */
+function metaPendMerge(raw) {
+  if (!metaPend || !nvPlain(raw)) return raw;
+  const p = metaPend.patch;
+  const same = (k) => JSON.stringify(raw[k] ?? null) === JSON.stringify(p[k] ?? null);
+  if (Object.keys(p).every(same) || (raw.dm !== UID && !(!raw.dm && p.dm === UID))) {
+    metaPendSet(null);
+    return raw;
+  }
+  const next = Object.assign({}, raw, p);
+  if (metaPend.net !== netEpoch && netOnline()) {
+    metaPend.net = netEpoch;
+    metaRef()
+      .set(next)
+      .catch(() => {});
+  }
+  return next;
+}
 async function saveMeta(patch) {
   if (hpAuthorityMode() && S.combat?.active && Object.hasOwn(patch, 'dm') && patch.dm !== S.meta.dm) {
     bannerToast(
@@ -9732,7 +10295,10 @@ async function saveMeta(patch) {
   if (Object.hasOwn(patch, 'dm')) next.dmName = patch.dm === UID ? dmOwnName() : '';
   if (!next.mercy) next.mercy = {};
   S.meta = next;
+  metaPendSet(next.dm === UID ? Object.assign({}, patch, 'dm' in patch ? { dmName: next.dmName } : {}) : null);
   paintCamp();
+  /* N-06: ohne Netz nur vormerken; gesendet wird nach dem Abgleich mit dem Server. Eine ausdrückliche Übernahme geht wie bisher raus. */
+  if (metaPend && !('dm' in metaPend.patch) && !netOnline()) return;
   try {
     await metaRef().set(next);
   } catch (e) {
@@ -9838,7 +10404,13 @@ function dmHtml() {
     (hpAuthorityMode() && S.combat?.active ? ' disabled' : '') +
     '>' +
     (dm ? 'übernehmen' : 'Ich leite die Runde') +
-    '</button>'
+    '</button>' +
+    /* Nutzertest 24.12.: ein Tippfehler im Raumcode führt still in einen leeren Raum */
+    (!dm &&
+    (typeof HBNET === 'undefined' || HBNET.state === 'online') &&
+    !Object.keys(S.table || {}).some((id) => id !== UID)
+      ? '<p class="alone">Hier ist noch niemand. Bist du zu früh, oder stimmt der Raumcode nicht? Vergleiche ihn mit der Einladung. Falls er falsch ist: «Verlassen» und neu beitreten.</p>'
+      : '')
   );
 }
 function fallenHtml(ch, c) {
@@ -10588,6 +11160,8 @@ function hpCompareTurnProgress(incoming, known) {
   return forward === backward ? 0 : forward ? 1 : -1;
 }
 function hpAcceptCombat(incoming) {
+  if (incoming || (typeof HBNET !== 'undefined' && HBNET.state === 'online'))
+    S.combatSeen = S.camp; /* NT-90: ab jetzt ist der Kampfstand bekannt */
   hpRetryClosed();
   hpEndAck();
   // A missing retained document is not a fight-end command. After an
@@ -10852,7 +11426,9 @@ function hpAcceptCombat(incoming) {
   if (typeof hitCheck === 'function') setTimeout(hitCheck, 0);
   if (S.combat && S.combat.active && (!prev || !prev.active || prev.id !== S.combat.id)) {
     if (!S.myInit || S.myInit.cid !== S.combat.id) {
-      if (!(typeof initCall === 'function' && initCall())) bannerToast('Kampf beginnt!', 'Würfelt Initiative.');
+      /* NT-31: nicht bei der SL, die ihn selbst begonnen oder neu geladen hat (die Meldung lag über der Kampfliste) */
+      if (!(typeof initCall === 'function' && initCall()) && !isDM() && !slBakGet(S.camp))
+        bannerToast('Kampf beginnt!', 'Würfelt Initiative.');
     }
   }
   paintCamp();
@@ -11045,7 +11621,11 @@ async function saveCombat(c) {
     wire = hpWire(c, !!DB?.hpTransactions);
     if (hpAuthorityMode() && boundary && c.active === false && c.hpClosed) {
       hpEndStore(S.camp, wire);
-      bannerToast('Kampfabschluss ausstehend', 'Der Abschluss wird erneut gesendet, bis er empfangen wurde.');
+      /* NT-05: nur melden, wenn die Bestätigung wirklich ausbleibt – sonst stand das nach jedem Kampf da */
+      setTimeout(() => {
+        if (hpEndBlocked())
+          bannerToast('Kampfabschluss ausstehend', 'Der Abschluss wird erneut gesendet, bis er empfangen wurde.');
+      }, 4000);
       paintCamp();
       await hpRetryEnd();
       return;
@@ -11186,6 +11766,11 @@ function initAfter(a, b) {
 function curEntry() {
   const o = order();
   return o.find((x) => x.key === (S.combat && S.combat.turn)) || null;
+}
+/* NT-13: Wer erst im eigenen Zug auf 0 TP fällt, würfelt den Todesrettungswurf erst zu Beginn des nächsten Zugs */
+function downAtTurnStart(ch) {
+  const m = S.turnSnap && S.turnSnap[ch.id];
+  return !m || JSON.parse(m.snap).play.hp === 0;
 }
 function nextTurn() {
   const c = S.combat;
@@ -11412,6 +11997,7 @@ function fightHtml() {
           .join(' ') +
         '</div>';
   }
+  if (lead && typeof npcRemBox === 'function') h += npcRemBox();
   if (lead && cur && cur.npc && typeof npcTurnBox === 'function') h += npcTurnBox(c, cur);
   h +=
     '<ol class="order">' +
@@ -11542,6 +12128,13 @@ function fightHtml() {
   return h;
 }
 function paintTurn() {
+  if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
+  /* NT-68 (Nutzertest 24.12.): endet der Kampf, bevor alle gewürfelt haben, blieb das Fenster «Kampf!» mit totem Knopf stehen */
+  if (S.modal === 'initcall' && !(S.camp && S.combat?.active && S.combat.id === S.initCalled)) {
+    S.modal = null;
+    const m = $('#modal');
+    if (m) m.hidden = true;
+  }
   const el = $('#turnbar');
   if (!el) {
     if (!S.camp || !S.combat?.active) turnPill(false); /* Kampfende in einer anderen Ansicht */
@@ -11564,12 +12157,23 @@ function paintTurn() {
   let next = null;
   if (cur) {
     const i = o.findIndex((x) => x.key === cur.key);
-    next = o[(i + 1) % o.length];
+    /* besiegte Gegner werden übersprungen, also auch hier nicht als Nächste nennen */
+    next =
+      o
+        .slice(i + 1)
+        .concat(o.slice(0, i + 1))
+        .find((x) => !skipTurn(x)) || null;
   }
+  /* K-01 (Grossaudit): Figur am Zug gelöscht oder Spieler weg – der Kampf läuft weiter, «Weiter ▸» bleibt */
+  const gone = !cur && !!c.turn && o.length > 0;
+  /* NT-76: ein liegen gebliebenes «Durchspalten» gehört zum eigenen Zug und hielt sonst die Schadensabfrage zurück */
+  if (cur && !mine && $('#prompt [data-act="cleave"]')) orbPrompt('');
   const meWaiting = waiting().some((x) => x.me);
   const meAway =
-    (S.myInit && S.myInit.away && S.myInit.cid === c.id) ||
-    (notIn(UID, S.table[UID]) && !(S.myInit && S.myInit.cid === c.id && !S.myInit.away));
+    /* NT-69: die SL ohne eigenen Helden greift nicht ein («Nur einige …» zeigte ihr einen toten Knopf) */
+    !dmOut(UID) &&
+    ((S.myInit && S.myInit.away && S.myInit.cid === c.id) ||
+      (notIn(UID, S.table[UID]) && !(S.myInit && S.myInit.cid === c.id && !S.myInit.away)));
   el.innerHTML =
     '<div class="wrap tb' +
     (mine ? ' mine' : '') +
@@ -11578,19 +12182,21 @@ function paintTurn() {
     '</span>' +
     (mine
       ? '<b class="tbme">Du bist am Zug!</b>'
-      : myComp
-        ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
-        : cur
-          ? '<span>Am Zug: <b>' +
-            esc(cur.name) +
-            '</b>' +
-            (next
-              ? next.key === 'p:' + UID
-                ? ' · <b class="tbnext">danach du</b>'
-                : ' · danach ' + esc(next.name)
-              : '') +
-            '</span>'
-          : '<span>Kampf beginnt – Initiative würfeln</span>') +
+      : gone
+        ? '<span>Wer am Zug war, ist nicht mehr dabei</span>'
+        : myComp
+          ? '<b class="tbme">Dein Begleiter ist am Zug: ' + esc(cur.name) + '</b>'
+          : cur
+            ? '<span>Am Zug: <b>' +
+              esc(cur.name) +
+              '</b>' +
+              (next
+                ? next.key === 'p:' + UID
+                  ? ' · <b class="tbnext">danach du</b>'
+                  : ' · danach ' + esc(next.name)
+                : '') +
+              '</span>'
+            : '<span>Kampf beginnt – Initiative würfeln</span>') +
     '<span class="tbsp"></span>' +
     (meAway
       ? '<span class="tbaway">Du bist noch nicht im Kampf</span><button class="btn sm" data-act="initRoll">Eingreifen</button>'
@@ -11603,7 +12209,7 @@ function paintTurn() {
         ? '<button class="btn sm glowbtn" data-act="turnEnd" data-comp="' +
           esc(cur.key) +
           '">Begleiterzug beenden</button>'
-        : cur && (!S.meta.dm || isDM())
+        : (cur || gone) && (!S.meta.dm || isDM())
           ? '<button class="btn sm ghost" data-act="turnEnd" title="Gegner oder abwesende Spieler: weiter zum Nächsten">Weiter ▸</button>'
           : '') +
     (S.view !== 'camp' ? '<button class="link" data-act="view" data-arg="camp">Reihenfolge</button>' : '') +
@@ -11625,6 +12231,12 @@ function paintTurn() {
   if (mine && !wasMyTurn && !sameTurn && typeof vfxTurn === 'function')
     setTimeout(vfxTurn, 0); /* goldener Impuls; Vibration nur mit Einwilligung */
   if (mine && !wasMyTurn && !sameTurn) turnCall(c.round || 1);
+  /* NT-43 (Nutzertest 24.12.): ein nicht verlängerter Kampfrausch endet mit dem eigenen Zug, nicht erst zu Beginn des nächsten
+     (SRD «lasts until the end of your next turn»); bis dahin galt die Resistenz eine Runde zu lang */
+  if (wasMyTurn && !mine && meNow?.play.raging && !meNow.play.rageKeep) {
+    rageEnd(meNow.play, 'in diesem Zug weder angegriffen, einen Rettungswurf erzwungen noch verlängert');
+    setTimeout(() => S.chars[S.cur] === meNow && commit(), 0);
+  }
   turnPill(!!mine);
   wasMyTurn = !!mine;
 }
@@ -11654,13 +12266,28 @@ function turnPill(mine) {
     p.innerHTML =
       '<b>⚔<span class="tpx"> Du bist am Zug</span></b><button class="btn sm ghost" data-act="turnGo" aria-label="Angriff und Aktionen"><span class="tpx">Angriff · </span>Aktionen</button><button class="btn sm glowbtn" data-act="turnEnd">Zug beenden</button>';
     document.body.appendChild(p);
+    /* B-02 (Grossaudit): Höhe der Würfelmeldung, damit der Knopf darüber steht statt darunter zu verschwinden */
+    const toast = $('#toast');
+    if (toast && typeof ResizeObserver === 'function')
+      new ResizeObserver((_, ro) => {
+        if (!p.isConnected) return ro.disconnect();
+        const h = Math.ceil(toast.getBoundingClientRect().height);
+        p.style.setProperty('--toast-h', (h ? h + 8 : 0) + 'px');
+      }).observe(toast);
   }
   turnPillVis();
 }
 XA.turnGo = () => {
-  if (S.view !== 'sheet') {
+  /* NT-63 (Nutzertest 24.12.): aus «Fähigkeiten» oder «Ausrüstung» sprang der Knopf nur nach oben, die Angriffe stehen im Reiter «Kampf» */
+  const ch = cur();
+  if (!ch) return;
+  const tab = !['kampf', 'alle'].includes(
+    mgOf(derive(ch, S.hb))
+  ); /* NT-87: ohne Werte brach es im Reiter «Zauber» ab */
+  if (S.view !== 'sheet' || tab) {
     S.view = 'sheet';
-    render();
+    if (tab) XA.mg(null, 'kampf');
+    else render();
   }
   setTimeout(() => {
     const tb = $('#turnbar');
@@ -11722,6 +12349,7 @@ function warnTarget(c, w) {
   if (/zusätzliche Fertigkeit/.test(w)) return [3, 'a-extra'];
   if (/^Expertise/.test(w)) return [3, 'a-exp'];
   if (/^Anrufungen/.test(w)) return [3, 'a-inv'];
+  if (/^Mystisches Arkanum/.test(w)) return [4, 'a-arcanum'];
   if (/Zaubertricks/.test(w)) return [4, 'a-cantrips'];
   if (/vorbereitete Zauber|Vorbereitete Zauber/.test(w)) return [4, 'a-prep'];
   if (/Waffenmeisterschaften|^Keine Waffe eingetragen/.test(w)) return [5, 'a-weapons'];
@@ -12250,6 +12878,7 @@ document.addEventListener('click', (ev) => {
         )
           return;
         delete ch.building;
+        undoForget(ch.id); /* NT-89: ↶ auf dem Bogen führte sonst zurück in den halbfertigen Helden (0 TP) */
         if (S.edit && S.edit.id === ch.id) S.edit = null;
         persist('c', ch.id);
       }
@@ -12359,9 +12988,21 @@ document.addEventListener('click', (ev) => {
         S.edit = null;
         return;
       }
+      /* D-10 (Grossaudit): Inventar und Gold bleiben, darum die Startpakete von vor dem Bearbeiten wiederherstellen */
+      const kits = ['cls', 'bg'].filter(
+        (s) => (e.kit || {})[s] || (c0.startKit || {})[s] !== (e.snap.startKit || {})[s]
+      ); /* NT-18: auch über einen Umweg zurück zum selben Paket */
+      kits.forEach((s) => kitUndo(c0, s));
       const KEEP = ['id', 'play', 'items', 'inv', 'coins', 'comps', 'xp', 'notes', 'updated'];
       for (const k of Object.keys(c0)) if (!KEEP.includes(k)) delete c0[k];
       for (const [k, v] of Object.entries(e.snap)) if (!KEEP.includes(k)) c0[k] = v;
+      for (const s of kits) {
+        /* Waffen und Rüstung stehen schon im alten Stand: hier nur, was von Inventar und Gold herauskam (NT-01) */
+        const x = (e.kit || {})[s];
+        if (!x || !kitOf(c0, s)) continue;
+        c0.inv = undoMove(x.left.inv, x.had.inv, c0.inv || [], 'inv');
+        c0.coins = undoMove(x.left.coins, x.had.coins, coinsOf(c0), 'coins');
+      }
       S.edit = null;
       S.cur = c0.id;
       S.view = 'sheet';
@@ -12720,19 +13361,38 @@ document.addEventListener('click', (ev) => {
       }
       const survivor = c.lv('fig') >= 18 && c.subOf('fig') === 'champion',
         lifeRune = c.optSets?.find((o) => o.key === 'runes')?.active.includes('leben');
-      if (survivor || lifeRune) {
+      /* R-04: der Schalter Vorteil/Nachteil gilt wie bei jedem anderen Wurf (z. B. Leuchtfeuer der Hoffnung) */
+      const dsAdv = survivor || lifeRune || S.mode === 'adv',
+        dsDis = S.mode === 'dis';
+      if (dsAdv !== dsDis) {
         let r2 = ev && ev[1] ? ev[1] : 1 + Math.floor(rnd() * 20);
         if (ch.species === 'halfling' && r2 === 1) r2 = 1 + Math.floor(rnd() * 20);
-        notes.push((survivor ? 'Überlebender' : 'Lebensrune') + ': Vorteil ' + r + '/' + r2);
-        r = Math.max(r, r2);
-        if (survivor && r >= 18) {
-          r = 20;
-          notes.push('18–20 zählt als 20');
-        }
+        notes.push(
+          (survivor ? 'Überlebender' : lifeRune ? 'Lebensrune' : 'gewählt') +
+            ': ' +
+            (dsAdv ? 'Vorteil ' : 'Nachteil ') +
+            r +
+            '/' +
+            r2
+        );
+        r = dsAdv ? Math.max(r, r2) : Math.min(r, r2);
+      }
+      if (survivor && r >= 18) {
+        r = 20;
+        notes.push('18–20 zählt als 20');
       }
       const ex = 2 * (+P.exh || 0);
-      const eff = r === 20 || r === 1 ? r : r - ex;
-      if (ex && r !== 20 && r !== 1) notes.push('Erschöpfung −' + ex);
+      let eff = r;
+      if (r !== 20 && r !== 1) {
+        if (ex) notes.push('Erschöpfung −' + ex);
+        if (c.saveAll) notes.push('Boni auf Rettungswürfe ' + sgn(c.saveAll));
+        eff += c.saveAll - ex;
+        if (P.fx?.bless) {
+          const b = 1 + Math.floor(rnd() * 4);
+          notes.push('Segnen +1W4 [' + b + ']');
+          eff += b;
+        }
+      }
       let msg = '';
       if (r === 20) {
         P.hp = 1;
@@ -12780,14 +13440,26 @@ document.addEventListener('click', (ev) => {
       const v = +arg;
       if (!Number.isInteger(v) || v < 0) return;
       const c = derive(ch, S.hb);
-      if (path === 'ds0' && v <= 3) P.ds[0] = v;
-      else if (path === 'ds1' && v <= 3) {
+      if (path === 'ds0' && v <= 3) {
+        P.ds[0] = v;
+        /* NT-65: drei von Hand angekreuzte Erfolge stabilisieren wie drei gewürfelte */
+        if (v >= 3 && P.hp <= 0) {
+          P.stable = true;
+          P.ds = [0, 0];
+        }
+      } else if (path === 'ds1' && v <= 3) {
         P.ds[1] = v;
         if (v >= 3) fall(P);
       } else if (path === 'pact' && c.spell.pact && v <= c.spell.pact.n) P.pact = v;
       else if (/^slots\.[1-9]$/.test(path) && v <= (c.spell.slots[+path.slice(6) - 1] || 0)) P.slots[path.slice(6)] = v;
       else if (path.startsWith('res.') && c.res.some((r) => r.k === path.slice(4) && v <= r.max)) {
         const was = +P.res[path.slice(4)] || 0;
+        /* NT-15 (Nutzertest 24.12.): Tatendrang über den Punkt verbrauchte nur die Nutzung, die Aktion blieb verbraucht */
+        if (path === 'res.as' && v > was && inFight(ch) && !offTurn() && !turnSt(ch).aSurge)
+          return turnRun(ch, 'f:surge');
+        /* NT-37 (zwei Tester): ebenso Tiergestalt (ohne Formwahl) und Bardische Inspiration (ohne Empfänger) */
+        if (path === 'res.ws' && v > was && !offTurn()) return turnRun(ch, 'f:wshape');
+        if (path === 'res.insp' && v > was && inFight(ch) && !offTurn() && !turnSt(ch).b) return turnRun(ch, 'f:binsp');
         P.res[path.slice(4)] = v;
         /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
         if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)
@@ -12873,9 +13545,18 @@ document.addEventListener('click', (ev) => {
           inv ? { inv } : {}
         )
       );
+      /* V6 (PO 24.12.): Die SL ohne eigenen Helden wählt als Nächstes ohnehin die Gegner */
+      if (isDM() && dmOut(UID) && typeof encPlanner === 'function') {
+        S.enc = S.enc || { name: '', mobs: [{ mid: '', n: 1 }], lv: '', np: '' };
+        encPlanner();
+      }
       setTimeout(() => {
         if (typeof initCall === 'function') initCall();
       }, 300);
+    },
+    campHead: () => {
+      S.campHd = !S.campHd;
+      campHeadPaint();
     },
     fightGo: () => {
       const o = order().filter((x) => !skipTurn(x));
@@ -12937,6 +13618,20 @@ document.addEventListener('click', (ev) => {
         if (S.combat?.active && S.combat.turn === t.dataset.comp) nextTurn();
         return;
       }
+      /* NT-39 (Nutzertest 24.12.): ein schneller Doppeltipp auf «Weiter» übersprang ohne Meldung einen Zug */
+      if (ev.isTrusted) {
+        if (Date.now() - turnEndAt < 500) return;
+        turnEndAt = Date.now();
+      }
+      /* V3 (PO 24.12.): Ein laut RK klarer Fehlschlag wird mit «Weiter» abgeschlossen; ein möglicher Treffer bleibt offen */
+      if (
+        isDM() &&
+        S.npcA?.name &&
+        S.npcA.fightId === (S.combat?.id || '') &&
+        typeof npcClearMiss === 'function' &&
+        npcClearMiss(S.npcA)
+      )
+        XA.npcMiss();
       /* Nutzertest 15.12.: bei 0 TP gehört der Todesrettungswurf zum Zug – nicht still überspringen */
       if (
         ch &&
@@ -12946,6 +13641,7 @@ document.addEventListener('click', (ev) => {
         !ch.play.dead &&
         !ch.play.stable &&
         !turnSt(ch).ds &&
+        downAtTurnStart(ch) &&
         !confirm(
           'Todesrettungswurf noch nicht gewürfelt. Zug trotzdem beenden?\nBei 0 TP würfelst du zu Beginn jedes Zuges einen.'
         )
@@ -13039,10 +13735,12 @@ document.addEventListener('click', (ev) => {
         Object.assign({}, c, {
           npcs: (c.npcs || []).filter((x) => x.id !== arg),
           effects: (c.effects || []).filter((e) => e.tgt !== 'n:' + arg && e.src !== 'n:' + arg),
-          rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg),
-          turn: c.turn === 'n:' + arg ? null : c.turn
+          rem: (c.rem || []).filter((r) => r.tgt !== 'n:' + arg)
         })
       );
+      /* NT-03 (Nutzertest 24.12.): turn: null hiess «Kampf noch nicht gestartet» und warf alle auf Runde 1 zurück.
+         Jetzt ist einfach der Nächste an der Reihe (turnAt merkt sich den Platz). */
+      if (c.turn === 'n:' + arg && !(S.combat.npcs || []).some((x) => x.id === arg)) nextTurn();
     },
     cond: () => {
       if (condToggleManual(ch, arg)) commitChar(ch);
@@ -13069,6 +13767,8 @@ document.addEventListener('click', (ev) => {
       const left = r.max - used,
         use = Math.min(n, left);
       if (use <= 0) return;
+      /* NT-49 (Nutzertest 24.12.): Handauflegen über den Punktevorrat zog nur ab – ohne Ziel, ohne Heilung, ohne Bonusaktion */
+      if (arg === 'loh') return void tLohPrompt(ch, derive(ch, S.hb), use);
       P.res[arg] = used + use;
       pushLog({ label: 'Pool ausgegeben', total: use, detail: 'Noch ' + (left - use) + ' übrig' });
       commit();
@@ -13204,7 +13904,13 @@ document.addEventListener('click', (ev) => {
       if (on) {
         if (P.conc && P.fxSrc && P.fxSrc[arg] === P.conc.id) endConc(P);
         else fxSet(P, arg, false);
-        pushLog({ label: 'Wirkung beendet', total: '✦', detail: arg });
+        pushLog({
+          label: 'Wirkung beendet',
+          total: '✦',
+          detail: String(t?.textContent || arg)
+            .replace(/( beenden)?\s*×.*$/, '')
+            .trim() /* NT-42: Name statt «bless» */
+        });
         return commit();
       }
       if (arg !== 'bless') return;

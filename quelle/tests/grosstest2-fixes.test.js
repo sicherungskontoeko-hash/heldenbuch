@@ -42,7 +42,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       S.table = { me: { char: 'Kerr' }, sl: { char: 'SL' } };
       S.combat = { id: 'f9', active: true, turn: 'p:me', round: 1, npcs: [], hits: [] };
       try {
-        sessionStorage.removeItem('hb_hit_f9');
+        localStorage.removeItem('hb_hit_f9'); /* NT-86: Merker seit 25.12. je Gerät statt je Sitzung */
         sessionStorage.removeItem('hb_icpt_f9');
       } catch (e) {}
       orbPrompt('');

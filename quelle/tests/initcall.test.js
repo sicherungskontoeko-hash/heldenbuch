@@ -12,12 +12,16 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   /* Spielleitung */
   T('SL: „Kampf beginnen“ und daneben „Nur einige …“', await p.evaluate(() => !!$('#fightBox [data-act="fightStart"]') && !!$('#fightBox [data-act="fightPick"]')));
   await p.evaluate(() => $('#fightBox [data-act="fightStart"]').click()); await p.waitForTimeout(450);
-  T('Ein Klick startet für alle, SL bekommt kein Fenster', await p.evaluate(() => S.combat.active && !S.combat.inv && $('#modal').hidden && waiting().length === 2));
+  /* seit 24.12. (V6): statt keinem Fenster öffnet sich die Gegnerwahl; das Initiativefenster bekommt die SL weiterhin nicht */
+  T('Ein Klick startet für alle, SL bekommt die Gegnerwahl statt des Initiativefensters', await p.evaluate(() => S.combat.active && !S.combat.inv && S.modal === 'enc' && !$('#modal [data-act="initRoll"]') && waiting().length === 2));
+  await p.evaluate(() => $('#modal [data-act="closeModal"]').click());
+  T('Gegnerwahl mit × geschlossen: Kampf läuft weiter', await p.evaluate(() => $('#modal').hidden && !S.modal && S.combat.active));
   await p.evaluate(() => { S.combat = null; render(); $('#fightBox [data-act="fightPick"]').click(); });
   T('„Nur einige …“: Auswahl mit allen Helden, alle vorgewählt', await p.evaluate(() => S.modal === 'fightpick' && document.querySelectorAll('#modal [data-act="fightPickTog"].on').length === 2 && /Lyra/.test($('#modal').textContent)));
   await p.evaluate(() => { $('#modal [data-act="fightPickTog"][data-arg="u3"]').click(); $('#modal [data-act="fightStart"]').click(); });
   await p.waitForTimeout(450);
   T('Kampf nur mit Lyra; Tor steht unter „Noch nicht im Kampf“', await p.evaluate(() => JSON.stringify(S.combat.inv) === '["u2"]' && waiting().map((x) => x.uid).join() === 'u2' && awayList().map((x) => x.uid).join() === 'u3'));
+  await p.evaluate(() => $('#modal [data-act="closeModal"]').click());
   /* Spieler */
   await p.evaluate(() => { S.meta.dm = 'u9'; S.initCalled = null; S.myInit = null; S.combat = { id: 'k2', active: true, round: 1, turn: null, npcs: [] }; render(); initCall(); });
   T('Spieler: grosses Fenster „Kampf! … würfle Initiative“', await p.evaluate(() => S.modal === 'initcall' && !$('#modal').hidden && /Kampf!/.test($('#modal').textContent) && !!$('#modal [data-act="initRoll"]')));

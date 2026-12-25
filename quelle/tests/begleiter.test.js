@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const T = (n, ok, info) => { if (ok) pass++; else fail++
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', (e) => errs.push(e.message));
-  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('heldenbuch_player', 'Test'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForFunction(() => typeof compStat === 'function' && !!document.querySelector('#modal'));
+  await p.addInitScript(() => { localStorage.setItem('hb_sample_done', '1'); localStorage.setItem('heldenbuch_player', 'Test'); localStorage.setItem('hb_dice_fx', 'aus'); }); await p.goto('file://' + target); await p.waitForFunction(() => typeof compStat === 'function' && !!document.querySelector('#modal') && !!document.querySelector('main')?.childElementCount) /* App-Start zeichnet zuletzt; vorher überschreibt er den Testhelden */;
   const all = await p.evaluate(() => { const ch = sampleChar(); ch.level = 7; S.chars = { [ch.id]: ch }; S.cur = ch.id; S.view = 'sheet'; S.mg = 'begleiter'; const bad = [];
     for (const t of Object.keys(COMPANIONS)) { ch.comps = [{ t, name: '', hp: null }]; if (t === 'steed') { ch.comps[0].kind = 'fey'; ch.comps[0].lvl = 4; } if (t === 'custom') Object.assign(ch.comps[0], { name: 'Eigener', ac: 14, hpMax: 30, atkN: 'Biss', atkB: 4, atkD: '1W8+2', atkT: 'Stich' });
       render(); const blk = document.querySelector('#compBlk'); const txt = blk ? blk.innerText : ''; const s = compStat(derive(ch, S.hb), ch.comps[0]);

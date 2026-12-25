@@ -249,6 +249,7 @@ function tgtMods(k) {
   });
   const fx = (cur() || {}).play?.fx || {};
   if (fx.vex && fx.vex === t.key) adv.push('Bedrängen');
+  if (targetFx.some((e) => /^Angeschlagen\b/.test(String(e.name || '')))) adv.push('Angeschlagen');
   return { adv, dis, t };
 }
 /* Abstand nur abfragen, wenn er die Regel verändert (liegend, gelähmt, bewusstlos); pro Ziel und Zug gemerkt */
@@ -279,7 +280,9 @@ function distPrompt(i, o) {
           .map((x) => COND[x].name)
           .join(', ')
       ) +
-      ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. ' +
+      ((t.cond || []).some((x) => x === 'paralyzed' || x === 'unconscious')
+        ? ': Vorteil, Nachteil und automatische kritische Treffer hängen vom Abstand ab. '
+        : ': Vorteil und Nachteil hängen vom Abstand ab. ') +
       slTag('Abstand bestätigen Spieler/Spielleitung – ohne Karte misst die App nicht') +
       '</p><div class="chips end"><button class="btn ghost" data-act="atkDist" data-arg="far">Weiter als 1,5 m</button><button class="btn" data-act="atkDist" data-arg="near">Innerhalb 1,5 m</button></div></div>'
   );
@@ -399,9 +402,15 @@ const FX_SPELL = {
 };
 /* Zauber, die Treffer verstärken (Schaden bei jedem passenden Treffer, solange sie wirken) */
 const RIDERS = {
-  cmantle: { s: 4, n: () => 1, tag: 'Mantel des Kreuzritters (gleissend)' },
+  cmantle: { s: 4, n: () => 1, tag: 'Mantel des Kreuzritters (gleissend)', ty: 'Gleissend' },
   ewpn: { s: 4, n: (L) => (L >= 7 ? 3 : L >= 5 ? 2 : 1), tag: 'Elementarwaffe' },
-  cme: { s: 8, n: (L) => 2 + Math.max(0, L - 4), tag: 'Niedere Elementare', ask: 'Ziel in deiner 4,5-m-Emanation' }
+  cme: {
+    s: 8,
+    n: (L) => 2 + Math.max(0, L - 4),
+    tag: 'Niedere Elementare',
+    ty: 'Elementar (Art nach Wahl)',
+    ask: 'Ziel in deiner 4,5-m-Emanation'
+  }
 };
 const FX_DUR = {
   hxSwarmView: 1,
@@ -423,7 +432,9 @@ const FX_DUR = {
   shield: 1,
   cme: 100,
   cmantle: 10,
-  ewpn: 600
+  ewpn: 600,
+  sof: 100,
+  haste: 10
 };
 function fxSet(P, k, on, src) {
   P.fx = P.fx || {};
@@ -679,6 +690,8 @@ function validHb(h) {
   if (typeof HB_KIND === 'object' && !nvOwn(HB_KIND, h.kind)) return 'unbekannte Art';
   if (typeof h.name !== 'string' || !h.name.trim() || h.name.length > 200) return 'Name fehlt';
   if (h.text != null && typeof h.text !== 'string') return 'Text ist ungültig';
+  if (h.lvl != null && h.lvl !== '' && !(Number.isInteger(+h.lvl) && +h.lvl >= 0 && +h.lvl <= 9))
+    return 'Grad ist ungültig';
   for (const f of ['classes', 'plus']) if (h[f] != null && !Array.isArray(h[f])) return 'Feld „' + f + '“ ist ungültig';
   return '';
 }
@@ -2235,18 +2248,62 @@ const WS_FORMS = [
   ['lion', 8],
   ['giant-eagle', 8]
 ];
-/* Körperliche Werte und Sinne der Tierformen (SRD-Bestiarium). In Tiergestalt gelten STÄ/GES/KON der Form, deine Übungen bleiben. */
+/* Werte der Tierformen aus dem SRD 5.2.1 (R-15, Grossaudit; vorher 2014er-Stand). In Tiergestalt gelten STÄ/GES/KON der Form.
+   prof: Fertigkeiten der Form (1 = Übung, 2 = Expertise) mit WEI der Form – der höhere Wert von dir und der Form zählt.
+   Rettungswürfe der Form stehen in MOB_SAVES. Der Riesenadler ist im SRD kein Tier; er bleibt auf Entscheid des PO (24.12.). */
 const WS_STATS = {
-  wolf: { str: 12, dex: 15, con: 12, senses: 'Scharfes Gehör und Geruch (Vorteil auf Wahrnehmung), Rudeltaktik' },
-  boar: { str: 13, dex: 11, con: 12, senses: 'Sturmangriff' },
-  'giant-rat': { str: 7, dex: 15, con: 11, senses: 'Dunkelsicht 18 m, scharfer Geruchssinn' },
-  'black-bear': { str: 15, dex: 10, con: 14, senses: 'Scharfer Geruchssinn, Klettern 9 m' },
-  crocodile: { str: 15, dex: 10, con: 13, senses: 'Atem anhalten 15 Minuten, Schwimmen 9 m' },
-  'brown-bear': { str: 19, dex: 10, con: 16, senses: 'Scharfer Geruchssinn, Klettern 9 m' },
-  'dire-wolf': { str: 17, dex: 15, con: 15, senses: 'Scharfes Gehör und Geruch, Rudeltaktik' },
-  'giant-spider': { str: 14, dex: 16, con: 12, senses: 'Blindsicht 3 m, Dunkelsicht 18 m, Spinnenklettern, Netzsinn' },
-  lion: { str: 17, dex: 15, con: 13, senses: 'Scharfer Geruchssinn, Rudeltaktik, Anspringen' },
-  'giant-eagle': { str: 16, dex: 17, con: 13, senses: 'Scharfe Sicht, Fliegen 24 m' }
+  wolf: { str: 14, dex: 15, con: 12, wis: 12, prof: { prc: 2, ste: 1 }, senses: 'Dunkelsicht 18 m, Rudeltaktik' },
+  boar: {
+    str: 13,
+    dex: 11,
+    con: 14,
+    wis: 9,
+    prof: {},
+    senses: 'Blutige Wut (Vorteil auf Angriffe, solange du höchstens die Hälfte deiner TP hast)'
+  },
+  'giant-rat': {
+    str: 7,
+    dex: 16,
+    con: 11,
+    wis: 10,
+    prof: { prc: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik, Klettern 9 m'
+  },
+  'black-bear': {
+    str: 15,
+    dex: 12,
+    con: 14,
+    wis: 12,
+    prof: { prc: 2 },
+    senses: 'Dunkelsicht 18 m, Klettern und Schwimmen 9 m'
+  },
+  crocodile: { str: 15, dex: 10, con: 13, wis: 10, prof: { ste: 1 }, senses: 'Atem anhalten 1 Stunde, Schwimmen 9 m' },
+  'brown-bear': { str: 17, dex: 12, con: 15, wis: 13, prof: { prc: 1 }, senses: 'Dunkelsicht 18 m, Klettern 9 m' },
+  'dire-wolf': {
+    str: 17,
+    dex: 15,
+    con: 15,
+    wis: 12,
+    prof: { prc: 2, ste: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik'
+  },
+  'giant-spider': {
+    str: 14,
+    dex: 16,
+    con: 12,
+    wis: 11,
+    prof: { prc: 2, ste: 2 },
+    senses: 'Dunkelsicht 18 m, Spinnenklettern, Netzläufer'
+  },
+  lion: {
+    str: 17,
+    dex: 15,
+    con: 11,
+    wis: 12,
+    prof: { prc: 1, ste: 1 },
+    senses: 'Dunkelsicht 18 m, Rudeltaktik, Weitsprung bis 7,5 m mit 3 m Anlauf'
+  },
+  'giant-eagle': { str: 16, dex: 17, con: 13, wis: 14, prof: { prc: 2 }, senses: 'Fliegen 24 m' }
 };
 const crNum = (cr) => {
   const s = String(cr);
@@ -2548,6 +2605,84 @@ function spendHdDie(ch, d) {
   });
   return true;
 }
+/* Arkane Erholung (Magier) und Natürliche Erholung (Druide, Zirkel des Landes), SRD 5.2.1: nach einer kurzen Rast verbrauchte
+   Zauberplätze zurück, zusammen höchstens die halbe Klassenstufe (aufgerundet), keiner ab Grad 6; einmal je langer Rast. */
+const SLOT_REST = { ar: 'wiz', nr: 'dru' };
+function srSlotRes(c) {
+  const P = c.char.play;
+  const used = (g) => {
+    const n = Number((P.slots || {})[g] ?? 0);
+    return Number.isSafeInteger(n) ? Math.max(0, Math.min(n, c.spell.slots[g - 1] || 0)) : 0;
+  };
+  const grades = [1, 2, 3, 4, 5].map((g) => ({ g, used: used(g) })).filter((x) => x.used > 0);
+  if (!grades.length) return [];
+  return c.res
+    .filter((r) => Object.prototype.hasOwnProperty.call(SLOT_REST, r.k) && validResUsed(P, r.k, r.max) === 0)
+    .map((r) => ({ k: r.k, n: r.n, max: Math.ceil(c.lv(SLOT_REST[r.k]) / 2), grades }))
+    .filter((r) => r.max > 0 && grades.some((x) => x.g <= r.max));
+}
+/* Gewählte Plätze (S.sr.slot: «ar:1» → Anzahl) auf das Erlaubte begrenzt */
+function srSlotPick(list, slot) {
+  const left = {};
+  return list.map((r) => {
+    let sum = 0;
+    const pick = {};
+    for (const x of r.grades) {
+      left[x.g] = left[x.g] ?? x.used;
+      const v = Number((slot || {})[r.k + ':' + x.g]);
+      const n = Math.min(Number.isSafeInteger(v) ? Math.max(0, v) : 0, left[x.g], Math.floor((r.max - sum) / x.g));
+      pick[x.g] = n;
+      left[x.g] -= n;
+      sum += n * x.g;
+    }
+    return { ...r, pick, sum, left: { ...left } };
+  });
+}
+function srSlotHtml(c) {
+  return srSlotPick(srSlotRes(c), S.sr.slot)
+    .map(
+      (r) =>
+        '<h3>' +
+        esc(r.n.replace(/ \(.*/, '')) +
+        '</h3><p class="hint">Einmal je langer Rast: Hol Zauberplätze zurück, zusammen höchstens Grad ' +
+        r.max +
+        '. Gewählt: ' +
+        r.sum +
+        ' von ' +
+        r.max +
+        '.</p>' +
+        r.grades
+          .filter((x) => x.g <= r.max)
+          .map(
+            (x) =>
+              '<div class="srrow"><span>Zauberplatz Grad ' +
+              x.g +
+              ' <small>' +
+              x.used +
+              ' verbraucht</small></span><div class="stepper"><button data-act="srSlot" data-arg="' +
+              r.k +
+              ':' +
+              x.g +
+              '" data-d="-1" aria-label="weniger Grad ' +
+              x.g +
+              '"' +
+              (r.pick[x.g] <= 0 ? ' disabled' : '') +
+              '>−</button><b>' +
+              r.pick[x.g] +
+              '</b><button data-act="srSlot" data-arg="' +
+              r.k +
+              ':' +
+              x.g +
+              '" data-d="1" aria-label="mehr Grad ' +
+              x.g +
+              '"' +
+              (r.left[x.g] <= 0 || r.sum + x.g > r.max ? ' disabled' : '') +
+              '>+</button></div></div>'
+          )
+          .join('')
+    )
+    .join('');
+}
 /* Kurze Rast als Transaktion: Würfel wählen → „Rast abschliessen“ würfelt und verbucht alles auf einmal. Abbrechen ändert nichts. */
 let srSeq = 0;
 function srMatches(t, ch) {
@@ -2569,7 +2704,8 @@ function shortRestOpen(ch, keep = false) {
   const c = derive(ch, S.hb);
   const P = ch.play;
   const pools = hdPools(c, P);
-  if (!keep || !srMatches(null, ch)) S.sr = { id: ch.id, owner: ch, room: S.camp, token: String(++srSeq), want: {} };
+  if (!keep || !srMatches(null, ch))
+    S.sr = { id: ch.id, owner: ch, room: S.camp, token: String(++srSeq), want: {}, slot: {} };
   const w = S.sr.want;
   const avg = pools.reduce((a, p) => a + (w[p.d] || 0) * Math.max(0, p.d / 2 + 0.5 + c.mod.con), 0);
   const hpNow = P.hp == null ? c.hpMax : P.hp;
@@ -2608,6 +2744,7 @@ function shortRestOpen(ch, keep = false) {
         );
       })
       .join('') +
+    srSlotHtml(c) +
     '<p class="hint">' +
     /* Nutzertest 15.12.: bei vollen TP keine Heilung versprechen */
     (hpNow >= c.hpMax
@@ -2632,6 +2769,18 @@ XA.srHd = (t, a, p, ch) => {
   w[a] = Math.max(0, Math.min(pool.n - pool.used, (w[a] || 0) + d));
   shortRestOpen(ch, true);
 };
+XA.srSlot = (t, a, p, ch) => {
+  if (!srMatches(t, ch) || !restGate(ch, 'short')) return;
+  const d = Number(t?.dataset?.d);
+  if (![1, -1].includes(d)) return;
+  const list = srSlotRes(derive(ch, S.hb));
+  const slot = {};
+  srSlotPick(list, S.sr.slot).forEach((r) => Object.entries(r.pick).forEach(([g, n]) => (slot[r.k + ':' + g] = n)));
+  if (!Object.prototype.hasOwnProperty.call(slot, a)) return;
+  slot[a] = Math.max(0, slot[a] + d);
+  S.sr.slot = slot;
+  shortRestOpen(ch, true);
+};
 XA.srCancel = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
   if (typeof srestMark === 'function') srestMark('');
@@ -2642,7 +2791,8 @@ XA.srCancel = (t, a, p, ch) => {
 XA.srDone = (t, a, p, ch) => {
   if (!srMatches(t, ch)) return;
   if (typeof srestMark === 'function') srestMark('');
-  const want = S.sr.want;
+  const want = S.sr.want,
+    slot = S.sr.slot;
   S.sr = null;
   S.modal = null;
   $('#modal').hidden = true;
@@ -2650,6 +2800,15 @@ XA.srDone = (t, a, p, ch) => {
   const c = derive(ch, S.hb);
   const P = ch.play;
   if (P.raging) rageEnd(P, 'kurze Rast (1 Stunde)'); /* Nutzertest 15.12.: Kampfrausch dauert höchstens 10 Minuten */
+  /* NT-14 (Nutzertest 24.12.): Wirkungen bis 10 Minuten (Segnen, Schild …) überdauern die Stunde Rast nicht */
+  for (const k of Object.keys(P.fxDur || {}))
+    if ((FX_DUR[k] || P.fxDur[k]) <= 100) {
+      if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P);
+      fxSet(P, k, false);
+    }
+  /* NT-34: auch Konzentration ohne eigene Wirkung auf dem Bogen (Person festhalten auf einen Gegner) */
+  const cr = P.conc && getSpell(P.conc.id) && durRounds(getSpell(P.conc.id).dur);
+  if (cr && cr <= 100) endConc(P);
   if (P.hp == null) P.hp = c.hpMax;
   const pools = hdPools(c, P);
   const det = [];
@@ -2699,6 +2858,23 @@ XA.srDone = (t, a, p, ch) => {
         c.hpMax,
       share: true
     });
+  for (const r of srSlotPick(srSlotRes(c), slot)) {
+    if (!r.sum) continue;
+    const back = [];
+    for (const [g, n] of Object.entries(r.pick)) {
+      if (!n) continue;
+      P.slots[g] = Number(P.slots[g]) - n;
+      back.push(n + '× Grad ' + g);
+    }
+    P.res[r.k] = 1;
+    pushLog({
+      cid: ch.id,
+      label: r.n.replace(/ \(.*/, ''),
+      total: '✓',
+      detail: 'Zauberplätze zurück: ' + back.join(', ') + '. Wieder nach einer langen Rast.',
+      share: true
+    });
+  }
   doRest(ch, 'short', false, true);
 };
 const RULE_REST = { id: '', t: 0 };
@@ -2746,9 +2922,16 @@ function masteryHit(ch, c, a, d) {
   const m = a.mastery;
   if (!m || !MASTERY[m] || a.ws) return {};
   const P = ch.play;
-  const abm = c.mod[a.ab] || 0;
+  const abm = a.tsMod ?? c.mod[a.ab] ?? 0;
   const dc = 8 + abm + c.pb;
   const tg = d.tgt;
+  /* NT-66 (PO 24.12.: Rettungswürfe von Gegnern macht die SL): Umwerfen fragte noch den Spieler */
+  const topN = m === 'topple' && S.meta?.dm && !isDM() && typeof tgtNpc === 'function' ? tgtNpc(tg) : null;
+  if (topN && !topN.ally)
+    return {
+      note: 'Umwerfen: KON-Rettungswurf SG ' + dc + ' würfelt die SL',
+      toSl: () => condToSl({ label: 'Umwerfen', cid: ch.id, ab: 'KON', dc, conds: ['prone'] }, [tg])
+    };
   if (m === 'topple')
     return {
       note: 'Umwerfen: KON-Rettungswurf SG ' + dc + ', sonst liegt das Ziel',
@@ -2789,6 +2972,7 @@ function masteryHit(ch, c, a, d) {
     const other = onlineFight()
       ? order().filter((x) => x.npc && !x.ally && x.key !== tg && !(x.hpMax && +x.hp <= 0))
       : null;
+    if (other && !other.length) return {}; /* NT-76: kein zweites Ziel, kein Fenster */
     const btn = (k, l) =>
       '<button class="btn' +
       (k ? ' ghost' : '') +
@@ -2803,11 +2987,7 @@ function masteryHit(ch, c, a, d) {
       note: 'Durchspalten möglich',
       prompt:
         '<div class="pr"><b>Durchspalten</b><p>Greife eine zweite Kreatur in 1,5 m vom ersten Ziel an (1× pro Zug, Schaden ohne Attributsmodifikator).</p><div class="chips end"><button class="btn ghost" data-act="mastNo">Nein</button>' +
-        (other
-          ? other.length
-            ? other.map((x) => btn(x.key, x.name)).join('')
-            : '<span class="hint">Kein weiteres Ziel am Tisch.</span>'
-          : btn('', 'Zweites Ziel angreifen')) +
+        (other ? other.map((x) => btn(x.key, x.name)).join('') : btn('', 'Zweites Ziel angreifen')) +
         '</div></div>'
     };
   }
@@ -2845,7 +3025,7 @@ function grazeMiss(ch) {
   const c = derive(ch, S.hb);
   const a = d.a || c.attacks[d.i];
   if (!a || a.mastery !== 'graze' || a.ws) return;
-  const v = Math.max(0, c.mod[a.ab] || 0);
+  const v = Math.max(0, a.tsMod ?? c.mod[a.ab] ?? 0);
   if (v)
     pushLog({
       label: a.name + ': Streifen',
@@ -2909,6 +3089,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
   }
   S.healPend = {
     ...resolutionRef(ch),
+    late: true,
     concRef: options.concRef || null,
     amount,
     name,
@@ -2920,6 +3101,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     max: options.pool ? Number.MAX_SAFE_INTEGER : typeof multi === 'number' ? multi : 6,
     pool: options.pool ? amount : null,
     full: !!options.full,
+    halfCap: !!options.halfCap,
     cures: condKeys(options.cures)
   };
   const h = S.healPend;
@@ -2961,7 +3143,9 @@ function healPrompt(ch, amount, name, multi, options = {}) {
         : '') +
       '<p>Auf wen' +
       (multi ? ' (mehrere möglich)' : '') +
-      '? Trefferpunkte steigen höchstens bis zum Maximum.</p><div class="chips">' +
+      '? Trefferpunkte steigen höchstens bis ' +
+      (h.halfCap ? 'zur Hälfte des Maximums' : 'zum Maximum') +
+      '.</p><div class="chips">' +
       (S.healPend.allowSelf
         ? '<button class="btn sm" data-act="healGo" data-arg="me"' +
           (h.prayer && ch.play.res.hb_prayer_received ? ' disabled' : '') +
@@ -3018,6 +3202,26 @@ XA.healGo = (t, a, p, ch) => {
     const raw = $('#healPoolAmount')?.value;
     amount = Number(raw);
     if (!raw || !Number.isSafeInteger(amount) || amount <= 0 || amount > h.pool) return;
+    /* NT-82: «Bewahrung des Lebens» heilt höchstens bis zur Hälfte des Maximums */
+    if (h.halfCap) {
+      const x =
+        a === 'me'
+          ? { hp: ch.play.hp ?? derive(ch, S.hb).hpMax, hpMax: derive(ch, S.hb).hpMax }
+          : a.startsWith('u:')
+            ? S.table[a.slice(2)]
+            : (S.combat?.npcs || []).find((n) => 'n:' + n.id === a);
+      const room = x && Number.isFinite(x.hp) && x.hpMax > 0 ? Math.max(0, Math.floor(x.hpMax / 2) - x.hp) : amount;
+      if (amount > room) {
+        bannerToast(
+          room ? 'Höchstens ' + room + ' TP' : 'Schon bei der Hälfte',
+          room
+            ? 'Mehr geht nur bis zur Hälfte des Maximums. Tippe das Ziel nochmals an.'
+            : 'Dieses Ziel bekommt nichts.'
+        );
+        if (room) $('#healPoolAmount').value = room;
+        return;
+      }
+    }
   }
   if (a === 'me') {
     if (h.allowSelf === false) return;
@@ -3295,6 +3499,8 @@ function auraPulse(ch) {
   commitChar(ch, false);
   return healPrompt(ch, r.total, 'Aura der Lebenskraft', false, { concRef: ch.play.conc });
 }
+/* PO 25.12.: Mit SL am Tisch entscheidet sie ohnehin über den Schaden – die Rückfrage nach dem Auslöser entfällt */
+const slAtTable = () => !!S.meta?.dm && onlineFight();
 XA.ongoingResolve = (t, id) => {
   const ch = cur(),
     cfg = ONGOING_AREA[id];
@@ -3309,7 +3515,7 @@ XA.ongoingResolve = (t, id) => {
       return;
     return auraPulse(ch);
   }
-  if (!cfg || !confirm('SL: Gültiger Auslöser für die betroffenen Kreaturen?')) return;
+  if (!cfg || (!slAtTable() && !confirm('SL: Gültiger Auslöser für die betroffenen Kreaturen?'))) return;
   const v = ch.play.conc.ongoing,
     s = getSpell(id, S.hb),
     e = SPELL_DATA[id];
@@ -3326,6 +3532,11 @@ XA.ongoingResolve = (t, id) => {
     });
     if (tgt.startsWith('n:') && onlineFight() && damageTableTargets().some((x) => x.key === tgt))
       applyPrompt(tgt, r.total, s.name, '', null, null, 'Feuer');
+    else if (!tgt && r.total > 0)
+      dmgTgtAsk(
+        s.name + ': ' + r.total + ' Schaden',
+        (k) => k && applyPrompt(k, r.total, s.name, '', null, null, 'Feuer')
+      );
     return;
   }
   return saveDmg({
@@ -3544,6 +3755,7 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
         ...(validSplit ? { p: parts.map((p) => ({ type: p.type.slice(0, 40), amount: p.amount })) } : {})
       }
     });
+    if (typeof nqOutAdd === 'function') nqOutAdd(S.log[0]); /* N-02: übersteht Neuladen ohne Netz */
     if (typeof queueMe === 'function') queueMe();
     orbPrompt(next || '');
     if (cb) cb();
@@ -3555,6 +3767,7 @@ function applyPrompt(tgt, amount, label, next, cb, split, dtype, options = {}) {
   }));
   S.applyPend = {
     ...resolutionRef(cur()),
+    late: true,
     ...(options.weaponDamage ? { weaponDamage: true, owner: cur(), localFight: !!cur()?.play.localFight } : {}),
     tgt,
     amount,

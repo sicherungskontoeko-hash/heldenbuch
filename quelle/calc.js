@@ -507,10 +507,17 @@ function derive(ch, hb) {
   }
   const aura = lv('pal') >= 6 ? Math.max(1, c.mod.cha) : 0;
   const hbSave = homebrew.reduce((s, h) => s + (+h.save || 0), 0);
+  /* R-04 (Grossaudit): Boni auf alle Rettungswürfe gelten auch beim Todesrettungswurf (ohne eigene Aura: bewusstlos) */
+  c.saveAll = (+ch.misc.save || 0) + hbSave;
   c.saves = {};
+  /* R-15 (Grossaudit, SRD 5.2.1): in Tiergestalt auch die Rettungswurf-Übungen der Form; ein höherer Wert der Form gilt */
+  const wsSv = wsS && typeof MOB_SAVES !== 'undefined' ? MOB_SAVES[ch.play.ws] : null;
+  if (wsSv) for (const k of ['str', 'dex', 'con']) if (wsSv[AB.indexOf(k)] > c.mod[k]) saveProf.add(k);
   for (const k of AB) {
     const parts = [AB_K[k] + ' ' + sgn(c.mod[k])];
     if (saveProf.has(k)) parts.push('Übung ' + sgn(pb));
+    const wsUp = wsSv ? Math.max(0, wsSv[AB.indexOf(k)] - c.mod[k] - (saveProf.has(k) ? pb : 0)) : 0;
+    if (wsUp) parts.push('Tierform ' + sgn(wsUp));
     if (aura) parts.push('Aura des Schutzes ' + sgn(aura));
     if (+ch.misc.save) parts.push('Sonstiges ' + sgn(+ch.misc.save));
     homebrew.forEach((h) => {
@@ -518,7 +525,7 @@ function derive(ch, hb) {
     });
     c.saves[k] = {
       prof: saveProf.has(k),
-      val: c.mod[k] + (saveProf.has(k) ? pb : 0) + aura + (+ch.misc.save || 0) + hbSave,
+      val: c.mod[k] + (saveProf.has(k) ? pb : 0) + wsUp + aura + (+ch.misc.save || 0) + hbSave,
       parts
     };
   }
@@ -726,18 +733,22 @@ function derive(ch, hb) {
   }
   c.skills = {};
   for (const s of ALL_SKILLS) {
-    const p = prof[s] || 0;
+    /* R-15: Fertigkeiten der Tierform – ihre Übung kommt dazu, ein höherer Wert der Form gilt (ÜB der Formen: +2) */
+    const wsP = (wsS && wsS.prof && wsS.prof[s]) || 0;
+    const p = Math.max(prof[s] || 0, wsP ? 1 : 0);
     const a = SKILLS[s][1];
+    const wsUp = wsP ? Math.max(0, mod(wsS[a]) + 2 * wsP - c.mod[a] - p * pb) : 0;
     const parts = [AB_K[a] + ' ' + sgn(c.mod[a])];
     if (p === 2) parts.push('Expertise ' + sgn(2 * pb));
     else if (p) parts.push('Übung ' + sgn(pb));
     else if (jack) parts.push('Alleskönner ' + sgn(jack));
     if (ordBonus[s])
       parts.push((ord('cle') === 'thaumaturge' ? 'Thaumaturg' : 'Magier-Ordnung') + ' ' + sgn(ordBonus[s]));
+    if (wsUp) parts.push('Tierform ' + sgn(wsUp));
     parts.push(...c.checkParts);
     c.skills[s] = {
       prof: p,
-      val: c.mod[a] + (p ? p * pb : jack) + (ordBonus[s] || 0) + c.checkBonus,
+      val: c.mod[a] + (p ? p * pb : jack) + wsUp + (ordBonus[s] || 0) + c.checkBonus,
       src: src[s] || [],
       parts
     };
@@ -939,6 +950,15 @@ function derive(ch, hb) {
     ac += 2;
     acParts.push('Schlachtanzug +2');
   }
+  /* NT-95 (Nutzertest 25.12.): Schild des Glaubens und Hast (SRD je +2 RK), selbst gewirkt oder als Effekt am Tisch */
+  for (const [k, l] of [
+    ['sof', 'Schild des Glaubens +2'],
+    ['haste', 'Hast +2']
+  ])
+    if (ch.play.fx?.[k] || (Array.isArray(ch.play.effAc) && ch.play.effAc.includes(k))) {
+      ac += 2;
+      acParts.push(l);
+    }
   c.ac = ac;
   c.acParts = acParts;
   c.armorStealthDis = !!ar.stealth;
@@ -947,9 +967,9 @@ function derive(ch, hb) {
   c.armorType = ar.type;
 
   /* --- Initiative, Bewegung, Sinne --- */
-  let init = c.mod.dex + jack + c.checkBonus;
+  /* PO 25.12.: Alleskönner zählt nicht für die Initiative (SRD 5.2.1: nur Proben mit einer Fertigkeit ohne Übung) */
+  let init = c.mod.dex + c.checkBonus;
   const initParts = ['GES ' + sgn(c.mod.dex)];
-  if (jack) initParts.push('Alleskönner +' + jack);
   initParts.push(...c.checkParts);
   c.feats.forEach((x) => {
     if (x.f.init === 'pb') {
@@ -1138,7 +1158,8 @@ function derive(ch, hb) {
 
   /* --- Zauber (auch Multiclassing) --- */
   const casters = classList.filter((e) => e.C.caster);
-  const sc = { has: casters.length > 0, classes: [] };
+  const sc = { has: casters.length > 0, classes: [] },
+    arcSpells = [];
   let casterLvl = 0;
   casters.forEach((e) => {
     if (e.C.caster === 'full') casterLvl += e.lvl;
@@ -1204,8 +1225,11 @@ function derive(ch, hb) {
       info.arcanum = [6, 7, 8, 9].filter((g) => el >= { 6: 11, 7: 13, 8: 15, 9: 17 }[g]);
       const arc = src.arcanum || {};
       info.arcanum.forEach((g) => {
-        if (arc[g])
-          res.push({ k: 'arc' + g, n: 'Arkanum: ' + (getSpell(arc[g], hb) || {}).name, max: 1, reset: 'long' });
+        const s = arc[g] && getSpell(arc[g], hb);
+        /* NT-91/92 (Nutzertest 25.12.): Das Arkanum war nur ein Kästchen – jetzt ein Zauber mit einer Nutzung je langer Rast */
+        if (!s) return warn.push('Mystisches Arkanum: Zauber für Grad ' + g + ' wählen.');
+        res.push({ k: 'arc' + g, n: 'Arkanum: ' + s.name, max: 1, reset: 'long', spellId: s.id });
+        arcSpells.push(s.id);
       });
     }
     sc.classes.push(info);
@@ -1231,7 +1255,7 @@ function derive(ch, hb) {
   for (const info of sc.classes)
     for (const id of info.always.concat(info.cantrips, info.prepared)) if (!sc.byId[id]) sc.byId[id] = info;
   /* Zusatzzauber aus Spezies und Magie-Eingeweihter */
-  const extra = [];
+  const extra = arcSpells.map((id) => ({ id, src: 'Mystisches Arkanum', ab: 'cha' }));
   if (sp.spells) {
     const ab = ch.speciesSpellAbility || 'wis';
     sp.spells(c).forEach((id) => {
@@ -1251,7 +1275,7 @@ function derive(ch, hb) {
   c.feats.forEach((x) => {
     if (x.f.mi) {
       const m = ch.mi[x.slot === 'asi' ? 'asi' + x.lv : x.slot] || {};
-      const ab = m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
+      const ab = x.f.miAb || m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
       (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab }));
       if (m.spell && x.f.miSpell !== false) {
         extra.push({ id: m.spell, src: x.f.name, ab });
@@ -1267,6 +1291,16 @@ function derive(ch, hb) {
         warn.push(x.f.name + ': Zauber wählen.');
     }
   });
+  /* NT-55 (Nutzertest 24.12.): Anrufungen, die einen Zauber ohne Platz geben, waren nur Text – der Zauber fehlte in den Listen */
+  c.atWill = {};
+  for (const id of ch.invocations || []) {
+    const sp1 = INV_SPELL[id],
+      I = INVOCATIONS[id];
+    if (!sp1 || !I || lv('wlk') < I[2]) continue;
+    if (!extra.some((x) => x.id === sp1)) extra.push({ id: sp1, src: I[0], ab: 'cha' });
+    if (id === 'depths') res.push({ k: 'inv_depths', n: I[0], max: 1, reset: 'long', spellId: sp1 });
+    else c.atWill[sp1] = I[0];
+  }
   (ch.bonusSpells || []).forEach((b) => {
     if (b && getSpell(b.id, hb) && !extra.some((x) => x.id === b.id))
       extra.push({ id: b.id, src: b.src || 'Übernommen', ab: AB.includes(b.ab) ? b.ab : 'cha' });
@@ -1336,6 +1370,17 @@ function derive(ch, hb) {
     melee: true,
     prof: true
   });
+  /* NT-106 (Nutzertest 25.12.): Schockhandschuh «Immer aktiv: 1W8 + INT-Mod Blitzschaden» stand nur im Text */
+  if (moduleOn('schock')) {
+    const u = att[att.length - 1];
+    Object.assign(u, {
+      die: '1W8',
+      dmgParts: ['1W8 (Schockhandschuh)', 'INT ' + sgn(c.mod.int)],
+      dmod: c.mod.int,
+      dmg: '1W8' + (c.mod.int ? sgn(c.mod.int) : ''),
+      dtype: 'Blitz'
+    });
+  }
   if (ch.species === 'hxbone') {
     /* Gratling: Knochenklinge ist ein waffenloser Schlag. Mönche wählen den grösseren Würfel und dürfen GES nutzen (Kampfkunst), nicht beides addiert. Kampfrausch-Bonus wie beim normalen waffenlosen Schlag. */
     const bAb = unarmedAb,
@@ -1408,7 +1453,7 @@ function derive(ch, hb) {
     if (shill) d = L >= 17 ? '2W6' : '1W' + (L >= 11 ? 12 : L >= 5 ? 10 : 8);
     const duel = !ranged && !props.includes('two') && c.feats.some((x) => x.f.duel) ? 2 : 0;
     const dm = c.mod[ab] + bonus + duel;
-    const ds = (x) => x + (dm ? sgn(dm) : '');
+    const ds = (x, m = dm) => x + (m ? sgn(m) : '');
     const atkParts = [AB_K[ab] + ' ' + sgn(c.mod[ab])]
       .concat(ewB ? ['Elementarwaffe +' + ewB] : [])
       .concat(p ? ['Übung ' + sgn(pb)] : ['keine Übung'])
@@ -1433,10 +1478,12 @@ function derive(ch, hb) {
       gwf: !ranged && (props.includes('two') || props.includes('versatile')),
       twoOnly: props.includes('two'),
       light: props.includes('light'),
+      /* R-01 (Grossaudit): Schwer – Nachteil, wenn STÄ (Nahkampf) bzw. GES (Fernkampf) unter 13 liegt */
+      heavyDis: props.includes('heavy') && abil[ranged ? 'dex' : 'str'] < 13,
       finesse: props.includes('finesse'),
       ranged,
       dmg: ds(d),
-      dmg2: vers ? ds(vers) : null,
+      dmg2: vers ? ds(vers, dm - duel) : null /* NT-63: Duellieren gilt nur einhändig */,
       dtype: DT[dt],
       prof: p,
       props: props.map((x) => PROP_DE[x]).join(', ') + (range ? ' (' + range + ' m)' : ''),
@@ -1457,6 +1504,7 @@ function derive(ch, hb) {
           name: A.name + ' (geworfen)',
           ranged: true,
           melee: false,
+          thrownMelee: true /* bleibt eine Nahkampfwaffe: Niederstrecken und Strahlende Schläge gelten */,
           gwf: false,
           vers: null,
           dmg2: null,
@@ -1541,6 +1589,20 @@ function derive(ch, hb) {
     lv('ma') >= 18 && subOf('ma') === 'combat' ? 3 : 1
   );
   c.attacksPer = Math.max(c.attacksPer, ...classList.filter((e) => e.C.hxExtra && e.lvl >= e.C.hxExtra).map(() => 2));
+  /* NT-61 (Nutzertest 24.12.): Mehrfachangriff der Tierform */
+  if (wsF) {
+    const m = /Mehrfachangriff: (zwei|drei|[^.:]* und )/.exec(String(wsF[8] || ''));
+    if (m) c.attacksPer = Math.max(c.attacksPer, m[1] === 'drei' ? 3 : 2);
+  }
+  /* R-03 (Grossaudit): Durstige/Verschlingende Klinge – zusätzliche Angriffe mit der Paktwaffe */
+  const inv = lv('wlk') >= 5 ? ch.invocations || [] : [];
+  if (inv.includes('thirsting')) {
+    const n = lv('wlk') >= 12 && inv.includes('devouring') ? 3 : 2;
+    if (n > c.attacksPer) {
+      c.attacksPer = n;
+      c.notes.push((n > 2 ? 'Verschlingende' : 'Durstige') + ' Klinge: ' + n + ' Angriffe nur mit der Paktwaffe.');
+    }
+  }
   c.classDC = [];
   const dcOf = (a) => 8 + pb + c.mod[a];
   for (const e of classList) if (e.C.hxDC) c.classDC.push([e.C.hxDCn || e.C.name + '-SG', dcOf(e.C.hxDC)]);

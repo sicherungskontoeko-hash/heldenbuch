@@ -73,6 +73,8 @@ XA.welcomeGo = () => {
   if (room) joinCamp(room);
   else {
     if (typeof queueMe === 'function') queueMe();
+    /* NT-30: die Spieler sahen weiter «unbekannt» oder den alten Namen der Spielleitung */
+    if (typeof isDM === 'function' && isDM() && S.meta.dmName !== dmOwnName()) saveMeta({ dmName: dmOwnName() });
     render();
   }
 };

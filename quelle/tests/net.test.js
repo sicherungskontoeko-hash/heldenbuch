@@ -35,7 +35,9 @@ const ROOT = path.resolve(__dirname, '..', 'app', 'www');
   T('Eingeschleuste Klartext-Nachricht wird verworfen', !(await A.p.evaluate(() => Object.values(S.table).some((p) => p.char === 'Eindringling'))), '');
   /* Wiederverbindung: Broker-Verbindung kurz trennen */
   await B.p.evaluate(() => { HBNET.ws && HBNET.ws.close(); }); await B.p.waitForTimeout(3500);
-  await B.p.evaluate(() => d20(5, 'Nach Wiederverbindung', { kind: 'check:dex' })); await A.p.waitForTimeout(1800);
+  await B.p.evaluate(() => d20(5, 'Nach Wiederverbindung', { kind: 'check:dex' }));
+  /* auf die Ankunft warten statt fester Zeit: unter Last dauert das Neuverbinden länger */
+  await A.p.waitForFunction(() => tableRolls().some((r) => /Nach Wiederverbindung/.test(r.label)), null, { timeout: 15000 }).catch(() => {});
   T('Nach Verbindungsabbruch: Spieler verbindet neu, Würfe kommen an', await A.p.evaluate(() => tableRolls().some((r) => /Nach Wiederverbindung/.test(r.label))), '');
   for (const r of out) console.log((r.ok ? '✔ ' : '✘ ') + r.name + (r.info ? ' (' + r.info + ')' : ''));
   const bad = out.filter((r) => !r.ok).length + errs.length; console.log('\n' + (out.length - out.filter((r) => !r.ok).length) + ' / ' + out.length + ' bestanden' + (errs.length ? ' · JS-Fehler: ' + errs.join(' | ') : ''));

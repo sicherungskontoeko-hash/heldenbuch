@@ -63,6 +63,8 @@ function turnReset(ch, keepReaction) {
   if (!keepReaction && typeof turnMark === 'function')
     setTimeout(() => turnMark(ch), 40); /* nach der Undo-Erfassung von „Neuer Zug“ */
 }
+/* NT-44 (Nutzertest 24.12.): Packen und Stossen – Mönche nehmen GES, wenn sie höher ist (SRD «Dexterous Attacks») */
+const ushDcOf = (c) => 8 + c.pb + (c.martialArts ? Math.max(c.mod.str, c.mod.dex) : c.mod.str);
 /* Magieaktion: nicht mit der Zusatzaktion aus Tatendrang (D&D 2024) */
 const tMagicOk = (ch) => {
   const t = turnSt(ch);
@@ -259,6 +261,7 @@ const maDie = (c) =>
     [17, 12]
   ])(c.lv('mon'));
 
+const bwPrice = (c) => (c.lv('bw') >= 13 ? Math.ceil(c.lv('bw') / 2) : c.lv('bw') + 2);
 const FEAT_ACTIONS = [
   /* Barbar */
   {
@@ -430,7 +433,20 @@ const FEAT_ACTIONS = [
         'Untote vertreiben',
         'Untote in 9 m: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.wis) + ' oder 1 Minute verängstigt und kampfunfähig.'
       );
-      if (c.lv('cle') >= 5) tRoll(Math.max(1, c.mod.wis) + 'W8', 'Untote versengen');
+      const sear = c.lv('cle') >= 5;
+      if (sear) tRoll(Math.max(1, c.mod.wis) + 'W8', 'Untote versengen');
+      /* NT-66: mit SL am Tisch wählt der Spieler die Untoten, die Rettungswürfe macht die SL */
+      if (S.meta?.dm && !isDM() && slFoes().length)
+        saveCond({
+          label: 'Untote vertreiben',
+          cid: ch.id,
+          ab: 'WEI',
+          dc: 8 + c.pb + c.mod.wis,
+          conds: ['frightened', 'incapacitated'],
+          ...(sear ? { dmg: S.log[0].total, dtype: 'gleissend' } : {}),
+          fx: (sear ? S.log[0].total + ' gleissender Schaden · ' : '') + '1 Minute oder bis es Schaden erleidet',
+          areaMax: 25
+        });
     }
   },
   {
@@ -440,11 +456,14 @@ const FEAT_ACTIONS = [
     res: 'cd',
     when: (c) => c.lv('cle') >= 3 && c.subOf('cle') === 'life',
     sub: (c) => 5 * c.lv('cle') + ' TP verteilen',
-    run: (ch, c) =>
+    run: (ch, c) => {
       tLog(
         'Bewahrung des Lebens',
         'Verteile ' + 5 * c.lv('cle') + ' TP auf Kreaturen in 9 m (höchstens bis zur Hälfte ihres Maximums).'
-      )
+      );
+      /* NT-72: vorher nur Text, die TP liessen sich nicht verteilen */
+      healPrompt(ch, 5 * c.lv('cle'), 'Bewahrung des Lebens', true, { pool: true, halfCap: true });
+    }
   },
   {
     id: 'divint',
@@ -653,7 +672,11 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('mon') >= 3,
     sub: (c) => '1W10' + sgn(c.mod.dex + c.lv('mon')),
     run: (ch, c) =>
-      tRoll('1W10' + sgn(c.mod.dex + c.lv('mon')).replace('−', '-'), 'Angriffe abwehren (Schaden verringern)')
+      hitLess(
+        tRoll('1W10' + sgn(c.mod.dex + c.lv('mon')).replace('−', '-'), 'Angriffe abwehren (Schaden verringern)'),
+        'Angriffe abwehren',
+        c.lv('mon') >= 13 ? null : /Hieb|Stich|Wucht/i
+      )
   },
   {
     id: 'slowfall',
@@ -917,6 +940,36 @@ const FEAT_ACTIONS = [
   },
   /* Eigene Klassen */
   {
+    /* NT-97 (Nutzertest 25.12.): Blutpreis stand nur im Text. Die TP bringen eine verbrauchte Blutladung zurück, damit gilt er
+       für alles, was Blutladungen kostet. */
+    id: 'bwprice',
+    n: 'Blutpreis',
+    cost: 'f',
+    active: true,
+    when: (c) => c.lv('bw') && (+c.char.play.res?.blood || 0) > 0,
+    sub: (c) => bwPrice(c) + ' TP statt 1 Blutladung · 1× pro Zug',
+    check: (ch, c) =>
+      onceUsed(ch, 'bw_price')
+        ? 'Nur einmal pro Zug.'
+        : ch.play.hp <= bwPrice(c)
+          ? 'Zu wenig TP: Du kannst dadurch nicht unter 1 TP fallen.'
+          : null,
+    run: (ch, c) => {
+      const P = ch.play,
+        n = bwPrice(c);
+      P.hp -= n;
+      P.res.blood = Math.max(0, (+P.res.blood || 0) - 1);
+      onceMark(ch, 'bw_price');
+      const rit = (c.optSets || []).find((o) => o.cls === 'bw'),
+        tmp = Math.max(
+          c.lv('bw') >= 10 && c.subOf('bw') === 'battle' ? n : 0,
+          (rit?.use || []).includes('gerinnung') ? n - c.lv('bw') : 0
+        );
+      if (tmp > 0) P.temp = Math.max(+P.temp || 0, tmp);
+      tLog('Blutpreis', n + ' TP geopfert, 1 Blutladung zurück.' + (tmp > 0 ? ' ' + tmp + ' temporäre TP.' : ''));
+    }
+  },
+  {
     id: 'bwheal',
     n: 'Blutstillung (Verbündeter)',
     cost: 'b',
@@ -958,6 +1011,15 @@ const FEAT_ACTIONS = [
         'Roter Faden',
         'Kreatur in 18 m markiert: +1' + RW_DIE(c.lv('bw')) + ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
       )
+  },
+  {
+    /* NT-98: Faden und Marke dürfen nach 0 TP des Ziels kostenlos weiter – bisher kostete jedes Versetzen eine Nutzung */
+    id: 'bwfadenmove',
+    n: 'Roten Faden übertragen',
+    cost: 'b',
+    when: (c) => c.lv('bw') >= 2 && (+c.char.play.res?.blood || 0) > 0,
+    sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
+    run: () => tLog('Roter Faden', 'Auf eine andere Kreatur in 18 m übertragen, keine Blutladung verbraucht.')
   },
   {
     id: 'bwsense',
@@ -1011,6 +1073,14 @@ const FEAT_ACTIONS = [
         'Fluchmarke',
         'Kreatur in 18 m markiert (+1' + RW_DIE(c.lv('fk')) + ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
       )
+  },
+  {
+    id: 'fkmove',
+    n: 'Fluchmarke versetzen',
+    cost: 'b',
+    when: (c) => c.lv('fk') && c.lv('fk') < 20 && (+c.char.play.res?.mark || 0) > 0,
+    sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
+    run: () => tLog('Fluchmarke', 'Auf eine andere Kreatur versetzt, keine Nutzung verbraucht.')
   },
   {
     id: 'fkmark20',
@@ -1109,7 +1179,8 @@ const FEAT_ACTIONS = [
     res: 'giant',
     when: (c) => c.char.species === 'goliath' && c.char.speciesChoice === 'stone',
     sub: (c) => '1W12' + sgn(c.mod.con),
-    run: (ch, c) => tRoll('1W12' + sgn(c.mod.con).replace('−', '-'), 'Steinausdauer (Schaden verringern)')
+    run: (ch, c) =>
+      hitLess(tRoll('1W12' + sgn(c.mod.con).replace('−', '-'), 'Steinausdauer (Schaden verringern)'), 'Steinausdauer')
   },
   {
     id: 'gstorm',
@@ -1783,7 +1854,8 @@ function turnOpts(c) {
   });
   const tL = turnSt(ch).lightIdx;
   c.attacks.forEach((a, i) => {
-    if (a.light && a.idx !== undefined && !a.thrown && tL != null && tL !== a.idx) {
+    /* R-02 (Grossaudit): der Zusatzangriff geht nur einmal pro Zug, ob mit Kerbe oder als Bonusaktion */
+    if (a.light && a.idx !== undefined && !a.thrown && tL != null && tL !== a.idx && !onceUsed(ch, 'off')) {
       const nick = a.mastery === 'nick' && !onceUsed(ch, 'nick');
       out.push({
         id: 'off:' + i,
@@ -1902,7 +1974,7 @@ function turnOpts(c) {
           sub: d.drink + ' TP · ' + (+x.qty || 1) + '×'
         });
     });
-  const ushDc = 8 + c.mod.str + c.pb;
+  const ushDc = ushDcOf(c);
   out.push({
     id: 'ush:grapple',
     cost: 'a',
@@ -2089,7 +2161,7 @@ function turnRun(ch, id) {
   if (kind === 'ush' && ['grapple', 'shove'].includes(a1)) {
     const nm = a1 === 'grapple' ? 'Packen' : 'Stossen';
     if (!tCountAttack(ch, c, '', nm)) return;
-    const dc = 8 + c.mod.str + c.pb;
+    const dc = ushDcOf(c);
     if (typeof saveCond === 'function') {
       commit();
       return saveCond({
@@ -2141,7 +2213,7 @@ function turnRun(ch, id) {
     commit();
   }
 }
-function tLohPrompt(ch, c) {
+function tLohPrompt(ch, c, want) {
   if (!ch || S.chars[ch.id] !== ch || cur() !== ch || ch.play.dead || outgoingResolutionOpen()) return false;
   const r = c.res.find((x) => x.k === 'loh');
   if (!r) return false;
@@ -2159,8 +2231,10 @@ function tLohPrompt(ch, c) {
       ' Punkten. Bonusaktion. Berührung und gültiges Ziel durch SL bestätigen.</p><label>Heilung in TP <input type="number" id="lohN" min="1" max="' +
       left +
       '" step="1" inputmode="numeric" value="' +
-      Math.min(left, 5) +
-      '"></label><div class="chips"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Anderes Heilziel wählen</button><button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div><p>Für 5 Punkte kann Vergiftung beendet werden' +
+      Math.min(left, want || 5) +
+      '"></label><div class="chips"><button class="btn" data-act="tLoh" data-arg="me">Auf mich</button><button class="btn ghost" data-act="tLoh" data-arg="ally">Anderes Heilziel wählen</button>' +
+      (want ? '<button class="btn ghost" data-act="tLoh" data-arg="pool">Nur Punkte abziehen</button>' : '') +
+      '<button class="btn ghost" data-act="tLoh" data-arg="x">Abbrechen</button></div><p>Für 5 Punkte kann Vergiftung beendet werden' +
       (c.lv('pal') >= 14 ? ' (ab Stufe 14 auch die Zustände der Wiederherstellenden Berührung)' : '') +
       '. Zustandsheilung und Kombination mit TP-Heilung manuell mit SL verwalten.</p></div>'
   );
@@ -2210,7 +2284,9 @@ function turnBlock(c) {
     '</div>' +
     '<div class="tctx">' +
     (onlineFight()
-      ? '<span class="tinfo">⚔ Kampf am Tisch' + (offTurn() ? ' · nicht dein Zug' : ' · dein Zug') + '</span>'
+      ? '<span class="tinfo">⚔ Kampf am Tisch' +
+        (!S.combat.turn ? ' · beginnt gleich' : offTurn() ? ' · nicht dein Zug' : ' · dein Zug') +
+        '</span>'
       : '<button class="chip' +
         (ch.play.localFight ? ' on' : '') +
         '" data-act="tFight" title="Im Kampfmodus gelten die Zugregeln (Aktionen, Bonusaktion, 1 Zauberplatz pro Zug) streng.">⚔ Kampfmodus ' +
@@ -2372,7 +2448,16 @@ function turnExtras(c, slim) {
     if (nm)
       act.push([
         k,
-        nm + (dur[k] ? ' (' + (dur[k] >= 10 ? Math.round(dur[k] / 10) + ' Min.' : dur[k] + ' Rd.') + ')' : '')
+        nm +
+          (dur[k]
+            ? ' (' +
+              (dur[k] > 600
+                ? Math.round(dur[k] / 600) + ' Std.'
+                : dur[k] >= 10
+                  ? Math.round(dur[k] / 10) + ' Min.'
+                  : dur[k] + ' Rd.') +
+              ')'
+            : '')
       ]);
   }
   if (ch.play.raging)
@@ -2901,7 +2986,7 @@ Object.assign(XA, {
     const o = S.lohPend;
     if (
       !o ||
-      !['me', 'ally', 'x'].includes(a) ||
+      !['me', 'ally', 'pool', 'x'].includes(a) ||
       !resolutionButtonOK(t, o, 'tLoh') ||
       !resolutionLive('lohPend', 'tLoh') ||
       !pendingOwnerOK(o, 'Handauflegen')
@@ -2920,6 +3005,13 @@ Object.assign(XA, {
       n = Number(raw);
     if (!raw || !Number.isSafeInteger(n) || n < 1 || n > left) {
       bannerToast('Ungültige Heilung', 'Wähle eine ganze Punktzahl innerhalb des Pools.');
+      return;
+    }
+    if (a === 'pool') {
+      ch.play.res.loh = (+ch.play.res.loh || 0) + n;
+      resolutionDiscard('lohPend', 'tLoh');
+      pushLog({ label: 'Pool ausgegeben', total: n, detail: 'Noch ' + (left - n) + ' übrig' });
+      commit();
       return;
     }
     if (
@@ -3347,12 +3439,15 @@ function hxPulseTail(c, cid) {
       c.lv('hxform') > 0 && (Array.isArray(c.char.play.hxForms) ? c.char.play.hxForms : []).includes('Panzer'),
     sub: 'Wenn dich ein Angriff trifft' /* PO 3.12.: keine Rückfrage mehr */,
     run: (ch, c) =>
-      tRoll(
-        (c.lv('hxform') >= 18 && c.subOf('hxform') === 'horror' ? '2' : '1') +
-          'W' +
-          HX_DIE(c.lv('hxform')) +
-          (c.mod.con ? sgn(c.mod.con).replace('−', '-') : ''),
-        'Wandelpanzer (Schaden manuell reduzieren, mindestens 0)'
+      hitLess(
+        tRoll(
+          (c.lv('hxform') >= 18 && c.subOf('hxform') === 'horror' ? '2' : '1') +
+            'W' +
+            HX_DIE(c.lv('hxform')) +
+            (c.mod.con ? sgn(c.mod.con).replace('−', '-') : ''),
+          'Wandelpanzer (Schaden verringern)'
+        ),
+        'Wandelpanzer'
       )
   });
   for (const [id, cid, n, dmg] of [
@@ -3482,7 +3577,10 @@ function hxPulseTail(c, cid) {
       run: (ch, c) => {
         if (cost !== 'r' || !offTurn()) onceMark(ch, 'hx_psi');
         if (id === 'hx_psi_barrier')
-          tRoll('2W6' + sgn(c.mod.int).replace('−', '-'), 'Mentale Barriere (Schaden manuell senken)');
+          hitLess(
+            tRoll('2W6' + sgn(c.mod.int).replace('−', '-'), 'Mentale Barriere (Schaden verringern)'),
+            'Mentale Barriere'
+          );
         else if (id === 'hx_psi_wave')
           saveDmg({
             label: n,
@@ -3498,8 +3596,9 @@ function hxPulseTail(c, cid) {
             label: n,
             ab: 'WEI',
             dc: 8 + c.pb + c.mod.int,
-            conds: [],
-            fx: 'Gelähmt bis Ende des nächsten Zugs des Ziels (SL verwaltet Dauer)'
+            conds: ['paralyzed'],
+            dur: 'tgt',
+            fx: 'bis zum Ende seines nächsten Zuges'
           });
       }
     });

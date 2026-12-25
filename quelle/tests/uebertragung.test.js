@@ -72,6 +72,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(2500);
   T('Ohne Empfang: keine Frage, Held bleibt', !(await yn(A2)) && (await A2.evaluate(() => Object.values(S.chars).some((c) => c.name === 'Lyra'))));
 
+  /* 5. D-01 (Grossaudit): seit dem Senden weitergespielt → Warnung, Vorgabe «Behalten» */
+  const idN = await hero(A2, 'Nora');
+  code = await send(A2);
+  await sleep(600);
+  await A2.evaluate(() => { coinsOf(cur()).gm = 500; commit(); });
+  await recv(B, code);
+  await sleep(3500);
+  q = await yn(A2);
+  const focus = await A2.evaluate(() => document.activeElement?.dataset?.yn);
+  T('D-01 Seit dem Senden verändert: Sendegerät warnt, Vorgabe Behalten', /Nora hat sich hier seit dem Senden verändert/.test(q) && /Behalten/.test(q) && focus === '0', { q, focus });
+  await A2.evaluate(() => document.querySelector('#ynDlg [data-yn="0"]').click());
+  await sleep(200);
+  T('… Behalten lässt den neueren Stand hier', await A2.evaluate((id) => +S.chars[id]?.coins?.gm === 500 || +coinsOf(S.chars[id]).gm === 500, idN));
+
   T('Keine JavaScript-Fehler', errs.length === 0, errs.slice(0, 5));
   await b.close(); web.close(); bsrv.close(); aedes.close();
   console.log('\n' + pass + ' bestanden, ' + fail + ' fehlgeschlagen');

@@ -16,5 +16,5 @@ const { chromium } = require('playwright');
     }
     await new Promise((r) => setTimeout(r, 1500));
     return { n, bad: [...new Set(bad)] }; }, (process.argv[2] || Object.keys({bar:1}).join(',')).split(','));
-  console.log('ran', r.n, 'bad', r.bad.length); console.log(r.bad.slice(0, 25).join('\n')); console.log('ERR', [...new Set(errs)].slice(0, 10)); await b.close(); process.exit(r.bad.length || errs.length ? 1 : 0);
+  console.log('ran', r.n, 'bad', r.bad.length); console.log(r.bad.slice(0, 25).join('\n')); console.log('ERR', [...new Set(errs)].slice(0, 10)); await b.close(); process.exit(!r.n || r.bad.length || errs.length ? 1 : 0);
 })();

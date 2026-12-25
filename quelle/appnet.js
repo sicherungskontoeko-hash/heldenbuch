@@ -89,7 +89,8 @@ const HB_MAX_MSG = 3e6,
 /* R4-06: Lebenszeichen der Verbindung (Ping-Abstand, Funkstille bis zum Neuaufbau, Antwortfrist nach dem Aufwachen) */
 const HB_PING_MS = 10000,
   HB_DEAD_MS = 22000,
-  HB_PROBE_MS = 5000;
+  HB_PROBE_MS = 5000,
+  HB_OPEN_MS = 12000;
 async function hbOpen(key, msg, context = '') {
   if (!msg || typeof msg !== 'string' || msg.length > HB_MAX_MSG) return null;
   let o;
@@ -143,12 +144,12 @@ function hbUid() {
 }
 (function () {
   const k = hbLs.get('hb_server', '');
-  if (k && k !== 'custom' && !HB_BROKERS[k]) hbLs.set('hb_server', 'hivemq');
+  if (k && k !== 'custom' && !Object.prototype.hasOwnProperty.call(HB_BROKERS, k)) hbLs.set('hb_server', 'hivemq');
 })();
 function hbServer() {
   const k = hbLs.get('hb_server', 'hivemq');
   if (k === 'custom') return hbLs.get('hb_server_url', HB_BROKERS.hivemq[1]);
-  return (HB_BROKERS[k] || HB_BROKERS.hivemq)[1];
+  return (Object.prototype.hasOwnProperty.call(HB_BROKERS, k) ? HB_BROKERS[k] : HB_BROKERS.hivemq)[1];
 }
 
 /* ---------- Kleiner MQTT-3.1.1-Client (QoS 0, retained) ---------- */
@@ -157,6 +158,7 @@ class HbMqtt {
     this.subs = new Map();
     this.unsubT = new Map();
     this.queue = new Map();
+    this.unack = new Map(); /* gesendet, aber vom Server noch nicht zurückgemeldet */
     this.state = 'offline';
     this.listeners = new Set();
     this.buf = new Uint8Array(0);
@@ -171,6 +173,7 @@ class HbMqtt {
   setState(s) {
     if (this.state === s) return;
     this.state = s;
+    if (s !== 'verbinde') clearTimeout(this.openT);
     this.listeners.forEach((f) => {
       try {
         f(s);
@@ -205,6 +208,12 @@ class HbMqtt {
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     this.buf = new Uint8Array(0);
+    /* NT-94 (Nutzertest 25.12.): Antwortet der Server nicht, blieb es minutenlang bei «Verbinde …» – nach 12 s neu versuchen */
+    this.openAt = Date.now();
+    clearTimeout(this.openT);
+    this.openT = setTimeout(() => {
+      if (this.ws === ws && this.state === 'verbinde') this.drop();
+    }, HB_OPEN_MS);
     ws.onopen = () => {
       const id = 'hb-' + hbUid().slice(-10) + '-' + Math.random().toString(36).slice(2, 6);
       this.send(this.pkt(0x10, [this.str('MQTT'), [4, 0x02, 0, 60]], [this.str(id)]));
@@ -223,6 +232,7 @@ class HbMqtt {
       clearInterval(this.ping);
       if (this.ws === ws) {
         this.ws = null;
+        this.requeue();
         this.setState('offline');
         if (this.want) this.later();
       }
@@ -342,6 +352,7 @@ class HbMqtt {
         if (qos === 1) this.send(new Uint8Array([0x40, 2, id[0], id[1]]));
       }
       const msg = new TextDecoder().decode(body.slice(p));
+      if (this.unack.get(topic)?.[0] === msg) this.unack.delete(topic); /* Echo: der Server hat es */
       this.dispatch(topic, msg);
     }
   }
@@ -411,14 +422,24 @@ class HbMqtt {
     this.flushTimer = null;
     if (this.state !== 'online') return;
     for (const [topic, entry] of this.queue) {
-      if (this.pub(topic, ...entry) && this.queue.get(topic) === entry) this.queue.delete(topic);
+      if (this.pub(topic, entry[0], entry[1]) && this.queue.get(topic) === entry) {
+        this.queue.delete(topic);
+        if (entry[2]) this.unack.set(topic, entry);
+      }
     }
     if (this.queue.size) this.flushTimer = setTimeout(() => this.flushQueue(), 1000);
   }
-  publish(topic, payload, retain) {
+  /* NT-28 (Nutzertest 24.12.): Auf einer tauben Leitung («Online», aber nichts kommt durch) gingen Zugwechsel und Wirkungen
+     verloren. Was der Server nicht zurückgemeldet hat, wird nach dem Abriss wie ohne Netz Geschriebenes erneut gesendet. */
+  requeue() {
+    for (const [topic, entry] of this.unack)
+      if (!this.queue.has(topic) && this.subs.has(topic)) this.queue.set(topic, entry);
+    this.unack.clear();
+  }
+  publish(topic, payload, retain, keep) {
     // Keep the latest retained write per topic, even if a previous attempt failed.
     // A successful WebSocket send is NOT a broker delivery acknowledgement (QoS 0).
-    const entry = [payload, retain];
+    const entry = [payload, retain, !!keep];
     this.queue.set(topic, entry);
     this.start();
     if (this.state === 'online') this.flushQueue();
@@ -429,7 +450,11 @@ const HBNET = new HbMqtt();
    oder wird die App wieder sichtbar, sofort neu verbinden. Solange ein Tisch offen und die Verbindung weg ist: Anzeige «offline». */
 HbMqtt.prototype.kick = function () {
   if (this.want && this.state === 'online') return this.probe();
-  if (!this.want || this.state === 'online' || (this.ws && this.state === 'verbinde')) return;
+  if (!this.want || this.state === 'online') return;
+  if (this.ws && this.state === 'verbinde') {
+    if (Date.now() - (this.openAt || 0) < 4000) return; /* NT-94: Antippen bricht einen hängenden Versuch ab */
+    this.drop();
+  }
   this.retry = 0;
   clearTimeout(this.rt);
   this.open();
@@ -446,6 +471,7 @@ HbMqtt.prototype.drop = function () {
   clearInterval(this.ping);
   clearTimeout(this.probeT);
   this.ws = null;
+  this.requeue();
   this.setState('offline');
   if (this.want) this.later();
 };
@@ -572,7 +598,13 @@ function hbDoc(path) {
       if (opts?.cache !== false) HB_CACHE.set(path, value);
       return hbRetainedWrite(path, async () => {
         const t = await hbTopic(path);
-        HBNET.publish(t.topic, await hbSeal(t.key, value, hbHpContext(path, t.topic)), true);
+        /* nur der Kampfstand: Rundenstand (N-06), TP-Buchungen und Spielerdokument haben eigene Wege */
+        HBNET.publish(
+          t.topic,
+          await hbSeal(t.key, value, hbHpContext(path, t.topic)),
+          true,
+          /\/state\/combat$/.test(path)
+        );
       });
     },
     /* Flüchtige Nachricht (nicht gespeichert): für den Abgleich beim Beitreten */

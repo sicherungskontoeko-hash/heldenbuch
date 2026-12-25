@@ -349,6 +349,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   await t(pa, 'R4-06: App wieder sichtbar → Ping, ohne Antwort in 5 s neu verbinden', async () => {
     clearInterval(HBNET.ping);
     __ws.sent = 0;
+    HBNET.seen = Date.now() - 1000; /* letztes Lebenszeichen vor dem Aufwachen, nicht in derselben Millisekunde wie der Ping */
     HBNET.kick();
     const sent = __ws.sent;
     await new Promise((r) => setTimeout(r, 5400));

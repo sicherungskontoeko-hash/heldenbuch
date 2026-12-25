@@ -156,7 +156,11 @@ function lootBox() {
     ' · <b>' +
     L.xp.toLocaleString('de-CH') +
     ' EP</b>' +
-    (nh > 1 ? ' (' + Math.floor(L.xp / nh).toLocaleString('de-CH') + ' je Held)' : '') +
+    (lootXpDone(L)
+      ? ' (schon verteilt)'
+      : nh > 1
+        ? ' (' + Math.floor(L.xp / nh).toLocaleString('de-CH') + ' je Held)'
+        : '') +
     '</p>' +
     (L.vals.length
       ? '<p class="lootv">Wertsachen (' +
@@ -186,7 +190,9 @@ function lootBox() {
         (L.scroll ? '<span class="chip ro">📜 ' + esc(L.scroll) + '</span>' : '') +
         '</div>'
       : '<p class="hint">Kein magischer Gegenstand dabei.</p>') +
-    '<div class="chips"><button class="btn sm" data-act="lootFill">Ins Formular übernehmen</button><span class="hint">EP, Gold je Held, ein Gegenstand und die Wertsachen als Eintrag – danach „Verteilen“.</span></div></div>';
+    '<p class="hint">Steht unten schon im Formular' +
+    (L.items.length > 1 ? '. Gegenstand antippen zum Wechseln' : '') +
+    ', danach «Verteilen».</p></div>';
   return h;
 }
 Object.assign(XA, {
@@ -198,9 +204,11 @@ Object.assign(XA, {
       bannerToast('Keine Gegner', 'Setze zuerst Gegner aus dem Bestiarium in einen Kampf.');
       return;
     }
+    L.foes = f.list;
     S.loot = L;
     S.lootSel = L.items[0] || null;
-    paintCamp(true);
+    /* V4 (PO 24.12.): gleich ins Formular, ohne Zwischenschritt */
+    lootToForm();
     /* Nutzertest 15.12.: Ergebnis zeigen – es steht im (sonst zugeklappten) Bereich «Beute und Erfahrung verteilen» */
     setTimeout(() => {
       const r = $('.lootres');
@@ -209,38 +217,58 @@ Object.assign(XA, {
   },
   lootItem: (t, a) => {
     S.lootSel = S.lootSel === a ? null : a;
-    paintCamp(true);
-  },
-  lootFill: () => {
-    const L = S.loot;
-    if (!L) return;
-    const nh = lootHeroes();
-    const rest = L.items
-      .filter((k) => k !== S.lootSel)
-      .map((k) => MAGIC_ITEMS[k].name)
-      .concat(
-        L.scroll ? [L.scroll] : [],
-        L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
-        /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
-        nh > 1 && L.gm % nh ? ['Rest ' + (L.gm % nh) + ' GM'] : []
-      );
-    S.gPre = {
-      to: 'all',
-      xp: Math.floor(L.xp / nh) || '',
-      gm: Math.floor(L.gm / nh) || '',
-      item: S.lootSel || '',
-      text: rest.join(', '),
-      lootText: rest.join(', ')
-    };
-    paintCamp(true);
-    setTimeout(() => {
-      const b = $('[data-act="gift"]');
-      if (b) {
-        b.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        b.classList.add('glowbtn');
-        setTimeout(() => b.classList.remove('glowbtn'), 2400);
-      }
-    }, 60);
+    lootToForm(true);
+  }
+});
+/* Was die SL von Hand getippt oder gewählt hat, bleibt stehen; nur die Vorgaben der letzten gewürfelten Beute werden ersetzt */
+function lootToForm(byChip) {
+  const L = S.loot;
+  if (!L) return;
+  const nh = lootHeroes(),
+    old = S.gPre || {};
+  L.filled = true;
+  /* NT-70 (Nutzertest 24.12.): an einen einzelnen Helden gehen alle Münzen, nicht nur sein Anteil (der Rest war still weg) */
+  const to1 = $('#gTo')?.value || old.to || 'all',
+    share = to1 === 'all' ? nh : 1;
+  const rest = L.items
+    .filter((k) => k !== S.lootSel)
+    .map((k) => MAGIC_ITEMS[k].name)
+    .concat(
+      L.scroll ? [L.scroll] : [],
+      L.vals.map((v) => v.n + ' (' + v.v + ' GM)'),
+      /* Nutzertest 15.12.: Rest beim Teilen nicht still verlieren */
+      share > 1 && L.gm % share ? ['Rest ' + (L.gm % share) + ' GM'] : []
+    );
+  S.gPre = {
+    to: 'all',
+    xp: (!lootXpDone(L) && Math.floor(L.xp / nh)) || '',
+    gm: Math.floor(L.gm / share) || '',
+    roll: true,
+    item: S.lootSel || '',
+    text: rest.join(', '),
+    lootText: rest.join(', '),
+    xpOf: L.foes
+  };
+  const hand = {};
+  for (const [k, id] of Object.entries({ to: 'gTo', xp: 'gXp', gm: 'gGm', item: 'gItem', text: 'gText' })) {
+    const v = $('#' + id)?.value;
+    if (!v || v === 'all' || (byChip && k === 'item')) continue;
+    const own = v !== String(old[k] ?? '') ? v : old.hand?.[k];
+    if (own) hand[k] = own;
+  }
+  Object.assign(S.gPre, hand, { hand });
+  /* freier Eintrag: Getipptes und Wertsachen zusammen, sonst fehlte eines von beiden */
+  if (hand.text) S.gPre.text = S.gPre.lootText = [hand.text, rest.join(', ')].filter(Boolean).join('\n');
+  /* NT-83 (Nutzertest 25.12.): paintCamp zeichnet nicht, solange ein Feld den Fokus hat – nach dem Tipp auf «An» blieben die
+     alten Beträge und Texte stehen, und die Rückfrage vor «an alle» erkannte die Wertsachen nicht mehr */
+  if ($('#dmTools')?.contains(document.activeElement)) document.activeElement.blur();
+  paintCamp(true);
+}
+document.addEventListener('change', (ev) => {
+  if (ev.target?.id === 'gTo' && S.loot && S.gPre?.roll) {
+    /* «Alle» nach einem Helden: die Handauswahl nicht aus der letzten Vorgabe zurückholen */
+    if (ev.target.value === 'all' && S.gPre.hand) delete S.gPre.hand.to;
+    lootToForm();
   }
 });
 /* Gegner merken, bevor ein Kampf beendet wird (danach sind sie weg) */
@@ -300,6 +328,7 @@ Object.assign(XA, {
     S.gPre = Object.assign({}, S.gPre || {}, {
       to: 'all',
       xp: Math.floor(F.xp / nh) || '',
+      xpOf: S.lastFoes,
       text: (S.gPre && S.gPre.text) || 'Sieg über ' + F.names
     });
     S.fightDone = null;
@@ -320,16 +349,38 @@ Object.assign(XA, {
 });
 /* Nach dem Verteilen: Vorbelegung und Beute leeren */
 const _gift0 = XA.gift;
+/* NT-26 (Nutzertest 24.12.): EP eines Kampfs nur einmal vorschlagen, ob über «EP verteilen» oder die gewürfelte Beute */
+function lootXpDone(L) {
+  return !!L?.foes?.length && S.xpDone === L.foes;
+}
 XA.gift = function () {
   S.gKeep = null;
+  const n0 = S.meta?.gifts?.at(-1)?.id,
+    xpOf = S.gPre?.xpOf;
   const r = _gift0.apply(this, arguments);
   /* Nutzertest 15.12.: Gegenstand nicht an alle – bleibt für einen Helden im Formular */
   const keep = S.gKeep;
   S.gKeep = null;
   S.gPre = keep;
+  const g = S.meta?.gifts?.at(-1),
+    sent = !!g && g.id !== n0;
+  if (sent && g.xp && xpOf) {
+    S.xpDone = xpOf;
+    if (xpOf === S.lastFoes) S.fightDone = null;
+  }
   if (!keep) {
-    S.loot = null;
-    S.lootSel = null;
+    /* gewürfelt, aber noch nicht übernommen: bleibt stehen, sonst wäre die Beute ohne Meldung weg */
+    if (sent && S.loot?.filled) {
+      S.loot = null;
+      S.lootSel = null;
+    }
+    /* NT-41 (Nutzertest 24.12.): ein von Hand getippter Betrag blieb stehen und ging mit der nächsten Beute nochmals mit */
+    if (sent)
+      for (const id of ['gXp', 'gGm', 'gItem', 'gText']) {
+        const e = $('#' + id);
+        if (e) e.value = '';
+      }
+    if (sent && $('#gInsp')) $('#gInsp').checked = false;
   } else paintCamp(true);
   return r;
 };

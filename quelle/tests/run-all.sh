@@ -264,6 +264,16 @@ run "Vorabend 2: Versionshinweis, Übergabe über Heldenwechsel (vorabend2.test.
 run "Meldungen: Gegnerwürfe nur beim Ziel, keine Doppelmeldungen (meldungen.test.js)" node tests/meldungen.test.js
 run "Nutzertests 15.12.: SL-Name, Zugleiste, Fehlschlag, Ziele, Zweiter Atem, Trefferwürfel (nutzertest.test.js)" node tests/nutzertest.test.js
 run "Grosstest 15.12.: Schadensanfragen an die SL gehen nicht verloren, Teilschäden, Resistenz mit RW (grosstest-gt.test.js)" node tests/grosstest-gt.test.js
+run "Grossaudit 23.12.: Schwere Waffen, Kerbe, Paktklinge, Todesrettungswurf, Durchspalten (grossaudit-regeln.test.js)" node tests/grossaudit-regeln.test.js
+run "Grossaudit 23.12.: Beute und Schadensanfrage überstehen taube Leitung und Neuladen, SL ohne Helden (grossaudit-netz.test.js)" node tests/grossaudit-netz.test.js
+run "Paket vor dem Spielabend 24.12.: Ziel nachfragen, SL würfelt bei Zuständen, Rast im Kampf, Rückgängig, Tierwerte (vor-spielabend.test.js)" node tests/vor-spielabend.test.js
+run "Nutzertest 24.12. am Tisch: Konzentration und ↶, Trefferfrage, Meisterschaft, Todesrettung, Rast, Tatendrang (nutzertest-kampf.test.js)" node tests/nutzertest-kampf.test.js
+run "Nutzertest 24.12.: Beute, Handouts, Ansagen im Abenteuer (nutzertest-abenteuer.test.js)" node tests/nutzertest-abenteuer.test.js
+run "Nutzertest 24.12.: taube Leitung, Rettungswurf und Name der SL (nutzertest-netz.test.js)" node tests/nutzertest-netz.test.js
+run "Regelprüfung 24.12. nach SRD 5.2.1: Niederstrecken, Nahkampfzauber, Schadensart an die SL, Resistenz und Ausweichen (regelpruefung.test.js)" node tests/regelpruefung.test.js
+run "Nutzertest 24.12., zweiter Durchgang: SL-Anfragen, Handauflegen, Verhexen, Anrufungen, Druide, Waldläufer (nutzertest-klassen.test.js)" node tests/nutzertest-klassen.test.js
+run "Nutzertest 25.12., fünfter Durchgang: Trefferabfrage, Arkanum, RK, SL-Karte, eigene Klassen, Resistenzen (nutzertest-eigene.test.js)" node tests/nutzertest-eigene.test.js
+run "Vereinfachungen V1 bis V7 (vereinfachungen.test.js)" node tests/vereinfachungen.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js
@@ -297,7 +307,7 @@ run "Abenteuer: Wirtshaus zum letzten Krug (krug.test.js)" node tests/krug.test.
 run "Klicktest kurz (ui.test.js)" node tests/ui.test.js
 run "Abnahme-Klicktest (ui-full.test.js)" node tests/ui-full.test.js
 run "Kombinationen Klasse×Unterklasse×Stufe (combos.test.js)" node tests/combos.test.js
-for c in bar brd cle dru fig mon pal ran rog sor wlk wiz rk bw fk ma; do run "Zugleisten-Fuzz $c" node tests/turnfuzz.test.js $c; done
+for c in bar brd cle dru fig mon pal ran rog sor wlk wiz rk bw fk ma hxform hxmind hxguard hxthread hxexec hxblight; do run "Zugleisten-Fuzz $c" node tests/turnfuzz.test.js $c; done
 if [ -f app/www/index.html ]; then run "OFFLINE-15: Hinweis nach längerem Verbindungsabbruch (offline15.test.js)" node tests/offline15.test.js; run "Online-Tisch (net.test.js)" node tests/net.test.js; run "Selbst-Update Android-App (boot.test.js)" node tests/boot.test.js; run "Mehrgeräte-Test: SL + 2 Spieler, gleichzeitig, Abbruch, Kampfablauf (multi.test.js)" node tests/multi.test.js ; run "Spielabend mit Abenteuer: SL + 2 Spieler (sitzung.test.js)" node tests/sitzung.test.js; else run "App-Version fehlt: Online-Tisch, Selbst-Update, Mehrgeräte und Spielabend nicht geprüft" false; fi
 echo "" >> $OUT; echo "Gesamtergebnis: $([ $fail = 0 ] && echo 'alle Suiten bestanden' || echo 'mindestens eine Suite fehlgeschlagen oder nicht ausgeführt')" >> $OUT
 echo; cat $OUT; exit $fail

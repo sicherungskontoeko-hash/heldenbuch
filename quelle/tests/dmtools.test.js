@@ -89,7 +89,7 @@ const target = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index
   T('Beute-Leiste: 3 besiegte Gegner erkannt', await p.evaluate(() => /3 Gegner \(besiegt\)/.test(($('.lootbar') || {}).textContent || '')));
   await p.evaluate(() => document.querySelector('[data-act="lootRoll"]').click());
   T('Beute gewürfelt: Münzen, EP = Summe der besiegten (150)', await p.evaluate(() => S.loot && S.loot.gm > 0 && S.loot.xp === 150 && !!$('.lootres')), await p.evaluate(() => S.loot));
-  await p.evaluate(() => document.querySelector('[data-act="lootFill"]').click());
+  /* seit 24.12. (V4): das Würfeln füllt das Formular selbst, «Ins Formular übernehmen» entfällt */
   T('Ins Formular: EP und Gold je Held (3 Helden)', await p.evaluate(() => $('#gXp').value === '50' && +$('#gGm').value === Math.floor(S.loot.gm / 3)), await p.evaluate(() => [$('#gXp').value, $('#gGm').value]));
   T('Formular bleibt nach Neuzeichnen vorbelegt', await p.evaluate(() => { paintCamp(); return $('#gXp').value === '50'; }));
   const hoard = await p.evaluate(() => { const a = []; for (let i = 0; i < 40; i++) a.push(lootGen([{ mid: 'adult-red' }], true)); return { gm: Math.min(...a.map((x) => x.gm)), items: a.filter((x) => x.items.length).length, tier: a[0].tier, bad: a.some((x) => x.items.some((k) => !MAGIC_ITEMS[k])) }; });

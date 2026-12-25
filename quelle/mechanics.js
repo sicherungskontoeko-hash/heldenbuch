@@ -43,6 +43,11 @@ const SPELL_COND = {
   'blindness-deafness': [['blinded'], 'oder taub (du wählst)'],
   fear: [['frightened'], 'muss fliehen'],
   entangle: [['restrained'], ''],
+  /* NT-59 (Nutzertest 24.12.): festgesetzt, Schaden erst zu Beginn seiner Züge – vorher nur sofort 1W6 */
+  'ensnaring-strike': [
+    ['restrained'],
+    (L) => L + 'W6 Stichschaden zu Beginn jedes seiner Züge (grosse Ziele: Vorteil auf den Rettungswurf)'
+  ],
   web: [['restrained'], ''],
   'charm-person': [['charmed'], ''],
   'charm-monster': [['charmed'], ''],
@@ -185,13 +190,26 @@ function saveCond(o) {
   o = {
     ...o,
     ...resolutionRef(ch),
+    late: true,
     concRef,
     effId: o.effId ?? ef?.id,
     tgt: o.tgt === undefined ? S.tgt || '' : o.tgt,
     conds: condKeys(o.conds)
   };
+  /* PO 24.12.: Rettungswürfe von Gegnern würfelt die SL – auch bei Zuständen. Der Spieler wählt nur, wen es trifft. */
+  const toSl = S.meta?.dm && !isDM() && onlineFight();
+  if (toSl && !(o.areaMax > 1) && !o.tgt && !o.tgtAsked) {
+    const asked = dmgTgtAsk(o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')', (k) => {
+      o.tgtAsked = true;
+      o.tgt = k;
+      if (tgtNpc(k)) condToSl(o, [k]);
+      else saveCond(o);
+    });
+    if (asked) return true;
+  }
   S.sc = o;
   const n = tgtNpc(o.tgt);
+  if (toSl && (o.areaMax > 1 || (n && !n.ally)) && condSlRender(o, n)) return true;
   const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
   orbPrompt(
     '<div class="pr svp resolution-card"><b>' +
@@ -231,16 +249,101 @@ function saveCond(o) {
   resolutionStamp(o, 'scRes');
   return true;
 }
+/* Spieler mit SL am Tisch: betroffene Gegner wählen und an die SL geben */
+function condSlRender(o, n) {
+  const many = o.areaMax > 1;
+  const foes = many ? slFoes() : [];
+  if (many && !foes.length) return false;
+  const what = [condNames(o.conds), o.fx].filter(Boolean).join(' · ') || 'die Wirkung tritt ein';
+  if (many) o.areaKeys = foes.map((x) => x.key);
+  orbPrompt(
+    '<div class="pr resolution-card' +
+      (many ? ' sv-area' : ' svp') +
+      '"><b>' +
+      esc(o.label) +
+      ': ' +
+      esc(o.ab) +
+      '-Rettungswurf SG ' +
+      o.dc +
+      '</b><p>' +
+      (many
+        ? 'Wen trifft es (höchstens ' + Math.min(o.areaMax, 25) + ')? Die Rettungswürfe macht die SL. '
+        : 'Die SL würfelt den Rettungswurf von ' + esc(n.name) + ' und trägt ein. ') +
+      'Misslungen: ' +
+      esc(what) +
+      '.' +
+      (o.okFx ? ' Geschafft: ' + esc(o.okFx) + '.' : '') +
+      '</p>' +
+      (many
+        ? '<div class="sv-area-list">' +
+          foes.map((x, i) => areaPick('scArea' + i, x, x.key === o.tgt)).join('') +
+          '</div>'
+        : '') +
+      '<div class="chips end"><button class="link" data-act="scRes" data-arg="x">Schliessen</button><button class="btn" data-act="scRes" data-arg="sl">An die SL</button></div></div>',
+    many ? { noRoll: true } : {}
+  );
+  resolutionStamp(o, 'scRes');
+  return true;
+}
+function condToSl(o, keys) {
+  for (const k of keys) {
+    const n = tgtNpc(k);
+    if (!n) continue;
+    pushLog({
+      label: o.label,
+      cid: o.cid,
+      total: '…',
+      detail: n.name + ': ' + o.ab + '-Rettungswurf SG ' + o.dc + ' würfelt die SL' + (o.tail ? ' · ' + o.tail : ''),
+      share: true,
+      pub: 'sl',
+      nq: {
+        id: n.id,
+        f: S.combat.id,
+        /* NT-81: Schaden bei misslungenem Rettungswurf (Untote versengen) bucht die SL mit */
+        a: Number.isSafeInteger(o.dmg) && o.dmg > 0 ? o.dmg : 0,
+        ty: o.dmg ? String(o.dtype || '').slice(0, 40) : '',
+        sv: { ab: String(o.ab).slice(0, 12), dc: o.dc, h: 0 },
+        c: {
+          l: o.conds || [],
+          x: String(o.fx || '').slice(0, 160),
+          k: String(o.okFx || '').slice(0, 160),
+          e: String(o.effId || ''),
+          s: String(o.spell || ''),
+          d: String(o.dur || '')
+        }
+      }
+    });
+    if (typeof nqOutAdd === 'function') nqOutAdd(S.log[0]);
+  }
+  if (typeof queueMe === 'function') queueMe();
+}
 XA.scRes = (t, a) => {
   const o = S.sc;
   if (
     !o ||
-    !['ok', 'fail', 'multi', 'x', 'area', 'areaGo', 'back', 'roll', 'areaRoll'].includes(a) ||
+    !['ok', 'fail', 'multi', 'x', 'area', 'areaGo', 'back', 'roll', 'areaRoll', 'sl'].includes(a) ||
     !resolutionButtonOK(t, o, 'scRes') ||
     !resolutionLive('sc', 'scRes') ||
     !pendingOwnerOK(o, o.label)
   )
     return;
+  if (a === 'sl') {
+    const live = new Set(slFoes().map((x) => x.key));
+    /* NT-16: auch «Gegner ohne Werte» (keine TP hinterlegt) kann das einzelne Ziel sein, wie in dmgTgtAsk */
+    if (!o.areaKeys && o.tgt)
+      order()
+        .filter((x) => x.key === o.tgt && x.npc && !(x.hpMax && +x.hp <= 0))
+        .forEach((x) => live.add(x.key));
+    const keys = o.areaKeys ? o.areaKeys.filter((k, i) => $('#scArea' + i)?.checked) : [o.tgt];
+    if (!keys.length || keys.length > Math.min(o.areaMax || 1, 25) || keys.some((k) => !live.has(k))) {
+      bannerToast('Ziele prüfen', 'Wähle mindestens einen und höchstens ' + Math.min(o.areaMax || 1, 25) + ' Gegner.');
+      return;
+    }
+    S.sc = null;
+    orbPrompt('');
+    condToSl(o, keys);
+    return;
+  }
   if (a === 'area') {
     if (o.areaMax) condAreaRender(o);
     return;
@@ -301,6 +404,7 @@ XA.scRes = (t, a) => {
   const tail = o.tail ? ' · ' + o.tail : '';
   const n = tgtNpc(o.tgt);
   if (a === 'ok') {
+    if (n) okAdvEff(o.okFx, o.tgt, 'p:' + UID);
     pushLog({
       label: o.label,
       cid: o.cid,
@@ -335,23 +439,45 @@ XA.scRes = (t, a) => {
     share: true
   });
   if (!n || !S.combat) return;
-  /* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt */
+  condApply(o, n, 'p:' + UID, what);
+};
+/* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt.
+   src: Verursacher – die SL trägt nach ihrem Rettungswurf für den Spieler ein. */
+/* next = Beginn deines nächsten Zuges, end = Ende deines nächsten Zuges, tgt = Ende des nächsten Zuges des Ziels, min = 1 Minute mit
+   neuem Rettungswurf am Zugende */
+const COND_DUR = {
+  next: { left: 1, at: 'start' },
+  end: { left: 2, at: 'end' },
+  tgt: { left: 1, at: 'end', tick: 'tgt' },
+  min: { left: 10, at: 'start' }
+};
+function condApply(o, n, src, what) {
   const c = S.combat;
   const effects = (c.effects || []).slice();
-  if (o.effId && !effects.some((e) => e.id === o.effId && e.src === 'p:' + UID && !e.tgt)) {
+  if (o.effId && !effects.some((e) => e.id === o.effId && e.src === src && !e.tgt)) {
     bannerToast('Effekt nicht mehr verfügbar', 'Zustand bei Bedarf manuell verwalten.');
-    return;
+    return false;
   }
   let hooked = false;
+  /* von der SL eingetragen: je Ziel ein eigener Eintrag unter dem Zaubereffekt (mehrere Ziele kommen einzeln an) */
+  const root = src !== 'p:' + UID && o.effId ? effects.find((e) => e.id === o.effId) : null;
+  if (root) {
+    effects.push({
+      ...root,
+      id: effUnique(effects),
+      parent: root.id,
+      tgt: o.tgt,
+      conds: o.conds || [],
+      conc: false,
+      note: o.fx || '',
+      t: Date.now()
+    });
+    hooked = true;
+  }
   const cs = o.conds || [];
-  if (o.effId)
+  if (o.effId && !root)
     for (let i = effects.length - 1; i >= 0; i--)
-      if (
-        effects[i].id === o.effId &&
-        effects[i].spell === o.spell &&
-        effects[i].src === 'p:' + UID &&
-        !effects[i].tgt
-      ) {
+      if (effects[i].id === o.effId && effects[i].spell === o.spell && effects[i].src === src && !effects[i].tgt) {
         effects[i] = Object.assign({}, effects[i], { tgt: o.tgt, conds: cs, note: o.fx || '' });
         hooked = true;
         break;
@@ -360,7 +486,7 @@ XA.scRes = (t, a) => {
     effects.push({
       id: effUnique(effects),
       name: o.label,
-      src: 'p:' + UID,
+      src: src,
       tgt: o.tgt,
       left: 2,
       at: 'end',
@@ -369,14 +495,16 @@ XA.scRes = (t, a) => {
     });
     hooked = true;
   }
-  if (!hooked && o.dur === 'next' && cs.length) {
+  /* NT-110 (Nutzertest 25.12.): Zustände ohne Zauber endeten nur bei «bis zum Beginn deines nächsten Zuges» von selbst */
+  const dur = nvOwn(COND_DUR, o.dur) ? COND_DUR[o.dur] : null;
+  if (!hooked && dur && cs.length) {
     effects.push({
       id: effUid(),
       name: o.label,
-      src: 'p:' + UID,
+      src: src,
       tgt: o.tgt,
-      left: 1,
-      at: 'start',
+      ...dur,
+      ...(o.dur === 'min' && AB_KEY[o.ab] ? { save: { ab: AB_KEY[o.ab], dc: o.dc, when: 'end' } } : {}),
       conds: cs,
       t: Date.now()
     });
@@ -395,24 +523,28 @@ XA.scRes = (t, a) => {
       log: clog(c, n.name + ': ' + o.label + (what ? ' – ' + what : ''))
     })
   );
-};
+  return S.combat !== c; /* unverändert: nicht gespeichert (z. B. Stand nach dem Wiederverbinden noch unvollständig) */
+}
 
 /* ---- 2. Zustand des Ziels beim Gegnerangriff ---- */
 function tgtState(k) {
   let conds = [],
     dodge = false,
+    reck = false,
     name = '';
   if (k === 'me' || k === 'p:' + UID) {
     const ch = cur();
     if (ch) {
       conds = (ch.play.cond || []).filter((x) => COND[x]);
       dodge = !!(ch.play.fx || {}).dodge;
+      reck = !!(ch.play.fx || {}).reckless;
       name = ch.name;
     }
   } else if (k && k.startsWith('p:')) {
     const p = (S.table || {})[k.slice(2)] || {};
     conds = (p.cond || []).map(condKeyOf).filter(Boolean);
     dodge = !!p.dodge;
+    reck = p.reck === true;
     name = p.char || '';
   }
   const incap = conds.some((x) => ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'].includes(x));
@@ -422,6 +554,7 @@ function tgtState(k) {
   const dis = [];
   if (conds.includes('invisible')) dis.push('Unsichtbar');
   if (dodge && !incap) dis.push('weicht aus');
+  if (reck) adv.push('greift tollkühn an'); /* NT-46 */
   return {
     name,
     adv,
@@ -567,6 +700,8 @@ function hasEvasion(c) {
   return !!(c.lv && (c.lv('rog') >= 7 || c.lv('mon') >= 7));
 }
 function shieldInfo(ch, c, h) {
+  if (canAct(ch)) return null; /* NT-84: bewusstlos oder kampfunfähig gibt es keine Reaktion */
+  if (ch.play.raging) return null; /* im Kampfrausch wird nicht gezaubert */
   if (!h || h.atk == null || h.nat === 20 || !c.spell || !(c.spell.byId || {}).shield || (ch.play.fx || {}).shield)
     return null;
   const s = getSpell('shield', S.hb);
@@ -623,12 +758,28 @@ function hitExtras(h, ch) {
   try {
     c = derive(ch, S.hb);
   } catch (e) {
-    return { html: '', half: '' };
+    return { html: '', half: '', mix: '', own: null };
   }
   const out = [];
   let half = '';
   const res = heroRes(ch, c).filter(([t]) => h.dtype && String(h.dtype).toLowerCase().indexOf(t.toLowerCase()) >= 0);
-  if (res.length) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
+  /* R-14 (Grossaudit): «Halb» nur vorschlagen, wenn jede Schadensart des Treffers resistent ist; sonst zählt nur der Teil */
+  const types = String(h.dtype || '')
+    .split(/\s*(?:\+|,|\/|\bund\b|\boder\b)\s*/)
+    .filter(Boolean);
+  const cov = types.every((ty) => res.some(([t]) => ty.toLowerCase().includes(t.toLowerCase())));
+  let mix = '';
+  if (res.length && cov) half = res[0][1] + ': Resistenz gegen ' + res[0][0];
+  else if (res.length)
+    mix = res[0][1] + ': nur der Anteil ' + res.map(([t]) => t).join(' und ') + ' zählt halb. Den Anteil nennt die SL';
+  /* NT-35: Anteile stehen in der Schadensart und ergeben den ganzen Treffer – dann rechnet die App */
+  let own = null;
+  const pt = types.map((x) => /^(\d+) (.+)$/.exec(x)).filter(Boolean);
+  if (mix && pt.length === types.length && pt.reduce((s, m) => s + +m[1], 0) === h.amount) {
+    const hit = (ty) => res.some(([t]) => ty.toLowerCase().includes(t.toLowerCase()));
+    own = pt.reduce((s, m) => s + (hit(m[2]) ? Math.floor(+m[1] / 2) : +m[1]), 0);
+    mix = res[0][1] + ': ' + res.map(([t]) => t).join(' und ') + ' zählt halb, zusammen ' + own;
+  }
   const sh = shieldInfo(ch, c, h);
   if (sh)
     out.push(
@@ -638,16 +789,21 @@ function hitExtras(h, ch) {
         (sh.blocks ? ' wehrt ab (RK ' + (c.ac + 5) + ')' : ' reicht nicht') +
         '</button>'
     );
-  if (c.lv && c.lv('rog') >= 5 && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
+  if (c.lv && c.lv('rog') >= 5 && !canAct(ch) && (typeof tLeft !== 'function' || tLeft(ch, 'r') > 0) && h.atk != null)
+    /* RK-06: zuerst das Ausweichen, dann die Resistenz (21 → 10 → 5) */
     out.push(
-      '<button class="btn sm ghost" data-act="hitApply" data-arg="0.5" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen (' +
-        Math.floor(h.amount / 2) +
+      '<button class="btn sm ghost" data-act="hitApply" data-arg="' +
+        (half ? '0.25' : '0.5') +
+        '" data-uncanny="1" title="Reaktion: Schaden eines Angriffs, den du siehst, halbieren">Unglaubliches Ausweichen' +
+        (half ? ' mit Resistenz' : '') +
+        ' (' +
+        Math.floor(h.amount / (half ? 4 : 2)) +
         ')</button>'
     );
   if (silhouetteItem(ch, c, h))
     out.push('<button class="btn sm ghost" data-act="hitSilhouette">Mantel: Treffer abwehren (SL)</button>');
   if (h.rider) out.push('<span class="hint">Danach: ' + esc(riderShort(h.rider)) + '</span>');
-  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half };
+  return { html: out.length ? '<div class="chips hitx">' + out.join('') + '</div>' : '', half, mix, own };
 }
 XA.hitShield = (t) => {
   const h = S.hitPend;
