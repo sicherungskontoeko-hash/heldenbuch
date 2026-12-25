@@ -432,6 +432,25 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const r = [run('carrier'), run('self'), run('carrier', true)];
     return r.join() === '1W6,-,-' || r;
   });
+  await t('NT-110 Zustände aus Runen und Modulen enden zur rechten Zeit, die Bindungsrune mit Rettungswurf am Zugende', () => {
+    const run = (dur) => {
+      mk({ cls: 'ma', level: 5 });
+      fight();
+      const me = 'p:' + UID,
+        n = S.combat.npcs.find((x) => 'n:' + x.id === 'n:a');
+      condApply({ conds: ['restrained'], dur, ab: 'WEI', dc: 15, tgt: 'n:a', label: 'Probe' }, n, me, '');
+      let c = S.combat;
+      const seq = [me, 'n:a', 'n:b', me, 'n:a', 'n:b'];
+      for (let i = 0; i + 1 < seq.length; i++) {
+        c = Object.assign({}, c, effTick(c, seq[i], seq[i + 1], 1 + Math.floor(i / 3)));
+        if (!(c.effects || []).length) return seq[i] + '>' + seq[i + 1] + '#' + i;
+      }
+      return 'bleibt/' + (c.rem || []).length;
+    };
+    const r = ['next', 'end', 'tgt', 'min'].map(run),
+      me = 'p:' + UID;
+    return r.join() === ['n:b>' + me + '#2', me + '>n:a#3', 'n:a>n:b#1', 'bleibt/1'].join() || r;
+  });
   await t('NT-101 Texteingabe vor einer Ja/Nein-Frage: beim Wiederholen des Klicks nicht nochmals fragen', () => {
     mk({ cls: 'fig', level: 3 });
     let n = 0,

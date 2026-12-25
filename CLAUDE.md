@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-109 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
+Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-110 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -71,7 +71,7 @@ Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - `paintCamp` zeichnet `#dmTools` nicht neu, solange dort ein Feld den Fokus hat: Wer nach einer Auswahl Werte ins Formular schreibt, muss vorher den Fokus lösen (`lootToForm`, NT-83).
 - `items[].eq` hat keinen Schalter in der App; `false` hiess bis 1.9.99 «übergeben und wirkungslos», `normChar` setzt es beim Laden auf `true` (NT-75).
 - Resistenzvorschlag der SL (`npcDmgMod`): zuerst `MOB_DMG` (SRD), sonst Freitext.
-- Runen und Module mit Rettungswurf oder Schaden stehen in `OPT_FOE` (extra.js) und gehen wie Zauber an die SL (NT-105); Zusatzwürfel im Trefferfenster von Zauberangriffen über `saFadenDie` (Roter Faden, Marionettenhieb). Schadensminderung als Reaktion immer über `hitLess` (NT-107).
+- Runen und Module mit Rettungswurf oder Schaden stehen in `OPT_FOE` (extra.js) und gehen wie Zauber an die SL (NT-105), ihre Dauer steht in `COND_DUR` (mechanics.js, NT-110); Zusatzwürfel im Trefferfenster von Zauberangriffen über `saFadenDie` (Roter Faden, Marionettenhieb). Schadensminderung als Reaktion immer über `hitLess` (NT-107).
 - Raumbeitritt: `queueMe` hält den Stand mit `applyMeta` fest, sobald ein Held erstmals sendet, sonst verpasst er die erste Gruppenrast und Belohnung (NT-104).
 - Endet der letzte Rettungswurf gegen Person/Monster festhalten oder Grässliches Gelächter, endet auch der Zauber beim Wirker (`ENDS_ON_SAVE`, NT-102).
 

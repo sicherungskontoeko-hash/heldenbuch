@@ -927,7 +927,7 @@ function effSyncMine() {
   if (P.conc && P.concEff && S.combat?.active && !eff.some((e) => e.id === P.concEff)) {
     const nm = P.conc.name;
     endConc(P);
-    bannerToast('Dauer abgelaufen', nm + ' endet.');
+    bannerToast('Zauber endet', nm + ' wirkt nicht mehr.'); /* Dauer abgelaufen, Ziel befreit oder von der SL beendet */
     changed = true;
   }
   for (const r of remList().filter((r) => r.tgt === me))

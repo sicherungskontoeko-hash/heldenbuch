@@ -3596,8 +3596,9 @@ function hxPulseTail(c, cid) {
             label: n,
             ab: 'WEI',
             dc: 8 + c.pb + c.mod.int,
-            conds: [],
-            fx: 'Gelähmt bis Ende des nächsten Zugs des Ziels (SL verwaltet Dauer)'
+            conds: ['paralyzed'],
+            dur: 'tgt',
+            fx: 'bis zum Ende seines nächsten Zuges'
           });
       }
     });

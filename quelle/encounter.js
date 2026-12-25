@@ -2086,7 +2086,17 @@ function condReqGo(h, a, more) {
     !n ||
     ok ||
     condApply(
-      { effId: h.c.e, spell: h.c.s, conds: condKeys(h.c.l), fx: h.c.x, dur: h.c.d, tgt: 'n:' + n.id, label: h.label },
+      {
+        effId: h.c.e,
+        spell: h.c.s,
+        conds: condKeys(h.c.l),
+        fx: h.c.x,
+        dur: h.c.d,
+        ab: h.sv.ab,
+        dc: h.sv.dc,
+        tgt: 'n:' + n.id,
+        label: h.label
+      },
       n,
       h.src,
       what

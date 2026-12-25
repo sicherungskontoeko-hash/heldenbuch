@@ -4663,9 +4663,9 @@ const OPT_FOE = {
     tail: 'Bei Misserfolg festgesetzt bis zum Ende deines nächsten Zuges.'
   },
   bann: { ab: 'STÄ', conds: [], fx: 'Bewegungsrate 0 bis zum Ende deines nächsten Zuges' },
-  bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges' },
-  haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', areaMax: 25 },
-  blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', areaMax: 25 },
+  bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges', dur: 'min' },
+  haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', dur: 'tgt', areaMax: 25 },
+  blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', dur: 'end', areaMax: 25 },
   frost: { type: 'Kälte' },
   echo: { type: 'Nekrotisch' },
   vergeltung: { type: 'Nekrotisch' }

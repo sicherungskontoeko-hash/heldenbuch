@@ -443,6 +443,14 @@ XA.scRes = (t, a) => {
 };
 /* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt.
    src: Verursacher – die SL trägt nach ihrem Rettungswurf für den Spieler ein. */
+/* next = Beginn deines nächsten Zuges, end = Ende deines nächsten Zuges, tgt = Ende des nächsten Zuges des Ziels, min = 1 Minute mit
+   neuem Rettungswurf am Zugende */
+const COND_DUR = {
+  next: { left: 1, at: 'start' },
+  end: { left: 2, at: 'end' },
+  tgt: { left: 1, at: 'end', tick: 'tgt' },
+  min: { left: 10, at: 'start' }
+};
 function condApply(o, n, src, what) {
   const c = S.combat;
   const effects = (c.effects || []).slice();
@@ -487,14 +495,16 @@ function condApply(o, n, src, what) {
     });
     hooked = true;
   }
-  if (!hooked && o.dur === 'next' && cs.length) {
+  /* NT-110 (Nutzertest 25.12.): Zustände ohne Zauber endeten nur bei «bis zum Beginn deines nächsten Zuges» von selbst */
+  const dur = nvOwn(COND_DUR, o.dur) ? COND_DUR[o.dur] : null;
+  if (!hooked && dur && cs.length) {
     effects.push({
       id: effUid(),
       name: o.label,
       src: src,
       tgt: o.tgt,
-      left: 1,
-      at: 'start',
+      ...dur,
+      ...(o.dur === 'min' && AB_KEY[o.ab] ? { save: { ab: AB_KEY[o.ab], dc: o.dc, when: 'end' } } : {}),
       conds: cs,
       t: Date.now()
     });
