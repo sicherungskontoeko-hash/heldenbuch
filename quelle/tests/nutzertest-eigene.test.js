@@ -199,6 +199,34 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const r = [solo, weg, ziel, ac(h) - a];
     return r.join() === '2,0,2,0' || r;
   });
+  await t('NT-102 Person festhalten endet beim Wirker, wenn das letzte Ziel sich befreit; mit weiterem Ziel nicht', () => {
+    const run = (n) => {
+      mk({ cls: 'fig', level: 3 });
+      fight('n:a', false);
+      const kind = ['a', 'b'].slice(0, n).map((x) => ({ id: 'k' + x, name: 'Person festhalten', src: 'p:x', tgt: 'n:' + x, left: 9, spell: 'hold-person-paralyzed', parent: 'w', save: { ab: 'wis', dc: 14, when: 'end' } }));
+      S.combat.effects = [{ id: 'w', name: 'Person festhalten', src: 'p:x', tgt: '', left: 9, conc: true, spell: 'hold-person' }, ...kind];
+      S.combat.rem = [{ id: 'r1', eff: 'ka', tgt: 'n:a', ab: 'wis', dc: 14, name: 'Person festhalten' }];
+      remResolve('RAUM', 'k1', 'r1', true);
+      return S.combat.effects.map((e) => e.id).join('+');
+    };
+    const r = [run(1), run(2)];
+    return r.join() === ',w+kb' || r;
+  });
+  await t('NT-103 Schild des Glaubens ausserhalb des Kampfs: mit Mitspielern am Tisch fragt die App nach dem Ziel', () => {
+    const run = (wahl) => {
+      const h = mk({ cls: 'cle', level: 5, prepared: ['shield-of-faith'] }, { wis: 16 }),
+        a = ac(h);
+      S.camp = 'RAUM';
+      S.table = { [UID]: { char: 'T' }, u2: { char: 'Ben' } };
+      castSpell(h, 'shield-of-faith', 1);
+      const vor = ac(h) - a;
+      document.querySelector('#prompt [data-act="acFxSelf"]' + (wahl ? ':not([data-arg=""])' : '[data-arg=""]'))?.click();
+      S.table = {};
+      return vor + '/' + (ac(h) - a);
+    };
+    const r = [run(true), run(false)];
+    return r.join() === '0/2,0/0' || r;
+  });
   await t('PO 25.12. Magierrüstung stellt die RK um und endet mit der langen Rast; von Hand gesetzt bleibt sie', () => {
     const h = mk({ cls: 'wiz', level: 5, spells: ['mage-armor'], prepared: ['mage-armor'] }, { int: 16, dex: 14 }),
       a = ac(h);
@@ -306,6 +334,103 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     optUse(h, set.key, 'echo');
     const q = S.log.find((x) => x.nq);
     return (q && q.nq.id === 'b' && q.nq.a > 0 && /nekrotisch/i.test(JSON.stringify(q))) || [q, S.log.slice(0, 3)];
+  });
+  await t('NT-104 Neuer Held am Tisch bekommt schon die erste Gruppenrast und die erste Belohnung', () => {
+    const run = (alt) => {
+      const h = mk({ cls: 'fig', level: 3 });
+      h.play.localFight = false;
+      S.camp = 'RAUM';
+      S.meta = { dm: 'sl', mercy: {}, gifts: [], ...(alt ? { rest: { id: 'alt', kind: 'long', t: 1 } } : {}) };
+      queueMe();
+      h.play.hp = 1;
+      S.meta.rest = { id: 'neu', kind: 'long', t: Date.now() };
+      S.meta.gifts = [{ id: 'g1', to: 'all', from: 'sl', xp: 50, t: Date.now() + 5 }];
+      applyMeta();
+      orbPrompt('');
+      return (h.play.hp > 1) + '/' + (+h.xp || 0);
+    };
+    const r = [run(true), run(false)];
+    return r.join() === 'true/50,true/50' || r;
+  });
+  await t('NT-105 Runen und Module: Schaden, Rettungswurf und Zustand gehen als Anfrage an die SL', () => {
+    const run = (cls, k, wahl) => {
+      const h = mk({ cls, level: 5, opts: [k] }, { int: 18 });
+      const set = derive(h, S.hb).optSets.find((o) => o.cls === cls);
+      h.play[cls === 'rk' ? 'runeActive' : 'moduleActive'] = [k];
+      fight();
+      S.tgt = 'n:a';
+      optUse(h, set.key, k);
+      const el = document.getElementById('prompt'),
+        txt = el.textContent,
+        o = S.sv || S.sc;
+      const x = [o?.ab, o?.dc, o?.type || (o?.conds || []).join(), /Goblin a/.test(txt) && /Goblin b/.test(txt)].join('/');
+      S.sv = S.sc = null;
+      orbPrompt('');
+      return x;
+    };
+    const r = [run('rk', 'donner'), run('ma', 'flamme'), run('ma', 'haft'), run('ma', 'blend')];
+    return r.join() === 'KON/15/Schall/true,GES/15/Feuer/true,GES/15/restrained/true,KON/15/blinded/true' || r;
+  });
+  await t('NT-106 Schockhandschuh: waffenloser Schlag macht 1W8 + INT Blitz, die Zelle würfelt keinen Schaden', () => {
+    const h = mk({ cls: 'ma', level: 5, opts: ['schock'] }, { int: 18, str: 8 });
+    h.play.moduleActive = ['schock'];
+    const a = derive(h, S.hb).attacks.find((x) => x.unarmed),
+      set = derive(h, S.hb).optSets.find((o) => o.cls === 'ma');
+    fight();
+    optUse(h, set.key, 'schock');
+    const r = [a.dmg, a.dtype, S.log.filter((x) => /Schaden/.test(x.label)).length];
+    return r.join() === '1W8+4,Blitz,0' || r;
+  });
+  await t('NT-107 Rückstossdämpfer und Mentale Barriere senken den offenen Treffer', () => {
+    const run = (cls, f) => {
+      const h = mk({ cls, level: 5, opts: ['daempfer'] }, { int: 18 });
+      if (cls === 'ma') h.play.moduleActive = ['daempfer'];
+      fight('n:a');
+      hitPrompt({ by: 'Oger', amount: 40, dtype: 'Wucht', cid: h.id, to: UID, t: 900, fight: 'k1' });
+      f(h);
+      const n = S.hitPend?.amount;
+      S.hitPend = null;
+      orbPrompt('');
+      return n < 40 && n > 15;
+    };
+    const r = [run('ma', (h) => optUse(h, derive(h, S.hb).optSets.find((o) => o.cls === 'ma').key, 'daempfer')), run('hxmind', (h) => turnRun(h, 'f:hx_psi_barrier'))];
+    return r.join() === 'true,true' || r;
+  });
+  await t('NT-107 Wandelpanzer senkt den offenen Treffer ebenfalls', () => {
+    const h = mk({ cls: 'hxform', level: 5 }, { con: 18 });
+    h.play.hxForms = ['Panzer'];
+    fight('n:a');
+    hitPrompt({ by: 'Oger', amount: 40, dtype: 'Wucht', cid: h.id, to: UID, t: 901, fight: 'k1' });
+    turnRun(h, 'f:hx_form_panzer');
+    const n = S.hitPend?.amount;
+    S.hitPend = null;
+    orbPrompt('');
+    return (n < 40 && n > 15) || n;
+  });
+  await t('NT-108 Überladung: nach einer Waffenrune ein Angriff mit Vorteil, nur gegen dasselbe Ziel, erst ab Stufe 6', () => {
+    const run = (level, ziel) => {
+      const h = mk({ cls: 'rk', level, opts: ['glut'] }, { int: 18 });
+      h.play.runeActive = ['glut'];
+      fight();
+      S.tgt = 'n:a';
+      optUse(h, derive(h, S.hb).optSets.find((o) => o.cls === 'rk').key, 'glut');
+      orbPrompt('');
+      S.tgt = ziel;
+      const hat = () => rollState('attack:str').adv.includes('Überladung');
+      const vor = hat();
+      d20(5, 'Hieb', { kind: 'attack:str' });
+      return vor + '/' + hat();
+    };
+    const r = [run(6, 'n:a'), run(6, 'n:b'), run(5, 'n:a')];
+    return r.join() === 'true/false,false/false,false/false' || r;
+  });
+  await t('NT-109 Marionettenhieb: im Trefferfenster wählbar, nur vom Träger, einmal je Aktion', () => {
+    const run = (origin, puppe) => {
+      const h = mk({ cls: 'hxthread', level: 5, sub: 'marionette' }, { int: 18 });
+      return saFadenDie(h, { sid: 'hx_thread', origin, puppe })?.die || '-';
+    };
+    const r = [run('carrier'), run('self'), run('carrier', true)];
+    return r.join() === '1W6,-,-' || r;
   });
   await t('NT-101 Texteingabe vor einer Ja/Nein-Frage: beim Wiederholen des Klicks nicht nochmals fragen', () => {
     mk({ cls: 'fig', level: 3 });

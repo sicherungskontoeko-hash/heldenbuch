@@ -4643,6 +4643,33 @@ function optAct(key, text) {
   if (m) return featureCost(m[1]);
   return featureCost(text.replace(/^[^:]*(?:Solange|Immer) aktiv:[^.]*\./, ''));
 }
+/* NT-105 (Nutzertest 25.12.): Runen und Module mit Rettungswurf oder Schaden gehen wie Zauber an die SL (vorher nur Text).
+   half/type = Schaden mit Rettungswurf, conds/fx = Zustand; ohne ab = direkter Schaden am Angreifer */
+const OPT_FOE = {
+  donner: {
+    ab: 'KON',
+    type: 'Schall',
+    half: true,
+    areaMax: 25,
+    tail: 'Bei Misserfolg wird das Ziel 3 m weggestossen.'
+  },
+  flamme: { ab: 'GES', type: 'Feuer', half: true, areaMax: 25 },
+  tesla: { ab: 'GES', type: 'Blitz', half: true, areaMax: 25 },
+  gravitation: {
+    ab: 'STÄ',
+    type: 'Wucht',
+    half: true,
+    areaMax: 25,
+    tail: 'Bei Misserfolg festgesetzt bis zum Ende deines nächsten Zuges.'
+  },
+  bann: { ab: 'STÄ', conds: [], fx: 'Bewegungsrate 0 bis zum Ende deines nächsten Zuges' },
+  bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges' },
+  haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', areaMax: 25 },
+  blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', areaMax: 25 },
+  frost: { type: 'Kälte' },
+  echo: { type: 'Nekrotisch' },
+  vergeltung: { type: 'Nekrotisch' }
+};
 /* Ein Weg für Knopf und Zugleiste (MA68-05/06/07/09): nur gewählte, freigeschaltete Optionen; erst alles prüfen,
    dann Aktion und Ressource verbuchen; jede Rune einzeln einmal pro kurzer Rast (ab Stufe 20 zweimal) */
 function optUse(ch, key, k, paid) {
@@ -4682,6 +4709,7 @@ function optUse(ch, key, k, paid) {
       (i.cost ? i.cost + ' Nutzung(en)/Ressourcen verbraucht · ' : '') + it.text + ' · SL bestätigt Ziel und Auslöser.',
     share: true
   });
+  if (key === 'runes' && o.lvl >= 6 && RUNES[k]?.[1] === 'Waffe') turnSt(ch).runeOver = S.tgt || '-';
   const personal = (expr, kind, label) => {
     const r = rollExpr(expr);
     if (!r.invalid) {
@@ -4707,19 +4735,24 @@ function optUse(ch, key, k, paid) {
   else if (key === 'modules' && k === 'rakete') fxSet(P, 'maRocket', true);
   else if (key === 'modules' && k === 'daempfer') {
     const mod = c.mod.int + (o.lvl >= 10 && c.subOf('ma') === 'combat' ? o.lvl : 0);
-    rollDmg('1W10' + (mod >= 0 ? '+' : '') + mod, it.name + ': Schadensminderung (SL)');
+    /* NT-107: bei offener Schadensfrage gleich abziehen (wie «Angriffe abwehren») */
+    const less = rollDmg('1W10' + (mod >= 0 ? '+' : '') + mod, it.name + ': Schadensminderung (SL)');
+    if (typeof hitLess === 'function') hitLess(less, it.name);
   } else if (key === 'modules' && k === 'reparatur') {
     tLog(
       it.name,
       'SL: Wähle entweder Heilung für Objekt/Konstrukt oder temporäre TP einer gerüsteten Kreatur; nur einen Betrag verwenden.'
     );
     i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
-  } else if (
-    ['echo', 'vergeltung'].includes(k) &&
-    i.dice.length === 1 &&
-    typeof onlineFight === 'function' &&
-    onlineFight()
-  ) {
+  } else if (key === 'modules' && k === 'schock') {
+    /* NT-106: Die Zelle nimmt nur die Reaktion; der Blitzschaden steckt im waffenlosen Schlag selbst */
+  } else if (OPT_FOE[k]?.ab && onlineFight()) {
+    const x = OPT_FOE[k],
+      dc = 8 + c.pb + c.mod.int;
+    commitChar(ch);
+    if (x.conds) saveCond({ label: it.name, cid: ch.id, dc, ...x });
+    else saveDmg({ label: it.name, expr: i.dice[0].expr, dc, ...x });
+  } else if (OPT_FOE[k] && i.dice.length === 1 && typeof onlineFight === 'function' && onlineFight()) {
     /* NT-100 (Nutzertest 25.12.): Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL. Angreifer ist,
        wer am Zug ist; sonst das gewählte Ziel, sonst fragt die App. */
     const r = rollExpr(i.dice[0].expr),
@@ -4729,17 +4762,19 @@ function optUse(ch, key, k, paid) {
         label: it.name + ': Schaden',
         groups: r.groups,
         total: n,
-        detail: r.detail + ' · nekrotisch',
+        detail: r.detail + ' · ' + OPT_FOE[k].type,
         cid: ch.id
       });
       const npc = (x) => typeof x === 'string' && order().some((o2) => o2.key === x && o2.npc && !o2.ally),
         to = [S.combat.turn, S.tgt].find(npc),
-        go = (x) => x && applyPrompt(x, n, it.name, '', null, null, 'Nekrotisch');
+        go = (x) => x && applyPrompt(x, n, it.name, '', null, null, OPT_FOE[k].type);
       if (to) go(to);
       else dmgTgtAsk(it.name + ': ' + n + ' Schaden', go, { rolled: true });
     }
   } else {
-    i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
+    let less;
+    i.dice.forEach((d) => (less = rollDmg(d.expr, it.name + ': ' + d.what)));
+    if (k === 'schutz' && key === 'runes' && typeof hitLess === 'function') hitLess(less, it.name);
     if (key === 'curses' && k !== 'vergeltung' && o.lvl >= 11)
       rollDmg('1' + RW_DIE(o.lvl), 'Doppelfluch: nekrotisch oder psychisch (SL)');
   }

@@ -832,6 +832,9 @@ function rollState(kind, ch = cur()) {
     const fx = P.fx || {};
     if (k.type === 'attack' && fx.aim && !offTurn()) adv.push('Ruhiges Zielen');
     if (k.type === 'attack' && c.lv('bar') >= 2 && fx.reckless && k.ab === 'str') adv.push('Tollkühner Angriff');
+    /* NT-108 (Nutzertest 25.12.): Überladung (Runenmeister 6) stand nur im Text */
+    if (k.type === 'attack' && !offTurn() && turnSt(ch).runeOver && turnSt(ch).runeOver === (S.tgt || '-'))
+      adv.push('Überladung');
     /* RK-04: nur Zauber des Zauberers; ohne bekannten Zauber gilt es, wenn die Klasse allein ist */
     if (k.type === 'attack' && fx.innate && k.ab === 'spell' && innateSpell(c)) adv.push('Angeborene Zauberei');
   }
@@ -1063,6 +1066,7 @@ function d20(mod, label, opts = {}) {
     turnSt(ch).aimLocked = true;
     fxSet(ch.play, 'aim', false);
   }
+  if (!opts.preview && ch && st.adv.includes('Überladung')) delete turnSt(ch).runeOver;
   if (k.type === 'attack') S.lastAttack = { crit, fumble, total, nat: use, mode: st.mode };
   if (k.type === 'init' && !opts.preview && S.combat && S.combat.active) setMyInit(total);
   /* Ohne Online-Tisch: Initiative würfeln heisst «der Kampf beginnt» – Kampfmodus an, damit die Zugregeln gelten */
@@ -2588,10 +2592,28 @@ function hxMindApplyHit(ch, o, ids) {
   commitChar(ch, false);
   return xs;
 }
-/* NT-99: Roter Faden gilt für jeden Schaden, also auch für die Blutlanze (einmal pro Zug, gemeinsam mit den Waffen gezählt) */
+/* NT-99: Roter Faden gilt für jeden Schaden, also auch für die Blutlanze (einmal pro Zug, gemeinsam mit den Waffen gezählt).
+   NT-109: Marionettenhieb, einmal je Fadenschlag-Aktion bei einem Treffer vom Träger */
 function saFadenDie(ch, o) {
-  const c = o.sid === 'blood-lance' && derive(ch, S.hb);
-  return c && c.lv('bw') >= 2 && !onceUsed(ch, 'xd_bwfaden') ? RW_DIE(c.lv('bw')) : '';
+  const c = ch && derive(ch, S.hb);
+  if (!c) return null;
+  if (o.sid === 'blood-lance' && c.lv('bw') >= 2 && !onceUsed(ch, 'xd_bwfaden'))
+    return { die: '1' + RW_DIE(c.lv('bw')), n: 'Roter Faden', q: 'Ziel ist markiert', ty: 'Nekrotisch' };
+  const l = c.lv('hxthread');
+  if (
+    /^hx_thread/.test(o.sid || '') &&
+    l >= 3 &&
+    c.subOf('hxthread') === 'marionette' &&
+    o.origin === 'carrier' &&
+    !o.puppe
+  )
+    return {
+      die: '1W' + (l >= 18 ? 10 : l >= 14 ? 8 : 6),
+      n: 'Marionettenhieb',
+      q: 'Ziel höchstens 1,5 m vom Träger',
+      ty: 'Hieb'
+    };
+  return null;
 }
 function renderSaResult(o) {
   const faden = saFadenDie(cur(), o);
@@ -2629,8 +2651,8 @@ function renderSaResult(o) {
         : '') +
       spCmeHtml(cur().play) +
       (faden
-        ? '<label class="chk"><input type="checkbox" id="saFaden"> Roter Faden: Ziel ist markiert (+1' +
-          esc(faden) +
+        ? '<label class="chk"><input type="checkbox" id="saFaden"> ' +
+          esc(faden.n + ': ' + faden.q + ' (+' + faden.die) +
           ')</label>'
         : '') +
       hxMindHitHtml(o) +
@@ -2746,10 +2768,11 @@ function saHit() {
   }
   const faden = $('#saFaden')?.checked && saFadenDie(ch, o);
   if (faden) {
-    base += '+1' + faden;
-    add.push('Roter Faden');
-    extraTypes.push('Nekrotisch');
-    onceMark(ch, 'xd_bwfaden');
+    base += '+' + faden.die;
+    add.push(faden.n);
+    extraTypes.push(faden.ty);
+    if (o.sid === 'blood-lance') onceMark(ch, 'xd_bwfaden');
+    else o.puppe = true;
   }
   const expr = o.crit ? base.replace(/(\d+)W(\d+)/g, (m, n, d) => 2 * n + 'W' + d) : base;
   const r = rollExpr(expr),
@@ -9133,6 +9156,11 @@ function meDoc() {
    beim Verlassen des Felds (change), nicht nach jeder kurzen Tipppause */
 let meSlow = false;
 function queueMe() {
+  /* NT-104 (Nutzertest 25.12.): Ein neuer Held kam erst mit der nächsten Meldung der SL am Tisch an und verpasste genau diese
+     (erste Gruppenrast, erste Belohnung). Darum den Stand beim ersten Senden festhalten. */
+  const h = cur();
+  if (h && S.camp && (S.meta?.dm || S.meta?.rest) && !h.play.camps?.[S.camp] && typeof applyMeta === 'function')
+    applyMeta();
   const slow = meSlow;
   meSlow = false;
   if (!canWriteMe()) return;

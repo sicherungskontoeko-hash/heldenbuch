@@ -1370,6 +1370,17 @@ function derive(ch, hb) {
     melee: true,
     prof: true
   });
+  /* NT-106 (Nutzertest 25.12.): Schockhandschuh «Immer aktiv: 1W8 + INT-Mod Blitzschaden» stand nur im Text */
+  if (moduleOn('schock')) {
+    const u = att[att.length - 1];
+    Object.assign(u, {
+      die: '1W8',
+      dmgParts: ['1W8 (Schockhandschuh)', 'INT ' + sgn(c.mod.int)],
+      dmod: c.mod.int,
+      dmg: '1W8' + (c.mod.int ? sgn(c.mod.int) : ''),
+      dtype: 'Blitz'
+    });
+  }
   if (ch.species === 'hxbone') {
     /* Gratling: Knochenklinge ist ein waffenloser Schlag. Mönche wählen den grösseren Würfel und dürfen GES nutzen (Kampfkunst), nicht beides addiert. Kampfrausch-Bonus wie beim normalen waffenlosen Schlag. */
     const bAb = unarmedAb,

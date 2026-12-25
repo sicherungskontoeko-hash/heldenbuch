@@ -1,6 +1,6 @@
 # Fablecrown – Projektgedächtnis für Claude Code
 
-Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-101 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
+Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offen: PR #99 (Grossaudit, erste zehn Korrekturen) und Zweig `claude/vor-spielabend` (enthält #99, das Paket vor dem Spielabend und die Korrekturen aus dem Nutzertest, NT-01 bis NT-109 und RK-01 bis RK-07). Bericht mit allen Befunden: `GROSSAUDIT-1.9.99.md` auf `claude/grossaudit`. **Als Nächstes:** echter Spielabend (1 SL + ≥2 Spieler), danach Rückmeldungen auswerten (SL kopiert «Alle kopieren» aus 💬 Rückmeldung) und die Liste «Nach dem Spielabend». Arbeitszweige gehen von `main` ab (`claude/<thema>`), PR nach `main` erst auf PO-«ja». Die ausführliche Fassung dieser Datei bis 16.12. steht in der Git-Historie (`git log -- CLAUDE.md`).
 
 ## Produkt und Ziel
 - Fablecrown (früher «Heldenbuch»): deutschsprachige, local-first Spielhilfe für D&D 2024 (SRD 5.2.1 + freigegebene Eigeninhalte «✦»). Am **echten Spieltisch**: 1 SL + 3–6 Spieler, Handy/Tablet zuerst, PC zweitrangig. Kein Konto.
@@ -70,7 +70,10 @@ Lies diese Datei zuerst. **Stand: 25.12.2026. Veröffentlicht ist 1.9.99.** Offe
 - Neuladen mitten im Ablauf: `openSave`/`openResume` (sessionStorage `hb_open_*`, 10 min), `srestMark` (kurze Gruppenrast).
 - `paintCamp` zeichnet `#dmTools` nicht neu, solange dort ein Feld den Fokus hat: Wer nach einer Auswahl Werte ins Formular schreibt, muss vorher den Fokus lösen (`lootToForm`, NT-83).
 - `items[].eq` hat keinen Schalter in der App; `false` hiess bis 1.9.99 «übergeben und wirkungslos», `normChar` setzt es beim Laden auf `true` (NT-75).
-- Hinweis: Bestiarium-Merkmale nennen kaum «Resistenz gegen …», der Resistenzvorschlag (`npcDmgMod`) greift selten.
+- Resistenzvorschlag der SL (`npcDmgMod`): zuerst `MOB_DMG` (SRD), sonst Freitext.
+- Runen und Module mit Rettungswurf oder Schaden stehen in `OPT_FOE` (extra.js) und gehen wie Zauber an die SL (NT-105); Zusatzwürfel im Trefferfenster von Zauberangriffen über `saFadenDie` (Roter Faden, Marionettenhieb). Schadensminderung als Reaktion immer über `hitLess` (NT-107).
+- Raumbeitritt: `queueMe` hält den Stand mit `applyMeta` fest, sobald ein Held erstmals sendet, sonst verpasst er die erste Gruppenrast und Belohnung (NT-104).
+- Endet der letzte Rettungswurf gegen Person/Monster festhalten oder Grässliches Gelächter, endet auch der Zauber beim Wirker (`ENDS_ON_SAVE`, NT-102).
 
 ## Bauen und testen
 ```bash
@@ -104,7 +107,7 @@ node tests/<name>.test.js    # einzelne Suite
 - Audit 9.12.: B-02, B-04–06, B-08–12, C-05–13, A-06–08. GPT-06 (Nachricht während Neuladen), GPT-08 (Konzentrationswurf verbessern), GPT-11.
 - FC-006 Übertragungscode-Länge, FC-010 SRD-Test feldgenau, FC-017 Quellenhinweis Hexensicht.
 - Beobachten: viele «SL: …?»-Rückfragen bei eigenen Klassen; Befall-Limit am Online-Tisch fragt noch über den Browser; WebKit-Linux in «Browser prüfen» war zeitweise wechselnd rot (zurückgestellt).
-- Eigene Klassen: Flüche und Sporenwolke ohne Ziel an die SL, Zusatzschaden (Fluchmarke, Roter Faden mit Waffe) nicht als eigene Schadensart, Traglast Brachar.
+- Eigene Klassen: Flüche und Sporenwolke ohne Ziel an die SL, Zusatzschaden (Fluchmarke, Roter Faden mit Waffe) nicht als eigene Schadensart, Traglast Brachar, zusätzliche Zellen für Flammenwerfer und Teslaspule.
 - Aus Nutzertests, nicht umgesetzt: Angriffsknopf auf dem Bogen ist nur die Zahl («+5»); «Losspielen» nennt eine fehlende Waffe nicht.
 
 ## Historie (Kurzfassung, Details im Git-Log)

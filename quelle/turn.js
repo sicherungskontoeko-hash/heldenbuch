@@ -3439,12 +3439,15 @@ function hxPulseTail(c, cid) {
       c.lv('hxform') > 0 && (Array.isArray(c.char.play.hxForms) ? c.char.play.hxForms : []).includes('Panzer'),
     sub: 'Wenn dich ein Angriff trifft' /* PO 3.12.: keine Rückfrage mehr */,
     run: (ch, c) =>
-      tRoll(
-        (c.lv('hxform') >= 18 && c.subOf('hxform') === 'horror' ? '2' : '1') +
-          'W' +
-          HX_DIE(c.lv('hxform')) +
-          (c.mod.con ? sgn(c.mod.con).replace('−', '-') : ''),
-        'Wandelpanzer (Schaden manuell reduzieren, mindestens 0)'
+      hitLess(
+        tRoll(
+          (c.lv('hxform') >= 18 && c.subOf('hxform') === 'horror' ? '2' : '1') +
+            'W' +
+            HX_DIE(c.lv('hxform')) +
+            (c.mod.con ? sgn(c.mod.con).replace('−', '-') : ''),
+          'Wandelpanzer (Schaden verringern)'
+        ),
+        'Wandelpanzer'
       )
   });
   for (const [id, cid, n, dmg] of [
@@ -3574,7 +3577,10 @@ function hxPulseTail(c, cid) {
       run: (ch, c) => {
         if (cost !== 'r' || !offTurn()) onceMark(ch, 'hx_psi');
         if (id === 'hx_psi_barrier')
-          tRoll('2W6' + sgn(c.mod.int).replace('−', '-'), 'Mentale Barriere (Schaden manuell senken)');
+          hitLess(
+            tRoll('2W6' + sgn(c.mod.int).replace('−', '-'), 'Mentale Barriere (Schaden verringern)'),
+            'Mentale Barriere'
+          );
         else if (id === 'hx_psi_wave')
           saveDmg({
             label: n,

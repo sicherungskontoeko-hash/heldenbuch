@@ -832,7 +832,17 @@ function acFxCast(ch, s) {
   const me = 'p:' + UID,
     id = ch.play.concEff;
   if (!onlineFight() || !id || !effList().some((e) => e.id === id)) {
-    fxSet(ch.play, k, true, s.id);
+    /* NT-103: Ausserhalb des Kampfs gibt es keinen Effekt am Tisch – mit Mitspielern trotzdem fragen, statt den Wirker anzunehmen */
+    if (S.camp && Object.keys(S.table || {}).some((u) => u !== UID && S.table[u]?.char))
+      orbPrompt(
+        '<div class="pr"><b>' +
+          esc(s.name) +
+          ': +2 RK</b><p>Auf wen wirkt der Zauber?</p><div class="chips"><button class="btn sm" data-act="acFxSelf" data-arg="' +
+          esc(s.id) +
+          '">Auf mich</button><button class="btn sm" data-act="acFxSelf" data-arg="">Auf jemand anderen</button></div></div>',
+        { noRoll: true }
+      );
+    else fxSet(ch.play, k, true, s.id);
     return false;
   }
   const l = order().filter((x) => !x.npc || x.ally);
@@ -869,6 +879,14 @@ function acFxTo(id, key) {
     log: clog(c, e.name + ' wirkt auf ' + partName(key))
   });
 }
+XA.acFxSelf = (t, a) => {
+  const ch = cur();
+  orbPrompt('');
+  if (!a) return bannerToast('+2 RK beim Ziel', 'Ausserhalb des Kampfs rechnet ihr sie selbst dazu.');
+  if (!ch || !Object.hasOwn(AC_FX, a) || ch.play.conc?.id !== a) return;
+  fxSet(ch.play, AC_FX[a], true, a);
+  commit();
+};
 XA.acFxTo = (t, a) => {
   orbPrompt('');
   acFxTo(t.dataset.eff, a);
@@ -956,14 +974,18 @@ function npcRemBox() {
     '</div>'
   );
 }
+const ENDS_ON_SAVE = new Set(['hold-person', 'hold-monster', 'hideous-laughter']);
 function remResolve(camp, cid, id, ok) {
   const c = S.combat;
   if (S.camp !== camp || !c?.active || c.id !== cid) return false;
   const r = (c.rem || []).find((x) => x.id === id);
   if (!r) return false;
   const rem = (c.rem || []).filter((x) => x.id !== id && (!ok || x.eff !== r.eff));
-  const effects = ok ? (c.effects || []).filter((e) => e.id !== r.eff) : c.effects;
   const source = (c.effects || []).find((e) => e.id === r.eff);
+  let effects = ok ? (c.effects || []).filter((e) => e.id !== r.eff) : c.effects;
+  /* NT-102 (Nutzertest 25.12.): War es das letzte Ziel, endet der Zauber – sonst hielt der Wirker die Konzentration weiter */
+  if (ok && source?.parent && !effects.some((e) => e.parent === source.parent))
+    effects = effects.filter((e) => e.id !== source.parent || !ENDS_ON_SAVE.has(e.spell));
   if (
     !effSave({
       rem,
