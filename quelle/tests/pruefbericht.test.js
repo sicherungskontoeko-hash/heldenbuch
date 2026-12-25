@@ -84,7 +84,8 @@ const W = (ms) => new Promise((r) => setTimeout(r, ms));
   T('HB-02: doppelte Mehrklasse wird gemeldet und nur einmal gezählt', au.v2 && au.lv2 === 4 && au.w2, au);
   T('HB-04: Zusatzaktion aus Tatendrang erlaubt keine Magieaktion, umgekehrte Reihenfolge schon', au.surgeBlock && au.surgeAfter, au);
   T('HB-05: freier Wandel nicht bei 0 TP', au.incap, au);
-  T('HB-07: Abfangen mit KON-Mod mindestens 1', /\+\s?1\b/.test(au.icp || ''), au.icp);
+  /* PO 25.12.: + ÜB (Stufe 2: 2), also 1 + 2 */
+  T('HB-07: Abfangen mit KON-Mod mindestens 1, dazu ÜB', /\+\s?3\b/.test(au.icp || ''), au.icp);
   T('HB-08: Nachsetzen ohne Waffe verbraucht nichts, mit Bogen möglich', au.reapB === 0 && au.reapCheck === null, au);
   T('HB-09/10: keine Unterklassenhinweise vor Stufe 3, klarer Geistimpuls-Hinweis', !/Marionettenhieb/.test(au.tail1) && /Einmal pro Magieaktion/.test(au.tailM), [au.tail1, au.tailM]);
   T('HB-13: Urteil auch mit True Strike', au.ts === true, au.ts);

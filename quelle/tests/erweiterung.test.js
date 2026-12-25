@@ -81,7 +81,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
     for (const id of hx) for (const sb of CLASSES[id].subs) for (const lv of [1, 3, 6, 11, 18, 20]) {
       Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'E', cls: id, level: lv, sub: lv >= 3 ? sb.id : '', base, weapons: [{ w: 'longsword' }], armor: 'chainmail' })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true;
       const c = derive(ch, S.hb);
-      for (const o of turnOpts(c).filter((x) => /^f:hx_/.test(x.id))) { ch.play.res = {}; turnReset(ch); close(); const fa = FEAT_ACTIONS.find((f) => 'f:' + f.id === o.id) || {}; const resK = fa.res; const r0 = resK ? +(ch.play.res[resK] || 0) : 0;
+      for (const o of turnOpts(c).filter((x) => /^f:hx_/.test(x.id))) { ch.play.res = {}; turnReset(ch); close(); if (/hx_echo/.test(o.id)) onceMark(ch, 'hx_mind_p'); /* Nachhall folgt auf Gedankenimpuls */ const fa = FEAT_ACTIONS.find((f) => 'f:' + f.id === o.id) || {}; const resK = fa.res; const r0 = resK ? +(ch.play.res[resK] || 0) : 0;
         try { turnRun(ch, o.id); finish(ch, o.id); out.runs++; } catch (e) { out.bad.push(o.id + ': ' + e.message); continue; } close(); const t = turnSt(ch);
         const okCost = o.cost === 'a' ? t.a >= 1 : o.cost === 'b' ? t.b === 1 && t.a === 0 : o.cost === 'r' ? t.r === 1 && t.a === 0 && t.b === 0 : t.a === 0 && t.b === 0 && t.r === 0;
         if (!okCost) out.bad.push(id + lv + ' ' + o.id + ' Kosten ' + o.cost + ' → ' + JSON.stringify({ a: t.a, b: t.b, r: t.r }));
@@ -165,7 +165,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Gratling: Knochenklinge Hieb/Stich 1W8 + STÄ (Balance V06a), Kampfrausch zählt', spc.bone.length === 2 && spc.bone.every((x) => /\/true\/true$/.test(x)) && /Hieb/.test(spc.bone[0]) && /Stich/.test(spc.bone[1]), spc.bone);
   T('Gratling-Mönch: Kampfkunstwürfel statt 1W6, GES erlaubt (nicht addiert)', spc.monk.join() === '1W10+3/dex,1W10+3/dex', spc.monk);
   T('Brachar: vier Arme geben keinen zusätzlichen Angriff und keine Zusatzaktion', spc.fer.atk === 2 && spc.fer.opts === 0, spc.fer);
-  T('Golem: Bauart bestimmt Fähigkeit, Kosten und Rast', spc.gol.join(' | ') === 'clay:hxsp_ton/short:f:hx_tonb | ceramic:hxsp_naht/long:f:hx_nahtb | forged:hxsp_gefu/long:f:hx_gefur', spc.gol);
+  T('Golem: Bauart bestimmt Fähigkeit, Kosten und Rast', spc.gol.join(' | ') === 'clay:hxsp_ton/short,hxsp_arm/long:f:hx_tonb | ceramic:hxsp_naht/long:f:hx_nahtb | forged:hxsp_gefu/long:f:hx_gefur', spc.gol);
   T('Goldene Naht heilt als Bonusaktion', spc.healed, spc);
 
   /* ---------- Speichern und Laden ---------- */

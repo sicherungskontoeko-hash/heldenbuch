@@ -34,7 +34,7 @@ const NEW_SUBS = {
   [3,'Wasserpeitsche','1 Fokuspunkt, als Teil der Angriffsaktion: Ein waffenloser Schlag reicht 9 m weit; trifft er, kannst du das Ziel 3 m zu dir ziehen oder umwerfen (STÄ-Rettungswurf).'],
   [6,'Gegenströmung','Reaktion, wenn du von einem Nahkampfangriff getroffen wirst: Der Schaden sinkt um 2W10 + WEI-Mod, und du bewegst dich 3 m, ohne Gelegenheitsangriffe auszulösen.'],
   [11,'Strudel','2 Fokuspunkte, Aktion: Kreaturen in 3 m machen einen STÄ-Rettungswurf gegen 4W10 Wuchtschaden und sind bis zum Ende deines nächsten Zuges festgesetzt; bei Erfolg die Hälfte.'],
-  [17,'Ozeanseele','Du kannst unter Wasser atmen, hast Schwimmbewegung gleich deiner Bewegungsrate und Resistenz gegen Kälte- und Wuchtschaden.']] },
+  [17,'Ozeanseele','Du kannst unter Wasser atmen, hast Schwimmbewegung gleich deiner Bewegungsrate und Resistenz gegen Kälte- und Wuchtschaden. Wasserpeitsche kostet dich einmal pro Zug keinen Fokuspunkt.']] },
  pal:{ id:'dawn', name:'✦ Eid der Morgenröte', spells:{3:['guiding-bolt','sanctuary'],5:['see-invisibility','continual-flame'],9:['daylight','protection-from-energy'],13:['fire-shield','death-ward'],17:['flame-strike','greater-restoration']}, feats:[
   [3,'Morgenglanz','Göttliche Macht fokussieren: Bonusaktion, 1 Minute lang strahlt deine Waffe helles Licht in 9 m. Untote und Unholde darin haben Nachteil auf Angriffe, und deine Waffentreffer verursachen +CHA-Mod gleissenden Schaden.'],
   [3,'Erstes Licht','Göttliche Macht fokussieren: Aktion, bis zu CHA-Mod Verbündete in 9 m erhalten 1W8 + Paladinstufe temporäre TP.'],
@@ -57,7 +57,7 @@ const NEW_SUBS = {
   res:(l,c)=>[{k:'gift',n:'Giftdosen',max:c.pb*(l>=17?2:1),reset:'long'}] },
  sor:{ id:'moon', name:'✦ Mondblut-Zauberei', spells:{3:['faerie-fire','silence','sleep','moonbeam'],5:['blink','dispel-magic'],7:['greater-invisibility','polymorph'],9:['mislead','dream']}, feats:[
   [3,'Silberhaut','Ohne Rüstung beträgt deine RK 10 + GES-Mod + CHA-Mod. Mondlicht liegt wie ein kühler Schleier auf deiner Haut und lenkt Klingen ab.'],
-  [3,'Mondphasen','Nach einer langen Rast wählst du eine Phase: Vollmond (+ÜB auf Heilung durch deine Zauber), Neumond (Vorteil auf Heimlichkeit, Dunkelsicht 18 m) oder Sichel (+1 auf Zauber-SG für Bezauberungen).'],
+  [3,'Mondphasen','Nach einer langen Rast wählst du eine Phase: Vollmond (einmal pro Zug +CHA-Mod gleissender Schaden an einem Ziel, dem einer deiner Zauber Schaden zufügt), Neumond (Vorteil auf Heimlichkeit, Dunkelsicht 18 m) oder Sichel (+1 auf Zauber-SG für Bezauberungen).'],
   [6,'Silberschleier','Bonusaktion, 2 Zaubereipunkte: Du teleportierst dich bis zu 9 m und hinterlässt ein Trugbild, das Angreifern Nachteil gibt, bis zum Beginn deines nächsten Zuges.'],
   [14,'Mondfinsternis','Reaktion, wenn dich ein Angriff trifft, 3 Zaubereipunkte: Du wirst bis zum Ende deines nächsten Zuges unsichtbar und erleidest nur die Hälfte des Schadens.'],
   [18,'Avatar des Mondes','Bonusaktion, 5 Zaubereipunkte: 1 Minute lang Flugbewegung 12 m, und alle drei Phasen wirken gleichzeitig.']] },

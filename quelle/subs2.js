@@ -47,7 +47,7 @@ const MORE_SUBS = {
    [3,'Urhaut','Statt einer Tiergestalt: 10 Minuten tierische Merkmale – RK 13 + WEI-Mod (falls höher), Klauen (waffenloser Schlag 1W8 + WEI-Mod, magisch), Bewegung +3 m. Du kannst dabei weiter zaubern.'],
    [3,'Fährtengespür','Vorteil auf Wahrnehmung mit dem Geruchssinn und auf Überlebenskunst beim Spurenlesen.'],
    [6,'Wilde Gewandtheit','In Urhaut greifst du mit der Angriffsaktion zweimal mit den Klauen an.'],
-   [10,'Zähes Fell','Wählst du Urhaut, wähle auch eine Schadensart (ausser psychisch und Energie): Resistenz dagegen, solange sie anhält.'],
+   [10,'Zähes Fell','Wählst du Urhaut, wähle auch eine Schadensart (ausser psychisch und Energie): Resistenz dagegen, solange sie anhält. Deine Klauen verursachen 2W6 statt 1W8.'],
    [14,'Urbestie','1× pro langer Rast: Für 1 Minute wird deine Urhaut gewaltig – du bist gross, deine Klauen reichen 3 m und verursachen +2W8 Schaden.']],
    res:(l)=> l>=14?[{k:'urbestie',n:'Urbestie',max:1,reset:'long'}]:[] },
   { id:'sternspur', name:'✦ Zirkel der Sternspuren', desc:'Du beobachtest die Sterne wie andere die Spuren im Wald. Nach einer langen Rast wählst du ein Sternbild, dessen Kraft deine Gruppe auf dem weiteren Weg begleitet.', spells:{3:['starry-wisp','guiding-bolt']}, feats:[
@@ -76,7 +76,7 @@ const MORE_SUBS = {
  mon:[
   { id:'nachtwind', name:'✦ Weg des Nachtwinds', desc:'Du bewegst dich wie der Wind zwischen Häusern: kaum zu hören, nie dort, wo man dich erwartet.', feats:[
    [3,'Lautloser Schritt','Deine Bewegung macht keine Geräusche. Hast du dich höchstens um die halbe Bewegungsrate bewegt, hast du Vorteil auf Heimlichkeit.'],
-   [3,'Windstoss','Triffst du mit einem waffenlosen Schlag, 1 Fokuspunkt: Das Ziel wird 3 m weggestossen, und du darfst ihm folgen, ohne Gelegenheitsangriffe auszulösen.'],
+   [3,'Windstoss','Einmal pro Zug, wenn du mit einem waffenlosen Schlag triffst: Das Ziel (höchstens gross) wird 3 m weggestossen, und du darfst ihm folgen, ohne Gelegenheitsangriffe auszulösen.'],
    [6,'Nachtwindgestalt','Bonusaktion, 1 Fokuspunkt: Bis zum Ende des Zuges bewegst du dich durch den Bereich anderer Kreaturen, löst keine Gelegenheitsangriffe aus und hast +3 m Bewegung.'],
    [11,'Sturmschatten','Nutzt du Ausweichen, erleidet jeder Angreifer, der dich verfehlt, 1W10 Wuchtschaden durch einen Windstoss.'],
    [17,'Herr der Stille','Aktion, 3 Fokuspunkte: 1 Minute lang umgibt dich eine 6-m-Zone der Stille, die mit dir wandert. Darin kann niemand Zauber mit verbaler Komponente wirken, und du hast Vorteil auf Angriffe gegen Kreaturen darin.']] },
@@ -96,7 +96,7 @@ const MORE_SUBS = {
    [20,'Urteilsvollstrecker','Bonusaktion, 1× pro langer Rast, 1 Minute: +CHA-Mod auf Angriffe; gegen dein gezeichnetes Ziel erzielst du bei 18–20 kritische Treffer; Feinde in deiner Aura haben Nachteil auf Angriffe gegen andere als dich.']],
    res:(l)=>(l>=15?[{k:'nozurueck',n:'Kein Zurückweichen (1 TP)',max:1,reset:'long'}]:[]).concat(l>=20?[{k:'vollstr',n:'Urteilsvollstrecker',max:1,reset:'long'}]:[]) },
   { id:'hain', name:'✦ Schwur des Uralten Hains', desc:'Du schützt das Leben und die alten Haine. Die wechselnden Jahreszeiten prägen deine göttliche Macht und geben dir unterschiedliche Möglichkeiten, deine Gefährten zu unterstützen.', spells:{3:['goodberry','entangle'],5:['barkskin','pass-without-trace'],9:['wind-wall','meld-into-stone'],13:['freedom-of-movement','conjure-woodland-beings'],17:['awaken','greater-restoration']}, feats:[
-   [3,'Jahreszeiten des Hains','Göttliche Macht fokussieren (Bonusaktion, 1 Minute), deine Aura nimmt eine Jahreszeit an: Frühling (Verbündete heilen zu Beginn ihres Zuges CHA-Mod TP), Sommer (Waffentreffer von Verbündeten +1W4 Feuer), Herbst (Feinde −3 m Bewegung), Winter (Verbündete Resistenz gegen Kälte, die Aura ist für Feinde schwieriges Gelände).'],
+   [3,'Jahreszeiten des Hains','Göttliche Macht fokussieren (Bonusaktion, 1 Minute): In 3 m um dich (ab Stufe 6 in deiner Aura) herrscht eine Jahreszeit deiner Wahl: Frühling (Verbündete mit weniger als der Hälfte ihrer TP heilen zu Beginn ihres Zuges CHA-Mod TP, mindestens 1, höchstens bis zur Hälfte), Sommer (Waffentreffer von Verbündeten +1W4 Feuer), Herbst (Feinde −3 m Bewegung), Winter (Verbündete Resistenz gegen Kälte, die Aura ist für Feinde schwieriges Gelände).'],
    [3,'Eidzauber','Immer vorbereitet: Gute Beeren, Verstricken (ab 5: Rindenhaut, Spurloses Gehen; ab 9: Windwand, Mit Stein verschmelzen; ab 13: Bewegungsfreiheit, Waldwesen herbeirufen; ab 17: Erwecken, Mächtige Genesung).'],
    [7,'Aura der Wurzeln','Du und Verbündete in deiner Aura habt Vorteil auf Rettungswürfe gegen Umwerfen und Verschieben.'],
    [15,'Immergrün','Du alterst kaum noch. Hast du im Kampf höchstens die Hälfte deiner TP (und mindestens 1), erhältst du zu Beginn jedes deiner Züge 1W6 TP zurück.'],
@@ -105,10 +105,10 @@ const MORE_SUBS = {
  ran:[
   { id:'daemmer', name:'✦ Späher der Dämmerpfade', desc:'Du kennst die verborgenen Wege der Dämmerung. Du nutzt schwaches Licht und Dunkelheit für Heimlichkeit und führst deine Gefährten auf unauffälligen Pfaden.', spells:{3:['alarm','fog-cloud'],5:['darkness','pass-without-trace'],9:['nondetection','meld-into-stone'],13:['locate-creature','dimension-door'],17:['mislead','tree-stride']}, feats:[
    [3,'Dämmerpfad','Im Dämmerlicht oder Dunkel hast du Vorteil auf Heimlichkeit; deine Gruppe kann mit normaler Geschwindigkeit verstohlen reisen.'],
-   [3,'Fallensteller','Aktion: Lege eine verborgene Falle (1,5-m-Feld, 1 Stunde). Wer es betritt, macht einen GES-Rettungswurf gegen deinen Zauber-SG oder erleidet 2W6 Stichschaden und ist festgesetzt. ÜB-mal pro langer Rast.'],
+   [3,'Fallensteller','Bonusaktion: Lege eine verborgene Falle auf ein freies Feld in 3 m (1,5-m-Feld, 1 Stunde). Wer es betritt, macht einen GES-Rettungswurf gegen deinen Zauber-SG oder erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist festgesetzt. ÜB-mal pro langer Rast.'],
    [3,'Pfadzauber','Immer vorbereitet: Alarm, Nebelwolke (ab 5: Dunkelheit, Spurloses Gehen; ab 9: Unauffindbarkeit, Mit Stein verschmelzen; ab 13: Kreatur aufspüren, Dimensionstür; ab 17: Irreführen, Baumschreiten).'],
    [7,'Lautlose Warnung','Du und Verbündete in 9 m könnt nicht überrascht werden, solange du wach bist, und erhaltet +2 auf Initiative.'],
-   [11,'Zweiter Schatten','Einmal pro Zug: Triffst du eine Kreatur, die dich nicht gesehen hat, +2W8 Schaden.'],
+   [11,'Zweiter Schatten','Einmal pro Zug: Triffst du eine Kreatur, die dich nicht sieht oder gegen die dein Angriff Vorteil hatte, +2W8 Schaden.'],
    [15,'Pfad im Nebel','Bonusaktion: Nebelschritt ohne Zauberplatz, WEI-Mod-mal pro langer Rast.']],
    res:(l,c)=>[{k:'falle',n:'Fallensteller',max:c.pb,reset:'long'}].concat(l>=15?[{k:'nebelpfad',n:'Pfad im Nebel',max:Math.max(1,c.mod.wis),reset:'long'}]:[]) },
   { id:'wildbund', name:'✦ Wildbund-Hüter', desc:'Zwischen dir und deinem Tier wächst ein tiefes Vertrauen. Ein Blick, ein Ruf, ein Zeichen: Ihr lernt, eure Angriffe aufeinander abzustimmen und einander in Gefahr beizustehen.', feats:[
@@ -135,7 +135,7 @@ const MORE_SUBS = {
  sor:[
   { id:'chaos', name:'✦ Chaosgeborener', desc:'Deine Magie trägt den Funken des Chaos. Unberechenbarkeit ist Teil deiner Kunst: Du lernst, ihre überraschenden Wirkungen zu nutzen, statt dich vor ihnen zu fürchten.', spells:{3:['color-spray','magic-missile','blur','enlarge-reduce'],5:['blink','haste'],7:['confusion','polymorph'],9:['animate-objects','seeming']}, feats:[
    [3,'Chaoszauber','Immer vorbereitet: Farbenspiel, Magisches Geschoss, Verschwimmen, Vergrössern/Verkleinern (ab 5: Blinzeln, Hast; ab 7: Verwirrung, Verwandlung; ab 9: Objekte beleben, Anschein).'],
-   [3,'Wankende Magie','Wirkst du einen Zauber Grad 1+, würfle W6. Bei einer 1 tritt ein Nebeneffekt ein (W6): 1 deine Haare leuchten 1 Minute, 2 Schmetterlinge umschwirren dich, 3 du schwebst 1 Runde 30 cm, 4 Teleport 3 m an einen zufälligen Ort, 5 Kreaturen in 3 m erhalten 1W6 temporäre TP, 6 dein nächster Zauber kostet keinen Platz unter Grad 2.'],
+   [3,'Wankende Magie','Wirkst du einen Zauber Grad 1+, würfle W6. Bei einer 1 oder 2 tritt ein Nebeneffekt ein (W6): 1 Funken stieben, jede andere Kreatur in 3 m erleidet 1W6 Feuerschaden, 2 du bist bis zum Beginn deines nächsten Zuges unsichtbar, 3 du schwebst 1 Minute lang bis zu 3 m hoch, 4 Teleport bis 6 m an einen zufälligen freien Ort, 5 du und Kreaturen in 3 m erhalten 1W6 + CHA-Mod temporäre TP, 6 dein nächster Zauber vom Grad 1 oder 2 in diesem Kampf kostet keinen Platz.'],
    [3,'Chaosfunke','Bonusaktion, 2 Zaubereipunkte: Dein nächster Schadenszauber wechselt die Schadensart zufällig (W8: Säure, Kälte, Feuer, Energie, Blitz, Gift, psychisch, Schall) und verursacht +1W8 Schaden.'],
    [6,'Gezügeltes Chaos','Bei einem Nebeneffekt würfelst du zweimal und wählst. ÜB-mal pro langer Rast darfst du die Schadenswürfel eines Zaubers neu würfeln.'],
    [14,'Chaosschild','Reaktion, wenn dich ein Angriff trifft, 2 Zaubereipunkte: Würfle W6 – bei 4–6 verfehlt der Angriff, bei 1–3 teleportierst du dich 6 m und erleidest halben Schaden.'],
@@ -168,10 +168,10 @@ const MORE_SUBS = {
    res:(l,c)=>[{k:'echo',n:'Echo der Tiefe',max:Math.max(1,c.mod.cha),reset:'long'}].concat(l>=14?[{k:'ruftiefe',n:'Ruf aus der Tiefe',max:1,reset:'long'}]:[]) } ],
  wiz:[
   { id:'schicksal', name:'✦ Schule der Schicksalsspuren', desc:'Für dich ist jeder Moment ein Gewebe aus Fäden. Du spürst, wo sie sich spannen, und ziehst im richtigen Augenblick daran – für dich oder für deine Gefährten.', feats:[
-   [3,'Fadenlesen','Nach jeder langen Rast erhältst du INT-Mod Schicksalsfäden (mindestens 1). Reaktion: Eine Kreatur in 18 m addiert +1W4 zu einem W20-Wurf oder zieht 1W4 ab (nach dem Wurf, bevor das Ergebnis feststeht).'],
+   [3,'Fadenlesen','Nach jeder langen Rast erhältst du INT-Mod Schicksalsfäden (mindestens 1). Reaktion: Eine Kreatur in 18 m addiert +1W6 zu einem W20-Wurf oder zieht 1W6 ab (nach dem Wurf, bevor das Ergebnis feststeht).'],
    [3,'Spurenkunde','Erkenntniszauber kopierst du in halber Zeit und für halbe Kosten in dein Zauberbuch.'],
    [6,'Vorahnung','Du kannst nicht überrascht werden, erhältst +2 auf Initiative und Vorteil auf Wahrnehmung gegen Hinterhalte.'],
-   [10,'Verknoteter Faden','Deine Schicksalsfäden verwenden W8 statt W4.'],
+   [10,'Verknoteter Faden','Deine Schicksalsfäden verwenden W10 statt W6.'],
    [14,'Schicksal schneiden','1× pro langer Rast, bevor eine Kreatur in 18 m einen W20 würfelt: Das Ergebnis ist eine natürliche 20 oder eine natürliche 1 – du entscheidest.']],
    res:(l,c)=>[{k:'faden',n:'Schicksalsfäden',max:Math.max(1,c.mod.int),reset:'long'}].concat(l>=14?[{k:'schneiden',n:'Schicksal schneiden',max:1,reset:'long'}]:[]) },
   { id:'spiegel', name:'✦ Schule des Spiegelwerks', desc:'Jeder Spiegel fängt Licht und Magie. Deine Trugbilder glänzen wie poliertes Glas, ihre Scherben können Angreifer schneiden, und mit der Zeit wirfst du sogar fremde Magie zurück.', feats:[

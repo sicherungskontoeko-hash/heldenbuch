@@ -2,6 +2,271 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bollwerk Abfangen: + ÜB, eigener Schaden nur noch die Hälfte",
+      "alt": "+ KON-Mod (mindestens 1). Du erleidest anschliessend die gleiche Menge des tatsächlich verhinderten Schadens als unveränderlichen Schaden, maximal bis zu den ursprünglichen Schadenspunkten.",
+      "neu": "+ KON-Mod (mindestens 1) + ÜB. Du erleidest anschliessend die Hälfte (abgerundet) des tatsächlich verhinderten Schadens als unveränderlichen Schaden."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bollwerk Abfangen: + ÜB, eigener Schaden nur noch die Hälfte",
+      "alt": "der tatsächlich verhinderte Schaden trifft weiterhin dich.",
+      "neu": "die Hälfte des tatsächlich verhinderten Schadens trifft weiterhin dich."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Lebenswacht 6: Abfangen kostet keine eigenen TP mehr",
+      "alt": "Bei Abfangen erleidest du nur die Hälfte (abgerundet) des verhinderten Schadens. Dieser Restschaden bleibt unveränderlich.",
+      "neu": "Bei Abfangen erleidest du selbst keinen Schaden mehr."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bastion: Feste Stellung zweimal, ab 18 dreimal pro kurzer Rast",
+      "alt": "Einmal pro kurzer Rast kannst du als Bonusaktion temporäre TP in Höhe deiner Bollwerk-Stufe",
+      "neu": "Zweimal pro kurzer Rast kannst du als Bonusaktion temporäre TP in Höhe deiner Bollwerk-Stufe"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bastion: Feste Stellung zweimal, ab 18 dreimal pro kurzer Rast",
+      "alt": "Feste Stellung kann zweimal pro kurzer Rast verwendet werden; temporäre TP stapeln nicht.",
+      "neu": "Feste Stellung kann dreimal pro kurzer Rast verwendet werden; temporäre TP stapeln nicht."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Fadenlenker: Fadenschlag 1W10, ab Stufe 13 1W12",
+      "alt": "1W8 + INT-Mod Hiebschaden durch Magie (ab Stufe 13 1W10)",
+      "neu": "1W10 + INT-Mod Hiebschaden durch Magie (ab Stufe 13 1W12)"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Fadenlenker: Fadenschlag 1W10, ab Stufe 13 1W12",
+      "alt": "Deine Fadenschläge verursachen 1W10 statt 1W8 Schaden.",
+      "neu": "Deine Fadenschläge verursachen 1W12 statt 1W10 Schaden."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Maschinist 1: Eigenschaft Laden entfällt (sonst nützt der Zusätzliche Angriff nichts)",
+      "alt": "Schaden mit Armbrüsten und Feuerwaffen. Geräte-SG",
+      "neu": "Schaden mit Armbrüsten und Feuerwaffen. Die Eigenschaft Laden dieser Waffen ignorierst du. Geräte-SG"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Kampfingenieur: Waffenmodifikation ab Stufe 10 2W6",
+      "alt": "Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.",
+      "neu": "Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6)."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Feldtechniker: Falle 9 m weit und anstelle eines Angriffs; Fernzünder trifft 1,5 m um die Falle",
+      "alt": "Aktion, 1 Zelle: Du legst eine Falle in 1,5 m (1,5-m-Würfel, bis zu einer Stunde).",
+      "neu": "Aktion oder anstelle eines Angriffs deiner Angriffsaktion, 1 Zelle: Du wirfst eine Falle auf einen freien Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde)."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Feldtechniker: Falle 9 m weit und anstelle eines Angriffs; Fernzünder trifft 1,5 m um die Falle",
+      "alt": "Fallen kannst du als Bonusaktion aus 18 m auslösen.",
+      "neu": "Fallen kannst du als Bonusaktion aus 18 m auslösen; sie erfassen dann jede Kreatur im Umkreis von 1,5 m."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker: Urteil steigert sich mit jedem eigenen Treffer am selben Ziel (Kernidee der Klasse)",
+      "alt": "Würfle einen weiteren Urteilswürfel; ab Stufe 11 zwei weitere statt einem.",
+      "neu": "Würfle einen weiteren Urteilswürfel. Je öfter du dasselbe Ziel triffst, desto härter wird dein Urteil (Stufen 9, 11, 17 und 20)."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker: Urteil steigert sich mit jedem eigenen Treffer am selben Ziel (Kernidee der Klasse)",
+      "alt": "Angeschlagene Ziele erleiden durch Urteil insgesamt drei statt zwei Urteilswürfel.",
+      "neu": "Angeschlagene Ziele erleiden durch Urteil insgesamt drei Urteilswürfel. Hast du sie in diesem Kampf schon mindestens zweimal selbst mit einem Waffenangriff getroffen, sind es vier."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker: Urteil steigert sich mit jedem eigenen Treffer am selben Ziel (Kernidee der Klasse)",
+      "alt": "Urteilswürfel W10.",
+      "neu": "Urteilswürfel W10. Hast du das Ziel in diesem Kampf schon mindestens dreimal selbst mit einem Waffenangriff getroffen, verursachst du fünf Urteilswürfel."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker: Urteil steigert sich mit jedem eigenen Treffer am selben Ziel (Kernidee der Klasse)",
+      "alt": "schon mindestens dreimal selbst mit einem Waffenangriff getroffen, verursachst du insgesamt vier statt drei Urteilswürfel.",
+      "neu": "schon mindestens viermal selbst mit einem Waffenangriff getroffen, verursachst du insgesamt sechs Urteilswürfel."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker 13: bisher ohne Wirkung (Gegner mit 0 TP macht keinen Gelegenheitsangriff)",
+      "alt": "kannst du dich unmittelbar bis 1,5 m bewegen, ohne Gelegenheitsangriffe von dieser Kreatur auszulösen.",
+      "neu": "kannst du dich unmittelbar bis zur Hälfte deiner Bewegungsrate bewegen, ohne Gelegenheitsangriffe auszulösen."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker 15: einmal pro kurzer Rast wird ein Fehlschlag zum Treffer",
+      "alt": "behandeln eine gewürfelte 1 als 2. Keine weiteren Neuwürfe aus diesem Merkmal.",
+      "neu": "behandeln eine gewürfelte 1 als 2. Zudem einmal pro kurzer oder langer Rast: Verfehlst du ein angeschlagenes Ziel mit einem Waffenangriff, trifft er doch (nicht bei einer natürlichen 1; kein kritischer Treffer)."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Wildgestalt 6: Sprung gibt Vorteil",
+      "alt": "verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung).",
+      "neu": "verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung). Springst du mindestens 3 m und landest neben einem Gegner, hat dein nächster Nahkampfangriff gegen ihn in diesem Zug Vorteil."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Wildgestalt 14: Raubtierflanke 2 Wandelwürfel",
+      "alt": "und Klinge aktiv ist, verursachst du zusätzlich 1W6 Schaden.",
+      "neu": "und Klinge aktiv ist, verursachst du zusätzlich 2 Wandelwürfel Schaden."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mimik 6: durchquerte Kreaturen lösen keine Gelegenheitsangriffe aus",
+      "alt": "schwieriges Gelände bleibt, Gelegenheitsangriffe gelten normal.",
+      "neu": "schwieriges Gelände bleibt. Die durchquerten Kreaturen können gegen dich in diesem Zug keine Gelegenheitsangriffe machen."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mimik 18: Vertrautes Gesicht kehrt nach kurzer Rast zurück",
+      "alt": "bei Erfolg wird nur deine Information nicht offenbart.",
+      "neu": "bei Erfolg wird nur deine Information nicht offenbart. Deine Nutzungen von Vertrautes Gesicht kehren nach jeder kurzen oder langen Rast zurück."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Zersetzer 10/18: derselbe Treffer darf neu befallen",
+      "alt": "darfst du den Befall beenden: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Dieser Treffer kann das Ziel nicht erneut befallen.",
+      "neu": "darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Zersetzer 10/18: derselbe Treffer darf neu befallen",
+      "alt": "verursacht drei Seuchenwürfel statt zwei; weiterhin beendet sie den Befall und verhindert Neuinfektion durch diesen Treffer.",
+      "neu": "verursacht drei Seuchenwürfel statt zwei."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Uralter Hain: Frühling heilt nur bis zur Hälfte der TP; Reichweite vor Stufe 6 geklärt",
+      "alt": "(Bonusaktion, 1 Minute), deine Aura nimmt eine Jahreszeit an: Frühling (Verbündete heilen zu Beginn ihres Zuges CHA-Mod TP)",
+      "neu": "(Bonusaktion, 1 Minute): In 3 m um dich (ab Stufe 6 in deiner Aura) herrscht eine Jahreszeit deiner Wahl: Frühling (Verbündete mit weniger als der Hälfte ihrer TP heilen zu Beginn ihres Zuges CHA-Mod TP, mindestens 1, höchstens bis zur Hälfte)"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mondblut: Vollmond gibt Schaden statt Heilbonus (Zauberer haben keine Heilzauber)",
+      "alt": "Vollmond (+ÜB auf Heilung durch deine Zauber)",
+      "neu": "Vollmond (einmal pro Zug +CHA-Mod gleissender Schaden an einem Ziel, dem einer deiner Zauber Schaden zufügt)"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Chaosgeborener: Nebeneffekt bei 1–2 und mit Wirkung",
+      "alt": "Bei einer 1 tritt ein Nebeneffekt ein (W6): 1 deine Haare leuchten 1 Minute, 2 Schmetterlinge umschwirren dich, 3 du schwebst 1 Runde 30 cm, 4 Teleport 3 m an einen zufälligen Ort, 5 Kreaturen in 3 m erhalten 1W6 temporäre TP, 6 dein nächster Zauber kostet keinen Platz unter Grad 2.",
+      "neu": "Bei einer 1 oder 2 tritt ein Nebeneffekt ein (W6): 1 Funken stieben, jede andere Kreatur in 3 m erleidet 1W6 Feuerschaden, 2 du bist bis zum Beginn deines nächsten Zuges unsichtbar, 3 du schwebst 1 Minute lang bis zu 3 m hoch, 4 Teleport bis 6 m an einen zufälligen freien Ort, 5 du und Kreaturen in 3 m erhalten 1W6 + CHA-Mod temporäre TP, 6 dein nächster Zauber vom Grad 1 oder 2 in diesem Kampf kostet keinen Platz."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Schicksalsspuren: Fäden 1W6, ab Stufe 10 1W10",
+      "alt": "addiert +1W4 zu einem W20-Wurf oder zieht 1W4 ab",
+      "neu": "addiert +1W6 zu einem W20-Wurf oder zieht 1W6 ab"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Schicksalsspuren: Fäden 1W6, ab Stufe 10 1W10",
+      "alt": "Deine Schicksalsfäden verwenden W8 statt W4.",
+      "neu": "Deine Schicksalsfäden verwenden W10 statt W6."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Nachtwind 3: Windstoss ohne Fokuspunkt, einmal pro Zug",
+      "alt": "Triffst du mit einem waffenlosen Schlag, 1 Fokuspunkt: Das Ziel wird 3 m weggestossen",
+      "neu": "Einmal pro Zug, wenn du mit einem waffenlosen Schlag triffst: Das Ziel (höchstens gross) wird 3 m weggestossen"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Fliessendes Wasser 17: Wasserpeitsche ohne Fokuspunkt",
+      "alt": "und Resistenz gegen Kälte- und Wuchtschaden.",
+      "neu": "und Resistenz gegen Kälte- und Wuchtschaden. Wasserpeitsche kostet dich einmal pro Zug keinen Fokuspunkt."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Dämmerpfade: Falle als Bonusaktion in 3 m, ab Stufe 11 4W6",
+      "alt": "Aktion: Lege eine verborgene Falle (1,5-m-Feld, 1 Stunde).",
+      "neu": "Bonusaktion: Lege eine verborgene Falle auf ein freies Feld in 3 m (1,5-m-Feld, 1 Stunde)."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Dämmerpfade: Falle als Bonusaktion in 3 m, ab Stufe 11 4W6",
+      "alt": "oder erleidet 2W6 Stichschaden und ist festgesetzt. ÜB-mal",
+      "neu": "oder erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist festgesetzt. ÜB-mal"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Dämmerpfade 11: Zweiter Schatten auch mit Vorteil",
+      "alt": "Triffst du eine Kreatur, die dich nicht gesehen hat, +2W8 Schaden.",
+      "neu": "Triffst du eine Kreatur, die dich nicht sieht oder gegen die dein Angriff Vorteil hatte, +2W8 Schaden."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Urhäute 10: Klauen 2W6",
+      "alt": "Resistenz dagegen, solange sie anhält.",
+      "neu": "Resistenz dagegen, solange sie anhält. Deine Klauen verursachen 2W6 statt 1W8."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bollwerk 5: Wachthieb",
+      "alt": "",
+      "neu": "[5,\"Wachthieb\",\"Einmal in deinem Zug, wenn du eine von dir herausgeforderte Kreatur mit einer Nahkampfwaffe triffst, verursachst du zusätzlich 1W8 Schaden der Waffe, ab Stufe 11 2W8.\"],"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Gedankenformer 2: Nachhall",
+      "alt": "",
+      "neu": "[2,\"Nachhall\",\"Bonusaktion, wenn du in diesem Zug Gedankenimpuls gewirkt hast. Wähle: Entweder ein weiterer Gedankenimpuls in gleicher Reichweite, dessen Schaden ohne INT-Mod auskommt und der keine weiteren Effekte auslöst. Oder du schiebst eine einverstandene sichtbare Kreatur in 9 m bis zu 3 m weit, ohne Gelegenheitsangriffe auszulösen.\"],"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker 9: dritte Steigerung des Urteils",
+      "alt": "",
+      "neu": "[9,\"Näher am Ende\",\"Hast du ein Ziel in diesem Kampf schon mindestens zweimal selbst mit einem Waffenangriff getroffen, verursacht dein Urteil insgesamt drei Urteilswürfel.\"],"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mimik 10: Vertrautes Gesicht",
+      "alt": "",
+      "neu": "[10,\"Vertrautes Gesicht\",\"Reaktion, ÜB-mal pro langer Rast, wenn dich eine Kreatur angreift, die dich sieht (vor dem Wurf): Du trägst für einen Wimpernschlag das Gesicht von jemandem, den sie kennt. Der Angriff hat Nachteil.\"],"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Fadenlenker: Fadenschlag 1W10, ab Stufe 13 1W12",
+      "alt": "(l>=13?'1W10':'1W8')+' + INT-Mod'",
+      "neu": "(l>=13?'1W12':'1W10')+' + INT-Mod'"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mykori: Sporenwolke höchstens zwei Kreaturen",
+      "alt": "Kreaturen deiner Wahl in 3 m machen einen KON-Rettungswurf (SG ' + (8 + c.mod.con + c.pb) + ') oder sind",
+      "neu": "Bis zu zwei Kreaturen deiner Wahl in 3 m machen einen KON-Rettungswurf (SG ' + (8 + c.mod.con + c.pb) + ') oder sind"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Oculi: Vorausblick 1W6, ÜB-mal pro langer Rast, auch für verfehlte Angriffe",
+      "alt": "Reaktion, 1× pro kurzer oder langer Rast: Nach einem eigenen misslungenen Rettungswurf addiere 1W4 zum Ergebnis. Kein Neuwurf, nicht für Proben oder Angriffe.",
+      "neu": "Reaktion, ÜB-mal pro langer Rast: Nach einem eigenen misslungenen Rettungswurf oder verfehlten Angriff addiere 1W6 zum Ergebnis. Kein Neuwurf, nicht für Proben."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Oculi: Vorausblick 1W6, ÜB-mal pro langer Rast, auch für verfehlte Angriffe",
+      "alt": "HX_R('hxs_fore','Vorausblick',1,'short')",
+      "neu": "HX_R('hxs_fore','Vorausblick',c.pb)"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Brachar: Vierarmiger Griff",
+      "alt": "und keine zusätzlichen Angriffe, Haltegriffe, Aktionen, Bonusaktionen oder Reaktionen ermöglichen.",
+      "neu": "und ausser Vierarmiger Griff und Vierarmige Parade keine zusätzlichen Angriffe, Haltegriffe, Aktionen, Bonusaktionen oder Reaktionen ermöglichen."
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Mimik 10: Vertrautes Gesicht (Zähler)",
+      "alt": "l=>l>=14?[HX_R('hxf_trug','Trugwechsel',1,'short')]:[]",
+      "neu": "(l,c)=>(l>=10?[HX_R('hxf_face','Vertrautes Gesicht',c.pb,l>=18?'short':'long')]:[]).concat(l>=14?[HX_R('hxf_trug','Trugwechsel',1,'short')]:[])"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bastion: Feste Stellung (Zähler)",
+      "alt": "HX_R('hxg_bastion','Feste Stellung',l>=18?2:1,'short')",
+      "neu": "HX_R('hxg_bastion','Feste Stellung',l>=18?3:2,'short')"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker: Tabelle zeigt das steigende Urteil",
+      "alt": "['Urteil',l>=11?'1 Würfel; angeschlagen +2 Würfel':'1 Würfel; angeschlagen +1 Würfel']",
+      "neu": "['Urteil am selben Ziel',hxJudgeSteps(l).map((n,i,a)=>(i===a.length-1?'ab ':'')+(i+1)+'. Treffer '+n+'W'+HX_DIE(l)).join(' · ')]"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Brachar: Vierarmiger Griff",
+      "alt": "",
+      "neu": ", [\\\"Vierarmiger Griff\\\", \\\"Bonusaktion, wenn du in deinem Zug eine Kreatur (höchstens eine Grössenkategorie grösser) mit einem Nahkampfangriff getroffen hast und eine zusätzliche Hand frei ist: Sie macht einen STÄ- oder GES-Rettungswurf (sie wählt) gegen den SG deiner waffenlosen Schläge. Misslingt er, packst du sie mit den zusätzlichen Armen. Verbraucht eine Nutzung von Vierarmige Parade.\\\"]"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Hainhüter: Wurzelgriff",
+      "alt": "",
+      "neu": ",['Wurzelgriff','Bonusaktion, ÜB-mal pro langer Rast: Wurzeln brechen aus dem Boden und schlingen sich um eine Kreatur in 3 m, die auf festem Boden steht. STÄ-Rettungswurf (SG '+(8+c.pb+c.mod.con)+') oder ihre Bewegungsrate beträgt 0 bis zum Beginn deines nächsten Zuges.']"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Hainhüter: Wurzelgriff (Zähler)",
+      "alt": "",
+      "neu": ",HX_R('hxs_grip','Wurzelgriff',c.pb)"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Golem aus Lehm: Langer Arm",
+      "alt": "return common.concat([v])",
+      "neu": "return common.concat([v],k==='ceramic'||k==='forged'?[]:[['Langer Arm','Bonusaktion, ÜB-mal pro langer Rast: Du ziehst deinen Arm in die Länge wie frischen Ton auf der Drehscheibe. Bis zum Ende deines Zuges reichen deine Nahkampfangriffe 3 m weiter.']])"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Golem aus Lehm: Langer Arm (Zähler)",
+      "alt": "c=>[c.char.speciesChoice==='ceramic'?HX_R('hxsp_naht','Goldene Naht',c.pb):c.char.speciesChoice==='forged'?HX_R('hxsp_gefu','Stabiles Gefüge',c.pb):HX_R('hxsp_ton','Formbarer Ton',1,'short')]",
+      "neu": "c=>c.char.speciesChoice==='ceramic'?[HX_R('hxsp_naht','Goldene Naht',c.pb)]:c.char.speciesChoice==='forged'?[HX_R('hxsp_gefu','Stabiles Gefüge',c.pb)]:[HX_R('hxsp_ton','Formbarer Ton',1,'short'),HX_R('hxsp_arm','Langer Arm',c.pb)]"
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker 15: Zähler Letzter Widerstand (Feld steht weiter vorn)",
+      "alt": "Kein automatisches Töten.\"]],",
+      "neu": "Kein automatisches Töten.\"]],\"res\":\"(l,c)=>{const r=r0?r0(l,c):[];const e=(c.classes||[]).find(x=>x.id===id);const sub=l>=3&&e&&C.subs.find(s=>s.id===e.m.sub);return sub&&sub.res?r.concat(sub.res(l,c)):r;}\","
+    },
+    {
+      "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Vollstrecker 15: Zähler Letzter Widerstand (Feld steht weiter vorn, zweiter Teil)",
+      "alt": "nderen Kritschwellen (nutze die bessere).\"],[18,\"Präzision der Meister\",\"Deine Nutzungen von Henkersschlag kehren nach jeder kurzen oder langen Rast zurück.\"]],\"res\":\"(l,c)=>{const r=r0?r0(l,c):[];const e=(c.classes||[]).find(x=>x.id===id);const sub=l>=3&&e&&C.subs.find(s=>s.id===e.m.sub);return sub&&sub.res?r.concat(sub.res(l,c)):r;}\",\"startEquipment\":[\"Schuppenpanzer\",\"Langschwert, Kurzbogen, 20 Pfeile, Entdeckerausrüstung\",\"120 GM\"],\"subs\":[",
+      "neu": "nderen Kritschwellen (nutze die bessere).\"],[18,\"Präzision der Meister\",\"Deine Nutzungen von Henkersschlag kehren nach jeder kurzen oder langen Rast zurück.\"]],\"startEquipment\":[\"Schuppenpanzer\",\"Langschwert, Kurzbogen, 20 Pfeile, Entdeckerausrüstung\",\"120 GM\"],\"subs\":["
+    },
+    {
       "grund": "PO 7.12. (Grossrunde R3-07): nur Text, keine Mechanik – «Umwerfen» als Effekt erklärt (liegend), Zustand kleingeschrieben (Unverrückbar)",
       "alt": "\"Unverrückbar\",\"Du und Verbündete in 3 m habt Vorteil auf Rettungswürfe gegen verängstigt und gegen Umwerfen oder Verschieben.\"",
       "neu": "\"Unverrückbar\",\"Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Effekte, die euch umwerfen (liegend) oder verschieben.\""

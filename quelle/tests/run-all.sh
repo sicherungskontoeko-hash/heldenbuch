@@ -273,6 +273,7 @@ run "Nutzertest 24.12.: taube Leitung, Rettungswurf und Name der SL (nutzertest-
 run "Regelprüfung 24.12. nach SRD 5.2.1: Niederstrecken, Nahkampfzauber, Schadensart an die SL, Resistenz und Ausweichen (regelpruefung.test.js)" node tests/regelpruefung.test.js
 run "Nutzertest 24.12., zweiter Durchgang: SL-Anfragen, Handauflegen, Verhexen, Anrufungen, Druide, Waldläufer (nutzertest-klassen.test.js)" node tests/nutzertest-klassen.test.js
 run "Nutzertest 25.12., fünfter Durchgang: Trefferabfrage, Arkanum, RK, SL-Karte, eigene Klassen, Resistenzen (nutzertest-eigene.test.js)" node tests/nutzertest-eigene.test.js
+run "Umbau 25.12.: eigene Klassen, Unterklassen und Völker, Vollstrecker (klassen-umbau.test.js)" node tests/klassen-umbau.test.js
 run "Vereinfachungen V1 bis V7 (vereinfachungen.test.js)" node tests/vereinfachungen.test.js
 run "ChatGPT-Audit 8.12.: Mitteilungen ohne Würfelfreigabe, Ziel-ID, Abfangen, offene Treffer, Export, Wurf verbessern (audit-gpt.test.js)" node tests/audit-gpt.test.js
 run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche Namen, offene Wahlen im Export (grosstest2-fixes.test.js)" node tests/grosstest2-fixes.test.js

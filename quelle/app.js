@@ -701,6 +701,11 @@ function normChar(c) {
   c.misc = Object.assign(d.misc, c.misc && typeof c.misc === 'object' ? c.misc : {});
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
+  if (
+    c.play.hxHits !== undefined &&
+    (typeof c.play.hxHits?.f !== 'string' || !c.play.hxHits.t || typeof c.play.hxHits.t !== 'object')
+  )
+    delete c.play.hxHits;
   /* Wandelgestalt ist nur ein Zug-Zustand */ hxFormsClean(c);
   if (c.rolled !== undefined && !abilRolled(c)) delete c.rolled;
   if (c.story !== undefined && typeof storyClean === 'function') c.story = storyClean(c.story); /* PO 8.12. */
@@ -1379,6 +1384,7 @@ function weaponAttack(ch, i, o = {}) {
     ownAtAttack: !offTurn(),
     toothStageAtAttack: hungryToothStage(ch, c, a)
   });
+  hxJudgePick(ch, c, a, S.dp);
   const pending = S.dp;
   setTimeout(() => {
     if (S.dp === pending && damagePendingOK(pending, ch)) {
@@ -1464,7 +1470,7 @@ function dpStamp(d) {
   d.ui = ++dpUiSeq;
   document
     .querySelectorAll(
-      '#prompt [data-act^="dp"],#prompt [data-act="hxEdge"],#prompt #hxJudgment,#prompt #hxBlightHit,#prompt #hxBlightMode,#prompt #hxFastMode'
+      '#prompt [data-act^="dp"],#prompt [data-act="hxEdge"],#prompt [data-act="hxSure"],#prompt #hxJudgment,#prompt #hxBlightHit,#prompt #hxBlightMode,#prompt #hxFastMode'
     )
     .forEach((b) => (b.dataset.dp = String(d.ui)));
 }
@@ -1520,12 +1526,75 @@ function hxEdgeApply(ch, token) {
   renderDmgPrompt();
   return true;
 }
+/* Vollstrecker (PO 25.12.): die App zählt die eigenen Waffentreffer je Ziel in diesem Kampf und wählt das passende Urteil vor */
+function hxHits(ch, key) {
+  const h = ch.play.hxHits;
+  if (!key || !onlineFight()) return null;
+  return h && h.f === S.combat.id ? Math.max(0, +h.t?.[key] || 0) : 0;
+}
+function hxHitAdd(ch, c, a, key) {
+  if (!key || a.idx === undefined || !c.lv('hxexec') || !onlineFight()) return;
+  const n = hxHits(ch, key) + 1,
+    old = ch.play.hxHits?.f === S.combat.id ? ch.play.hxHits.t : {};
+  ch.play.hxHits = { f: S.combat.id, t: { ...old, [key]: n } };
+}
+function hxJudgeKey(ch, c, key) {
+  const n = hxHits(ch, key);
+  return n === null ? '' : HX_JUDGE_KEYS[Math.min(n, hxJudgeSteps(c.lv('hxexec')).length - 1)];
+}
+function hxJudgePick(ch, c, a, d) {
+  const x = c.lv('hxexec') && !d.fumble && c.dmgExtras.find((y) => y.k === hxJudgeKey(ch, c, d.tgt));
+  if (x && hxExtraEligible(x, a, ch, d) && !dpOnceUsed(d, ch, 'xd_hxexec')) d.xd.push(x.k);
+}
+/* Letzter Widerstand (Vollstrecker 15): Fehlschlag gegen ein angeschlagenes Ziel zählt als Treffer, kein kritischer */
+function hxSureOK(ch, c, d) {
+  const r = c.res.find((x) => x.k === 'hxe_sure'),
+    u = r ? validResUsed(ch.play, r.k, r.max) : null;
+  return !!(
+    d &&
+    r &&
+    u !== null &&
+    u < r.max &&
+    dpSameTurn(d, ch) &&
+    d.cid === ch.id &&
+    d.a?.idx !== undefined &&
+    !canAct(ch) &&
+    !d.fumble &&
+    !d.crit &&
+    !d.hxSure &&
+    hxHits(ch, d.tgt) !== 0 &&
+    d.attackRoll?.token
+  );
+}
+function hxSureApply(ch, token) {
+  const d = S.dp;
+  if (
+    !ch ||
+    ch !== cur() ||
+    !d ||
+    !damagePendingOK(d, ch) ||
+    !promptOpen() ||
+    String(d.attackRoll?.token) !== String(token)
+  )
+    return false;
+  const c = derive(ch, S.hb);
+  if (!hxSureOK(ch, c, d)) return false;
+  if (
+    !hxHits(ch, d.tgt) &&
+    !window.confirm('Letzter Widerstand: Ist das verfehlte Ziel angeschlagen?\n' + hxBloodyHint(c))
+  )
+    return false;
+  ch.play.res.hxe_sure = (+ch.play.res.hxe_sure || 0) + 1;
+  d.hxSure = true;
+  tLog('Letzter Widerstand', 'Der verfehlte Angriff trifft doch (kein kritischer Treffer).');
+  commitChar(ch, false);
+  renderDmgPrompt();
+  return true;
+}
 function hxJudgmentChoices(ch, c, a, d) {
   const l = c.lv('hxexec'),
     sub = c.subOf('hxexec'),
-    x = (c.dmgExtras || []).find(
-      (y) => ['hx_exec_blood', 'hx_exec_quarter'].includes(y.k) && (d.xd || []).includes(y.k)
-    );
+    x = (c.dmgExtras || []).find((y) => hxWounded(y.k) && (d.xd || []).includes(y.k));
   if (!x || !hxExtraEligible(x, a, ch, d) || onceUsed(ch, 'xd_hxexec') || d.fumble) return [];
   const out = [];
   const r = c.res.find((y) => y.k === 'hxe_swing'),
@@ -1698,8 +1767,10 @@ function renderDmgPrompt() {
           )
           .join('')
     );
+  /* Vollstrecker: hat die App schon Treffer an diesem Ziel gezählt, steht nur das passende Urteil da */
+  const judge = hxHits(ch, d.tgt) ? hxJudgeKey(ch, c, d.tgt) : '';
   (c.dmgExtras || [])
-    .filter((x) => hxExtraEligible(x, a, ch, d))
+    .filter((x) => hxExtraEligible(x, a, ch, d) && (!judge || x.hxGroup !== 'hxexec' || x.k === judge))
     .forEach((x) => {
       const r = x.res && c.res.find((y) => y.k === x.res);
       const left = r ? r.max - (+P.res[x.res] || 0) : 1;
@@ -1815,7 +1886,9 @@ function renderDmgPrompt() {
           : 'Alle Schadenswürfel werden verdoppelt.'
         : d.fumble
           ? 'Eine natürliche 1 verfehlt immer.'
-          : 'Trifft das die RK des Ziels? ' + slTag() + '') +
+          : d.hxSure
+            ? 'Letzter Widerstand: Der Angriff trifft.'
+            : 'Trifft das die RK des Ziels? ' + slTag() + '') +
       (fx.length ? ' Automatisch dabei: ' + fx.join(', ') + '.' : '') +
       '</p>' +
       (opts.length ? '<div class="chips">' + opts.join('') + '</div>' : '') +
@@ -1824,6 +1897,11 @@ function renderDmgPrompt() {
         ? '<button class="btn sm ghost" data-act="hxEdge" data-arg="' +
           d.attackRoll.token +
           '">Scharfe Kante: +1 bei Fehlschlag (SL)</button>'
+        : '') +
+      (hxSureOK(ch, c, d)
+        ? '<button class="btn sm ghost" data-act="hxSure" data-arg="' +
+          d.attackRoll.token +
+          '">Verfehlt? Letzter Widerstand: trifft doch (1×)</button>'
         : '') +
       smite +
       (late
@@ -1868,7 +1946,7 @@ function dmgRoll(ch) {
     return;
   const blight =
     !late &&
-    !['decay', 'sticky', 'weak_move', 'weak_react', 'weak_both'].includes(blightMode) &&
+    !['sticky', 'weak_move', 'weak_react', 'weak_both'].includes(blightMode) &&
     (!!$('#hxBlightHit')?.checked || !!fast) &&
     hxBlightHitOK(ch, c, a, d) &&
     window.confirm('SL: Befall auf das Ziel legen?\nNur bei einem lebenden Feind, der den Treffer überlebt.');
@@ -2049,7 +2127,7 @@ function dmgRoll(ch) {
   r.total = Math.max(r.real ? 0 : toothAmount, r.total);
   once.forEach((k) => dpOnceMark(d, ch, k));
   if (
-    ['hx_exec_blood', 'hx_exec_quarter'].includes(hxJudged) &&
+    hxWounded(hxJudged) &&
     c.lv('hxexec') >= 6 &&
     c.subOf('hxexec') === 'headsman' &&
     !dpOnceUsed(d, ch, 'hx_steadfast')
@@ -2125,6 +2203,7 @@ function dmgRoll(ch) {
     sendType = '';
   } else if (split) sendType = '';
   if (fastEligible) ch.play.hxFast.ready = false;
+  hxHitAdd(ch, c, a, d.tgt);
   S.dp = null;
   commit();
   const follow =
@@ -2154,6 +2233,10 @@ function dmgRoll(ch) {
       a.name + ': ' + r.total + ' Schaden',
       (k) => {
         d.tgt = k;
+        if (k && c.lv('hxexec')) {
+          hxHitAdd(ch, c, a, k);
+          commitChar(ch, false);
+        }
         /* NT-12 (Nutzertest 24.12.): Schwächen, Verlangsamen, Bedrängen und Umwerfen brauchen das eben gewählte Ziel */
         if (k && !late && dpSameTurn(d, ch) && ['sap', 'slow', 'vex', 'topple'].includes(a.mastery)) {
           mast = masteryHit(ch, c, a, d);
@@ -13883,6 +13966,7 @@ document.addEventListener('click', (ev) => {
       );
     },
     hxEdge: () => hxEdgeApply(ch, arg),
+    hxSure: () => hxSureApply(ch, arg),
     dpRoll: () => dmgRoll(ch),
     saHit: () => {
       if (saButtonOK(t, 'result')) saHit();
@@ -14006,7 +14090,7 @@ document.addEventListener('click', (ev) => {
       render();
     }
   };
-  if ((act.startsWith('dp') || act === 'hxEdge') && !dpButtonOK(t, ch)) {
+  if ((act.startsWith('dp') || act === 'hxEdge' || act === 'hxSure') && !dpButtonOK(t, ch)) {
     ev.preventDefault();
     return;
   }
