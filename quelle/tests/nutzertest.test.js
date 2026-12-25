@@ -111,9 +111,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await until(P, () => S.combat?.turn === 'p:' + UID, 8000);
   const ds = await P.evaluate(() => { const ch = cur(); const hp = ch.play.hp; ch.play.hp = 0; ch.play.stable = false; ch.play.dead = false; turnSt(ch).ds = false; window.__cf = 0; window.confirm = () => (window.__cf++, false); const turn0 = S.combat.turn; const b = document.createElement('button'); b.dataset.act = 'turnEnd'; document.body.appendChild(b); b.click(); b.remove(); const r = { cf: window.__cf, same: S.combat.turn === turn0 }; ch.play.hp = hp; commit(false); return r; });
   T('Bei 0 TP: «Zug beenden» fragt nach dem Todesrettungswurf, «Nein» bleibt am Zug', ds.cf >= 1 && ds.same, ds);
-  /* 14: Durchspalten bietet nur andere, lebende Gegner an */
-  const clv = await P.evaluate((ids) => { const ch = cur(); const r = masteryHit(ch, derive(ch, S.hb), { mastery: 'cleave', melee: true, name: 'Test' }, { i: 0, tgt: 'n:' + ids[1] }); const h = r.prompt || ''; return { other: h.includes('data-tgt="n:' + ids[0]) || h.includes('data-tgt="n:' + ids[1]), any: /data-act="cleave"/.test(h) || /Kein weiteres Ziel/.test(h), h: h.slice(0, 300) }; }, ids);
-  T('Durchspalten: weder erstes noch besiegtes Ziel wählbar', !clv.other && clv.any, clv);
+  /* 14: Durchspalten bietet nur andere, lebende Gegner an; ohne zweites Ziel kein leeres Fenster (NT-76, 25.12.) */
+  const clv = await P.evaluate((ids) => { const ch = cur(); const go = () => masteryHit(ch, derive(ch, S.hb), { mastery: 'cleave', melee: true, name: 'Test' }, { i: 0, tgt: 'n:' + ids[1] }).prompt || ''; const has = (h, id) => h.includes('data-tgt="n:' + id); const tot = go(); const c0 = S.combat; S.combat = Object.assign({}, c0, { npcs: c0.npcs.map((n) => (n.id === ids[0] ? Object.assign({}, n, { hp: 1, hpMax: 7, v: 3 }) : n)) }); const leb = go(); S.combat = c0; return { erstes: has(tot, ids[1]) || has(leb, ids[1]), besiegt: has(tot, ids[0]), lebt: has(leb, ids[0]), tot: tot.slice(0, 200), leb: leb.slice(0, 300) }; }, ids);
+  T('Durchspalten: weder erstes noch besiegtes Ziel wählbar', !clv.erstes && !clv.besiegt, clv);
+  T('Durchspalten: lebendes zweites Ziel wird angeboten, ohne eines kein Fenster', clv.lebt && !clv.tot, clv);
   /* 15: Skelett verwundbar gegen Wucht – Hinweis und Vorschlag «Doppelt» */
   const sk = await SL.evaluate(() => ({ w: npcDmgMod('skeleton', 'Wucht'), h: npcDmgMod('skeleton', 'Hieb').sug }));
   T('Skelett: Wucht → Doppelt vorgeschlagen, Hieb → Voll', sk.w.sug === '2' && sk.w.cl.length === 1 && sk.h === '1', sk);
