@@ -2,6 +2,11 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «Fehler klar beheben»): Bollwerk Letzter Halt gilt auch für Rettender Zug, sonst war die Stufe bei der Lebenswacht leer.",
+      "alt": "Wenn du durch Abfangen auf 0 TP fallen",
+      "neu": "Wenn du durch Abfangen oder Rettender Zug auf 0 TP fallen"
+    },
+    {
       "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Maschinist, Schwarm: Formation mit zwei statt drei Drohnen (mit Überladenen Geschossen sonst zu stark)",
       "alt": "Mit einer Bonusaktion greifen bis zu drei Drohnen an (je ein Angriff).",
       "neu": "Mit einer Bonusaktion greifen bis zu zwei Drohnen an (je ein Angriff)."

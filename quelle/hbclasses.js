@@ -367,7 +367,7 @@ const HX_CLASSES = {
  [9,'Weckruf','Herausforderung hat Reichweite 9 m.'],
  [11,'Doppelwacht','Du darfst mit derselben Bonusaktion zwei verschiedene Kreaturen herausfordern; jede würfelt separat. Beide Bindungen enden zum Beginn deines nächsten Zuges.'],
  [13,'Wachablösung','Reaktion, wenn ein Verbündeter in 3 m von dir getroffen wird und du den Angreifer siehst: Abfangen darf nun auch auf 3 m eingesetzt werden.'],
- [15,'Letzter Halt','Wenn du durch Abfangen auf 0 TP fallen würdest, ohne sofort zu sterben, bleibst du stattdessen auf 1 TP. 1× pro langer Rast.'],
+ [15,'Letzter Halt','Wenn du durch Abfangen oder Rettender Zug auf 0 TP fallen würdest, ohne sofort zu sterben, bleibst du stattdessen auf 1 TP. 1× pro langer Rast.'],
  [17,'Unerschütterliche Wacht','Abfangwürfel W10.'],
  [20,'Unbeugsame Wacht','Einmal pro eigener Herausforderungs-Bonusaktion darfst du bei einer Kreatur, die ihren Rettungswurf besteht, einen neuen Rettungswurf verlangen. Sie verwendet das zweite Ergebnis. Abfangen reduziert beim Verbündeten zusätzlich 1W6 Schaden; die Hälfte des tatsächlich verhinderten Schadens trifft weiterhin dich.']],
  res:l=>l>=15?[HX_R('hxg_hold','Letzter Halt')]:[],

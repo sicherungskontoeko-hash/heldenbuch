@@ -99,11 +99,7 @@ function hxBlightMark(ch, c, key, mode = '', cause = null) {
     return false;
   const own = hxBlightOwn(),
     existing = own.find((e) => e.tgt === key),
-    limit = step(2, [
-      [5, 3],
-      [11, 4],
-      [17, 5]
-    ])(c.lv('hxblight'));
+    limit = hxBlightLimit(c.lv('hxblight'));
   let remove = null;
   if (!existing && own.length >= limit) {
     remove = own.slice().sort((a, b) => (a.t || 0) - (b.t || 0) || String(a.id).localeCompare(String(b.id)))[0];
@@ -1396,15 +1392,17 @@ Object.assign(XA, {
         kind: 'save:' + r.ab,
         noBoost: true
       });
-    const ok = typeof total === 'number' && total >= r.dc;
-    setTimeout(
-      () => {
-        remPending.delete(key);
-        if (remResolve(camp, cid, a, ok))
-          bannerToast(ok ? 'Geschafft!' : 'Misslungen', r.name + (ok ? ' endet.' : ' wirkt weiter.'));
-      },
-      Math.max(900, rollHoldMs())
-    );
+    saveSecond(ch, total, r.dc, (n) => {
+      const ok = typeof n === 'number' && n >= r.dc;
+      setTimeout(
+        () => {
+          remPending.delete(key);
+          if (remResolve(camp, cid, a, ok))
+            bannerToast(ok ? 'Geschafft!' : 'Misslungen', r.name + (ok ? ' endet.' : ' wirkt weiter.'));
+        },
+        Math.max(900, rollHoldMs())
+      );
+    });
   },
   remNpcRoll: (t, a) => {
     const r = remList().find((x) => x.id === a);

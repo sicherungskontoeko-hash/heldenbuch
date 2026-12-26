@@ -488,6 +488,57 @@ const FEAT_ACTIONS = [
     run: (ch, c) => wsPrompt(ch, c)
   },
   {
+    id: 'urhaut',
+    n: 'Urhaut',
+    cost: 'b',
+    res: 'ws',
+    when: (c) => c.lv('dru') >= 3 && c.subOf('dru') === 'urhaut' && !c.char.play.fx?.urhaut && !c.char.play.ws,
+    sub: (c) =>
+      '10 Minuten: RK mindestens ' +
+      (13 + c.mod.wis) +
+      ', Klauen ' +
+      (c.lv('dru') >= 10 ? '2W6' : '1W8') +
+      ' + WEI, +3 m',
+    run: (ch, c) => {
+      fxSet(ch.play, 'urhaut', true);
+      tLog('Urhaut', '10 Minuten tierische Merkmale. Du kannst weiter zaubern.');
+      if (c.lv('dru') >= 10)
+        orbPrompt(
+          '<div class="pr"><b>Zähes Fell</b><p>Gegen welche Schadensart bist du in der Urhaut resistent?</p><div class="chips">' +
+            URHAUT_DT.map(
+              (d) => '<button class="btn sm" data-act="urhautRes" data-arg="' + d + '">' + d + '</button>'
+            ).join('') +
+            '</div></div>',
+          { noRoll: true }
+        );
+    }
+  },
+  {
+    id: 'urhautoff',
+    n: 'Urhaut beenden',
+    cost: 'f',
+    when: (c) => !!c.char.play.fx?.urhaut,
+    run: (ch) => {
+      fxSet(ch.play, 'urhaut', false);
+      fxSet(ch.play, 'urbestie', false);
+      tLog('Urhaut', 'beendet.');
+    }
+  },
+  {
+    id: 'urbestie',
+    n: 'Urbestie',
+    cost: 'f',
+    active: true,
+    res: 'urbestie',
+    when: (c) =>
+      c.lv('dru') >= 14 && c.subOf('dru') === 'urhaut' && !!c.char.play.fx?.urhaut && !c.char.play.fx?.urbestie,
+    sub: '1 Minute: gross, Klauen mit 3 m Reichweite und +2W8',
+    run: (ch) => {
+      fxSet(ch.play, 'urbestie', true);
+      tLog('Urbestie', '1 Minute lang bist du gross, deine Klauen reichen 3 m und verursachen +2W8 Schaden.');
+    }
+  },
+  {
     id: 'wsreclaim',
     n: 'Wildes Wiederaufleben – Tiergestalt zurück',
     cost: 'f',
@@ -1349,6 +1400,26 @@ const FEAT_ACTIONS = [
     run: (ch, c) => tLog('Crescendo', 'Angriff gegen bis zu drei Kreaturen, je +3W6 Schall bei Treffer.')
   },
   {
+    id: 'xgezeiten',
+    n: 'Gezeitenschub',
+    cost: 'a',
+    res: 'cd',
+    when: (c) => c.lv('cle') >= 3 && c.subOf('cle') === 'tide',
+    check: hxBusy,
+    sub: (c) => 'STÄ-RW SG ' + c.spell.dc + ' · 2W8+' + c.lv('cle') + ' Wucht, halb',
+    run: (ch, c) =>
+      saveDmg({
+        label: 'Gezeitenschub',
+        expr: '2W8+' + c.lv('cle'),
+        ab: 'STÄ',
+        dc: c.spell.dc,
+        half: true,
+        type: 'Wucht',
+        areaMax: 25,
+        tail: 'Kreaturen deiner Wahl in 9 m; bei Misserfolg 3 m verschoben (SL).'
+      })
+  },
+  {
     id: 'xkrone',
     n: 'Donnerkrone',
     cost: 'b',
@@ -1434,6 +1505,55 @@ const FEAT_ACTIONS = [
     res: 'arkan',
     when: (c) => c.lv('fig') >= 3 && c.subOf('fig') === 'arkanklinge',
     run: (ch, c) => tLog('Zeichen der Schneide', '1 Minute: +1W6 Energie pro Treffer (im Trefferdialog wählbar).')
+  },
+  ...[
+    ['pull', 'ziehen'],
+    ['prone', 'umwerfen']
+  ].map(([k, n]) => ({
+    id: 'xpeitsche_' + k,
+    n: 'Wasserpeitsche – ' + n,
+    cost: 'f',
+    active: true,
+    when: (c) =>
+      c.lv('mon') >= 3 && c.subOf('mon') === 'water' && (hxWhipFree(c.char, c) || hxResLeft(c.char, c, 'focus') > 0),
+    check: (ch, c) => {
+      const t = turnSt(ch);
+      return (
+        hxBusy() ||
+        (offTurn() ? 'Nur in deinem Zug.' : null) ||
+        (inFight(ch) && tLeft(ch, 'a') <= 0 && !(t.atk > 0 && t.atk < c.attacksPer) ? 'Kein Angriff mehr übrig.' : null)
+      );
+    },
+    sub: (c) =>
+      (hxWhipFree(c.char, c) ? 'ohne Kosten' : '1 Fokuspunkt') +
+      ' · waffenloser Schlag bis 9 m, bei Treffer STÄ-RW SG ' +
+      (8 + c.pb + c.mod.wis),
+    run: (ch, c) => {
+      if (hxWhipFree(ch, c)) onceMark(ch, 'whip');
+      else ch.play.res.focus = (+ch.play.res.focus || 0) + 1;
+      weaponAttack(ch, 0, { whip: k });
+    }
+  })),
+  {
+    id: 'xstrudel',
+    n: 'Strudel',
+    cost: 'a',
+    res: 'focus',
+    resN: 2,
+    when: (c) => c.lv('mon') >= 11 && c.subOf('mon') === 'water',
+    check: hxBusy,
+    sub: (c) => '2 Fokus · STÄ-RW SG ' + (8 + c.pb + c.mod.wis) + ' · 4W10 Wucht, halb',
+    run: (ch, c) =>
+      saveDmg({
+        label: 'Strudel',
+        expr: '4W10',
+        ab: 'STÄ',
+        dc: 8 + c.pb + c.mod.wis,
+        half: true,
+        type: 'Wucht',
+        areaMax: 25,
+        tail: 'Kreaturen in 3 m; bei Misserfolg festgesetzt bis zum Ende deines nächsten Zuges (SL).'
+      })
   },
   {
     id: 'xnwind',
@@ -1702,15 +1822,39 @@ const FEAT_ACTIONS = [
     run: (ch, c) => tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)')
   }
 ];
+/* Zähes Fell: jede Schadensart ausser psychisch und Energie */
+const URHAUT_DT = [
+  'Wucht',
+  'Stich',
+  'Hieb',
+  'Feuer',
+  'Kälte',
+  'Blitz',
+  'Säure',
+  'Gift',
+  'Schall',
+  'Nekrotisch',
+  'Gleissend'
+];
+XA.urhautRes = (t, a, p, ch) => {
+  if (!ch?.play?.fx?.urhaut || !URHAUT_DT.includes(a)) return;
+  ch.play.fx.urhaut = a;
+  orbPrompt('');
+  tLog('Zähes Fell', 'Resistenz gegen ' + a + ', solange die Urhaut anhält.');
+  commitChar(ch);
+};
 /* Läuft schon eine Auswertung? Dann kommt die Fähigkeit danach */
 function hxBusy() {
   return S.sa || S.dp || S.sc || S.sv ? 'Schliesse zuerst den laufenden Dialog ab.' : null;
 }
-function hxDrones(ch, c) {
-  const r = c.res.find((x) => x.k === 'drohnen'),
+function hxResLeft(ch, c, k) {
+  const r = c.res.find((x) => x.k === k),
     u = r ? validResUsed(ch.play, r.k, r.max) : null;
   return u === null ? 0 : r.max - u;
 }
+const hxDrones = (ch, c) => hxResLeft(ch, c, 'drohnen');
+/* Fliessendes Wasser 17: einmal pro Zug kostet die Wasserpeitsche nichts */
+const hxWhipFree = (ch, c) => c.lv('mon') >= 17 && !onceUsed(ch, 'whip');
 /* [id, Name, Kosten, Kurzzeile, Erklärung (ⓘ im Aktionsmenü, Rückmeldung 1.12.)] */
 const STD_ACTIONS = [
   [
@@ -2551,6 +2695,10 @@ function turnExtras(c, slim) {
     aim: 'Ruhiges Zielen',
     innate: 'Angeborene Zauberei',
     rksturm: 'Runensturm · Runenklinge mit drei Würfeln',
+    rktitan: 'Titanenrune · einmal pro Zug +1 Runenwürfel',
+    hxFace: 'Gestohlener Augenblick · Vorteil auf den nächsten Angriff',
+    urhaut: 'Urhaut · Klauen und dickes Fell',
+    urbestie: 'Urbestie · Klauen +2W8, Reichweite 3 m',
     wings: 'Drachenflügel · Flug 18 m (SL)',
     sacred: 'Heilige Waffe',
     bless: 'Segnen',
@@ -3206,7 +3354,11 @@ function hxGuardToHtml() {
   );
 }
 function hxGuardAsk(ch, c, save) {
-  if (!hxGuardReady(ch, c, save) || attackBusy(ch) || promptOpen()) return false;
+  if (!hxGuardReady(ch, c, save)) return false;
+  if (attackBusy(ch) || promptOpen()) {
+    bannerToast('Erst die offene Abfrage', 'Trage deinen eigenen Treffer ein, danach geht das Abfangen.');
+    return false;
+  }
   const l = c.lv('hxguard'),
     name = save ? 'Rettender Zug' : 'Abfangen',
     range = save ? '3' : l >= 18 && c.subOf('hxguard') === 'protector' ? '4,5' : l >= 13 ? '3' : '1,5';
@@ -3221,7 +3373,7 @@ function hxGuardAsk(ch, c, save) {
   const o = (S.hxGuardPend = { ...resolutionRef(ch), save });
   const desc = save
     ? 'Der Verbündete bleibt auf 1 TP. Du erleidest 2W10 unveränderlichen Schaden.'
-    : 'Gib die Schadenspunkte an, die ohne Abfangen tatsächlich beim Verbündeten anfallen würden. Die App berechnet die Reduktion und deine Schadensübernahme.';
+    : 'Gib den vollen Schaden des Angriffs an, so wie die SL ihn nennt. Eine Resistenz rechnet dein Verbündeter danach selbst ab. Die App berechnet die Reduktion und deine Schadensübernahme.';
   orbPrompt(
     '<div class="pr resolution-card hx-guard"><b>' +
       name +

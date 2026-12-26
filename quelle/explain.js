@@ -220,7 +220,8 @@ function applyBoost(ch, k, where, token, rev) {
   if (!boostOptionOK(r, x, where === 'atk' && S.dp.fumble)) return false;
   const needsFail = ['tmind', 'peerless', 'indom', 'dsurv', 'stroke', 'hxscreen', 'hxfore', 'binsp'].includes(k),
     refund = ['tmind', 'peerless'].includes(k);
-  if (needsFail && !window.confirm('SL: Ist der Wurf misslungen?')) return false;
+  /* knownFail: Der SG ist bekannt und verfehlt (saveSecond) */
+  if (needsFail && !r.knownFail && !window.confirm('SL: Ist der Wurf misslungen?')) return false;
   if (x.ext && where !== 'atk' && !window.confirm('SL: Darf dieser zusätzliche Würfel zu diesem Wurf dazu?'))
     return false;
   const rr = x.res && c.res.find((y) => y.k === x.res),
@@ -307,6 +308,67 @@ function applyBoost(ch, k, where, token, rev) {
   commit(false);
   return true;
 }
+/* Rettungswurf mit bekanntem SG (Konzentration, Anforderung der SL, wiederholter Wurf): Er war vom Nachbessern ganz
+   ausgeschlossen, obwohl Vorausblick, Heldeninspiration oder Unbeugsam genau dort gelten. Jetzt fragt die App nach einem
+   Fehlschlag. Ohne passende Fähigkeit läuft alles sofort weiter wie bisher; «done» kommt immer genau einmal. */
+function saveSecond(ch, total, dc, done) {
+  const r = S.lastRoll;
+  if (typeof total !== 'number' || total >= dc || !ch || ch !== cur() || !r || r.cid !== ch.id || r.type !== 'save')
+    return done(total);
+  const opts = boostOpts(derive(ch, S.hb), 'save').filter((x) => !x.ext && boostOptionOK(r, x));
+  if (!opts.length) return done(total);
+  const o = (S.saveBoost = { ch, r, dc, done, until: Date.now() + 60000 });
+  const end = (n) => {
+    if (S.saveBoost !== o) return;
+    S.saveBoost = null;
+    clearInterval(o.tm);
+    if (document.querySelector('#prompt [data-act="saveBoost"]')) orbPrompt('');
+    done(n);
+  };
+  o.end = end;
+  /* andere Abfrage dazwischen, Held gewechselt oder keine Antwort: der gewürfelte Wert gilt */
+  o.show = () => {
+    orbPrompt(
+      '<div class="pr"><b>Misslungen: ' +
+        esc(r.total) +
+        ' gegen SG ' +
+        esc(dc) +
+        '</b><p>Willst du den Rettungswurf verbessern?</p><div class="chips">' +
+        opts
+          .filter((x) => boostOptionOK(r, x))
+          .map(
+            (x) =>
+              '<button class="btn sm" data-act="saveBoost" data-arg="' + esc(x.k) + '">' + esc(x.label) + '</button>'
+          )
+          .join('') +
+        '</div><div class="chips end"><button class="btn ghost" data-act="saveBoost" data-arg="no">Misslungen lassen</button></div></div>'
+    );
+    o.shown = true;
+  };
+  o.tm = setInterval(() => {
+    if (cur() !== ch || Date.now() > o.until) return end(r.total);
+    if (!o.shown) {
+      if (!promptOpen()) o.show();
+    } else if (!document.querySelector('#prompt [data-act="saveBoost"]')) end(r.total);
+  }, 400);
+  if (!promptOpen()) o.show();
+}
+XA.saveBoost = (t, a, p, ch) => {
+  const o = S.saveBoost;
+  if (!o || ch !== o.ch) return;
+  if (a === 'no') return o.end(o.r.total);
+  const r = o.r;
+  S.lastRoll = r;
+  Object.assign(r, { noBoost: false, knownFail: true, boostClosed: false, boostUntil: Date.now() + 1000 });
+  Object.assign(r, { turnRef: turnSt(ch), turnKey: turnKeyNow(ch), combatId: S.combat?.active ? S.combat.id : null });
+  const ok = applyBoost(ch, a, 'roll', r.token, r.boostRev);
+  r.noBoost = true;
+  boostHide();
+  if (!ok) return;
+  if (r.total >= o.dc || !boostOpts(derive(ch, S.hb), 'save').some((x) => !x.ext && boostOptionOK(r, x)))
+    return o.end(r.total);
+  o.show();
+};
 Object.assign(XA, {
   boost: (t, a, p, ch) => {
     const [token, rev, k] = String(a || '').split(':');

@@ -4350,7 +4350,7 @@ function doRest(ch, kind, silent, fromDialog) {
     P.moduleActive = chosen.slice();
     if (kind === 'long' || chosen === plan) delete P.modulePlan;
   }
-  for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket', 'rksturm', 'rktitan', 'hxFace'])
+  for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket', 'rksturm', 'rktitan', 'urhaut', 'urbestie', 'hxFace'])
     if (P.fx?.[k]) fxSet(P, k, false);
   delete P.turn; /* nach einer Rast ist auch die Reaktion wieder frei */
   if (kind === 'long') {
@@ -4362,6 +4362,7 @@ function doRest(ch, kind, silent, fromDialog) {
       P.condManual = P.condManual.filter((k) => k !== 'prone');
       condRebuild(P);
     }
+    delete P.hpAid; /* Beistand hält 8 Stunden */
     P.hp = c.hpMax;
     P.temp = 0;
     P.hdUsed = 0;

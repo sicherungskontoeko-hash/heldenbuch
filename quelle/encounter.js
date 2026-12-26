@@ -1523,7 +1523,11 @@ XA.hitApply = (t, a) => {
   if (h.heal) {
     if (String(a) !== '1') return;
     const P = ch.play,
-      n = h.full ? Math.max(0, derive(ch, S.hb).hpMax - (+P.hp || 0)) : h.amount;
+      n = h.full
+        ? Math.max(0, derive(ch, S.hb).hpMax - (+P.hp || 0))
+        : /: Beistand$/.test(h.by)
+          ? hpAidUp(ch, h.amount)
+          : h.amount;
     if (n > 0) hpChange(ch, 'heal', n);
     if (h.cures && h.cures.length) {
       condEnsure(P);
@@ -2698,14 +2702,18 @@ XA.reqRoll = (t, a) => {
   } catch (e) {}
   const ch = cur();
   const cc = derive(ch, S.hb);
-  const total = d20(
+  const first = d20(
     cc.saves[r.ab].val,
     r.by + ': ' + (AB_LIST.find((x) => x[0] === r.ab) || ['', r.ab])[1] + '-Rettungswurf (SG ' + r.dc + ')',
     { kind: 'save:' + r.ab, noBoost: true }
   );
-  if (typeof total !== 'number') return;
+  if (typeof first !== 'number') return;
+  saveSecond(ch, first, r.dc, (total) => reqDone(r, ch, cc, total));
+};
+function reqDone(r, ch, cc, total) {
   const ok = total >= r.dc;
   const c2 = S.combat;
+  if (!c2) return;
   saveCombat(
     Object.assign({}, c2, {
       saveRes: (c2.saveRes || []).concat([{ id: r.id, uid: String(UID), total, ok, t: Date.now() }]).slice(-30),
@@ -2752,7 +2760,7 @@ XA.reqRoll = (t, a) => {
     else bannerToast('Geschafft!', 'Kein Schaden durch ' + r.by + '.');
   }
   setTimeout(reqCheck, 1500);
-};
+}
 const _hitCheck0 = hitCheck;
 hitCheck = function () {
   _hitCheck0();

@@ -698,6 +698,8 @@ function normChar(c) {
     if (c.play[k] && typeof c.play[k] === 'object')
       for (const id of Object.keys(c.play[k])) c.play[k][id] = Number(c.play[k][id]);
   if (Array.isArray(c.play.ds)) c.play.ds = c.play.ds.map(Number);
+  if (c.play.hpAid !== undefined && !(Number.isInteger(c.play.hpAid) && c.play.hpAid > 0 && c.play.hpAid <= 45))
+    delete c.play.hpAid;
   c.misc = Object.assign(d.misc, c.misc && typeof c.misc === 'object' ? c.misc : {});
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
@@ -1382,6 +1384,7 @@ function weaponAttack(ch, i, o = {}) {
     cleave: !!o.cleave,
     savage: !onceUsed(ch, 'savage'),
     reap: !!o.reap,
+    whip: o.whip || null,
     ts: o.trueStrike || null,
     tgt: tg ? tg.key : ''
   };
@@ -1588,6 +1591,7 @@ function hxJudgePick(ch, c, a, d) {
       rkversetz: rune,
       rkglut: weapon,
       rktitan: true,
+      urbestie: !!a.claw,
       mamod: weapon,
       maover: hxOverloadOK(a),
       fkmark: weapon && hxMarked(ch, 'fk', d.tgt),
@@ -2216,7 +2220,15 @@ function dmgRoll(ch) {
     );
     swing = Number(S.log[0]?.total) || 0;
   }
-  let press = null;
+  let press = d.whip
+    ? {
+        label: 'Wasserpeitsche',
+        ab: 'STÄ',
+        dc: 8 + c.pb + c.mod.wis,
+        conds: d.whip === 'prone' ? ['prone'] : [],
+        fx: d.whip === 'prone' ? '' : 'bis zu 3 m herangezogen'
+      }
+    : null;
   if (judgment.startsWith('pressure_')) {
     const l = c.lv('hxexec'),
       m = judgment.split('_')[1];
@@ -8336,6 +8348,13 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
           cures: ['charmed', 'frightened', 'paralyzed', 'poisoned', 'stunned']
         });
   }
+  /* Beistand: TP-Maximum und aktuelle TP +5 je Grad über 1, bis zu drei Ziele, 8 Stunden */
+  if (id === 'aid') {
+    const n = 5 * Math.max(1, L2 - 1);
+    pushLog({ label, total: '+' + n, detail: 'TP-Maximum und aktuelle TP +' + n + ' · ' + tail, share: true });
+    commit();
+    return healPrompt(ch, n, s.name, 3);
+  }
   /* MA68-16: Falsches Leben – temporäre TP (2W4 + 4, +5 je höherem Grad), ersetzen nur geringere temporäre TP */
   if (id === 'false-life') {
     const r =
@@ -8921,11 +8940,16 @@ function concCheck(ch, dmg) {
     (ch === cur() ? '' : ch.name + ': ') + 'Konzentration ' + P.conc.name + ' (SG ' + dc + ')',
     { kind: 'save:con:conc', saveChar: ch, noBoost: true }
   );
-  if (typeof total === 'number' && total < dc) {
-    const nm = P.conc.name;
-    setTimeout(() => bannerToast('Konzentration verloren', nm + ' endet.'), 900);
+  if (total === null) return endConc(P);
+  const conc = P.conc;
+  let now = true;
+  saveSecond(ch, total, dc, (n) => {
+    if (typeof n !== 'number' || n >= dc || P.conc !== conc) return;
+    setTimeout(() => bannerToast('Konzentration verloren', conc.name + ' endet.'), 900);
     endConc(P);
-  } else if (total === null) endConc(P);
+    if (!now) commitChar(ch);
+  });
+  now = false;
 }
 /* Zaubertext (Stimmung, Grad, Schule, Komponenten, Dauer, Text, Material) – gleich im Bogen und im Zauberbuch */
 function spellBodyHtml(s) {
@@ -13040,6 +13064,19 @@ function eternityRescue(ch, c, pre) {
   });
   return true;
 }
+/* Beistand hebt zuerst das Maximum, stapelt aber nicht. Rückgabe: um so viel steigen auch die aktuellen TP */
+function hpAidUp(ch, n) {
+  if (!Number.isInteger(n) || n <= 0 || n > 45) return 0;
+  const P = ch.play,
+    old = +P.hpAid || 0;
+  if (P.hp == null) P.hp = derive(ch, S.hb).hpMax;
+  if (n <= old) {
+    bannerToast('Beistand wirkt schon', 'Der Zauber stapelt nicht mit sich selbst.');
+    return 0;
+  }
+  P.hpAid = n;
+  return n - old;
+}
 function hpChange(ch, arg, n, crit, source) {
   if (
     !ch ||
@@ -13101,7 +13138,7 @@ function hpChange(ch, arg, n, crit, source) {
           });
           fall(P);
         } else if (
-          source === 'hx_intercept' &&
+          ['hx_intercept', 'hxg_save'].includes(source) &&
           c.lv('hxguard') >= 15 &&
           c.res.some(
             (r) => r.k === 'hxg_hold' && validResUsed(P, r.k, r.max) !== null && validResUsed(P, r.k, r.max) < r.max
@@ -13114,6 +13151,17 @@ function hpChange(ch, arg, n, crit, source) {
             label: 'Letzter Halt',
             total: 1,
             detail: 'Abfangschaden: statt 0 TP verbleibt 1 TP (1× pro langer Rast).'
+          });
+          if (P.conc) concCheck(ch, n);
+        } else if (c.res.some((r) => r.k === 'bwundying' && (+P.res.bwundying || 0) < r.max)) {
+          /* Schlachtblut 18: ohne Rückfrage, wie die Ausdauer des Orks */
+          P.res.bwundying = (+P.res.bwundying || 0) + 1;
+          P.hp = Math.max(1, Math.floor(c.hpMax / 2));
+          pushLog({
+            cid: ch.id,
+            label: 'Unsterbliches Blut',
+            total: P.hp,
+            detail: 'Statt auf 0 TP fällst du auf die Hälfte deiner maximalen TP (1× pro langer Rast).'
           });
           if (P.conc) concCheck(ch, n);
         } else if (relR && (+P.res.rel || 0) < relR.max) {

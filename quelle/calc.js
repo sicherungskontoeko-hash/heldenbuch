@@ -833,6 +833,10 @@ function derive(ch, hb) {
     hp += +ch.misc.hp;
     hpParts.push('Sonstiges ' + sgn(+ch.misc.hp));
   }
+  if (Number.isInteger(ch.play?.hpAid) && ch.play.hpAid > 0) {
+    hp += ch.play.hpAid;
+    hpParts.push('Beistand +' + ch.play.hpAid + ' (bis zur langen Rast)');
+  }
   c.hpMax = Math.max(1, hp);
   c.hpParts = hpParts;
   c.hd = hd;
@@ -886,6 +890,9 @@ function derive(ch, hb) {
     if (!profArmor.has(ar.type))
       warn.push('Keine Übung mit ' + ar.name + ': Nachteil auf STÄ-/GES-Würfe und Angriffe, keine Zauber.');
   }
+  /* Zirkel der Urhäute (Druide): Die Urhaut hatte nur einen Text, keine Wirkung */
+  const hide = lv('dru') >= 3 && subOf('dru') === 'urhaut' && !!ch.play.fx?.urhaut;
+  if (hide) opts.push([13 + c.mod.wis, 'Urhaut 13 + WEI']);
   opts.sort((a, b) => b[0] - a[0]);
   let ac = opts[0][0];
   const acParts = [opts[0][1]];
@@ -1051,6 +1058,10 @@ function derive(ch, hb) {
     speed += +ch.misc.speed;
     spParts.push('Sonstiges ' + fmtM(+ch.misc.speed));
   }
+  if (hide) {
+    speed += 3;
+    spParts.push('Urhaut +3 m');
+  }
   if (runeOn('sturm')) {
     speed += 3;
     spParts.push('Sturmschrittrune +3 m');
@@ -1075,6 +1086,7 @@ function derive(ch, hb) {
   c.speedParts = spParts;
   c.dv = Math.max(0, +(sp.dvFn ? sp.dvFn(c) : sp.dv) || 0) + homebrew.reduce((n, h) => Math.max(n, +h.dvExtra || 0), 0);
   if (runeOn('spur')) c.dv = c.dv > 0 ? c.dv + 9 : 18;
+  if (lv('fk') >= 3 && subOf('fk') === 'shadow') c.dv = c.dv > 0 ? c.dv + 9 : 18;
   c.truesight = c.feats.some((x) => x.id === 'boon-truesight')
     ? 18
     : lv('wlk') >= 15 && (ch.invocations || []).includes('witchsight')
@@ -1396,6 +1408,27 @@ function derive(ch, hb) {
       dtype: 'Blitz'
     });
   }
+  if (hide) {
+    const u = att[att.length - 1],
+      big = !!ch.play.fx.urbestie,
+      die = lv('dru') >= 10 ? '2W6' : '1W8';
+    Object.assign(u, {
+      name: 'Klauen (Urhaut)',
+      claw: true,
+      ab: 'wis',
+      atk: c.mod.wis + pb + (+ch.misc.atk || 0),
+      atkParts: ['WEI ' + sgn(c.mod.wis), 'Übung ' + sgn(pb)].concat(
+        +ch.misc.atk ? ['Sonstiges ' + sgn(+ch.misc.atk)] : []
+      ),
+      die,
+      dmgParts: [die + ' (Klauen)', 'WEI ' + sgn(c.mod.wis)],
+      dmod: c.mod.wis,
+      dmg: die + (c.mod.wis ? sgn(c.mod.wis) : ''),
+      dtype: 'Hieb',
+      props: 'magisch' + (big ? ' · Reichweite 3 m' : ''),
+      rage: false
+    });
+  }
   if (ch.species === 'hxbone') {
     /* Gratling: Knochenklinge ist ein waffenloser Schlag. Mönche wählen den grösseren Würfel und dürfen GES nutzen (Kampfkunst), nicht beides addiert. Kampfrausch-Bonus wie beim normalen waffenlosen Schlag. */
     const bAb = unarmedAb,
@@ -1604,6 +1637,10 @@ function derive(ch, hb) {
       : 1,
     lv('ma') >= 18 && subOf('ma') === 'combat' ? 3 : 1
   );
+  if (hide && lv('dru') >= 6 && c.attacksPer < 2) {
+    c.attacksPer = 2;
+    c.notes.push('Wilde Gewandtheit: zwei Angriffe nur mit den Klauen.');
+  }
   c.attacksPer = Math.max(c.attacksPer, ...classList.filter((e) => e.C.hxExtra && e.lvl >= e.C.hxExtra).map(() => 2));
   /* NT-61 (Nutzertest 24.12.): Mehrfachangriff der Tierform */
   if (wsF) {
@@ -1696,6 +1733,7 @@ function derive(ch, hb) {
     });
   if (runeOn('glut'))
     xd.push({ k: 'rkglut', label: 'Glutrune', n: 1, s: lv('rk') >= 11 ? 6 : 4, note: 'Feuer', ty: 'Feuer' });
+  if (hide && ch.play.fx?.urbestie) xd.push({ k: 'urbestie', label: 'Urbestie (Klauen)', n: 2, s: 8 });
   if (lv('rk') && ch.play.fx?.rktitan) xd.push({ k: 'rktitan', label: 'Titanenrune', n: 1, s: die(lv('rk')) });
   if (lv('fk') >= 10 && subOf('fk') === 'shadow')
     xd.push({

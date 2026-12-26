@@ -730,6 +730,8 @@ function heroRes(ch, c) {
   if (c.lv && c.lv('ma') >= 14 && c.subOf('ma') === 'combat' && P.fx?.maSuit)
     out.push(['Wucht', 'Schlachtanzug'], ['Stich', 'Schlachtanzug'], ['Hieb', 'Schlachtanzug']);
   if (c.lv && c.lv('hxmind') >= 7) out.push(['Psychisch', 'Klarer Geist']);
+  if (c.lv && c.lv('dru') >= 10 && c.subOf('dru') === 'urhaut' && typeof P.fx?.urhaut === 'string')
+    out.push([P.fx.urhaut, 'Zähes Fell']);
   const sp = SPECIES[ch.species];
   if (
     sp &&
@@ -916,8 +918,10 @@ XA.riderGo = (t, a) => {
     noBoost: true
   });
   if (typeof tot !== 'number') return;
-  if (tot >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
-  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), d3fx() === 'voll' ? 1200 : 300);
+  saveSecond(ch, tot, r.dc, (n) => {
+    if (n >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
+    else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), d3fx() === 'voll' ? 1200 : 300);
+  });
 };
 function condAsk(ch, conds, fx, by) {
   if (!ch || S.chars[ch.id] !== ch) return;
