@@ -4373,6 +4373,8 @@ function doRest(ch, kind, silent, fromDialog) {
     P.fxSrc = {};
     P.localFight = false;
     delete P.hxFast;
+    delete P.hxCore;
+    delete P.hxGrab;
     P.slots = {};
     P.pact = 0;
     P.res = {};
@@ -4419,6 +4421,7 @@ function doRest(ch, kind, silent, fromDialog) {
       detail:
         'Ressourcen der kurzen Rast (und Paktplätze) sind zurück.' + (tired ? ' Unermüdlich: Erschöpfung −1.' : '')
     });
+    if (typeof myzelRest === 'function') myzelRest(ch, c);
   }
   if (ch === cur() && typeof vfxRest === 'function') vfxRest(kind);
   commitChar(ch);

@@ -798,7 +798,7 @@ function rollState(kind, ch = cur()) {
   } catch (x) {}
   if (c) {
     const P = ch.play;
-    if (k.type === 'init' && c.initAdv) adv.push('Klassenmerkmal');
+    if (k.type === 'init' && c.initAdv) adv.push(ch.species === 'hxoculi' ? 'Wacher als wach' : 'Klassenmerkmal');
     if (k.type === 'init' && S.combat && S.combat.active && (S.combat.surp || []).includes(UID)) dis.push('Überrascht');
     if (
       k.type === 'check' &&
@@ -828,6 +828,8 @@ function rollState(kind, ch = cur()) {
       !cond.some((x) => ['incapacitated', 'paralyzed', 'stunned', 'unconscious', 'petrified'].includes(x))
     )
       adv.push('Ausweichen');
+    if (P.fx && P.fx.hxEcho && k.type === 'save' && k.ab === 'dex' && !cond.includes('deafened'))
+      adv.push('Echogespür');
     if (ch.species === 'gnome' && k.type === 'save' && ['int', 'wis', 'cha'].includes(k.ab))
       adv.push('Gnomische Gerissenheit');
     if (c.lv('fig') >= 3 && c.subOf('fig') === 'champion' && k.type === 'check' && k.skill === 'ath')
@@ -840,6 +842,7 @@ function rollState(kind, ch = cur()) {
     /* NT-108 (Nutzertest 25.12.): Überladung (Runenmeister 6) stand nur im Text */
     if (k.type === 'attack' && !offTurn() && turnSt(ch).runeOver && turnSt(ch).runeOver === (S.tgt || '-'))
       adv.push('Überladung');
+    if (k.type === 'attack' && !offTurn() && turnSt(ch).hxNight) adv.push('Nachtjäger');
     /* RK-04: nur Zauber des Zauberers; ohne bekannten Zauber gilt es, wenn die Klasse allein ist */
     if (k.type === 'attack' && fx.innate && k.ab === 'spell' && innateSpell(c)) adv.push('Angeborene Zauberei');
   }
@@ -1072,6 +1075,7 @@ function d20(mod, label, opts = {}) {
     fxSet(ch.play, 'aim', false);
   }
   if (!opts.preview && ch && st.adv.includes('Überladung')) delete turnSt(ch).runeOver;
+  if (!opts.preview && ch && st.adv.includes('Nachtjäger')) delete turnSt(ch).hxNight;
   if (k.type === 'attack') S.lastAttack = { crit, fumble, total, nat: use, mode: st.mode };
   if (k.type === 'init' && !opts.preview && S.combat && S.combat.active) setMyInit(total);
   /* Ohne Online-Tisch: Initiative würfeln heisst «der Kampf beginnt» – Kampfmodus an, damit die Zugregeln gelten */
@@ -1115,6 +1119,7 @@ function d20(mod, label, opts = {}) {
       boostRev: 0
     };
   if (k.type === 'init' && !opts.preview && ch === cur() && c?.lv('hxblight') >= 15) hxFastInit(ch, c);
+  if (k.type === 'init' && !opts.preview && ch === cur() && c) hxEchoInit(ch, c);
   if (k.type === 'init' && !opts.preview && ch === cur() && c?.lv('hxform') >= 13 && !canAct(ch)) {
     S.lastRoll.hxInit = { ...resolutionRef(ch) };
     tRefresh(ch);
@@ -6210,20 +6215,24 @@ function featList(fl) {
   return (
     '<div class="feats">' +
     fl
-      .map(
-        (f) =>
-          '<details><summary><b>' +
-          esc(f.n) +
-          '</b><small>' +
-          (f.lv ? 'Stufe ' + f.lv + ' · ' : '') +
-          esc(f.src) +
-          '</small></summary><p>' +
-          esc(f.t) +
-          '</p>' +
-          (String(f.t || '').length > 240
-            ? '<button type="button" class="link dclose" data-act="dClose">▲ zuklappen</button>'
-            : '') +
-          '</details>'
+      .map((f, i) =>
+        /* Gabe und Kehrseite stehen im Merkmalsbestand hintereinander und bilden zusammen einen Kasten */
+        f.gk
+          ? f.gk === 'g'
+            ? medalHtml([f].concat(fl[i + 1]?.gk === 'k' ? fl[i + 1] : []))
+            : ''
+          : '<details><summary><b>' +
+            esc(f.n) +
+            '</b><small>' +
+            (f.lv ? 'Stufe ' + f.lv + ' · ' : '') +
+            esc(f.src) +
+            '</small></summary><p>' +
+            esc(f.t) +
+            '</p>' +
+            (String(f.t || '').length > 240
+              ? '<button type="button" class="link dclose" data-act="dClose">▲ zuklappen</button>'
+              : '') +
+            '</details>'
       )
       .join('') +
     '</div>'
@@ -12211,6 +12220,7 @@ function fightHtml() {
   return h;
 }
 function paintTurn() {
+  hxCoreAfter();
   if (S.restWait && !onlineFight()) setTimeout(restWaitCheck, 0); /* K-03: vorgemerkte Gruppenrast nach dem Kampfende */
   /* NT-68 (Nutzertest 24.12.): endet der Kampf, bevor alle gewürfelt haben, blieb das Fenster «Kampf!» mit totem Knopf stehen */
   if (S.modal === 'initcall' && !(S.camp && S.combat?.active && S.combat.id === S.initCalled)) {
@@ -12909,12 +12919,18 @@ function hpChange(ch, arg, n, crit, source) {
             });
             if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
               if (P.conc) concCheck(ch, n);
-            } else knockOut(P);
+            } else {
+              knockOut(P);
+              hxCoreDown(ch, c);
+            }
           }
         } else {
           if (eternityRescue(ch, c, eterPre) || phoenixRescue(ch, c)) {
             if (P.conc) concCheck(ch, n);
-          } else knockOut(P);
+          } else {
+            knockOut(P);
+            hxCoreDown(ch, c);
+          }
         }
       } else if (P.conc) concCheck(ch, n);
     }
@@ -13785,6 +13801,7 @@ document.addEventListener('click', (ev) => {
         return;
       setMyInit(+v);
       pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });
+      hxEchoInit(ch, derive(ch, S.hb));
     },
     npcAdd: () => {
       const c = S.combat;

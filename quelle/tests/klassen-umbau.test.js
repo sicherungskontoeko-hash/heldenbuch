@@ -344,6 +344,163 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       turnOpts(derive(mk({ cls: 'fig', level: 5, species: 'hxgolem', speciesChoice: v }), S.hb)).some((x) => x.id === 'f:hx_arm');
     return o('clay') && !o('ceramic') && !o('forged');
   });
+  /* ---------- Gabe und Kehrseite der eigenen Völker, Rettungswürfe an die SL (PO 26.12.) ---------- */
+  await t('Jedes eigene Volk hat Gabe und Kehrseite, SRD-Völker nicht; Kasten im Erschaffen, im Bogen und in der Info', () => {
+    const eigen = Object.keys(SPECIES).filter((k) => SPECIES[k].home);
+    const falsch = Object.keys(SPECIES).filter((k) => !!SP_GABEN[k] !== !!SPECIES[k].home);
+    const ohne = eigen.filter((k) => {
+      const c = derive(mk({ cls: 'fig', level: 5, species: k }), S.hb),
+        x = featList(c.features),
+        i = infoContent('sp', k).more;
+      return [x, i].some((h) => !/class="gabe"/.test(h) || !/class="kehr"/.test(h) || h.split('class="medal"').length !== 2);
+    });
+    return (eigen.length === 12 && !falsch.length && !ohne.length) || [eigen.length, falsch, ohne];
+  });
+  await t('Sporenwolke, Seidenstaub, Schwanzfeger und Wurzelgriff gehen mit SL am Tisch an die SL', () => {
+    const r = [];
+    for (const [sp, id, viele] of [
+      ['mykori', 'spores', 1],
+      ['hxleaf', 'hx_grip', 1],
+      ['hxsilk', 'hx_dust', 0],
+      ['hxtail', 'hx_use_hxs_sweep', 0]
+    ]) {
+      const h = mk({ cls: 'fig', level: 5, species: sp }, { con: 14, dex: 14 });
+      fight();
+      h.play.localFight = false;
+      turnReset(h);
+      S.tgt = 'n:a';
+      act(h, id);
+      if (viele) document.querySelectorAll('#prompt [id^="scArea"]').forEach((x) => (x.checked = true));
+      const b = document.querySelector('#prompt [data-act="scRes"][data-arg="sl"]');
+      if (!b) return [sp, 'kein Knopf', pTxt()];
+      XA.scRes(b, 'sl');
+      const q = S.log.filter((x) => x.nq);
+      if (q.length !== (viele ? 2 : 1) || q[0].secret !== true || !(q[0].nq.sv.dc >= 13)) return [sp, q];
+      r.push(q[0].nq.c.l.join());
+    }
+    return r.join('|') === 'poisoned|||prone' || r;
+  });
+  await t('Sporenwolke: Vergiftet endet am Ende des nächsten Zuges des Mykori', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'mykori' });
+    fight();
+    h.play.localFight = false;
+    S.tgt = 'n:a';
+    act(h, 'spores');
+    return S.sc?.dur === 'end' && S.sc.areaMax === 2 && turnSt(h).b === 1 && h.play.res.spores === 1;
+  });
+  await t('Trilaner: Schwanzfeger ohne Bonusaktion, einmal in jedem eigenen Zug', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'hxtail' }, { dex: 16 });
+    act(h, 'hx_use_hxs_sweep');
+    const a = [turnSt(h).b, h.play.res.hxs_sweep, /liegend/i.test(pTxt())];
+    S.sc = null;
+    orbPrompt('');
+    act(h, 'hx_use_hxs_sweep');
+    const b = h.play.res.hxs_sweep;
+    turnReset(h);
+    act(h, 'hx_use_hxs_sweep');
+    return (a.join() === '0,1,true' && b === 1 && h.play.res.hxs_sweep === 2) || [a, b, h.play.res.hxs_sweep];
+  });
+  await t('Gratling: Stachelwehr 1W8, ab 5 2W8, ab 11 3W8, im Text und beim Wurf', () => {
+    const r = [1, 5, 11].map((level) => {
+      const h = mk({ cls: 'fig', level, species: 'hxbone' });
+      act(h, 'hx_spikes');
+      return [S.log[0].detail.match(/\dW8/)?.[0], derive(h, S.hb).features.find((f) => f.n === 'Stachelwehr').t.match(/\dW8/)[0]].join();
+    });
+    return r.join(' ') === '1W8,1W8 2W8,2W8 3W8,3W8' || r;
+  });
+  await t('Oculi: Vorteil auf Initiative', () => {
+    const h = mk({ cls: 'wiz', level: 1, species: 'hxoculi' });
+    return rollState('init', h).mode === 'adv' && rollState('init', mk({ cls: 'wiz', level: 1 })).mode === 'normal';
+  });
+  await t('Dämmerling: nach Schattenschritt Vorteil auf genau einen Angriff in diesem Zug', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'vesperkin' });
+    act(h, 'vstep');
+    const a = rollState('attack:str:melee', h).mode;
+    d20(5, 'Hieb', { kind: 'attack:str:melee' });
+    const b = rollState('attack:str:melee', h).mode;
+    turnReset(h);
+    act(h, 'vstep');
+    turnReset(h);
+    return (a === 'adv' && b === 'normal' && rollState('attack:str:melee', h).mode === 'normal') || [a, b];
+  });
+  await t('Brachar: Vorteil nur gegen das Ziel, das die eigenen Arme halten', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'hxferrali' }, { str: 16 });
+    fight();
+    h.play.localFight = false;
+    turnReset(h);
+    S.tgt = 'n:a';
+    act(h, 'hx_fourgrab');
+    XA.scRes(document.querySelector('#prompt [data-act="scRes"][data-arg="sl"]'), 'sl');
+    const m = () => rollState('attack:str:melee', h).mode;
+    const vorher = m();
+    S.combat.npcs.forEach((n) => (n.cond = ['grappled']));
+    const a = m();
+    S.tgt = 'n:b';
+    return (vorher === 'normal' && a === 'adv' && m() === 'normal') || [vorher, a, m(), h.play.hxGrab];
+  });
+  await t('Golem: Ruhender Kern macht stabil und stellt ihn zu Beginn des nächsten Zuges auf, einmal pro langer Rast', () => {
+    const r = [];
+    for (const speciesChoice of ['clay', 'ceramic', 'forged']) {
+      const h = mk({ cls: 'fig', level: 5, species: 'hxgolem', speciesChoice });
+      hpChange(h, 'dmg', h.play.hp);
+      const a = [h.play.hp, h.play.stable, h.play.cond.includes('unconscious')];
+      turnReset(h);
+      const b = [h.play.hp, h.play.cond.length];
+      hpChange(h, 'dmg', h.play.hp);
+      const c = h.play.stable;
+      turnReset(h);
+      const d = h.play.hp;
+      doRest(h, 'long', true, true);
+      r.push([a, b, c, d, +h.play.res.hxsp_kern || 0].join());
+    }
+    return r.every((x) => x === '0,true,true,8,0,false,0,0') || r;
+  });
+  await t('Golem: ausserhalb des Kampfes steht er gleich wieder auf, bei massivem Schaden nicht', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'hxgolem' });
+    h.play.localFight = false;
+    hpChange(h, 'dmg', h.play.hp);
+    const a = h.play.hp;
+    const g = mk({ cls: 'fig', level: 5, species: 'hxgolem' });
+    hpChange(g, 'dmg', 500);
+    turnReset(g);
+    return (a === 8 && g.play.dead && !(g.play.hp > 0)) || [a, g.play.dead, g.play.hp];
+  });
+  await t('Höhlenwanderer: Echogespür startet beim Initiativewurf, verbraucht eine Nutzung und gibt Vorteil auf GES-Rettungswürfe', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'hxrift' });
+    d20(0, 'Initiative', { kind: 'init' });
+    d20(0, 'Initiative', { kind: 'init' });
+    const a = [turnSt(h).b, h.play.res.hxs_echo, rollState('save:dex', h).mode, rollState('save:con', h).mode];
+    h.play.cond = ['deafened'];
+    const b = rollState('save:dex', h).mode;
+    h.play.cond = [];
+    for (let i = 0; i < 10; i++) turnReset(h);
+    return (a.join() === '0,1,adv,normal' && b === 'normal' && rollState('save:dex', h).mode === 'normal') || [a, b];
+  });
+  await t('Mykori: kurze Rast heilt ihn und am Tisch auch Gefährten, ohne Mykori niemanden', () => {
+    const r = [];
+    for (const [species, tisch] of [
+      ['mykori', {}],
+      ['human', { m: { char: 'Pilz', species: 'Mykori', level: 9 } }],
+      ['human', { m: { char: 'Tot', species: 'Mykori', level: 9, dead: true } }],
+      ['human', {}]
+    ]) {
+      const h = mk({ cls: 'fig', level: 5, species });
+      h.play.localFight = false;
+      h.play.hp = 1;
+      S.camp = 'RAUM';
+      S.table = tisch;
+      doRest(h, 'short', true, true);
+      r.push(h.play.hp - 1);
+    }
+    S.table = {};
+    return (r[0] >= 4 && r[0] <= 9 && r[1] >= 5 && r[1] <= 10 && !r[2] && !r[3]) || r;
+  });
+  await t('Feyri: Schutzversprechen ÜB-mal 1W6, ohne Aktion', () => {
+    const h = mk({ cls: 'fig', level: 5, species: 'hxfey' });
+    act(h, 'hx_vow');
+    const x = S.log[0];
+    return (x.label === 'Schutzversprechen' && x.total >= 1 && x.total <= 6 && h.play.res.hxs_vow === 1 && !turnSt(h).a && !turnSt(h).b && derive(h, S.hb).res.find((r) => r.k === 'hxs_vow').max === 3) || x;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

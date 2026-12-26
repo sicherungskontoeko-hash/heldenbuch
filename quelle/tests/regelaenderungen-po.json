@@ -2,6 +2,51 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Steinblütiger, Gabe «Durch und durch Stein»",
+      "alt": "Reaktion, wenn du Wucht-, Stich- oder Hiebschaden nimmst, ÜB-mal pro langer Rast: Du hast Resistenz",
+      "neu": "Reaktion, wenn du Schaden nimmst (ausser psychischem), ÜB-mal pro langer Rast: Du hast Resistenz"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Höhlenwanderer, Gabe «Lauschender Fels»: Start",
+      "alt": "'Echogespür','Bonusaktion, ÜB-mal",
+      "neu": "'Echogespür','Beim Initiativewurf ohne Aktion oder als Bonusaktion, ÜB-mal"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Höhlenwanderer, Gabe «Lauschender Fels»: Reichweite und Vorteil",
+      "alt": "du Blindsicht 9 m, solange",
+      "neu": "du Blindsicht 18 m und Vorteil auf GES-Rettungswürfe, solange"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Hainhüter, Gabe «Tiefe Wurzeln»",
+      "alt": "um eine Kreatur in 3 m, die auf festem Boden steht. STÄ",
+      "neu": "um bis zu zwei Kreaturen in 6 m, die auf festem Boden stehen. STÄ"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Gratling, Gabe «Splitternde Stacheln»",
+      "alt": "erleidet sie 1W8 + ÜB Stichschaden",
+      "neu": "erleidet sie '+hxSpikeDice(c)+' + ÜB Stichschaden"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Feyri, Gabe «Schutzversprechen»: Nutzungen",
+      "alt": "HX_R('hxs_invite','Einladung',c.pb)]",
+      "neu": "HX_R('hxs_invite','Einladung',c.pb),HX_R('hxs_vow','Schutzversprechen',c.pb)]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Golem, Gabe «Ruhender Kern»: Nutzung",
+      "alt": "c=>c.char.speciesChoice==='ceramic'?",
+      "neu": "c=>(c.char.speciesChoice==='ceramic'?"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Golem, Gabe «Ruhender Kern»: Nutzung",
+      "alt": "HX_R('hxsp_arm','Langer Arm',c.pb)]",
+      "neu": "HX_R('hxsp_arm','Langer Arm',c.pb)]).concat(HX_R('hxsp_kern','Ruhender Kern',1))"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Trilaner, Gabe «Peitschender Schwanz»",
+      "alt": "'Schwanzfeger','Bonusaktion, ÜB-mal",
+      "neu": "'Schwanzfeger','Einmal in deinem Zug, ohne Aktion, ÜB-mal"
+    },
+    {
       "grund": "PO 26.12. (Manu «machen»: drei Korrekturen nach der Neubewertung): Feldtechniker: Dauer von «festgesetzt» fehlte; höchstens eine Falle pro Zug",
       "alt": "gegen 2W10 + deine Maschinistenstufe Schaden und ist festgesetzt; bei Erfolg halber Schaden.",
       "neu": "gegen 2W10 + deine Maschinistenstufe Schaden und ist bis zum Ende seines nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug."

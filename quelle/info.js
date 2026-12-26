@@ -288,7 +288,8 @@ function infoContent(kind, key) {
   if (kind === 'sp') {
     const sp = SPECIES[key];
     if (!sp) return null;
-    let tr = [];
+    let tr = [],
+      gk = [];
     try {
       const tmp = jclone(ch || newChar({}));
       tmp.species = key;
@@ -299,6 +300,7 @@ function infoContent(kind, key) {
         : '';
       const tc = derive(normChar(tmp), S.hb);
       tr = typeof sp.traits === 'function' ? sp.traits(tc) : sp.traits || [];
+      gk = spGaben(key, tc);
     } catch (e) {
       tr = [];
     }
@@ -311,7 +313,7 @@ function infoContent(kind, key) {
         infoRow('Bewegung', fmtM(sp.speed)) +
         infoRow('Dunkelsicht', sp.dv ? fmtM(sp.dv) : 'nein') +
         (sp.choice ? infoRow(sp.choice.label, Object.values(sp.choice.opts).join(', ')) : ''),
-      more: tr.length ? '<h4>Merkmale</h4>' + infoFeats(tr.map(([n, t]) => [0, n, t])) : ''
+      more: tr.length ? '<h4>Merkmale</h4>' + infoFeats(tr.map(([n, t]) => [0, n, t])) + medalHtml(gk) : ''
     };
   }
   if (kind === 'bg') {

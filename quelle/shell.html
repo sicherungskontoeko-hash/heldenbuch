@@ -232,6 +232,15 @@ td{font-family:var(--f-display);color:var(--gold-hi)}
 .feats summary b::before{content:"✦";color:var(--gold-t,var(--gold));font-size:.7rem;margin-right:8px;opacity:.7}
 .feats details[open] summary b{color:var(--gold-hi)}
 .feats summary small{color:var(--faint);font-size:.8rem;text-align:right;min-width:0;flex:0 1 auto}
+.medal{margin:12px 0 6px;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.medal section{--k:var(--gold);--kr:var(--gold-rgb);border-left:4px solid var(--k);padding:12px 14px;background:linear-gradient(90deg,rgba(var(--kr),.12),rgba(var(--kr),.02))}
+.medal section+section{border-top:1px solid var(--line2)}
+.medal .kehr{--k:var(--ember);--kr:var(--ember-rgb)}
+.medal h4{margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.medal h4 small{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--k);font-family:var(--f-body)}
+.medal h4 b{font-family:var(--f-display);font-size:1.02rem;color:var(--ink);overflow-wrap:anywhere}.medal .gabe h4 b{color:var(--gold)}
+.medal p,.feats .medal p{margin:0;max-width:none;line-height:1.45;color:var(--ink);font-size:.94rem}
+.medal p.fl,.feats .medal p.fl{margin:6px 0 10px;font-style:italic;color:var(--muted)}
 .feats p{margin:6px 0 4px 20px;font-size:.94rem;max-width:68ch;color:var(--muted)}
 /* Bogen */
 .shead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center;margin-bottom:16px}

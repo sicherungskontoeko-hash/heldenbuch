@@ -285,10 +285,16 @@ function condSlRender(o, n) {
   resolutionStamp(o, 'scRes');
   return true;
 }
+/* Wen die zusätzlichen Arme halten (Eiserner Griff); ob der Griff sitzt, zeigt der Zustand am Ziel */
+function grabMark(o, k) {
+  const ch = o.grab && S.chars[o.cid];
+  if (ch && S.combat) ch.play.hxGrab = { f: S.combat.id, k };
+}
 function condToSl(o, keys) {
   for (const k of keys) {
     const n = tgtNpc(k);
     if (!n) continue;
+    grabMark(o, k);
     pushLog({
       label: o.label,
       cid: o.cid,
@@ -439,6 +445,7 @@ XA.scRes = (t, a) => {
     share: true
   });
   if (!n || !S.combat) return;
+  grabMark(o, o.tgt);
   condApply(o, n, 'p:' + UID, what);
 };
 /* Zustand am Effekt festmachen, damit er mit dem Zauber endet; ohne Dauer bleibt er, bis die Spielleitung ihn entfernt.

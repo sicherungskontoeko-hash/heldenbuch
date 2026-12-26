@@ -1199,12 +1199,20 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'spores',
     when: (c) => c.char.species === 'mykori',
-    sub: (c) => 'KON-RW SG ' + (8 + c.mod.con + c.pb),
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) => 'Bis zu zwei Ziele in 3 m: KON-RW SG ' + (8 + c.mod.con + c.pb) + ' oder vergiftet',
+    /* PO 24./26.12.: Rettungswürfe von Gegnern macht die SL, auch bei Volksmerkmalen */
     run: (ch, c) =>
-      tLog(
-        'Sporenwolke',
-        'Bis zu zwei Kreaturen deiner Wahl in 3 m: KON-RW SG ' + (8 + c.mod.con + c.pb) + ' oder vergiftet.'
-      )
+      saveCond({
+        label: 'Sporenwolke',
+        ab: 'KON',
+        dc: 8 + c.mod.con + c.pb,
+        conds: ['poisoned'],
+        dur: 'end',
+        areaMax: 2,
+        fx: 'bis zum Ende des nächsten Zuges von ' + (ch.name || 'dir'),
+        okFx: 'nichts passiert'
+      })
   },
   {
     id: 'vstep',
@@ -1212,7 +1220,13 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'vstep',
     when: (c) => c.char.species === 'vesperkin',
-    run: () => tLog('Schattenschritt', 'Teleport bis 9 m von Dunkel zu Dunkel.')
+    run: (ch) => {
+      if (!offTurn()) turnSt(ch).hxNight = true;
+      tLog(
+        'Schattenschritt',
+        'Teleport bis 9 m von Dunkel zu Dunkel. Nachtjäger: Dein nächster Angriff in diesem Zug hat Vorteil.'
+      );
+    }
   },
   {
     id: 'stonef',
@@ -1220,7 +1234,7 @@ const FEAT_ACTIONS = [
     cost: 'r',
     res: 'stoneform',
     when: (c) => c.char.species === 'steinblut',
-    run: () => tLog('Steinwerdung', 'Resistenz gegen diesen Wucht-, Stich- oder Hiebschaden.')
+    run: () => tLog('Steinwerdung', 'Resistenz gegen diesen Schaden (ausser psychischem): Wähle beim Eintragen «Halb».')
   },
   /* weitere ✦-Unterklassen */
   {
@@ -2466,7 +2480,8 @@ function turnExtras(c, slim) {
     df: 'Göttliche Gunst',
     shill: 'Shillelagh',
     flame: 'Flamme in der Hand',
-    vex: 'Bedrängen'
+    vex: 'Bedrängen',
+    hxEcho: 'Echogespür · Blindsicht 18 m, Vorteil auf GES-Rettungswürfe'
   };
   const dur = ch.play.fxDur || {};
   for (const k of Object.keys(fx)) {
@@ -2521,6 +2536,10 @@ function turnExtras(c, slim) {
   if (t.hxStrikeArmed)
     extra.push(
       '<button class="chip" data-act="tFxOff" data-arg="hxStrikeArmed" title="Ansage zurücknehmen, ohne Verbrauch">Henkersschlag angesagt ×</button>'
+    );
+  if (t.hxNight)
+    extra.push(
+      '<button class="chip" data-act="tFxOff" data-arg="hxNight" title="Vorteil verwerfen">Nachtjäger: nächster Angriff mit Vorteil ×</button>'
     );
   if (act.length)
     extra.push(
@@ -2998,7 +3017,7 @@ Object.assign(XA, {
   tFxOff: (t, a, p, ch) => {
     const P = ch.play;
     if (a === 'reckless') return;
-    if (a === 'recklessArmed' || a === 'hxStrikeArmed') {
+    if (a === 'recklessArmed' || a === 'hxStrikeArmed' || a === 'hxNight') {
       delete turnSt(ch)[a];
       return commit();
     }
@@ -3968,17 +3987,70 @@ function hxPulseTail(c, cid) {
           ? 'Auslöser nicht bestätigt.'
           : null
   });
-  note(
-    'hx_dust',
-    'Seidenstaub',
-    'b',
-    (c) => c.char.species === 'hxsilk',
-    (c) =>
-      'Sichtbares Ziel in 3 m: KON-RW SG ' +
-      (8 + c.pb + c.mod.con) +
-      '. Bei Misserfolg Nachteil auf seinen nächsten Angriff vor Ende seines nächsten Zuges; geschlossene Augen oder vollständige Deckung verhindern die Wirkung.',
-    'hxs_dust'
-  );
+  /* Seidenstaub, Schwanzfeger (PO 24./26.12.): Der Gegner macht den Rettungswurf bei der SL */
+  add({
+    id: 'hx_dust',
+    n: 'Seidenstaub',
+    cost: 'b',
+    res: 'hxs_dust',
+    when: (c) => c.char.species === 'hxsilk',
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) =>
+      'Sichtbares Ziel in 3 m: KON-RW SG ' + (8 + c.pb + c.mod.con) + ' oder Nachteil auf seinen nächsten Angriff',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Seidenstaub',
+        ab: 'KON',
+        dc: 8 + c.pb + c.mod.con,
+        conds: [],
+        fx: 'Nachteil auf den nächsten Angriff vor dem Ende des eigenen nächsten Zuges',
+        okFx: 'nichts passiert'
+      })
+  });
+  /* Gabe «Peitschender Schwanz»: ohne Bonusaktion, dafür nur einmal in jedem eigenen Zug */
+  add({
+    id: 'hx_use_hxs_sweep',
+    n: 'Schwanzfeger',
+    cost: 'f',
+    active: true,
+    res: 'hxs_sweep',
+    when: (c) => c.char.species === 'hxtail' && !offTurn() && !onceUsed(c.char, 'hx_sweep'),
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) =>
+      'Ziel in 1,5 m: GES-RW SG ' + (8 + c.pb + Math.max(c.mod.str, c.mod.dex)) + ' oder liegend · 1× pro Zug',
+    run: (ch, c) => {
+      onceMark(ch, 'hx_sweep');
+      saveCond({
+        label: 'Schwanzfeger',
+        ab: 'GES',
+        dc: 8 + c.pb + Math.max(c.mod.str, c.mod.dex),
+        conds: ['prone'],
+        okFx: 'nichts passiert',
+        tail: 'höchstens eine Grössenkategorie grösser als du'
+      });
+    }
+  });
+  add({
+    id: 'hx_vow',
+    n: 'Schutzversprechen',
+    cost: 'f',
+    res: 'hxs_vow',
+    when: (c) => c.char.species === 'hxfey',
+    sub: 'Deinem Schützling misslingt ein Rettungswurf: +1W6 auf sein Ergebnis',
+    run: (ch) => {
+      const r = rollExpr('1W6');
+      pushLog({
+        cid: ch.id,
+        label: 'Schutzversprechen',
+        total: r.total,
+        detail: r.detail + ' · zum misslungenen Rettungswurf deines Schützlings addieren',
+        groups: r.groups,
+        sides: 6,
+        nat: r.total,
+        share: true
+      });
+    }
+  });
   add({
     id: 'hx_naht',
     n: 'Goldene Naht',
@@ -4011,13 +4083,14 @@ function hxPulseTail(c, cid) {
     res: 'hxs_grip',
     when: (c) => c.char.species === 'hxleaf',
     check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
-    sub: (c) => 'Ziel in 3 m: STÄ-RW SG ' + (8 + c.pb + c.mod.con) + ' oder Bewegungsrate 0',
+    sub: (c) => 'Bis zu zwei Ziele in 6 m: STÄ-RW SG ' + (8 + c.pb + c.mod.con) + ' oder Bewegungsrate 0',
     run: (ch, c) =>
       saveCond({
         label: 'Wurzelgriff',
         ab: 'STÄ',
         dc: 8 + c.pb + c.mod.con,
         conds: [],
+        areaMax: 2,
         fx: 'Bewegungsrate 0 bis zum Beginn des nächsten Zuges von ' + (ch.name || 'dir'),
         okFx: 'nichts passiert'
       })
@@ -4036,6 +4109,7 @@ function hxPulseTail(c, cid) {
         ab: 'STÄ oder GES',
         dc: ushDcOf(c),
         conds: ['grappled'],
+        grab: true,
         fx: 'Bewegungsrate 0, gehalten von den zusätzlichen Armen',
         okFx: 'nichts passiert'
       })
@@ -4071,7 +4145,10 @@ function hxPulseTail(c, cid) {
     res: 'hxs_spike',
     when: (c) => c.char.species === 'hxbone',
     run: (ch, c) =>
-      tRoll('1W8+' + c.pb, 'Stachelwehr: Stichschaden bei Nahkampftreffer oder erfolgreichem Packen, Ziel in 1,5 m')
+      tRoll(
+        hxSpikeDice(c) + '+' + c.pb,
+        'Stachelwehr: Stichschaden bei Nahkampftreffer oder erfolgreichem Packen, Ziel in 1,5 m'
+      )
   });
   note(
     'hx_invite',
@@ -4101,9 +4178,7 @@ function hxPulseTail(c, cid) {
     hx_tail:
       'SL: Wirst du gerade weggeschoben oder umgeworfen?\nDu musst auf festem Boden stehen; gegen Teleportation wirkt es nicht.',
     hx_invite:
-      'SL: Ist das Ziel einverstanden, höchstens 9 m entfernt und höchstens so gross wie du?\nDu musst es sehen, und ihr müsst beide an den neuen Ort passen.',
-    hx_dust:
-      'SL: Ist das Ziel höchstens 3 m entfernt und kann es dich sehen?\nGeschlossene Augen oder vollständige Deckung schützen.'
+      'SL: Ist das Ziel einverstanden, höchstens 9 m entfernt und höchstens so gross wie du?\nDu musst es sehen, und ihr müsst beide an den neuen Ort passen.'
   };
   for (const [id, msg] of Object.entries(raceTriggers)) {
     const f = FEAT_ACTIONS.find((x) => x.id === id),
@@ -4220,9 +4295,8 @@ function hxPulseTail(c, cid) {
     hxt_break: 'r',
     hxs_flap: 'b',
     hxb_wave: 'a',
-    /* PO 4.12.: neue Volksmerkmale (Brachar, Trilaner, Höhlenwanderer) */
+    /* PO 4.12.: neue Volksmerkmale (Brachar, Höhlenwanderer) */
     hxs_parry: 'r',
-    hxs_sweep: 'b',
     hxs_echo: 'b'
   };
   for (const [key, cost] of Object.entries(remaining)) {
@@ -4255,7 +4329,6 @@ function hxPulseTail(c, cid) {
       hxb_heal: 'Versengte Erholung',
       hxs_guest: 'Gastrecht',
       hxs_parry: 'Vierarmige Parade',
-      hxs_sweep: 'Schwanzfeger',
       hxs_echo: 'Echogespür'
     }[key];
     add({
@@ -4278,6 +4351,7 @@ function hxPulseTail(c, cid) {
           ? 'Ziel nicht bestätigt.'
           : null,
       run: (ch, c) => {
+        if (key === 'hxs_echo') return hxEchoOn(ch, '');
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');
         /* Fähigkeiten mit festem Würfelausdruck würfeln direkt, wie Abfangen */

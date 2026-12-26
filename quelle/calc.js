@@ -996,6 +996,7 @@ function derive(ch, hb) {
   c.initAdv = lv('bar') >= 7 || (lv('fig') >= 3 && subOf('fig') === 'champion');
   if (lv('hxguard') >= 10 && subOf('hxguard') === 'protector') c.initAdv = true;
   if (lv('hxexec') >= 7) c.initAdv = true; /* Kampfblick (PO 3.12.) */
+  if (ch.species === 'hxoculi') c.initAdv = true; /* Gabe «Wacher als wach» (PO 26.12.) */
   let speed = sp.speedFn ? sp.speedFn(c) : sp.speed;
   const spParts = [sp.name + ' ' + fmtM(speed)];
   if (lv('hxform') && (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).includes('Sehne')) {
@@ -1096,6 +1097,7 @@ function derive(ch, hb) {
   /* --- Merkmale --- */
   const fl = [];
   sp.traits(c).forEach(([n, t]) => fl.push({ src: sp.name, n, t, lv: 0 }));
+  if (typeof spGaben === 'function') spGaben(ch.species, c).forEach((f) => fl.push({ src: sp.name, lv: 0, ...f }));
   for (const e of classList) {
     const C = e.C;
     C.feats.filter((f) => f[0] <= e.lvl).forEach(([fl0, n, t]) => fl.push({ src: C.name, n, t, lv: fl0 }));
