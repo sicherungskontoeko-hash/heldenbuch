@@ -501,6 +501,15 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const x = S.log[0];
     return (x.label === 'Schutzversprechen' && x.total >= 1 && x.total <= 6 && h.play.res.hxs_vow === 1 && !turnSt(h).a && !turnSt(h).b && derive(h, S.hb).res.find((r) => r.k === 'hxs_vow').max === 3) || x;
   });
+  await t('Seidling: Flügelschlag ab Stufe 1, ÜB-mal als Bonusaktion, ohne Gelegenheitsangriffe', () => {
+    const r = [1, 5].map((level) => {
+      const h = mk({ cls: 'fig', level, species: 'hxsilk' });
+      act(h, 'hx_use_hxs_flap');
+      const c = derive(h, S.hb);
+      return [turnSt(h).b, h.play.res.hxs_flap, c.res.find((x) => x.k === 'hxs_flap').max, /keine Gelegenheitsangriffe/.test(S.log[0].detail)].join();
+    });
+    return r.join(' ') === '1,1,2,true 1,1,3,true' || r;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

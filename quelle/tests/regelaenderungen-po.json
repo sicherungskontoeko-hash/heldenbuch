@@ -2,6 +2,21 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «ja, bau den Flügelschlag beim Seidling so ein»): Seidling, Flügelschlag ab Stufe 1 und ohne Gelegenheitsangriffe",
+      "alt": "].concat(c.level>=5?[['Flügelschlag','Ab Charakterstufe 5: Bonusaktion, ÜB-mal",
+      "neu": "].concat([['Flügelschlag','Bonusaktion, ÜB-mal"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau den Flügelschlag beim Seidling so ein»): Seidling, Flügelschlag ab Stufe 1 und ohne Gelegenheitsangriffe",
+      "alt": "(kein Schweben, keine zusätzliche Bewegung). Endest du ohne Halt in der Luft, fällst du nach den normalen Regeln; Gleitflügel nur mit freier Reaktion.']]:[])",
+      "neu": "(kein Schweben, keine zusätzliche Bewegung), und deine Bewegung im Flug löst keine Gelegenheitsangriffe aus: Der Staub deiner Flügel nimmt den Gegnern die Sicht. Endest du ohne Halt in der Luft, fällst du nach den normalen Regeln; Gleitflügel nur mit freier Reaktion.']])"
+    },
+    {
+      "grund": "PO 26.12. (Manu «ja, bau den Flügelschlag beim Seidling so ein»): Seidling, Flügelschlag ab Stufe 1 und ohne Gelegenheitsangriffe",
+      "alt": ".concat(c.level>=5?[HX_R('hxs_flap','Flügelschlag',c.pb)]:[])",
+      "neu": ".concat([HX_R('hxs_flap','Flügelschlag',c.pb)])"
+    },
+    {
       "grund": "PO 26.12. (Manu «ja, bau die zwölf Paare und die Rettungswürfe ein»: Gabe und Kehrseite der eigenen Völker): Steinblütiger, Gabe «Durch und durch Stein»",
       "alt": "Reaktion, wenn du Wucht-, Stich- oder Hiebschaden nimmst, ÜB-mal pro langer Rast: Du hast Resistenz",
       "neu": "Reaktion, wenn du Schaden nimmst (ausser psychischem), ÜB-mal pro langer Rast: Du hast Resistenz"

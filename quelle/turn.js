@@ -4340,7 +4340,10 @@ function hxPulseTail(c, cid) {
         c.res.some((x) => x.k === key) &&
         (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
       /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Ausbreitungswelle bleibt als Frage */
-      sub: 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
+      sub:
+        key === 'hxs_flap'
+          ? 'Bis Zugende fliegen, ohne Gelegenheitsangriffe auszulösen'
+          : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
       check: (ch, c) =>
         key === 'hxb_wave' &&
         !window.confirm(
