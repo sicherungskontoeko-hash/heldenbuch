@@ -495,6 +495,32 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.table = {};
     return (r[0] >= 4 && r[0] <= 9 && r[1] >= 5 && r[1] <= 10 && !r[2] && !r[3]) || r;
   });
+  await t('Mykori: kurze Rast lässt volle TP in Ruhe, auch beim noch nie verletzten Helden', () => {
+    const r = [null, 'max'].map((v) => {
+      const h = mk({ cls: 'fig', level: 5, species: 'mykori' }),
+        max = derive(h, S.hb).hpMax;
+      h.play.localFight = false;
+      h.play.hp = v === null ? null : max;
+      doRest(h, 'short', true, true);
+      return h.play.hp === null || h.play.hp === max;
+    });
+    return (r[0] && r[1]) || r;
+  });
+  await t('Initiative von Hand eintragen geht auch ohne eigenen Helden', () => {
+    const old = [S.cur, S.combat, S.myInit, window.onerror];
+    let err = '';
+    window.onerror = (m) => (err = String(m));
+    S.cur = null;
+    S.combat = { id: 'kx', active: true, npcs: [], order: [], effects: [], t: 1 };
+    const f = document.createElement('div');
+    f.innerHTML = '<input id="initMan" value="12"><button data-act="initSet">Eintragen</button>';
+    document.body.prepend(f);
+    f.querySelector('button').click();
+    const v = S.myInit && S.myInit.v;
+    f.remove();
+    [S.cur, S.combat, S.myInit, window.onerror] = old;
+    return (v === 12 && !err) || [v, err];
+  });
   await t('Feyri: Schutzversprechen ÜB-mal 1W6, ohne Aktion', () => {
     const h = mk({ cls: 'fig', level: 5, species: 'hxfey' });
     act(h, 'hx_vow');

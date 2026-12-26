@@ -13801,7 +13801,7 @@ document.addEventListener('click', (ev) => {
         return;
       setMyInit(+v);
       pushLog({ label: 'Initiative (eingetragen)', total: +v, detail: 'von Hand', share: true });
-      hxEchoInit(ch, derive(ch, S.hb));
+      if (ch) hxEchoInit(ch, derive(ch, S.hb));
     },
     npcAdd: () => {
       const c = S.combat;

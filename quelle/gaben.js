@@ -249,7 +249,7 @@ function hxCoreAfter() {
 /* Nährendes Myzel (Mykori): Am Tisch heilt jedes Gerät seinen eigenen Helden, der Mykori steht in den geteilten Tischdaten */
 function myzelRest(ch, c) {
   const P = ch.play;
-  if (P.dead || !(P.hp < c.hpMax)) return;
+  if (P.dead || P.hp == null || !(P.hp < c.hpMax)) return; /* null = volle TP (noch nie verletzt) */
   const my = ch.species === 'mykori' ? [{ n: '', pb: c.pb }] : [];
   if (S.camp)
     for (const [u, p] of Object.entries(S.table || {}))
