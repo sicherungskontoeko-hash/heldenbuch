@@ -409,7 +409,8 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
   await t('NT-108 Überladung: nach einer Waffenrune ein Angriff mit Vorteil, nur gegen dasselbe Ziel, erst ab Stufe 6', () => {
     const run = (level, ziel) => {
-      const h = mk({ cls: 'rk', level, opts: ['glut'] }, { int: 18 });
+      /* F1-02 (Grossprüfung 26.12.): Überladung gehört laut Text nur den Kriegsrunen, der Held braucht diese Tradition */
+      const h = mk({ cls: 'rk', level, sub: 'war', opts: ['glut'] }, { int: 18 });
       h.play.runeActive = ['glut'];
       fight();
       S.tgt = 'n:a';

@@ -66,6 +66,13 @@ function effSave(patch, cause = null) {
 
 /* Befall: eine Markierung pro Verursacher und Ziel. Nur bekannte feindliche NSC werden am Tisch automatisch verfolgt. */
 const hxBlightDie = (e) => (/^hxblight-w(4|6|8|10)$/.test(e?.spell || '') ? Number(e.spell.slice(10)) : 0);
+/* PO 26.12.: ab Stufe 11 (W8) zwei Seuchenwürfel zu Beginn der Züge des Ziels */
+const hxBlightN = (die) => (die >= 8 ? 2 : 1);
+const hxBlightLimit = step(2, [
+  [5, 3],
+  [11, 4],
+  [17, 5]
+]);
 function hxBlightTarget(key, c = S.combat) {
   const n = (c?.npcs || []).find((x) => 'n:' + x.id === key && !x.reserve && !x.ally);
   return n && Number.isFinite(n.hp) && n.hp > 0 ? n : null;
@@ -401,20 +408,26 @@ function hxBlightDeath(ch, key, old) {
   if (c.lv('hxblight') < 3 || c.subOf('hxblight') !== 'spread') return false;
   const choices = order().filter((x) => x.key !== key && hxBlightTarget(x.key));
   if (!choices.length) return false;
-  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
-    'Weitergabe: SL – sichtbaren Feind innerhalb 3 m wählen (Nummer), oder abbrechen.\n' +
-      choices.map((x, i) => i + 1 + ': ' + x.name).join('\n'),
-    ''
-  );
-  if (input === null || !/^\d+$/.test(input.trim())) return false;
-  const target = choices[Number(input) - 1];
-  if (!target) return false;
-  const tx = S.lastHpTx,
-    mark = old.find((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key && e.left > 0),
-    cause =
-      tx?.fight === S.combat?.id && mark
-        ? { op: tx.id, target: key.slice(2), mark: mark.id, actor: UID, turn: turnKeyNow(ch) }
-        : null;
+  /* Zielknöpfe statt Nummern; läuft gerade ein Fenster, wartet die Frage kurz */
+  const ask = (n) => {
+    if (ch !== cur() || offTurn() || onceUsed(ch, 'hxb_death')) return;
+    if ((promptOpen() || outgoingResolutionOpen()) && n < 40) return void setTimeout(() => ask(n + 1), 500);
+    dmgTgtAsk('Weitergabe: Der Befall springt auf einen Feind in 3 m', (k) => k && hxBlightDeathGo(ch, key, old, k));
+  };
+  ask(0);
+  return true;
+}
+function hxBlightDeathGo(ch, key, old, to) {
+  const c = derive(ch, S.hb),
+    target = order().find((x) => x.key === to && x.key !== key && hxBlightTarget(x.key));
+  if (!target || offTurn() || onceUsed(ch, 'hxb_death')) return false;
+  const mark = old.find((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key && e.left > 0),
+    /* Buchung, die das Ziel gefällt hat – auch wenn die SL sie eingetragen hat */
+    tail = mark ? ':' + key.slice(2) + ':' + mark.id : '',
+    hit = tail && (S.combat?.hpDeathKeys || []).filter((x) => String(x).endsWith(tail)).pop(),
+    cause = hit
+      ? { op: hit.slice(0, -tail.length), target: key.slice(2), mark: mark.id, actor: UID, turn: turnKeyNow(ch) }
+      : null;
   if (!cause || (S.combat.hpDeathKeys || []).includes(cause.op + ':' + cause.target + ':' + cause.mark) === false)
     return false;
   if (!hxBlightMark(ch, c, target.key, '', cause)) return false;
@@ -432,7 +445,8 @@ function hxBlightHitOK(ch, c, a, d) {
     !offTurn() &&
     !d.fumble &&
     !onceUsed(ch, 'hx_blight_hit') &&
-    (!onlineFight() || hxBlightTarget(d.tgt))
+    /* ohne gewähltes Ziel fragt die App nach dem Schaden danach, der Befall geht dann mit */
+    (!onlineFight() || !d.tgt || hxBlightTarget(d.tgt))
   );
 }
 function hxBlightHit(ch, key, ref) {
@@ -453,7 +467,9 @@ function hxBlightHit(ch, key, ref) {
       'Befall',
       'Ziel befallen / erneuert: ' +
         (c.lv('hxblight') >= 20 ? 3 : 2) +
-        ' eigene Züge, 1W' +
+        ' eigene Züge, ' +
+        hxBlightN(HX_DIE(c.lv('hxblight'))) +
+        'W' +
         HX_DIE(c.lv('hxblight')) +
         ' nekrotisch zu Zielzugbeginn; SL verfolgt Ziel und Limit.'
     );
@@ -563,14 +579,24 @@ function hxBlightTickOK() {
 }
 function hxBlightTick(ch, c) {
   if (!onlineFight())
-    return tRoll('1W' + HX_DIE(c.lv('hxblight')), 'Befall: periodischer nekrotischer Schaden, Ziel und Dauer durch SL');
+    return tRoll(
+      hxBlightN(HX_DIE(c.lv('hxblight'))) + 'W' + HX_DIE(c.lv('hxblight')),
+      'Befall: periodischer nekrotischer Schaden, Ziel und Dauer durch SL'
+    );
   if (!hxBlightTickOK()) return false;
   const combat = S.combat,
     e = hxBlightWinner(combat.effects || [], combat.turn, turnKeyNow(ch));
   effSave({
     effects: combat.effects.map((x) => (hxBlightDie(x) && x.tgt === e.tgt ? { ...x, hxPaidTurn: turnKeyNow(ch) } : x))
   });
-  return tRoll('1W' + hxBlightDie(e), 'Befall: ' + partName(e.tgt) + ' – nekrotischer Schaden (SL wendet an)');
+  const ok = tRoll(
+      hxBlightN(hxBlightDie(e)) + 'W' + hxBlightDie(e),
+      'Befall: ' + partName(e.tgt) + ' – nekrotischer Schaden (SL wendet an)'
+    ),
+    n = Number(S.log[0]?.total);
+  /* F1: Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL */
+  if (ok !== false && Number.isSafeInteger(n) && n > 0) applyPrompt(e.tgt, n, 'Befall', '', null, null, 'Nekrotisch');
+  return ok;
 }
 /* Beim Zugwechsel (nur der Auslösende schreibt): Runden herunterzählen, Ablauf, fällige Rettungswürfe */
 function effTick(c, oldKey, newKey, round = c.round || 1) {
@@ -632,7 +658,9 @@ function effTick(c, oldKey, newKey, round = c.round || 1) {
     log.push(
       'Befall: ' +
         partName(newKey) +
-        ' – 1W' +
+        ' – ' +
+        hxBlightN(hxBlightDie(blight)) +
+        'W' +
         hxBlightDie(blight) +
         ' nekrotisch fällig (höchster Seuchenwürfel; SL bestätigt).'
     );
@@ -663,7 +691,7 @@ function effAddFromSpell(ch, s) {
     spell: s.id,
     save:
       abK &&
-      (['hold-person', 'hold-monster', 'slow', 'confusion', 'blindness-deafness'].includes(s.id) ||
+      (['hold-person', 'hold-monster', 'slow', 'confusion', 'blindness-deafness', 'sleep'].includes(s.id) ||
         /Wiederholung|am Ende jedes/.test(s.text))
         ? { ab: abK, dc: ctx.dc, when: 'end' }
         : null,
@@ -674,6 +702,30 @@ function effAddFromSpell(ch, s) {
     effects: (c.effects || []).concat([e]),
     log: clog(c, ch.name + ' wirkt ' + s.name + ' (' + r + ' Runden)')
   });
+}
+/* Initiative (gewürfelt oder eingetragen): neue Reaktion und die Auffrischungen eigener Klassen, einmal je Kampf */
+function hxInitRes(ch, c) {
+  const id = onlineFight() ? S.combat.id : '';
+  if (id) {
+    if (ch.play.initF === id) return;
+    ch.play.initF = id;
+    turnSt(ch).r = 0; /* die Reaktion aus dem letzten Kampf ist wieder frei */
+  }
+  const P = ch.play,
+    back = (k, name) => {
+      const r = c.res.find((x) => x.k === k),
+        u = r ? validResUsed(P, k, r.max) : null;
+      if (!r || u === null || r.max - u >= 2) return;
+      P.res[k] = Math.max(0, u - 2);
+      tLog(name, 'Beim Initiativewurf: ' + r.n + ' aufgefrischt (' + (r.max - P.res[k]) + ' von ' + r.max + ').');
+    };
+  const g = c.res.find((x) => x.k === 'genius');
+  if (g && validResUsed(P, 'genius', g.max) === 0 && (+P.res?.cells || 0) >= 5) {
+    P.res.genius = 1;
+    P.res.cells = 0;
+    tLog('Genie', 'Beim Initiativewurf: alle Energiezellen zurück.');
+  } else if (c.lv('ma') >= 11) back('cells', 'Notreserve');
+  if (c.lv('bw') >= 20) back('blood', 'Herr des roten Fadens');
 }
 /* Dauer einer Klassenfähigkeit – keine Zauberplätze oder Zauber-SG-Abhängigkeit. */
 function hxConcTable(ch, key, title, target) {
@@ -977,7 +1029,28 @@ function npcRemBox() {
     '</div>'
   );
 }
-const ENDS_ON_SAVE = new Set(['hold-person', 'hold-monster', 'hideous-laughter']);
+const ENDS_ON_SAVE = new Set(['hold-person', 'hold-monster', 'hideous-laughter', 'sleep']);
+/* f6-13: Diese Zauber enden für ein Ziel, sobald es Schaden erleidet */
+const ENDS_ON_HURT = new Set(['sleep', 'hypnotic-pattern']);
+function hurtEnds(c, changes) {
+  const hit = new Set((changes || []).filter((x) => x.kind === 'delta' && x.value < 0).map((x) => 'n:' + x.target)),
+    all = c.effects || [],
+    gone = all.filter((e) => ENDS_ON_HURT.has(e.spell) && hit.has(e.tgt));
+  if (!gone.length) return c;
+  const ids = new Set(gone.map((e) => e.id));
+  let effects = all.filter((e) => !ids.has(e.id));
+  /* war es das letzte Ziel, endet der Zauber */
+  for (const e of gone)
+    if (e.parent && !effects.some((x) => x.parent === e.parent)) effects = effects.filter((x) => x.id !== e.parent);
+  return Object.assign({}, c, {
+    effects,
+    rem: (c.rem || []).filter((r) => effects.some((e) => e.id === r.eff)),
+    log: clog(
+      c,
+      [...new Set(gone.map((e) => partName(e.tgt) + ': ' + e.name + ' endet durch den Schaden'))].join(' · ')
+    )
+  });
+}
 function remResolve(camp, cid, id, ok) {
   const c = S.combat;
   if (S.camp !== camp || !c?.active || c.id !== cid) return false;
@@ -986,6 +1059,9 @@ function remResolve(camp, cid, id, ok) {
   const rem = (c.rem || []).filter((x) => x.id !== id && (!ok || x.eff !== r.eff));
   const source = (c.effects || []).find((e) => e.id === r.eff);
   let effects = ok ? (c.effects || []).filter((e) => e.id !== r.eff) : c.effects;
+  /* f6-04: Schlaf – der zweite misslungene Rettungswurf macht bewusstlos, danach gibt es keinen weiteren */
+  if (!ok && source?.spell === 'sleep')
+    effects = effects.map((e) => (e.id === r.eff ? { ...e, conds: ['unconscious'], save: null, note: '' } : e));
   /* NT-102 (Nutzertest 25.12.): War es das letzte Ziel, endet der Zauber – sonst hielt der Wirker die Konzentration weiter */
   if (ok && source?.parent && !effects.some((e) => e.parent === source.parent))
     effects = effects.filter((e) => e.id !== source.parent || !ENDS_ON_SAVE.has(e.spell));

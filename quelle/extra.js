@@ -4350,8 +4350,9 @@ function doRest(ch, kind, silent, fromDialog) {
     P.moduleActive = chosen.slice();
     if (kind === 'long' || chosen === plan) delete P.modulePlan;
   }
-  for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket']) if (P.fx?.[k]) fxSet(P, k, false);
-  if (P.turn) delete P.turn.maImpulse;
+  for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket', 'rksturm', 'rktitan', 'hxFace'])
+    if (P.fx?.[k]) fxSet(P, k, false);
+  delete P.turn; /* nach einer Rast ist auch die Reaktion wieder frei */
   if (kind === 'long') {
     if (typeof hitDiscardStale === 'function' && ch === cur()) hitDiscardStale(true); /* R1-03 */
     if (P.conc) endConc(P);
@@ -4547,7 +4548,12 @@ function optInfo(ch, c, o, it) {
       u = Number(P.runeUse?.[k] ?? 0);
     if (!Number.isInteger(u) || u < 0 || u >= per) empty = true;
   }
-  if (key === 'curses' && k !== 'vergeltung' && (onceUsed(ch, 'fkcurse') || onceUsed(ch, 'xd_fkmark'))) empty = true;
+  if (
+    key === 'curses' &&
+    k !== 'vergeltung' &&
+    (onceUsed(ch, 'fkcurse') || (onceUsed(ch, 'xd_fkmark') && !(c.lv('fk') >= 3 && c.subOf('fk') === 'judge')))
+  )
+    empty = true;
   return { available: !!(cost || dice.length || special), cost, rk, act, dice, r, used, left, empty };
 }
 function optBlock(c) {
@@ -4669,6 +4675,14 @@ const OPT_FOE = {
   bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges', dur: 'min' },
   haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', dur: 'tgt', areaMax: 25 },
   blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', dur: 'end', areaMax: 25 },
+  schweigen: {
+    ab: 'CHA',
+    conds: [],
+    fx: 'keine Zauber mit verbaler Komponente bis zum Ende seines nächsten Zuges',
+    dur: 'tgt'
+  },
+  angst: { ab: 'WEI', conds: ['frightened'], fx: 'bis zum Ende seines nächsten Zuges', dur: 'tgt' },
+  fesseln: { ab: 'STÄ', conds: ['restrained'], fx: 'bis zum Ende seines nächsten Zuges', dur: 'tgt' },
   frost: { type: 'Kälte' },
   echo: { type: 'Nekrotisch' },
   vergeltung: { type: 'Nekrotisch' }
@@ -4686,7 +4700,7 @@ function optUse(ch, key, k, paid) {
     pushLog({ label: it.name, total: '✗', detail: why });
     return false;
   };
-  if (!(o.use || o.chosen).includes(k) || (+it.min || 0) > o.lvl)
+  if (!(o.use || o.chosen).includes(k) || ((+it.min || 0) > o.lvl && !(o.granted || []).includes(k)))
     return no('Nicht gewählt oder noch nicht freigeschaltet.');
   if (!optActive(o).includes(k)) return no('Bekannt, aber nicht aktiv.');
   const i = optInfo(ch, c, o, it),
@@ -4703,7 +4717,8 @@ function optUse(ch, key, k, paid) {
   }
   if (key === 'curses' && k !== 'vergeltung') {
     onceMark(ch, 'fkcurse');
-    onceMark(ch, 'xd_fkmark');
+    /* Bannrichter (PO 26.12.): Der Fluch ersetzt den Fluchschaden nicht */
+    if (!(o.lvl >= 3 && c.subOf('fk') === 'judge')) onceMark(ch, 'xd_fkmark');
   }
   pushLog({
     label: it.name + ' eingesetzt',
@@ -4712,7 +4727,8 @@ function optUse(ch, key, k, paid) {
       (i.cost ? i.cost + ' Nutzung(en)/Ressourcen verbraucht · ' : '') + it.text + ' · SL bestätigt Ziel und Auslöser.',
     share: true
   });
-  if (key === 'runes' && o.lvl >= 6 && RUNES[k]?.[1] === 'Waffe') turnSt(ch).runeOver = S.tgt || '-';
+  if (key === 'runes' && o.lvl >= 6 && c.subOf('rk') === 'war' && RUNES[k]?.[1] === 'Waffe')
+    turnSt(ch).runeOver = S.tgt || '-';
   const personal = (expr, kind, label) => {
     const r = rollExpr(expr);
     if (!r.invalid) {
@@ -4736,6 +4752,7 @@ function optUse(ch, key, k, paid) {
   else if (key === 'modules' && k === 'schild') fxSet(P, 'maShield', true);
   else if (key === 'modules' && k === 'impuls') turnSt(ch).maImpulse = true;
   else if (key === 'modules' && k === 'rakete') fxSet(P, 'maRocket', true);
+  else if (key === 'runes' && k === 'titan') fxSet(P, 'rktitan', true);
   else if (key === 'modules' && k === 'daempfer') {
     const mod = c.mod.int + (o.lvl >= 10 && c.subOf('ma') === 'combat' ? o.lvl : 0);
     /* NT-107: bei offener Schadensfrage gleich abziehen (wie «Angriffe abwehren») */
@@ -4751,10 +4768,26 @@ function optUse(ch, key, k, paid) {
     /* NT-106: Die Zelle nimmt nur die Reaktion; der Blitzschaden steckt im waffenlosen Schlag selbst */
   } else if (OPT_FOE[k]?.ab && onlineFight()) {
     const x = OPT_FOE[k],
-      dc = 8 + c.pb + c.mod.int;
+      sg = { runes: 'Runen-SG', modules: 'Geräte-SG', curses: 'Fluch-SG' }[key],
+      dc = (c.classDC.find((y) => y[0] === sg) || [0, 8 + c.pb + c.mod.int])[1];
     commitChar(ch);
-    if (x.conds) saveCond({ label: it.name, cid: ch.id, dc, ...x });
-    else saveDmg({ label: it.name, expr: i.dice[0].expr, dc, ...x });
+    if (x.conds) {
+      const go = () => saveCond({ label: it.name, cid: ch.id, dc, ...x });
+      /* Doppelfluch (Fluchklinge 11): ein Fluchwürfel zum Fluch */
+      if (key !== 'curses' || o.lvl < 11 || (c.subOf('fk') === 'judge' && !onceUsed(ch, 'xd_fkmark'))) go();
+      else {
+        rollDmg('1' + RW_DIE(o.lvl), 'Doppelfluch: nekrotisch');
+        const n = Number(S.log[0]?.total) || 0;
+        if (n > 0 && S.tgt && slFoes().some((y) => y.key === S.tgt))
+          applyPrompt(S.tgt, n, 'Doppelfluch', '', go, null, 'Nekrotisch');
+        else go();
+      }
+    } else {
+      /* Überdruck (Maschinist 9): einmal pro Zug INT zum Schaden eines Moduls */
+      const press = key === 'modules' && o.lvl >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
+      if (press) onceMark(ch, 'ma_press');
+      saveDmg({ label: it.name, expr: i.dice[0].expr + (press ? '+' + c.mod.int : ''), dc, ...x });
+    }
   } else if (OPT_FOE[k] && i.dice.length === 1 && typeof onlineFight === 'function' && onlineFight()) {
     /* NT-100 (Nutzertest 25.12.): Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL. Angreifer ist,
        wer am Zug ist; sonst das gewählte Ziel, sonst fragt die App. */

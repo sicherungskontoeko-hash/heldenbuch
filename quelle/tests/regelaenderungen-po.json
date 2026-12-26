@@ -2,6 +2,236 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Maschinist, Schwarm: Formation mit zwei statt drei Drohnen (mit Überladenen Geschossen sonst zu stark)",
+      "alt": "Mit einer Bonusaktion greifen bis zu drei Drohnen an (je ein Angriff).",
+      "neu": "Mit einer Bonusaktion greifen bis zu zwei Drohnen an (je ein Angriff)."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Maschinist, Feldtechniker: Falle unter einer Kreatur löst sofort aus",
+      "alt": "gegen 2W10 + deine Maschinistenstufe Schaden und ist bis zum Ende seines nächsten Zuges festgesetzt;",
+      "neu": "gegen 2W10 + deine Maschinistenstufe Stichschaden und ist bis zum Ende ihres nächsten Zuges festgesetzt;"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Maschinist, Feldtechniker: Falle unter einer Kreatur löst sofort aus",
+      "alt": "auf einen freien Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde). Wer sie betritt, macht",
+      "neu": "auf einen Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde). Steht dort schon eine Kreatur, löst die Falle sofort aus, sonst, sobald jemand sie betritt. Die Kreatur macht"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Fluchklinge: Fluchmarken kommen nach jeder kurzen Rast zurück",
+      "alt": "(1 Minute, keine Konzentration; Nutzungen siehe Tabelle).",
+      "neu": "(1 Minute, keine Konzentration; Nutzungen siehe Tabelle, alle zurück bei einer kurzen oder langen Rast)."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Blutweber, Dornenadern: das Siegel bricht mit Schaden aus dem Boden",
+      "alt": "erschafft einen 3-m-Kreis aus Dornen (1 Minute). Er ist",
+      "neu": "erschafft einen 3-m-Kreis aus Dornen (1 Minute). Wer beim Erscheinen darin steht, macht einen GES-Rettungswurf gegen 2 Blutwürfel Stichschaden, bei Erfolg die Hälfte. Der Kreis ist"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Blutweber, Aderkunde: Fluchgeflecht wirkt auch auf Angriffe",
+      "alt": "Einmal pro Zug darfst du der markierten Kreatur Nachteil auf eine Probe geben (keine Aktion).",
+      "neu": "Einmal pro Runde darfst du der markierten Kreatur Nachteil auf einen Angriff oder eine Probe geben (vor dem Wurf, keine Aktion)."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Blutweber: Schnelle Gerinnung war ab Stufe 5 fast wertlos",
+      "alt": "so viele temporäre TP, wie du Trefferpunkte geopfert hast, abzüglich deiner Stufe (mindestens 0).",
+      "neu": "temporäre TP in Höhe deines ÜB + KON-Mod."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister, Sternenschrift: die Hilfe kommt nach jeder kurzen Rast zurück",
+      "alt": "n:'Sternenschrift',max:c.pb,reset:'long'",
+      "neu": "n:'Sternenschrift',max:c.pb,reset:'short'"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister, Sternenschrift: die Hilfe kommt nach jeder kurzen Rast zurück",
+      "alt": "Bonusaktion, ÜB-mal pro langer Rast: Ein Verbündeter in 18 m addiert 1 Runenwürfel",
+      "neu": "Bonusaktion, ÜB-mal pro kurzer Rast: Ein Verbündeter in 18 m addiert 1 Runenwürfel"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister, Wandelrunen: Gleitschrift weiter und öfter, Versetzen mit Schaden",
+      "alt": "wenn du mit einer runenbeschrifteten Waffe triffst, darfst du das Ziel (höchstens gross)",
+      "neu": "wenn du mit einer runenbeschrifteten Waffe triffst, verursachst du 1 Runenwürfel Energieschaden mehr und darfst das Ziel (höchstens gross)"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister, Wandelrunen: Gleitschrift weiter und öfter, Versetzen mit Schaden",
+      "alt": "max:Math.max(1,c.mod.int),reset:'short'}:{k:'rkgleit',n:'Gleitschrift',max:c.pb,reset:'long'}",
+      "neu": "max:2*c.pb,reset:'short'}:{k:'rkgleit',n:'Gleitschrift',max:c.pb,reset:'short'}"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker, Bedränger: Druckpunkt kostet keinen Urteilswürfel mehr, ab 18 Nachteil auf den Rettungswurf",
+      "alt": "darfst du auf einen der zusätzlichen Urteilswürfel verzichten: Das Ziel macht",
+      "neu": "darfst du einen Druckpunkt treffen: Das Ziel macht"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Gedankenformer: Impuls 1W10 (vorher 1W8), ein Psionikpunkt mehr",
+      "alt": "Du hast Psionikpunkte (2; ab Stufe 5: 3, 9: 4, 13: 5, 17: 6)",
+      "neu": "Du hast Psionikpunkte (3; ab Stufe 5: 4, 9: 5, 13: 6, 17: 7)"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Gedankenformer: Impuls 1W10 (vorher 1W8), ein Psionikpunkt mehr",
+      "alt": "Treffer: 1W8 + INT-Mod psychischer Schaden.",
+      "neu": "Treffer: 1W10 + INT-Mod psychischer Schaden."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Gedankenformer: Impuls 1W10 (vorher 1W8), ein Psionikpunkt mehr",
+      "alt": "['Schaden pro Impuls','1W8 + INT-Mod']",
+      "neu": "['Schaden pro Impuls','1W10 + INT-Mod']"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler, Mimik: Vertrautes Gesicht schon ab 3, ab 10 mit Gegenstoss",
+      "alt": "(l,c)=>(l>=10?[HX_R('hxf_face'",
+      "neu": "(l,c)=>(l>=3?[HX_R('hxf_face'"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler, Schreckenform: Greifer schneidet zugleich wie Klinge, Knochenspitzen mit Wandelwürfel",
+      "alt": "Stichschaden in Höhe deines KON-Mod (mindestens 1) zufügen.",
+      "neu": "1 Wandelwürfel + KON-Mod Stichschaden (mindestens 1) zufügen."
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler: Kampfstil, Klinge ab 17 mit drei Würfeln",
+      "alt": "Dein Wandelwürfel ist W10. Neue Anpassung Flügel:",
+      "neu": "Dein Wandelwürfel ist W10, und Klinge verursacht drei Wandelwürfel. Neue Anpassung Flügel:"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler: Kampfstil, Klinge ab 17 mit drei Würfeln",
+      "alt": "['Klinge',(l>=11?'2':'1')+' Wandelwürfel']",
+      "neu": "['Klinge',(l>=17?'3':l>=11?'2':'1')+' Wandelwürfel']"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Seuchenträger.",
+      "alt": "\"Seuchenwürfel W8.\"]",
+      "neu": "\"Seuchenwürfel W8. Dein Befall verursacht zu Beginn der Züge des Ziels zwei Seuchenwürfel statt einem.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker.",
+      "alt": "\"Druckpunkt kostet weiterhin einen Würfel; bei einem misslungenen Rettungswurf gelten sowohl Reaktionsverlust als auch Bewegungssenkung und reduzierte Heilung.\"],[18,\"Kampfdruck\",\"Druckpunkt kostet keinen Urteilswürfel mehr. Weiterhin nur bei Urteil gegen ein angeschlagenes Ziel, einmal im eigenen Zug, mit KON-Rettungswurf.\"]],\"res\":\"l=>l>=3&&l<18?[HX_R('hxe_free','Druckpunkt ohne Würfelverzicht',1,'short')]:[]",
+      "neu": "\"Bei einem misslungenen Rettungswurf gegen Druckpunkt gelten sowohl Reaktionsverlust als auch Bewegungssenkung und reduzierte Heilung.\"],[18,\"Kampfdruck\",\"Der SG deines Druckpunkts steigt um 2.\"]],\"res\":\"l=>[]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker.",
+      "alt": " kann es bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen. Einmal pro kurzer oder langer Rast darfst du Druckpunkt ohne Verzicht auf einen Urteilswürfel einsetzen.\"]",
+      "neu": " kann es bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker.",
+      "alt": "\"Schwung kann zweimal pro kurzer Rast eingesetzt werden.\"]],\"res\":\"l=>l>=10?[HX_R('hxe_swing','Schwung',l>=18?2:1,",
+      "neu": "\"Schwung verursacht drei Urteilswürfel.\"]],\"res\":\"(l,c)=>l>=10?[HX_R('hxe_swing','Schwung',c.pb,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker.",
+      "alt": "\"Einmal pro kurzer Rast darfst du,",
+      "neu": "\"ÜB-mal pro kurzer Rast, höchstens einmal pro Zug, darfst du,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Vollstrecker.",
+      "alt": " darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Urteil weiterhin nur einmal.\"]",
+      "neu": " darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Dieses neue Ziel gilt für dein Urteil sofort als angeschlagen, und dein Urteil darf dabei in diesem Zug ein zweites Mal wirken.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Fadenlenker.",
+      "alt": "",
+      "neu": ",[2,\"Gespannter Faden\",\"Einmal pro eigener Fadenschlag-Aktion verursacht ein Treffer mit deinem Fadenträger als Ursprung zusätzlich 1W6 Hiebschaden: Von dort gespannt, schneidet der Faden tiefer.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"Drängende Wacht verursacht 1W8 statt 1W4 Zusatzschaden.\"]",
+      "neu": "\"Dein Zorniger Gegenschlag hat Vorteil.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"Einmal in deinem Zug, wenn du eine von dir herausgeforderte Kreatur mit einer Nahkampfwaffe triffst, verursachst du zusätzlich 1W4 Schaden.\"],[6,\"Beharrliche Herausforderung\",\"Bei einer Herausforderung eines Ziels in 1,5 m von dir ist der SG um 1 erhöht.\"]",
+      "neu": "\"Dein Wachthieb verursacht einen Abfangwürfel mehr.\"],[6,\"Beharrliche Herausforderung\",\"Der SG deiner Herausforderung ist um 1 erhöht.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"feats\":[[3,\"Feste Stellung\",\"Zweimal pro kurzer Rast kannst du als Bonusaktion temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1) erhalten.\"],[6,",
+      "neu": "\"feats\":[[3,\"Feste Stellung\",\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1).\"],[6,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"Zweimal pro kurzer Rast kannst du als Bonusaktion temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1) erhalten.\"]",
+      "neu": "\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1).\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "[5,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an.\"],[5,\"Wachthieb\",\"Einmal in deinem Zug, wenn du eine von dir herausgeforderte Kreatur mit einer Nahkampfwaffe triffst, verursachst du zusätzlich 1W8 Schaden der Waffe, ab Stufe 11 2W8.\"],[7,\"Standwacht\",",
+      "neu": "[5,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an.\"],[7,\"Standwacht\","
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"Waffenmeisterschaft\",\"Zwei Waffenmeisterschaften.\"]",
+      "neu": "\"Wachthieb\",\"Einmal in deinem Zug, wenn du eine Kreatur mit einer Nahkampfwaffe triffst, die du in diesem Zug herausgefordert hast (auch wenn ihr der Rettungswurf gelungen ist): zusätzlich 1 Abfangwürfel (W4, W6 ab 5, W8 ab 11, W10 ab 17) Schaden der Waffe, ab Stufe 11 zwei Abfangwürfel.\"],[1,\"Waffenmeisterschaft\",\"Zwei Waffenmeisterschaften.\"],[2,\"Kampfstil\",\"Du erhältst ein Kampfstil-Talent.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Bollwerk.",
+      "alt": "\"heavy\",\"shield\"],\"weapons\":\"martial\",\"home\":true,\"mastery\":\"()=>2\",\"asi\":[4,8,12,16],\"hxExtra\":5,",
+      "neu": "\"heavy\",\"shield\"],\"weapons\":\"martial\",\"home\":true,\"mastery\":\"()=>2\",\"fightingStyle\":2,\"asi\":[4,8,12,16],\"hxExtra\":5,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Gedankenformer.",
+      "alt": " hat es ausserdem Nachteil auf seinen nächsten Angriff bis zum Beginn deines nächsten Zuges.\"]",
+      "neu": " hat ausserdem der nächste Angriff eines Gefährten gegen es Vorteil, bis zum Beginn deines nächsten Zuges.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Gedankenformer.",
+      "alt": " bei Misserfolg kann das Ziel bis zum Beginn deines nächsten Zuges keine Gelegenheitsangriffe machen.\"]",
+      "neu": " bei Misserfolg kann das Ziel bis zum Beginn deines nächsten Zuges keine Gelegenheitsangriffe machen und hat Nachteil auf seinen nächsten Angriff in dieser Zeit.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler.",
+      "alt": "\"Vertrautes Gesicht\",\"Reaktion, ÜB-mal pro langer Rast, wenn dich eine Kreatur angreift, die dich sieht (vor dem Wurf): Du trägst für einen Wimpernschlag das Gesicht von jemandem, den sie kennt. Der Angriff hat Nachteil.\"]",
+      "neu": "\"Gestohlener Augenblick\",\"Setzt du Vertrautes Gesicht ein, hat dein nächster Angriff bis zum Ende deines nächsten Zuges gegen diese Kreatur Vorteil.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler.",
+      "alt": "",
+      "neu": "[3,\"Vertrautes Gesicht\",\"Reaktion, ÜB-mal pro langer Rast, wenn dich eine Kreatur angreift, die dich sieht (vor dem Wurf): Du trägst für einen Wimpernschlag das Gesicht von jemandem, den sie kennt. Der Angriff hat Nachteil.\"],"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler.",
+      "alt": "\"Wenn Greifer aktiv ist, kannst du beim ersten Nahkampftreffer in deinem Zug das Ziel (höchstens gross) 1,",
+      "neu": "\"Deine Greifer enden in Haken und Schneiden: Ist Greifer aktiv, wirkt zugleich der Schaden von Klinge. Zudem kannst du beim ersten Nahkampftreffer in deinem Zug das Ziel (höchstens gross) 1,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler.",
+      "alt": "\"Du nutzt die Meisterschaft von zwei Waffen deiner Wahl, ab Stufe 11 drei.\"],[2,",
+      "neu": "\"Du nutzt die Meisterschaft von zwei Waffen deiner Wahl, ab Stufe 11 drei.\"],[2,\"Kampfstil\",\"Du erhältst ein Kampfstil-Talent.\"],[2,"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Formwandler.",
+      "alt": ",\"weapons\":\"martial\",\"home\":true,\"mastery\":\"(lvl) => { let v = base; for (const [l,n] of steps) if (lvl>=l) v=n; return v; }\",\"asi\":[4,8,12,16],\"hxExtra\":5,\"hxDCn\":\"Wandel-SG\",",
+      "neu": ",\"weapons\":\"martial\",\"home\":true,\"mastery\":\"(lvl) => { let v = base; for (const [l,n] of steps) if (lvl>=l) v=n; return v; }\",\"fightingStyle\":2,\"asi\":[4,8,12,16],\"hxExtra\":5,\"hxDCn\":\"Wandel-SG\","
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Maschinist.",
+      "alt": "",
+      "neu": "[11,\"Überladene Geschosse\",\"Einmal pro Zug verursacht ein Treffer mit einer Armbrust, einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden.\"],"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Fluchklinge.",
+      "alt": "\"Dein erster Angriff in einem Zug, in dem du dich teleportiert hast, hat Vorteil.\"]",
+      "neu": "\"Schattenschritt führt dich an jeden sichtbaren Ort in 9 m, auch ins helle Licht. Einmal in einem Zug, in dem du ihn genutzt hast, verursacht ein Waffentreffer +1 Fluchwürfel nekrotischen Schaden.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Fluchklinge.",
+      "alt": " ÜB-mal pro langer Rast: Teleport bis 9 m an einen Ort im Dämmerlicht oder Dunkel.\"]",
+      "neu": " ÜB-mal pro langer Rast: Teleport bis 9 m an einen Ort im Dämmerlicht oder Dunkel. Dein nächster Angriff in diesem Zug hat Vorteil.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Fluchklinge.",
+      "alt": "\"Du lernst Fluch der Schwäche und Fluch des Schweigens zusätzlich (sie zählen nicht gegen deine Anzahl). Dein Fluch-SG steigt um 1.\"]",
+      "neu": "\"Du lernst Fluch der Schwäche und Fluch des Schweigens zusätzlich (sie zählen nicht gegen deine Anzahl). Dein Fluch-SG steigt um 1. Löst du einen Fluch aus, verursacht deine Fluchmarke trotzdem ihren vollen Schaden.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister.",
+      "alt": "\"Gleitschrift reicht 9 m weit und kann INT-Mod-mal pro kurzer Rast genutzt werden.\"]",
+      "neu": "\"Gleitschrift reicht 12 m weit und kann doppelt so oft genutzt werden.\"]"
+    },
+    {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Runenmeister.",
+      "alt": "\"Du kennst die Sturmschrittrune zusätzlich. Bonusaktion: Teleport bis 3 m an einen sichtbaren Ort, ÜB-mal pro langer Rast.\"]",
+      "neu": "\"Du kennst die Sturmschrittrune zusätzlich. Bonusaktion: Teleport bis 6 m an einen sichtbaren Ort, ÜB-mal pro kurzer Rast.\"]"
+    },
+    {
       "grund": "PO 26.12. (Manu «ja, bau den Flügelschlag beim Seidling so ein»): Seidling, Flügelschlag ab Stufe 1 und ohne Gelegenheitsangriffe",
       "alt": "].concat(c.level>=5?[['Flügelschlag','Ab Charakterstufe 5: Bonusaktion, ÜB-mal",
       "neu": "].concat([['Flügelschlag','Bonusaktion, ÜB-mal"

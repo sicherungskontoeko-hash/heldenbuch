@@ -1669,6 +1669,9 @@ function dmgReqNpc(h) {
   const c = S.combat;
   return c?.active && c.id === h.f ? (c.npcs || []).find((x) => x.id === h.id && !x.reserve) || null : null;
 }
+/* Schaden ohne eigenen Angriffswurf: Die SL sah dazu den Wurf des letzten anderen Angriffs, oft «Verfehlt» */
+const NO_ATK =
+  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle)/;
 function dmgReqIncoming(p, r) {
   if (!isDM() || !r || !nvPlain(r.nq)) return;
   const q = r.nq;
@@ -1704,7 +1707,7 @@ function dmgReqIncoming(p, r) {
     h.sv || /: Streifen$/.test(h.label)
       ? null
       : w20.find((x) => h.label && String(x.label || '').startsWith(h.label)) ||
-        w20.find((x) => /: Angriff/.test(String(x.label || '')));
+        (NO_ATK.test(h.label) ? null : w20.find((x) => /: Angriff/.test(String(x.label || ''))));
   h.atk = atk ? atk.total : null;
   h.a20 = !!atk && atk.crit === true;
   S.dmgQ = (S.dmgQ || []).concat([h]).slice(-100);

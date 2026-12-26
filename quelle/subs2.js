@@ -185,14 +185,14 @@ const MORE_SUBS = {
 /* Unterklassen der eigenen Heldenbuch-Klassen */
 const MORE_HB_SUBS = {
  rk:{ id:'stern', name:'Orden der Sternenschrift', desc:'Der Legende des Ordens nach stehen die ältesten Runen am Himmel. Du liest die Sterne als Vorzeichen und schaffst leuchtende Zeichen, die deine Gefährten schützen und ihnen im entscheidenden Augenblick helfen.', grant:{3:['leit']}, feats:[
-  [3,'Sternenschrift','Du kennst die Leitrune zusätzlich. Bonusaktion, ÜB-mal pro langer Rast: Ein Verbündeter in 18 m addiert 1 Runenwürfel zu seinem nächsten W20-Wurf.'],
+  [3,'Sternenschrift','Du kennst die Leitrune zusätzlich. Bonusaktion, ÜB-mal pro kurzer Rast: Ein Verbündeter in 18 m addiert 1 Runenwürfel zu seinem nächsten W20-Wurf.'],
   [6,'Vorzeichen','Du und Verbündete in 9 m könnt nicht überrascht werden und erhaltet +INT-Mod auf Initiative (mindestens +1).'],
   [10,'Schützender Sternenkreis','Aktion, 1× pro kurzer Rast: Ein 3-m-Kreis um dich leuchtet 1 Minute. Verbündete darin haben +2 RK und Vorteil auf Rettungswürfe gegen Zauber.'],
   [14,'Sternbahn','Aktivierst du eine Rune, darfst du dich zusätzlich bis 9 m an einen Ort teleportieren, den du sehen kannst.'],
   [18,'Himmelsrune','Aktion, 1× pro langer Rast: Ein Sternenregen in einer 9-m-Kugel in 36 m – GES-Rettungswurf, 10 Runenwürfel gleissender Schaden, bei Erfolg die Hälfte.']],
-  res:(l,c)=>[{k:'sternschrift',n:'Sternenschrift',max:c.pb,reset:'long'}].concat(l>=10?[{k:'sternkreis',n:'Schützender Sternenkreis',max:1,reset:'short'}]:[]).concat(l>=18?[{k:'himmelsrune',n:'Himmelsrune',max:1,reset:'long'}]:[]) },
+  res:(l,c)=>[{k:'sternschrift',n:'Sternenschrift',max:c.pb,reset:'short'}].concat(l>=10?[{k:'sternkreis',n:'Schützender Sternenkreis',max:1,reset:'short'}]:[]).concat(l>=18?[{k:'himmelsrune',n:'Himmelsrune',max:1,reset:'long'}]:[]) },
  bw:{ id:'dorn', name:'Bund der Dornenadern', desc:'Du lässt aus magischen Blutsiegeln ein Dickicht scharfer Dornen wachsen. Deine Riten erschweren den Weg durch dieses Gelände; später lernst du, aus dem Dickicht Wälle zu formen und Gegner darin festzusetzen.', grant:{3:['ausbluten']}, feats:[
-  [3,'Dornensiegel','Bonusaktion, 1 Blutladung: Ein Blutsiegel in 18 m erschafft einen 3-m-Kreis aus Dornen (1 Minute). Er ist schwieriges Gelände; wer ihn betritt oder seinen Zug darin beginnt, erleidet 1 Blutwürfel Stichschaden. Du lernst den Blutritus Ausbluten zusätzlich.'],
+  [3,'Dornensiegel','Bonusaktion, 1 Blutladung: Ein Blutsiegel in 18 m erschafft einen 3-m-Kreis aus Dornen (1 Minute). Wer beim Erscheinen darin steht, macht einen GES-Rettungswurf gegen 2 Blutwürfel Stichschaden, bei Erfolg die Hälfte. Der Kreis ist schwieriges Gelände; wer ihn betritt oder seinen Zug darin beginnt, erleidet 1 Blutwürfel Stichschaden. Du lernst den Blutritus Ausbluten zusätzlich.'],
   [6,'Dornenrüstung','Trifft dich eine Kreatur in 1,5 m im Nahkampf, erleidet sie Stichschaden in Höhe deines KON-Mods.'],
   [10,'Rankengriff','Kreaturen in deinen Dornensiegeln haben Nachteil auf Rettungswürfe gegen Aderbann und können keine Reaktionen nutzen.'],
   [14,'Dornenwall','Aktion, 2 Blutladungen: Eine Wand aus Blutdornen (9 m lang, 3 m hoch) in 18 m für 1 Minute; sie gibt Dreivierteldeckung, und wer sie durchquert, erleidet 3 Blutwürfel Stichschaden.'],
@@ -208,7 +208,7 @@ const MORE_HB_SUBS = {
  ma:{ id:'schwarm', name:'Schwarmkonstrukteur', desc:'Du setzt kleine mechanische Drohnen als Schwarm ein. Sie unterstützen dich bei Erkundung, Schutz und Angriffen; deine Wartungsprotokolle halten die Geräte einsatzbereit.', feats:[
   [3,'Drohnenschwarm','Nach einer langen Rast baust du INT-Mod + 1 Drohnen (mindestens 2; winzig, RK 14, 1 TP, Flug 9 m). Bonusaktion: Eine Drohne greift an (Fernkampf mit deinem Geräte-Angriff, 1W6 + INT Stich) oder späht aus (du siehst durch sie bis 36 m).'],
   [6,'Schutzschwarm','Reaktion, wenn ein Verbündeter in 9 m getroffen wird: Opfere eine Drohne – der Schaden sinkt um 1W10 + INT-Mod.'],
-  [10,'Formation','Mit einer Bonusaktion greifen bis zu drei Drohnen an (je ein Angriff).'],
+  [10,'Formation','Mit einer Bonusaktion greifen bis zu zwei Drohnen an (je ein Angriff).'],
   [14,'Wartungsprotokoll','Bei einer kurzen Rast stellst du zerstörte Drohnen bis zur Hälfte deines Maximums wieder her; 1 Energiezelle stellt eine Drohne sofort her.'],
   [18,'Schwarmsturm','Aktion, 1× pro langer Rast: Alle Drohnen schwärmen in eine 6-m-Kugel in 36 m – GES-Rettungswurf, 2W6 Stichschaden pro Drohne (höchstens 10W6), bei Erfolg die Hälfte.']],
   res:(l,c)=>[{k:'drohnen',n:'Drohnen',max:Math.max(2,c.mod.int+1),reset:'long'}].concat(l>=18?[{k:'schwarmsturm',n:'Schwarmsturm',max:1,reset:'long'}]:[]) }
