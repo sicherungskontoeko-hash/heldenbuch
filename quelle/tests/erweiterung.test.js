@@ -165,7 +165,8 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
   T('Gratling: Knochenklinge Hieb/Stich 1W8 + STÄ (Balance V06a), Kampfrausch zählt', spc.bone.length === 2 && spc.bone.every((x) => /\/true\/true$/.test(x)) && /Hieb/.test(spc.bone[0]) && /Stich/.test(spc.bone[1]), spc.bone);
   T('Gratling-Mönch: Kampfkunstwürfel statt 1W6, GES erlaubt (nicht addiert)', spc.monk.join() === '1W10+3/dex,1W10+3/dex', spc.monk);
   T('Brachar: vier Arme geben keinen zusätzlichen Angriff und keine Zusatzaktion', spc.fer.atk === 2 && spc.fer.opts === 0, spc.fer);
-  T('Golem: Bauart bestimmt Fähigkeit, Kosten und Rast', spc.gol.join(' | ') === 'clay:hxsp_ton/short,hxsp_arm/long:f:hx_tonb | ceramic:hxsp_naht/long:f:hx_nahtb | forged:hxsp_gefu/long:f:hx_gefur', spc.gol);
+  /* Ruhender Kern (Gabe, PO 26.12.): jede Bauart hat ihn, einmal pro langer Rast */
+  T('Golem: Bauart bestimmt Fähigkeit, Kosten und Rast', spc.gol.join(' | ') === 'clay:hxsp_ton/short,hxsp_arm/long,hxsp_kern/long:f:hx_tonb | ceramic:hxsp_naht/long,hxsp_kern/long:f:hx_nahtb | forged:hxsp_gefu/long,hxsp_kern/long:f:hx_gefur', spc.gol);
   T('Goldene Naht heilt als Bonusaktion', spc.healed, spc);
 
   /* ---------- Speichern und Laden ---------- */
