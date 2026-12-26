@@ -1645,7 +1645,14 @@ function derive(ch, hb) {
   /* Zusätzlicher Schaden (einmal pro Zug), im Trefferdialog wählbar */
   const xd = [];
   const die = (l) => +RW_DIE(l).slice(1);
-  if (lv('fk')) xd.push({ k: 'fkmark', label: 'Fluchmarke', n: 1, s: die(lv('fk')), note: 'nekrotisch/psychisch' });
+  if (lv('fk'))
+    xd.push({
+      k: 'fkmark',
+      label: 'Fluchmarke',
+      n: lv('fk') >= 11 ? 2 : 1,
+      s: die(lv('fk')),
+      note: 'nekrotisch/psychisch'
+    });
   if (lv('fk') >= 18 && subOf('fk') === 'shadow')
     xd.push({ k: 'fkend', label: 'Jagdende (markiertes Ziel schon von dir getroffen)', n: 2, s: die(lv('fk')) });
   if (lv('bw') >= 2) xd.push({ k: 'bwfaden', label: 'Roter Faden', n: 1, s: die(lv('bw')), note: 'nekrotisch' });
@@ -1662,7 +1669,7 @@ function derive(ch, hb) {
     xd.push({ k: 'rkklinge', label: 'Runenklinge', n: lv('rk') >= 18 ? 3 : 1, s: die(lv('rk')) });
   if (lv('rk') >= 11) xd.push({ k: 'rkschlag', label: 'Runenschlag', n: 1, s: die(lv('rk')), note: 'Energie' });
   if (lv('ma') >= 6 && subOf('ma') === 'combat')
-    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 10 ? 2 : 1, s: 6 });
+    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 10 ? 2 : 1, s: 6 });
   if (lv('wlk') >= 3 && subOf('wlk') === 'shadowblade')
     xd.push({ k: 'smal', label: 'Schattenmal', n: 1, s: lv('wlk') >= 10 ? 8 : 6, note: 'nekrotisch' });
   /* weitere ✦-Unterklassen */

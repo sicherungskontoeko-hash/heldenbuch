@@ -105,7 +105,7 @@ const MORE_SUBS = {
  ran:[
   { id:'daemmer', name:'✦ Späher der Dämmerpfade', desc:'Du kennst die verborgenen Wege der Dämmerung. Du nutzt schwaches Licht und Dunkelheit für Heimlichkeit und führst deine Gefährten auf unauffälligen Pfaden.', spells:{3:['alarm','fog-cloud'],5:['darkness','pass-without-trace'],9:['nondetection','meld-into-stone'],13:['locate-creature','dimension-door'],17:['mislead','tree-stride']}, feats:[
    [3,'Dämmerpfad','Im Dämmerlicht oder Dunkel hast du Vorteil auf Heimlichkeit; deine Gruppe kann mit normaler Geschwindigkeit verstohlen reisen.'],
-   [3,'Fallensteller','Bonusaktion: Lege eine verborgene Falle auf ein freies Feld in 3 m (1,5-m-Feld, 1 Stunde). Wer es betritt, macht einen GES-Rettungswurf gegen deinen Zauber-SG oder erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist festgesetzt. ÜB-mal pro langer Rast.'],
+   [3,'Fallensteller','Bonusaktion: Lege eine verborgene Falle auf ein freies Feld in 3 m (1,5-m-Feld, 1 Stunde). Wer es betritt, macht einen GES-Rettungswurf gegen deinen Zauber-SG oder erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist bis zum Ende seines nächsten Zuges festgesetzt. ÜB-mal pro langer Rast.'],
    [3,'Pfadzauber','Immer vorbereitet: Alarm, Nebelwolke (ab 5: Dunkelheit, Spurloses Gehen; ab 9: Unauffindbarkeit, Mit Stein verschmelzen; ab 13: Kreatur aufspüren, Dimensionstür; ab 17: Irreführen, Baumschreiten).'],
    [7,'Lautlose Warnung','Du und Verbündete in 9 m könnt nicht überrascht werden, solange du wach bist, und erhaltet +2 auf Initiative.'],
    [11,'Zweiter Schatten','Einmal pro Zug: Triffst du eine Kreatur, die dich nicht sieht oder gegen die dein Angriff Vorteil hatte, +2W8 Schaden.'],

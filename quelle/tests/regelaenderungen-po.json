@@ -2,6 +2,26 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «machen»: drei Korrekturen nach der Neubewertung): Feldtechniker: Dauer von «festgesetzt» fehlte; höchstens eine Falle pro Zug",
+      "alt": "gegen 2W10 + deine Maschinistenstufe Schaden und ist festgesetzt; bei Erfolg halber Schaden.",
+      "neu": "gegen 2W10 + deine Maschinistenstufe Schaden und ist bis zum Ende seines nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug."
+    },
+    {
+      "grund": "PO 26.12. (Manu «machen»: drei Korrekturen nach der Neubewertung): Dämmerpfade: Dauer von «festgesetzt» fehlte",
+      "alt": "erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist festgesetzt.",
+      "neu": "erleidet 2W6 Stichschaden (ab Stufe 11 4W6) und ist bis zum Ende seines nächsten Zuges festgesetzt."
+    },
+    {
+      "grund": "PO 26.12. (Manu «machen»: drei Korrekturen nach der Neubewertung): Kampfingenieur: Waffenmodifikation ab Stufe 14 3W6",
+      "alt": "(ab Stufe 10 2W6).",
+      "neu": "(ab Stufe 10 2W6, ab Stufe 14 3W6)."
+    },
+    {
+      "grund": "PO 26.12. (Manu «machen»: drei Korrekturen nach der Neubewertung): Fluchklinge: Fluchmarke ab Stufe 11 mit zwei Fluchwürfeln, der Schaden wuchs ab Stufe 5 kaum",
+      "alt": "Löst du einen Fluch aus, verursachst du zusätzlich den Fluchwürfel-Schaden.",
+      "neu": "Deine Fluchmarke verursacht 2 Fluchwürfel statt 1. Löst du stattdessen einen Fluch aus, verursachst du zusätzlich 1 Fluchwürfel Schaden."
+    },
+    {
       "grund": "PO 25.12. (Manu «baue alles um»: Klassen und Völker spannender): Bollwerk Abfangen: + ÜB, eigener Schaden nur noch die Hälfte",
       "alt": "+ KON-Mod (mindestens 1). Du erleidest anschliessend die gleiche Menge des tatsächlich verhinderten Schadens als unveränderlichen Schaden, maximal bis zu den ursprünglichen Schadenspunkten.",
       "neu": "+ KON-Mod (mindestens 1) + ÜB. Du erleidest anschliessend die Hälfte (abgerundet) des tatsächlich verhinderten Schadens als unveränderlichen Schaden."

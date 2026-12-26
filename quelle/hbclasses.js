@@ -162,7 +162,7 @@ const HB_CLASSES = {
    [5,'Zusätzlicher Angriff','Mit der Angriffsaktion greifst du zweimal an.'],
    [7,'Fluchgespür','Vorteil auf Rettungswürfe gegen Zauber und Fähigkeiten deines markierten Ziels.'],
    [9,'Unentrinnbar','Die Fluchmarke hält 1 Stunde und reicht 36 m weit.'],
-   [11,'Doppelfluch','Löst du einen Fluch aus, verursachst du zusätzlich den Fluchwürfel-Schaden.'],
+   [11,'Doppelfluch','Deine Fluchmarke verursacht 2 Fluchwürfel statt 1. Löst du stattdessen einen Fluch aus, verursachst du zusätzlich 1 Fluchwürfel Schaden.'],
    [13,'Springende Marke','Fällt das markierte Ziel auf 0 TP, springt die Marke als Reaktion auf eine Kreatur in 9 m davon.'],
    [15,'Verfluchte Haut','Reaktion, wenn dich dein markiertes Ziel trifft: Du hast Resistenz gegen den Schaden dieses Treffers.'],
    [20,'Herr der Flüche','Die Fluchmarke kostet keine Nutzungen mehr, und du kannst zwei Kreaturen gleichzeitig markieren.']
@@ -210,12 +210,12 @@ const HB_CLASSES = {
   subs:[
    { id:'combat', name:'Kampfingenieur', res:(l)=> l>=14?[{k:'masuit',n:'Schlachtanzug',max:1,reset:'long'}]:[], feats:[
     [3,'Panzerschmied','Übung mit schwerer Rüstung und Kriegswaffen. Deine Rüstung gibt dir +1 RK, solange du sie selbst gewartet hast (eine kurze Rast).'],
-    [6,'Waffenmodifikation','Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6).'],
+    [6,'Waffenmodifikation','Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6, ab Stufe 14 3W6).'],
     [10,'Reaktivpanzer','Dein Rückstossdämpfer verringert den Schaden zusätzlich um deine Maschinisten-Stufe.'],
     [14,'Schlachtanzug','Bonusaktion, 1× pro langer Rast: 1 Minute lang +2 RK und Resistenz gegen Wucht-, Stich- und Hiebschaden.'],
     [18,'Kriegsmaschine','Mit der Angriffsaktion greifst du dreimal an.']]},
    { id:'field', name:'Feldtechniker', res:(l)=> l>=10?[{k:'maimp1',n:'Federfall (gratis)',max:1,reset:'long'},{k:'maimp2',n:'Spinnenklettern (gratis)',max:1,reset:'long'},{k:'maimp3',n:'Unsichtbares sehen (gratis)',max:1,reset:'long'}]:[], feats:[
-    [3,'Fallenbauer','Aktion oder anstelle eines Angriffs deiner Angriffsaktion, 1 Zelle: Du wirfst eine Falle auf einen freien Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde). Wer sie betritt, macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Schaden und ist festgesetzt; bei Erfolg halber Schaden. Expertise in Nachforschungen.'],
+    [3,'Fallenbauer','Aktion oder anstelle eines Angriffs deiner Angriffsaktion, 1 Zelle: Du wirfst eine Falle auf einen freien Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde). Wer sie betritt, macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Schaden und ist bis zum Ende seines nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug. Expertise in Nachforschungen.'],
     [6,'Fernzünder','Reichweiten deiner Fallen, Kapseln und Granaten verdoppeln sich; Fallen kannst du als Bonusaktion aus 18 m auslösen; sie erfassen dann jede Kreatur im Umkreis von 1,5 m.'],
     [10,'Improvisation','Je 1× pro langer Rast wirkst du Federfall, Spinnenklettern und Unsichtbares sehen ohne Zauberplatz (INT als Zauberattribut).'],
     [14,'Barrikade','Aktion, 2 Zellen: Eine 6 m lange Wand in 9 m gibt 1 Minute lang Dreivierteldeckung.'],

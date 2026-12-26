@@ -264,9 +264,28 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Übrige Klassen und Unterklassen ---------- */
-  await t('Kampfingenieur: Waffenmodifikation 1W6, ab Stufe 10 2W6', () => {
+  await t('Kampfingenieur: Waffenmodifikation 1W6, ab Stufe 10 2W6, ab 14 3W6', () => {
     const m = (l) => xd({ cls: 'ma', level: l, sub: 'combat' }, 'mamod').n;
-    return (m(9) === 1 && m(10) === 2) || [m(9), m(10)];
+    return (m(9) === 1 && m(10) === 2 && m(13) === 2 && m(14) === 3) || [m(9), m(10), m(13), m(14)];
+  });
+  await t('Fluchklinge: Fluchmarke ab Stufe 11 mit zwei Fluchwürfeln, ein Fluch gibt weiter einen', () => {
+    const m = (l) => xd({ cls: 'fk', level: l }, 'fkmark');
+    const h = mk({ cls: 'fk', level: 11, opts: ['stolpern'] });
+    act(h, 'fkmark');
+    const mark = S.log.find((x) => x.label === 'Fluchmarke')?.detail;
+    optUse(h, 'curses', 'stolpern');
+    const doppel = S.log.find((x) => /^Doppelfluch/.test(x.label));
+    return (
+      (m(10).n === 1 && m(11).n === 2 && m(11).s === 10 && /2W10/.test(mark) && /1W10/.test(JSON.stringify(doppel))) ||
+      [m(10), m(11), mark, doppel]
+    );
+  });
+  await t('Fallen: festgesetzt mit Dauer, Feldtechniker höchstens eine Falle pro Zug', () => {
+    const f = (o, n) => derive(mk(o), S.hb).features.find((x) => x.n === n)?.t || '';
+    const a = f({ cls: 'ma', level: 6, sub: 'field' }, 'Fallenbauer'),
+      b = f({ cls: 'ran', level: 3, sub: 'daemmer' }, 'Fallensteller');
+    const d = /bis zum Ende seines nächsten Zuges festgesetzt/;
+    return (d.test(a) && /Höchstens eine Falle pro Zug/.test(a) && d.test(b)) || [a, b];
   });
   await t('Wildgestalt: Raubtierflanke 2 Wandelwürfel, nur mit aktiver Klinge', () => {
     const h = mk({ cls: 'hxform', level: 14, sub: 'wild' });

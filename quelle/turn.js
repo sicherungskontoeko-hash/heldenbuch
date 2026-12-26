@@ -1067,11 +1067,14 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'mark',
     when: (c) => c.lv('fk'),
-    sub: (c) => '+1' + RW_DIE(c.lv('fk')) + ' pro Zug',
+    sub: (c) => (c.lv('fk') >= 11 ? '+2' : '+1') + RW_DIE(c.lv('fk')) + ' pro Zug',
     run: (ch, c) =>
       tLog(
         'Fluchmarke',
-        'Kreatur in 18 m markiert (+1' + RW_DIE(c.lv('fk')) + ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
+        'Kreatur in 18 m markiert (+' +
+          (c.lv('fk') >= 11 ? 2 : 1) +
+          RW_DIE(c.lv('fk')) +
+          ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
       )
   },
   {
@@ -1432,7 +1435,11 @@ const FEAT_ACTIONS = [
     run: (ch, c) =>
       tLog(
         'Fallensteller',
-        'Falle gelegt: GES-RW SG ' + c.spell.dc + ', ' + (c.lv('ran') >= 11 ? 4 : 2) + 'W6 Stich und festgesetzt.'
+        'Falle gelegt: GES-RW SG ' +
+          c.spell.dc +
+          ', ' +
+          (c.lv('ran') >= 11 ? 4 : 2) +
+          'W6 Stich und festgesetzt bis zum Ende seines nächsten Zuges.'
       )
   },
   {
