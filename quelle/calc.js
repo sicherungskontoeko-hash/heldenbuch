@@ -996,6 +996,7 @@ function derive(ch, hb) {
   c.initAdv = lv('bar') >= 7 || (lv('fig') >= 3 && subOf('fig') === 'champion');
   if (lv('hxguard') >= 10 && subOf('hxguard') === 'protector') c.initAdv = true;
   if (lv('hxexec') >= 7) c.initAdv = true; /* Kampfblick (PO 3.12.) */
+  if (ch.species === 'hxoculi') c.initAdv = true; /* Gabe «Wacher als wach» (PO 26.12.) */
   let speed = sp.speedFn ? sp.speedFn(c) : sp.speed;
   const spParts = [sp.name + ' ' + fmtM(speed)];
   if (lv('hxform') && (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).includes('Sehne')) {
@@ -1096,6 +1097,7 @@ function derive(ch, hb) {
   /* --- Merkmale --- */
   const fl = [];
   sp.traits(c).forEach(([n, t]) => fl.push({ src: sp.name, n, t, lv: 0 }));
+  if (typeof spGaben === 'function') spGaben(ch.species, c).forEach((f) => fl.push({ src: sp.name, lv: 0, ...f }));
   for (const e of classList) {
     const C = e.C;
     C.feats.filter((f) => f[0] <= e.lvl).forEach(([fl0, n, t]) => fl.push({ src: C.name, n, t, lv: fl0 }));
@@ -1645,7 +1647,14 @@ function derive(ch, hb) {
   /* Zusätzlicher Schaden (einmal pro Zug), im Trefferdialog wählbar */
   const xd = [];
   const die = (l) => +RW_DIE(l).slice(1);
-  if (lv('fk')) xd.push({ k: 'fkmark', label: 'Fluchmarke', n: 1, s: die(lv('fk')), note: 'nekrotisch/psychisch' });
+  if (lv('fk'))
+    xd.push({
+      k: 'fkmark',
+      label: 'Fluchmarke',
+      n: lv('fk') >= 11 ? 2 : 1,
+      s: die(lv('fk')),
+      note: 'nekrotisch/psychisch'
+    });
   if (lv('fk') >= 18 && subOf('fk') === 'shadow')
     xd.push({ k: 'fkend', label: 'Jagdende (markiertes Ziel schon von dir getroffen)', n: 2, s: die(lv('fk')) });
   if (lv('bw') >= 2) xd.push({ k: 'bwfaden', label: 'Roter Faden', n: 1, s: die(lv('bw')), note: 'nekrotisch' });
@@ -1661,7 +1670,8 @@ function derive(ch, hb) {
   if (lv('rk') >= 3 && subOf('rk') === 'war')
     xd.push({ k: 'rkklinge', label: 'Runenklinge', n: lv('rk') >= 18 ? 3 : 1, s: die(lv('rk')) });
   if (lv('rk') >= 11) xd.push({ k: 'rkschlag', label: 'Runenschlag', n: 1, s: die(lv('rk')), note: 'Energie' });
-  if (lv('ma') >= 6 && subOf('ma') === 'combat') xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: 1, s: 6 });
+  if (lv('ma') >= 6 && subOf('ma') === 'combat')
+    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 10 ? 2 : 1, s: 6 });
   if (lv('wlk') >= 3 && subOf('wlk') === 'shadowblade')
     xd.push({ k: 'smal', label: 'Schattenmal', n: 1, s: lv('wlk') >= 10 ? 8 : 6, note: 'nekrotisch' });
   /* weitere ✦-Unterklassen */
@@ -1682,7 +1692,7 @@ function derive(ch, hb) {
   if (lv('pal') >= 3 && subOf('pal') === 'hain')
     xd.push({ k: 'sommer', label: 'Sommer-Aura', n: 1, s: 4, note: 'Feuer' });
   if (lv('ran') >= 11 && subOf('ran') === 'daemmer')
-    xd.push({ k: 'zschatten', label: 'Zweiter Schatten (Ziel sah dich nicht)', n: 2, s: 8 });
+    xd.push({ k: 'zschatten', label: 'Zweiter Schatten (Vorteil oder ungesehen)', n: 2, s: 8 });
   if (lv('ran') >= 3 && subOf('ran') === 'wildbund') xd.push({ k: 'zusammen', label: 'Zusammenspiel', n: 1, s: 6 });
   if (lv('cle') >= 3 && subOf('cle') === 'esse') xd.push({ k: 'glut', label: 'Glutsegen', n: 1, s: 4, note: 'Feuer' });
   if (lv('rog') >= 17 && subOf('rog') === 'duellant')
@@ -1720,6 +1730,22 @@ function derive(ch, hb) {
       n: lv('hxform') >= 11 ? 2 : 1,
       s: HX_DIE(lv('hxform'))
     });
+  if (lv('hxform') >= 14 && subOf('hxform') === 'wild')
+    xd.push({
+      k: 'hx_form_flank',
+      hxGroup: 'hxflank',
+      label: 'Raubtierflanke (Ziel liegt)',
+      n: 2,
+      s: HX_DIE(lv('hxform'))
+    });
+  if (lv('hxguard') >= 5)
+    xd.push({
+      k: 'hx_guard_strike',
+      hxGroup: 'hxwatch',
+      label: 'Wachthieb (herausgefordert)',
+      n: lv('hxguard') >= 11 ? 2 : 1,
+      s: 8
+    });
   if (lv('hxguard') >= 3 && subOf('hxguard') === 'defier')
     xd.push({
       k: 'hx_guard_defier',
@@ -1731,19 +1757,21 @@ function derive(ch, hb) {
   if (lv('hxexec')) {
     const l = lv('hxexec'),
       s = HX_DIE(l);
-    /* PO 3.12.: angeschlagen = in diesem Kampf schon selbst mit einem Waffenangriff getroffen (alle Vollstrecker-Pfade) */
-    xd.push(
-      { k: 'hx_exec_full', hxGroup: 'hxexec', label: 'Urteil (erster Treffer von dir an diesem Ziel)', n: 1, s },
-      { k: 'hx_exec_blood', hxGroup: 'hxexec', label: 'Urteil (Ziel schon von dir getroffen)', n: l >= 11 ? 3 : 2, s }
-    );
-    if (l >= 20)
+    /* PO 3.12.: angeschlagen = in diesem Kampf schon selbst mit einem Waffenangriff getroffen (alle Vollstrecker-Pfade).
+       PO 25.12.: jeder weitere eigene Treffer am selben Ziel macht das Urteil härter (Stufen in hxJudgeSteps) */
+    hxJudgeSteps(l).forEach((n, i) =>
       xd.push({
-        k: 'hx_exec_quarter',
+        k: HX_JUDGE_KEYS[i],
         hxGroup: 'hxexec',
-        label: 'Endurteil (Ziel schon dreimal von dir getroffen)',
-        n: 4,
+        label:
+          (i === 4 ? 'Endurteil' : 'Urteil') +
+          (i
+            ? ' (Ziel schon ' + ['', '', 'zweimal ', 'dreimal ', 'viermal '][i] + 'von dir getroffen)'
+            : ' (erster Treffer von dir an diesem Ziel)'),
+        n,
         s
-      });
+      })
+    );
   }
   c.dmgExtras = xd;
   /* Hinweise auf Regelkonflikte */

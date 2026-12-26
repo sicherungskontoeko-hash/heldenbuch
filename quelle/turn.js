@@ -1067,11 +1067,14 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'mark',
     when: (c) => c.lv('fk'),
-    sub: (c) => '+1' + RW_DIE(c.lv('fk')) + ' pro Zug',
+    sub: (c) => (c.lv('fk') >= 11 ? '+2' : '+1') + RW_DIE(c.lv('fk')) + ' pro Zug',
     run: (ch, c) =>
       tLog(
         'Fluchmarke',
-        'Kreatur in 18 m markiert (+1' + RW_DIE(c.lv('fk')) + ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
+        'Kreatur in 18 m markiert (+' +
+          (c.lv('fk') >= 11 ? 2 : 1) +
+          RW_DIE(c.lv('fk')) +
+          ' im Trefferdialog, kritisch ab 19 ab Stufe 3).'
       )
   },
   {
@@ -1196,9 +1199,20 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'spores',
     when: (c) => c.char.species === 'mykori',
-    sub: (c) => 'KON-RW SG ' + (8 + c.mod.con + c.pb),
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) => 'Bis zu zwei Ziele in 3 m: KON-RW SG ' + (8 + c.mod.con + c.pb) + ' oder vergiftet',
+    /* PO 24./26.12.: Rettungswürfe von Gegnern macht die SL, auch bei Volksmerkmalen */
     run: (ch, c) =>
-      tLog('Sporenwolke', 'Kreaturen deiner Wahl in 3 m: KON-RW SG ' + (8 + c.mod.con + c.pb) + ' oder vergiftet.')
+      saveCond({
+        label: 'Sporenwolke',
+        ab: 'KON',
+        dc: 8 + c.mod.con + c.pb,
+        conds: ['poisoned'],
+        dur: 'end',
+        areaMax: 2,
+        fx: 'bis zum Ende des nächsten Zuges von ' + (ch.name || 'dir'),
+        okFx: 'nichts passiert'
+      })
   },
   {
     id: 'vstep',
@@ -1206,7 +1220,13 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'vstep',
     when: (c) => c.char.species === 'vesperkin',
-    run: () => tLog('Schattenschritt', 'Teleport bis 9 m von Dunkel zu Dunkel.')
+    run: (ch) => {
+      if (!offTurn()) turnSt(ch).hxNight = true;
+      tLog(
+        'Schattenschritt',
+        'Teleport bis 9 m von Dunkel zu Dunkel. Nachtjäger: Dein nächster Angriff in diesem Zug hat Vorteil.'
+      );
+    }
   },
   {
     id: 'stonef',
@@ -1214,7 +1234,7 @@ const FEAT_ACTIONS = [
     cost: 'r',
     res: 'stoneform',
     when: (c) => c.char.species === 'steinblut',
-    run: () => tLog('Steinwerdung', 'Resistenz gegen diesen Wucht-, Stich- oder Hiebschaden.')
+    run: () => tLog('Steinwerdung', 'Resistenz gegen diesen Schaden (ausser psychischem): Wähle beim Eintragen «Halb».')
   },
   /* weitere ✦-Unterklassen */
   {
@@ -1423,10 +1443,18 @@ const FEAT_ACTIONS = [
   {
     id: 'xfalle',
     n: 'Fallensteller',
-    cost: 'a',
+    cost: 'b',
     res: 'falle',
     when: (c) => c.lv('ran') >= 3 && c.subOf('ran') === 'daemmer',
-    run: (ch, c) => tLog('Fallensteller', 'Falle gelegt: GES-RW SG ' + c.spell.dc + ', 2W6 Stich und festgesetzt.')
+    run: (ch, c) =>
+      tLog(
+        'Fallensteller',
+        'Falle gelegt: GES-RW SG ' +
+          c.spell.dc +
+          ', ' +
+          (c.lv('ran') >= 11 ? 4 : 2) +
+          'W6 Stich und festgesetzt bis zum Ende seines nächsten Zuges.'
+      )
   },
   {
     id: 'xnebel',
@@ -1501,6 +1529,25 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('wlk') >= 6 && c.subOf('wlk') === 'daemmerhof',
     run: (ch, c) => tLog('Höfliche Abwehr', 'Angreifer: CHA-RW SG ' + c.spell.dc + ' oder anderes Ziel.')
   },
+  /* Vollmond (PO 25.12.): Mondlicht schlägt einmal pro Zug nach, wenn ein Zauber Schaden gemacht hat */
+  {
+    id: 'xvollmond',
+    n: 'Vollmond',
+    cost: 'f',
+    when: (c) => c.lv('sor') >= 3 && c.subOf('sor') === 'moon' && !offTurn() && !onceUsed(c.char, 'xvollmond'),
+    sub: (c) => '+' + Math.max(1, c.mod.cha) + ' gleissend, nachdem dein Zauber Schaden gemacht hat (Phase Vollmond)',
+    run: (ch, c) => {
+      onceMark(ch, 'xvollmond');
+      const n = Math.max(1, c.mod.cha);
+      pushLog({ label: 'Vollmond', total: n, detail: n + ' gleissender Schaden', cid: ch.id });
+      if (S.tgt && onlineFight()) applyPrompt(S.tgt, n, 'Vollmond', '', null, null, 'Gleissend');
+      else
+        dmgTgtAsk(
+          'Vollmond: ' + n + ' Schaden',
+          (k) => k && applyPrompt(k, n, 'Vollmond', '', null, null, 'Gleissend')
+        );
+    }
+  },
   {
     id: 'xecho',
     n: 'Echo der Tiefe',
@@ -1515,7 +1562,7 @@ const FEAT_ACTIONS = [
     cost: 'r',
     res: 'faden',
     when: (c) => c.lv('wiz') >= 3 && c.subOf('wiz') === 'schicksal',
-    run: (ch, c) => tRoll(c.lv('wiz') >= 10 ? '1W8' : '1W4', 'Schicksalsfaden (± auf einen W20)')
+    run: (ch, c) => tRoll(c.lv('wiz') >= 10 ? '1W10' : '1W6', 'Schicksalsfaden (± auf einen W20)')
   },
   {
     id: 'xsternschrift',
@@ -2433,7 +2480,8 @@ function turnExtras(c, slim) {
     df: 'Göttliche Gunst',
     shill: 'Shillelagh',
     flame: 'Flamme in der Hand',
-    vex: 'Bedrängen'
+    vex: 'Bedrängen',
+    hxEcho: 'Echogespür · Blindsicht 18 m, Vorteil auf GES-Rettungswürfe'
   };
   const dur = ch.play.fxDur || {};
   for (const k of Object.keys(fx)) {
@@ -2488,6 +2536,10 @@ function turnExtras(c, slim) {
   if (t.hxStrikeArmed)
     extra.push(
       '<button class="chip" data-act="tFxOff" data-arg="hxStrikeArmed" title="Ansage zurücknehmen, ohne Verbrauch">Henkersschlag angesagt ×</button>'
+    );
+  if (t.hxNight)
+    extra.push(
+      '<button class="chip" data-act="tFxOff" data-arg="hxNight" title="Vorteil verwerfen">Nachtjäger: nächster Angriff mit Vorteil ×</button>'
     );
   if (act.length)
     extra.push(
@@ -2965,7 +3017,7 @@ Object.assign(XA, {
   tFxOff: (t, a, p, ch) => {
     const P = ch.play;
     if (a === 'reckless') return;
-    if (a === 'recklessArmed' || a === 'hxStrikeArmed') {
+    if (a === 'recklessArmed' || a === 'hxStrikeArmed' || a === 'hxNight') {
       delete turnSt(ch)[a];
       return commit();
     }
@@ -3140,9 +3192,12 @@ XA.hxGuardGo = (t, a) => {
   const toKey = save ? '' : $('#hxGuardTo')?.value || '',
     to = toKey.startsWith('u:') && S.table && S.table[toKey.slice(2)] ? String(S.table[toKey.slice(2)].char || '') : '';
   if (!tSpend(ch, 'r', name)) return false;
-  const r = rollExpr(save ? '2W10' : '1W' + HX_DIE(l) + '+' + Math.max(1, c.mod.con) + (l >= 20 ? '+1W6' : ''));
+  const r = rollExpr(
+    save ? '2W10' : '1W' + HX_DIE(l) + '+' + (Math.max(1, c.mod.con) + c.pb) + (l >= 20 ? '+1W6' : '')
+  );
   const prevented = save ? 0 : Math.min(n, r.total),
-    own = save ? r.total : l >= 6 && c.subOf('hxguard') === 'protector' ? Math.floor(prevented / 2) : prevented;
+    /* PO 25.12.: Bollwerk trägt nur die Hälfte, die Lebenswacht ab 6 nichts */
+    own = save ? r.total : l >= 6 && c.subOf('hxguard') === 'protector' ? 0 : Math.floor(prevented / 2);
   if (save) ch.play.res.hxg_save = (+ch.play.res.hxg_save || 0) + 1;
   resolutionDiscard('hxGuardPend', 'hxGuardGo');
   /* R3-01 (Grossrunde 7.12.): mit gewähltem Mitspieler beginnt der geteilte Eintrag mit «Abfangen für <Name> · N verhindert»;
@@ -3285,9 +3340,9 @@ function hxThreadLive(ch, c = derive(ch, S.hb)) {
 }
 /* HX actions: use existing turn tracking, rolls and resource counters. Target-specific conditions remain SL-confirmed. */
 /* Hinweis unter dem ersten Impuls: Zusatznutzen und Unterklasse mit den aktuellen Werten (am Tisch anwenden) */
-/* Fadenlenker 13 (PO 4.12.): Fadenschläge 1W10 statt 1W8; Gedankenimpuls bleibt 1W8 */
+/* Fadenlenker (PO 4.12./25.12.): Fadenschläge 1W10, ab Stufe 13 1W12; Gedankenimpuls bleibt 1W8 */
 function hxPulseDie(c, cid) {
-  return cid === 'hxthread' && c.lv(cid) >= 13 ? '1W10' : '1W8';
+  return cid !== 'hxthread' ? '1W8' : c.lv(cid) >= 13 ? '1W12' : '1W10';
 }
 function hxPulseTail(c, cid) {
   const l = c.lv(cid),
@@ -3475,6 +3530,7 @@ function hxPulseTail(c, cid) {
         (cid === 'hxmind' ? (c.lv(cid) >= 9 ? '27 m' : '18 m') : '9 m vom Ursprung'),
       run: (ch, c) => {
         turnSt(ch).atk = 0;
+        if (cid === 'hxmind') onceMark(ch, id === 'hx_mind' ? 'hx_mind_p' : 'hx_mind_e');
         spellAttack(
           ch,
           { name: n, id },
@@ -3488,6 +3544,50 @@ function hxPulseTail(c, cid) {
       }
     });
   }
+  /* Nachhall (Gedankenformer 2, PO 25.12.): Bonusaktion nach einem Gedankenimpuls im selben Zug */
+  const echoNo = (ch) =>
+    S.sa || S.dp
+      ? 'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.'
+      : inFight(ch) && turnTrack() && !onceUsed(ch, 'hx_mind_p') && !onceUsed(ch, 'hx_mind_e')
+        ? 'Zuerst Gedankenimpuls in diesem Zug.'
+        : null;
+  add({
+    id: 'hx_echo',
+    n: 'Nachhall: weiterer Impuls',
+    cost: 'b',
+    when: (c) => c.lv('hxmind') >= 2,
+    check: echoNo,
+    sub: (c) => 'Nach Gedankenimpuls · 1W8 · ' + (c.lv('hxmind') >= 9 ? '27 m' : '18 m'),
+    run: (ch, c) => {
+      const dmg = onceUsed(ch, 'hx_mind_e') ? 'Energie' : 'Psychisch';
+      spellAttack(
+        ch,
+        { name: 'Nachhall', id: 'hx_mind_echo' },
+        1,
+        '1W8',
+        '',
+        dmg,
+        c.pb + c.mod.int + (+ch.misc.atk || 0),
+        {
+          kind: 'attack:spell:ranged',
+          dtype: dmg
+        }
+      );
+    }
+  });
+  add({
+    id: 'hx_echo_move',
+    n: 'Nachhall: Gefährten schieben',
+    cost: 'b',
+    when: (c) => c.lv('hxmind') >= 2,
+    check: echoNo,
+    sub: () => 'Nach Gedankenimpuls · einverstandene Kreatur in 9 m bis zu 3 m weit, ohne Gelegenheitsangriffe',
+    run: () =>
+      tLog(
+        'Nachhall',
+        'Eine einverstandene sichtbare Kreatur in 9 m bewegt sich bis zu 3 m, ohne Gelegenheitsangriffe.'
+      )
+  });
   /* Fadensturm (Fadenlenker 15, PO 4.12.): 1× pro kurzer Rast zwei zusätzliche Fadenschläge in derselben Magieaktion */
   add({
     id: 'hx_thread_storm',
@@ -3735,7 +3835,8 @@ function hxPulseTail(c, cid) {
     sub: (c) =>
       '1W' +
       HX_DIE(c.lv('hxguard')) +
-      ' + KON (mind. 1); Reichweite ' +
+      sgn(Math.max(1, c.mod.con) + c.pb) +
+      '; Reichweite ' +
       (c.lv('hxguard') >= 18 && c.subOf('hxguard') === 'protector' ? '4,5' : c.lv('hxguard') >= 13 ? '3' : '1,5') +
       ' m; SL prüft Treffer',
     run: () => {}
@@ -3886,17 +3987,70 @@ function hxPulseTail(c, cid) {
           ? 'Auslöser nicht bestätigt.'
           : null
   });
-  note(
-    'hx_dust',
-    'Seidenstaub',
-    'b',
-    (c) => c.char.species === 'hxsilk',
-    (c) =>
-      'Sichtbares Ziel in 3 m: KON-RW SG ' +
-      (8 + c.pb + c.mod.con) +
-      '. Bei Misserfolg Nachteil auf seinen nächsten Angriff vor Ende seines nächsten Zuges; geschlossene Augen oder vollständige Deckung verhindern die Wirkung.',
-    'hxs_dust'
-  );
+  /* Seidenstaub, Schwanzfeger (PO 24./26.12.): Der Gegner macht den Rettungswurf bei der SL */
+  add({
+    id: 'hx_dust',
+    n: 'Seidenstaub',
+    cost: 'b',
+    res: 'hxs_dust',
+    when: (c) => c.char.species === 'hxsilk',
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) =>
+      'Sichtbares Ziel in 3 m: KON-RW SG ' + (8 + c.pb + c.mod.con) + ' oder Nachteil auf seinen nächsten Angriff',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Seidenstaub',
+        ab: 'KON',
+        dc: 8 + c.pb + c.mod.con,
+        conds: [],
+        fx: 'Nachteil auf den nächsten Angriff vor dem Ende des eigenen nächsten Zuges',
+        okFx: 'nichts passiert'
+      })
+  });
+  /* Gabe «Peitschender Schwanz»: ohne Bonusaktion, dafür nur einmal in jedem eigenen Zug */
+  add({
+    id: 'hx_use_hxs_sweep',
+    n: 'Schwanzfeger',
+    cost: 'f',
+    active: true,
+    res: 'hxs_sweep',
+    when: (c) => c.char.species === 'hxtail' && !offTurn() && !onceUsed(c.char, 'hx_sweep'),
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) =>
+      'Ziel in 1,5 m: GES-RW SG ' + (8 + c.pb + Math.max(c.mod.str, c.mod.dex)) + ' oder liegend · 1× pro Zug',
+    run: (ch, c) => {
+      onceMark(ch, 'hx_sweep');
+      saveCond({
+        label: 'Schwanzfeger',
+        ab: 'GES',
+        dc: 8 + c.pb + Math.max(c.mod.str, c.mod.dex),
+        conds: ['prone'],
+        okFx: 'nichts passiert',
+        tail: 'höchstens eine Grössenkategorie grösser als du'
+      });
+    }
+  });
+  add({
+    id: 'hx_vow',
+    n: 'Schutzversprechen',
+    cost: 'f',
+    res: 'hxs_vow',
+    when: (c) => c.char.species === 'hxfey',
+    sub: 'Deinem Schützling misslingt ein Rettungswurf: +1W6 auf sein Ergebnis',
+    run: (ch) => {
+      const r = rollExpr('1W6');
+      pushLog({
+        cid: ch.id,
+        label: 'Schutzversprechen',
+        total: r.total,
+        detail: r.detail + ' · zum misslungenen Rettungswurf deines Schützlings addieren',
+        groups: r.groups,
+        sides: 6,
+        nat: r.total,
+        share: true
+      });
+    }
+  });
   add({
     id: 'hx_naht',
     n: 'Goldene Naht',
@@ -3913,6 +4067,53 @@ function hxPulseTail(c, cid) {
     'Bis Zugende durch Öffnung für eine kleinere Grössenkategorie; Ausrüstung muss hindurchpassen.',
     'hxsp_ton'
   );
+  note(
+    'hx_arm',
+    'Langer Arm',
+    'b',
+    (c) => c.char.species === 'hxgolem' && (!c.char.speciesChoice || c.char.speciesChoice === 'clay'),
+    'Bis zum Ende deines Zuges reichen deine Nahkampfangriffe 3 m weiter.',
+    'hxsp_arm'
+  );
+  /* Wurzelgriff und Vierarmiger Griff (PO 25.12.): Der Gegner macht den Rettungswurf bei der SL */
+  add({
+    id: 'hx_grip',
+    n: 'Wurzelgriff',
+    cost: 'b',
+    res: 'hxs_grip',
+    when: (c) => c.char.species === 'hxleaf',
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) => 'Bis zu zwei Ziele in 6 m: STÄ-RW SG ' + (8 + c.pb + c.mod.con) + ' oder Bewegungsrate 0',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Wurzelgriff',
+        ab: 'STÄ',
+        dc: 8 + c.pb + c.mod.con,
+        conds: [],
+        areaMax: 2,
+        fx: 'Bewegungsrate 0 bis zum Beginn des nächsten Zuges von ' + (ch.name || 'dir'),
+        okFx: 'nichts passiert'
+      })
+  });
+  add({
+    id: 'hx_fourgrab',
+    n: 'Vierarmiger Griff',
+    cost: 'b',
+    res: 'hxs_parry',
+    when: (c) => c.char.species === 'hxferrali',
+    check: () => (S.sa || S.dp || S.sc ? 'Schliesse zuerst den laufenden Dialog ab.' : null),
+    sub: (c) => 'Nach einem Nahkampftreffer: STÄ- oder GES-RW SG ' + ushDcOf(c) + ' oder gepackt',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Vierarmiger Griff',
+        ab: 'STÄ oder GES',
+        dc: ushDcOf(c),
+        conds: ['grappled'],
+        grab: true,
+        fx: 'Bewegungsrate 0, gehalten von den zusätzlichen Armen',
+        okFx: 'nichts passiert'
+      })
+  });
   add({
     id: 'hx_gefu',
     n: 'Stabiles Gefüge',
@@ -3944,7 +4145,10 @@ function hxPulseTail(c, cid) {
     res: 'hxs_spike',
     when: (c) => c.char.species === 'hxbone',
     run: (ch, c) =>
-      tRoll('1W8+' + c.pb, 'Stachelwehr: Stichschaden bei Nahkampftreffer oder erfolgreichem Packen, Ziel in 1,5 m')
+      tRoll(
+        hxSpikeDice(c) + '+' + c.pb,
+        'Stachelwehr: Stichschaden bei Nahkampftreffer oder erfolgreichem Packen, Ziel in 1,5 m'
+      )
   });
   note(
     'hx_invite',
@@ -3974,9 +4178,7 @@ function hxPulseTail(c, cid) {
     hx_tail:
       'SL: Wirst du gerade weggeschoben oder umgeworfen?\nDu musst auf festem Boden stehen; gegen Teleportation wirkt es nicht.',
     hx_invite:
-      'SL: Ist das Ziel einverstanden, höchstens 9 m entfernt und höchstens so gross wie du?\nDu musst es sehen, und ihr müsst beide an den neuen Ort passen.',
-    hx_dust:
-      'SL: Ist das Ziel höchstens 3 m entfernt und kann es dich sehen?\nGeschlossene Augen oder vollständige Deckung schützen.'
+      'SL: Ist das Ziel einverstanden, höchstens 9 m entfernt und höchstens so gross wie du?\nDu musst es sehen, und ihr müsst beide an den neuen Ort passen.'
   };
   for (const [id, msg] of Object.entries(raceTriggers)) {
     const f = FEAT_ACTIONS.find((x) => x.id === id),
@@ -4082,6 +4284,7 @@ function hxPulseTail(c, cid) {
   });
   const remaining = {
     hxf_dread: 'b',
+    hxf_face: 'r',
     hxm_step: 'b',
     hxm_guard: 'r',
     hxm_interrupt: 'r',
@@ -4092,15 +4295,15 @@ function hxPulseTail(c, cid) {
     hxt_break: 'r',
     hxs_flap: 'b',
     hxb_wave: 'a',
-    /* PO 4.12.: neue Volksmerkmale (Brachar, Trilaner, Höhlenwanderer) */
+    /* PO 4.12.: neue Volksmerkmale (Brachar, Höhlenwanderer) */
     hxs_parry: 'r',
-    hxs_sweep: 'b',
     hxs_echo: 'b'
   };
   for (const [key, cost] of Object.entries(remaining)) {
     const title = {
       hxf_dread: 'Schreckgestalt',
       hxf_trug: 'Trugwechsel',
+      hxf_face: 'Vertrautes Gesicht',
       hxm_screen: 'Gedankenschirm',
       hxm_step: 'Lufttritt',
       hxm_guard: 'Schutzimpuls',
@@ -4126,7 +4329,6 @@ function hxPulseTail(c, cid) {
       hxb_heal: 'Versengte Erholung',
       hxs_guest: 'Gastrecht',
       hxs_parry: 'Vierarmige Parade',
-      hxs_sweep: 'Schwanzfeger',
       hxs_echo: 'Echogespür'
     }[key];
     add({
@@ -4138,7 +4340,10 @@ function hxPulseTail(c, cid) {
         c.res.some((x) => x.k === key) &&
         (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
       /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Ausbreitungswelle bleibt als Frage */
-      sub: 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
+      sub:
+        key === 'hxs_flap'
+          ? 'Bis Zugende fliegen, ohne Gelegenheitsangriffe auszulösen'
+          : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
       check: (ch, c) =>
         key === 'hxb_wave' &&
         !window.confirm(
@@ -4149,6 +4354,7 @@ function hxPulseTail(c, cid) {
           ? 'Ziel nicht bestätigt.'
           : null,
       run: (ch, c) => {
+        if (key === 'hxs_echo') return hxEchoOn(ch, '');
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');
         /* Fähigkeiten mit festem Würfelausdruck würfeln direkt, wie Abfangen */

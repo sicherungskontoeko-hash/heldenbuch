@@ -247,6 +247,9 @@ function tgtMods(k) {
       else if (far || ranged) dis.push('Ziel liegt (weiter als 1,5 m)');
     }
   });
+  /* Eiserner Griff (Brachar): nur gegen das Ziel, das die eigenen zusätzlichen Arme halten */
+  const grab = (cur() || {}).play?.hxGrab;
+  if (grab && grab.k === t.key && grab.f === S.combat?.id && cs.includes('grappled')) adv.push('Eiserner Griff');
   const fx = (cur() || {}).play?.fx || {};
   if (fx.vex && fx.vex === t.key) adv.push('Bedrängen');
   if (targetFx.some((e) => /^Angeschlagen\b/.test(String(e.name || '')))) adv.push('Angeschlagen');
@@ -415,6 +418,7 @@ const RIDERS = {
 const FX_DUR = {
   hxSwarmView: 1,
   hxSwarmCloud: 1,
+  hxEcho: 10,
   maCore: 10,
   maShield: 1,
   maSuit: 10,
@@ -467,6 +471,7 @@ function startOfTurn(ch) {
   if (inFight(ch)) wsTick(ch, 1);
   const c = derive(ch, S.hb);
   const log = [];
+  if (P.hxCore) hxCoreUp(ch, c);
   if (P.fxDur)
     for (const k of Object.keys(P.fxDur)) {
       P.fxDur[k]--;
@@ -488,7 +493,8 @@ function startOfTurn(ch) {
             shield: 'Schild (+5 RK)',
             cme: 'Niedere Elementare',
             cmantle: 'Kreuzfahrermantel',
-            ewpn: 'Elementarwaffe'
+            ewpn: 'Elementarwaffe',
+            hxEcho: 'Echogespür'
           }[k] || k;
         if (P.conc && P.fxSrc && P.fxSrc[k] === P.conc.id) endConc(P);
         fxSet(P, k, false);

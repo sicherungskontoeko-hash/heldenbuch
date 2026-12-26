@@ -248,7 +248,10 @@ function hxBlightModes(ch, c, a, d) {
     }
   }
   if (sub === 'decay' && l >= 10 && !onceUsed(ch, 'hxb_decay'))
-    out.push(['decay', 'Gezielte Zersetzung: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch, Befall endet']);
+    out.push([
+      'decay',
+      'Gezielte Zersetzung: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch, Befall bricht auf'
+    ]);
   if (sub === 'defile' && l >= 14 && avail('hxb_heal')) out.push(['heal', 'Versengte Erholung: Heilung halbiert']);
   return out;
 }
@@ -313,9 +316,9 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
       if (online && result.total > 0)
         applyPrompt(key, result.total, 'Gezielte Zersetzung', '', null, null, 'Nekrotisch');
     }
-    tLog('Gezielte Zersetzung', 'Befall endet; kein erneuter Befall bei diesem Treffer.');
+    tLog('Gezielte Zersetzung', 'Der Befall bricht auf' + (normal ? ' und setzt sich neu fest.' : '.'));
     commitChar(ch, false);
-    return true;
+    return normal ? hxBlightHit(ch, key, ref) : true;
   }
   if (mode === 'sticky' || mode.startsWith('weak_')) {
     if (onceUsed(ch, 'hx_blight_hit')) return false;

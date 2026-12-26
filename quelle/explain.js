@@ -57,14 +57,13 @@ function boostOpts(c, type) {
   if (type === 'check' && c.lv('fig') >= 2 && left('sw') > 0)
     o.push({ k: 'tmind', label: 'Taktischer Verstand +1W10', how: 'add', expr: '1W10', res: 'sw' });
   if (
-    type === 'save' &&
+    (type === 'attack' || (type === 'save' && S.lastRoll?.cid === ch.id)) &&
     ch.species === 'hxoculi' &&
-    S.lastRoll?.cid === ch.id &&
     left('hxs_fore') > 0 &&
     !canAct(ch) &&
     (!inFight(ch) || tLeft(ch, 'r') > 0)
   )
-    o.push({ k: 'hxfore', label: 'Vorausblick +1W4 (Reaktion)', how: 'add', expr: '1W4', res: 'hxs_fore' });
+    o.push({ k: 'hxfore', label: 'Vorausblick +1W6 (Reaktion)', how: 'add', expr: '1W6', res: 'hxs_fore' });
   if (
     type === 'save' &&
     c.lv('hxmind') >= 13 &&
@@ -227,7 +226,8 @@ function applyBoost(ch, k, where, token, rev) {
   const rr = x.res && c.res.find((y) => y.k === x.res),
     used = x.res ? (rr ? validResUsed(P, x.res, rr.max) : null) : 0;
   if (x.res && (!rr || used === null || used >= rr.max)) return false;
-  if (k === 'hxfore' && (r.type !== 'save' || canAct(ch) || !tSpend(ch, 'r', 'Vorausblick'))) return false;
+  if (k === 'hxfore' && (!['save', 'attack'].includes(r.type) || canAct(ch) || !tSpend(ch, 'r', 'Vorausblick')))
+    return false;
   if (
     k === 'hxscreen' &&
     (r.type !== 'save' || !['int', 'wis', 'cha'].includes(r.ab) || !tSpend(ch, 'r', 'Gedankenschirm'))

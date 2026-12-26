@@ -213,7 +213,10 @@ function srchIndex() {
   for (const [k, sp] of Object.entries(SPECIES)) {
     let tr = [];
     try {
-      tr = sp.traits(derive(newChar({ species: k, level: 5 }), {}));
+      const sc = derive(newChar({ species: k, level: 5 }), {});
+      tr = sp.traits(sc);
+      if (typeof spGaben === 'function')
+        tr = tr.concat(spGaben(k, sc).map((f) => [f.n + (f.gk === 'g' ? ' (Gabe)' : ' (Kehrseite)'), f.t]));
     } catch (e) {}
     add(
       'species',
