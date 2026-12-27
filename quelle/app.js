@@ -7034,9 +7034,12 @@ function renderSheet(c) {
   if (P.hp == null || P.hp > c.hpMax) P.hp = Math.min(P.hp ?? c.hpMax, c.hpMax);
   let h = P.dead
     ? fallenHtml(ch, c) + '<div class="sheet fallen" aria-hidden="true" inert>'
-    : mgOf(c) === 'alle'
-      ? '<div class="sheet' + (explainOn() ? ' explain' : '') + '">'
-      : '<div class="sheet' + (explainOn() ? ' explain' : '') + '" data-mg="' + mgOf(c) + '">';
+    : '<div class="sheet' +
+      (explainOn() ? ' explain' : '') +
+      (inFight(ch) ? ' infight' : '') +
+      '"' +
+      (mgOf(c) === 'alle' ? '' : ' data-mg="' + mgOf(c) + '"') +
+      '>';
   /* Kopf wie die Banner der anderen Seiten: Rahmen mit dem Bild der Klasse rechts, ohne zusätzliche Höhe */
   const shArt = typeof bannerStyle === 'function' ? bannerStyle('bogen') : '';
   h +=
@@ -7146,7 +7149,6 @@ function renderSheet(c) {
     '</div>';
   h += condBlock(P);
   h += '<div class="cols"><div class="col">';
-  h += statsBlock(c);
   h +=
     '<section class="blk" data-grp="werte"><h2>Attribute und Rettungswürfe</h2>' +
     hlTip(
@@ -7232,6 +7234,7 @@ function renderSheet(c) {
         '" title="Wofür?">i</button></li>'
     ).join('') +
     '</ul></section>';
+  h += statsBlock(c); /* Lean 27.12. (PO): zuerst, was gewürfelt wird, dann zum Nachschlagen */
   h +=
     '<section class="blk" data-grp="werte"><h2>Übungen</h2><dl class="dl"><dt>Rüstung</dt><dd>' +
     c.profText.armor +

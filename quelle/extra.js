@@ -1561,19 +1561,35 @@ function gearBlock(c, inBuilder) {
         .join('') +
       '</div>'
     : '<p class="empty">Noch keine magischen Gegenstände.</p>';
-  h +=
+  /* Lean 27.12. (PO): zuerst der eigene Besitz, die Kataloge klappen auf Wunsch auf (im Heldenbau stehen sie offen) */
+  const addBox = (k, title, html) =>
+    inBuilder
+      ? html
+      : '<details class="dmd addgear" data-k="' +
+        k +
+        '"' +
+        (S.dmOpen?.[k] ? ' open' : '') +
+        '><summary>' +
+        title +
+        '</summary>' +
+        html +
+        '</details>';
+  h += addBox(
+    'addItem',
+    'Magischen Gegenstand hinzufügen',
     '<div class="sheetfilter">' +
-    field(
-      'Magische Gegenstände im Katalog suchen',
-      '<input type="search" id="itemCatalogQ" placeholder="Name oder Seltenheit …" autocomplete="off">'
-    ) +
-    '<small id="itemCatalogCount" aria-live="polite"></small></div><div class="row">' +
-    field(
-      'Beschriftung (optional, vor dem Hinzufügen)',
-      '<input type="text" id="itemLabel" placeholder="z. B. Langschwert, Feuer, Feenfeuer …">'
-    ) +
-    field('Gegenstand hinzufügen', itemOpts()) +
-    '</div><p class="hint">◈ braucht Einstimmung · ☠ verflucht (Spielwissen: Identifizieren enthüllt Flüche normalerweise nicht) · ✦ Fablecrown-Eigeninhalt oder aus einem aktiven Abenteuer</p>';
+      field(
+        'Magische Gegenstände im Katalog suchen',
+        '<input type="search" id="itemCatalogQ" placeholder="Name oder Seltenheit …" autocomplete="off">'
+      ) +
+      '<small id="itemCatalogCount" aria-live="polite"></small></div><div class="row">' +
+      field(
+        'Beschriftung (optional, vor dem Hinzufügen)',
+        '<input type="text" id="itemLabel" placeholder="z. B. Langschwert, Feuer, Feenfeuer …">'
+      ) +
+      field('Gegenstand hinzufügen', itemOpts()) +
+      '</div><p class="hint">◈ braucht Einstimmung · ☠ verflucht (Spielwissen: Identifizieren enthüllt Flüche normalerweise nicht) · ✦ Fablecrown-Eigeninhalt oder aus einem aktiven Abenteuer</p>'
+  );
   h +=
     '<h2>Münzen <small>Gesamtwert ' +
     (Math.round(COIN.reduce((s, [k, , v]) => s + (+co[k] || 0) * v, 0) * 100) / 100).toString().replace('.', ',') +
@@ -1633,15 +1649,18 @@ function gearBlock(c, inBuilder) {
         .join('') +
       '</div>'
     : '<p class="empty">Noch keine Ausrüstung eingetragen. Rüstung und Schild werden automatisch mitgewogen.</p>';
-  h +=
+  h += addBox(
+    'addGearK',
+    'Ausrüstung hinzufügen',
     '<div class="sheetfilter">' +
-    field(
-      'Ausrüstung im Katalog suchen',
-      '<input type="search" id="gearCatalogQ" placeholder="Name oder Kategorie …" autocomplete="off">'
-    ) +
-    '<small id="gearCatalogCount" aria-live="polite"></small></div><div class="row">' +
-    field('Ausrüstung hinzufügen', gearOpts()) +
-    '<button class="btn ghost" data-act="invNew">Eigener Eintrag</button></div>';
+      field(
+        'Ausrüstung im Katalog suchen',
+        '<input type="search" id="gearCatalogQ" placeholder="Name oder Kategorie …" autocomplete="off">'
+      ) +
+      '<small id="gearCatalogCount" aria-live="polite"></small></div><div class="row">' +
+      field('Ausrüstung hinzufügen', gearOpts()) +
+      '<button class="btn ghost" data-act="invNew">Eigener Eintrag</button></div>'
+  );
   h += field('Weitere Notizen zum Inventar', area('inventory', ch.inventory, 'Schätze, Briefe, Hinweise …', 3));
   return h;
 }

@@ -422,6 +422,71 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     r.push(/Am Zug: Goblin a/.test(box()), sicht(document.querySelector('.order .tag.now')));
     return r.join() === 'true,false,true,false,true,true' || r;
   });
+  /* ---------- PO 27.12. «alles gemäss Empfehlung» ---------- */
+  await t('Im Kampf fällt nur die Namenskarte weg: Vorteil, Rast-Menü und Umbenennen bleiben; danach ist sie zurück', () => {
+    const h = tisch({ cls: 'fig', level: 3 });
+    const who = () => sicht(document.querySelector('.shead .who'));
+    const r = [who(), sicht(document.querySelector('.sctl [data-act="mode"][data-arg="adv"]')), sicht(document.querySelector('.smore>summary'))];
+    document.querySelector('.smore>summary').click();
+    r.push(sicht(document.querySelector('.smore [data-act="renameHero"]')));
+    S.combat = null;
+    S.camp = '';
+    h.play.localFight = false;
+    render();
+    r.push(who());
+    return r.join() === 'false,true,true,true,true' || r;
+  });
+  await t('Gefüllt sind Angriff und gesetzter Vorteil, nicht «Normal» und «Wirken»', () => {
+    const h = tisch({ ...CLE, weapons: [{ w: 'mace' }] }, { wis: 16 });
+    const voll = (q) => {
+      const c = getComputedStyle(document.querySelector(q));
+      return c.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor);
+    };
+    const r = [voll('.sctl [data-arg="normal"]'), voll('.atks .rb')];
+    S.mode = 'adv';
+    render();
+    r.push(voll('.sctl [data-arg="adv"]'));
+    S.mode = 'normal';
+    seite(h, 'zauber');
+    r.push(voll('.btn.cast'));
+    return r.join() === 'false,true,true,false' || r;
+  });
+  await t('Ausrüstung: Kataloge zu, Tipp öffnet, bleiben beim Neuzeichnen offen, Hinzufügen geht; im Heldenbau offen', () => {
+    S.dmOpen = {};
+    const h = mk({ cls: 'fig', level: 3 });
+    h.play.localFight = false;
+    seite(h, 'gear');
+    const q = () => sicht(document.getElementById('gearCatalogQ')),
+      i = () => sicht(document.getElementById('itemCatalogQ'));
+    const r = [q(), i()];
+    const d = [...document.querySelectorAll('.addgear')];
+    d.forEach((x) => x.querySelector('summary').click());
+    r.push(q(), i());
+    return new Promise((ok) =>
+      setTimeout(() => {
+        render();
+        r.push(q(), i());
+        const n = (cur().inv || []).length;
+        document.querySelector('[data-act="invNew"]').click();
+        r.push((cur().inv || []).length - n, q());
+        S.dmOpen = {};
+        h.building = true;
+        S.view = 'build';
+        S.step = 5;
+        render();
+        r.push(!!document.getElementById('gearCatalogQ') && !document.querySelector('.addgear'));
+        h.building = false;
+        ok(r.join() === 'false,false,true,true,true,true,1,true,true' || r);
+      }, 60)
+    );
+  });
+  await t('Werte: Attribute und Fertigkeiten vor den Grundwerten, alle Abschnitte da', () => {
+    const h = mk({ cls: 'fig', level: 3 });
+    h.play.localFight = false;
+    seite(h, 'werte');
+    const y = ['.abil', '.skills', '.kwerte', '.dl'].map((s) => document.querySelector('#view ' + s)?.getBoundingClientRect().top);
+    return y.every((v, i) => v > 0 && (!i || v > y[i - 1])) || y;
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));
