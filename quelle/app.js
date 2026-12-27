@@ -1132,10 +1132,6 @@ function d20(mod, label, opts = {}) {
   if (k.type === 'init' && !opts.preview && ch === cur() && c) hxInitRes(ch, c);
   if (k.type === 'init' && !opts.preview && ch === cur() && c?.lv('hxblight') >= 15) hxFastInit(ch, c);
   if (k.type === 'init' && !opts.preview && ch === cur() && c) hxEchoInit(ch, c);
-  if (k.type === 'init' && !opts.preview && ch === cur() && c?.lv('hxform') >= 13 && !canAct(ch)) {
-    S.lastRoll.hxInit = { ...resolutionRef(ch) };
-    tRefresh(ch);
-  }
   let boost = 0;
   if (k.type === 'attack') S.lastAtkRoll = S.lastRoll;
   else if (ch === cur() && ch && !S.lastRoll.noBoost && !opts.preview && typeof showBoost === 'function' && c) {
@@ -1713,16 +1709,13 @@ function hxJudgeFollow(ch, c, a, d) {
   if (sub === 'reaper' && l >= 10 && u !== null && u < r.max && !onceUsed(ch, 'hx_swing'))
     out.push(['swing', 'Schwung (' + hxSwingN(l) + 'W' + x.s + ' an ein zweites Ziel)']);
   if (sub === 'tormentor' && l >= 3) {
-    const modes =
-      l >= 14
-        ? [['both', 'Reaktionen, Bewegung und Heilung']]
-        : l >= 10
-          ? [
-              ['react', 'Reaktionen'],
-              ['move', 'Bewegung']
-            ]
-          : [['react', 'Reaktionen']];
-    for (const [k, n] of modes) out.push(['pressure_' + k, 'Druckpunkt · ' + n]);
+    out.push([
+      'pressure',
+      'Druckpunkt: Nachteil auf ' +
+        (l >= 14 ? 'alle Angriffe' : 'den nächsten Angriff') +
+        (l >= 6 ? ', keine Reaktionen, halbe Heilung' : '') +
+        (l >= 10 ? ', −4,5 m' : '')
+    ]);
   }
   return out;
 }
@@ -1742,6 +1735,39 @@ function hxJudgmentHtml(ch, c, a, d) {
           .join('') +
         '</select></label>'
     : '';
+}
+/* PO 27.12.: Flüche stehen dort, wo man sie braucht – im Trefferfenster. Ein Tipp merkt den Fluch vor, der Schaden kommt zuerst. */
+function fkCurseHtml(ch, c, a, d) {
+  const o = c.lv('fk') >= 2 && !d.fumble && a.idx !== undefined && c.optSets.find((x) => x.key === 'curses');
+  if (!o || (onlineFight() && ch.play.hxMk?.f === S.combat.id && !hxMarked(ch, 'fk', d.tgt))) return '';
+  if (d.curse) return '<p>Vorgemerkt: ' + esc(d.curse) + '. Wirkt nach dem Schaden.</p>';
+  if (typeof optInfo !== 'function') return '';
+  const list = o.use
+    .map((k) => o.items.find((x) => x.k === k))
+    .filter((it) => {
+      const i = optInfo(ch, c, o, it);
+      return i.available && i.act === 'f' && !i.empty;
+    });
+  if (!list.length) return '';
+  const extra = fkCritCurse(ch, c) || (c.lv('fk') >= 3 && c.subOf('fk') === 'judge');
+  return (
+    '<p>' +
+    (extra ? 'Fluch zusätzlich auslösen:' : 'Fluch statt Fluchschaden:') +
+    '</p><div class="chips">' +
+    list
+      .map(
+        (it) =>
+          '<button class="chip" title="' +
+          esc(it.text) +
+          '" data-act="optUse" data-set="curses" data-arg="' +
+          esc(it.k) +
+          '">' +
+          esc(it.name.replace(/^Fluch der /, '').replace(/^Fluch des (.+)s$/, '$1')) +
+          '</button>'
+      )
+      .join('') +
+    '</div>'
+  );
 }
 function renderDmgPrompt() {
   const d = S.dp;
@@ -2020,6 +2046,7 @@ function renderDmgPrompt() {
           '">Verfehlt? Letzter Widerstand: trifft doch (1×)</button>'
         : '') +
       smite +
+      (late ? '' : fkCurseHtml(ch, c, a, d)) +
       (late
         ? '<p>Vorheriger Zug: Treffer wird abgeschlossen. Zeitgebundene Folgefähigkeiten prüft die SL; keine neue Aktion wird verbraucht.</p>'
         : hxJudgmentHtml(ch, c, a, d) + hxBlightHtml(ch, c, a, d)) +
@@ -2055,7 +2082,8 @@ function dmgRoll(ch) {
   if (
     blightMode &&
     (!hxBlightModes(ch, c, a, d).some((x) => x[0] === blightMode) ||
-      (!(d.tgt && onlineFight() && hxBlightOwn(d.tgt).length) &&
+      (!blightMode.startsWith('weak_') &&
+        !(d.tgt && onlineFight() && hxBlightOwn(d.tgt).length) &&
         !window.confirm(
           'SL: Ist das Ziel schon von dir befallen?\nDie Folgefähigkeit wirkt nur auf ein lebendes, befallenes Ziel.'
         )))
@@ -2063,7 +2091,7 @@ function dmgRoll(ch) {
     return;
   const blight =
     !late &&
-    !['sticky', 'weak_move', 'weak_react', 'weak_both'].includes(blightMode) &&
+    !['weak_move', 'weak_react', 'weak_both'].includes(blightMode) &&
     (!!$('#hxBlightHit')?.checked || !!fast) &&
     hxBlightHitOK(ch, c, a, d) &&
     (slAtTable() ||
@@ -2166,6 +2194,10 @@ function dmgRoll(ch) {
       P.res[x.res] = used + 1;
       smiteNote += ' · ' + r.n + ' verbraucht';
     }
+    if (x.hpCost) {
+      P.hp = Math.max(1, (P.hp ?? c.hpMax) - x.hpCost);
+      smiteNote += ' · Blutzoll: ' + x.hpCost + ' TP geopfert';
+    }
     if (x.hxGroup === 'hxexec') hxJudged = x.k;
     if (x.n)
       parts.push({
@@ -2243,6 +2275,7 @@ function dmgRoll(ch) {
     parts.forEach((p) => {
       p.n *= 2;
     });
+  if (d.runeHit) parts.push(d.runeHit); /* Glutrune: nicht kritisch, eigene Schadensart */
   const r = rollParts(parts, flat);
   const toothRolled = parts.some((p) => p.dtype === 'Nekrotisch');
   const toothAmount = (r.groups || [])
@@ -2289,9 +2322,8 @@ function dmgRoll(ch) {
       fx: judgment === 'form_prone' ? '' : '1,5 m herangezogen'
     };
   }
-  if (judgment.startsWith('pressure_')) {
-    const l = c.lv('hxexec'),
-      m = judgment.split('_')[1];
+  if (judgment === 'pressure') {
+    const l = c.lv('hxexec');
     press = {
       label: 'Druckpunkt',
       ab: 'KON',
@@ -2299,12 +2331,9 @@ function dmgRoll(ch) {
       conds: [],
       dur: 'next',
       fx:
-        (m === 'move'
-          ? 'Bewegungsrate −4,5 m'
-          : m === 'both'
-            ? 'keine Reaktionen und Bewegungsrate −4,5 m'
-            : 'keine Reaktionen') +
-        (l >= 6 ? ', nächster Angriff mit Nachteil, Heilung halbiert' : '') +
+        (l >= 14 ? 'Nachteil auf alle Angriffe' : 'Nachteil auf den nächsten Angriff') +
+        (l >= 6 ? ', keine Reaktionen, Heilung halbiert' : '') +
+        (l >= 10 ? ', Bewegungsrate −4,5 m' : '') +
         ' bis zum Beginn des nächsten Zuges von ' +
         (ch.name || 'dir')
     };
@@ -2367,7 +2396,7 @@ function dmgRoll(ch) {
   } else if (split) sendType = '';
   if (fastEligible) ch.play.hxFast.ready = false;
   hxHitAdd(ch, c, a, d.tgt);
-  if (d.tgt) turnSt(ch).hxLast = d.tgt;
+  if (d.tgt && !late && c.lv('hxexec')) turnSt(ch).hxLast = d.tgt;
   if (d.hxStop && d.tgt) {
     /* Audit 27.12.: Die SL sah nichts davon */
     S.tgt = d.tgt;
@@ -2584,12 +2613,6 @@ function saStartNext(o) {
   }
   o.origin = 'self';
   o.phase = 'origin';
-  const rr = c.res.find((r) => r.k === 'hxt_snare'),
-    u = rr ? validResUsed(ch.play, rr.k, rr.max) : null;
-  const snare =
-    rr && u !== null && u < rr.max
-      ? '<button class="btn ghost" data-act="saOrigin" data-arg="snare">Fadenschlinge statt Angriff (1 Nutzung)</button>'
-      : '';
   orbPrompt(
     '<div class="pr resolution-card hx-cell"><b>' +
       esc(o.name) +
@@ -2600,7 +2623,6 @@ function saStartNext(o) {
       '</b><p>Ursprung für diesen Angriff wählen. Ziel muss sichtbar und innerhalb 9 m vom Ursprung sein; vollständige Deckung verhindert den Angriff. SL prüft Position.' +
       (o.k > 1 ? ' Ein anderes Ziel wählst du vorher oben im Kampf.' : '') +
       '</p><div class="chips"><button class="btn" data-act="saOrigin" data-arg="self">Vom Helden</button><button class="btn" data-act="saOrigin" data-arg="carrier">Vom Fadenträger</button>' +
-      snare +
       '<button class="btn ghost" data-act="saCancel">Rest verwerfen</button></div></div>'
   );
   saStamp(o);
@@ -2608,60 +2630,13 @@ function saStartNext(o) {
 }
 function saOrigin(t, arg) {
   const o = S.sa;
-  if (!saButtonOK(t, 'origin') || !['self', 'carrier', 'snare'].includes(arg)) return false;
+  if (!saButtonOK(t, 'origin') || !['self', 'carrier'].includes(arg)) return false;
   const ch = cur(),
     c = derive(ch, S.hb);
   if (canAct(ch)) return false;
   if (arg !== 'self' && !hxThreadLive(ch, c)) {
     bannerToast('Kein Träger', 'Der Fadenträger ist nicht mehr aktiv.');
     return false;
-  }
-  if (arg === 'snare') {
-    const r = c.res.find((r) => r.k === 'hxt_snare'),
-      u = r ? validResUsed(ch.play, r.k, r.max) : null;
-    if (
-      !r ||
-      u === null ||
-      u >= r.max ||
-      (!slAtTable() &&
-        !window.confirm(
-          'SL: Ist das Ziel höchstens gross und höchstens 3 m vom Träger entfernt?\nDie Fadenschlinge ersetzt diesen Fadenschlag: kein Angriff, kein Schaden.'
-        ))
-    )
-      return false;
-    /* Audit 27.12.: ohne gewähltes Ziel war die Nutzung weg, und die SL erfuhr nichts */
-    if (onlineFight() && slAtTable() && !tgtNpc(S.tgt)) {
-      bannerToast('Fadenschlinge', 'Wähle zuerst oben den Gegner.');
-      return false;
-    }
-    ch.play.res[r.k] = u + 1;
-    o.phase = 'resolved';
-    const sent = hitCond(
-      {
-        label: 'Fadenschlinge',
-        ab: 'STÄ',
-        dc: 8 + c.pb + c.mod.int,
-        conds: ['restrained'],
-        dur: 'tgt',
-        fx: 'bis zum Ende seines nächsten Zuges',
-        tgt: S.tgt || ''
-      },
-      true
-    );
-    if (!sent)
-      pushLog({
-        cid: ch.id,
-        label: 'Fadenschlinge',
-        total: '✦',
-        detail:
-          'STÄ-Rettungswurf SG ' +
-          (8 + c.pb + c.mod.int) +
-          '; bei Misserfolg festgesetzt bis Ende des nächsten Zugs des Ziels. SL verwaltet Zustand und Dauer. Kein Angriff oder Schaden.',
-        share: true
-      });
-    commitChar(ch, false);
-    saAdvance(o);
-    return true;
   }
   if (
     !slAtTable() &&
@@ -2694,13 +2669,10 @@ function saAttack() {
   const focus =
     ['hx_mind', 'hx_mind_force'].includes(o.sid) &&
     o.k > 1 &&
-    o.hxPulseTargets?.some((t) => t === tgt) &&
-    hxOptional(
-      ch,
-      c,
-      'hxm_focus',
-      'Fokussierter Schlag: Richtest du diesen Impuls gegen dasselbe Ziel wie mindestens einen früheren Impuls dieser Aktion und möchtest du Vorteil nutzen?'
-    );
+    o.k === o.count &&
+    o.hxPulseHits?.includes(tgt) &&
+    c.lv('hxmind') >= 14 &&
+    c.subOf('hxmind') === 'fracture';
   o.phase = 'rolling';
   o.tgt = tgt;
   S.lastAttack = null;
@@ -2727,8 +2699,6 @@ function saAttack() {
   }
   const crit0 = !!S.lastAttack?.crit;
   if (touchCrit && S.lastAttack && !S.lastAttack.fumble) S.lastAttack.crit = true; /* gelähmt oder bewusstlos, 1,5 m */
-  if (focus) commitChar(ch, false);
-  if (['hx_mind', 'hx_mind_force'].includes(o.sid)) (o.hxPulseTargets ||= []).push(o.tgt);
   const la = S.lastAttack || {};
   o.crit = !!la.crit;
   o.autoCrit = !!touchCrit && !crit0;
@@ -2811,7 +2781,7 @@ function hxMindHitChoices(ch, o) {
       'Zusatzschaden ' +
         (l >= 18 ? '2W6' : l >= 10 ? '1W8' : '1W6') +
         ' psychisch.' +
-        (l >= 18 ? ' Nachteil auf den ersten Konzentrationsrettungswurf durch diesen Treffer (SL).' : '')
+        (l >= 6 ? ' Erschütterung: Nachteil auf den Konzentrationsrettungswurf durch diesen Treffer.' : '')
     );
   if (r && u !== null && !onceUsed(ch, 'hx_psi')) {
     if (l >= 2 && pushFree && u + 1 <= r.max)
@@ -2846,28 +2816,18 @@ function hxMindHitChoices(ch, o) {
 function hxMindHitHtml(o) {
   const opts = hxMindHitChoices(cur(), o);
   if (!opts.length) return '';
-  const select = (id, label, rows) =>
-    rows.length
-      ? '<label class="burst-type">' +
-        label +
-        ' <select id="' +
-        id +
-        '"><option value="">Keiner</option>' +
-        rows.map((x) => '<option value="' + x.id + '">' + esc(x.n) + '</option>').join('') +
-        '</select></label>'
-      : '';
+  /* PO 27.12.: eine Liste, höchstens ein Effekt pro Treffer; am Tisch ist der kostenlose Effekt der Schule vorgewählt */
+  const c = derive(cur(), S.hb),
+    pre =
+      slAtTable() && c.lv('hxmind') >= 3
+        ? { kinetic: 'push', dominion: 'distract', fracture: 'fracture' }[c.subOf('hxmind')]
+        : '';
   return (
-    select(
-      'hxMindHit',
-      'Optionaler Treffer-Effekt',
-      opts.filter((x) => ['push', 'distract', 'fracture', 'tele'].includes(x.id))
-    ) +
-    select(
-      'hxMindPsi',
-      'Zusätzlicher Psionik-Effekt',
-      opts.filter((x) => ['bind', 'break'].includes(x.id))
-    ) +
-    '<p>Telekinetischer Stoss, Mentale Fessel und Gedankenbruch: zusammen höchstens eine Psionikenergie-Fähigkeit pro Zug. SL bestätigt Ziel und Wirkung.</p>'
+    '<label class="burst-type">Treffer-Effekt <select id="hxMindHit"><option value="">Keiner</option>' +
+    opts
+      .map((x) => '<option value="' + x.id + '"' + (x.id === pre ? ' selected' : '') + '>' + esc(x.n) + '</option>')
+      .join('') +
+    '</select></label>'
   );
 }
 function hxMindApplyHit(ch, o, ids) {
@@ -2875,13 +2835,8 @@ function hxMindApplyHit(ch, o, ids) {
   if (o.phase !== 'result') return false;
   const choices = hxMindHitChoices(ch, o),
     xs = ids.map((id) => choices.find((x) => x.id === id));
-  if (
-    xs.some((x) => !x) ||
-    new Set(ids).size !== ids.length ||
-    xs.filter((x) => x.cost).length > 1 ||
-    xs.filter((x) => ['push', 'distract', 'fracture', 'tele'].includes(x.id)).length > 1
-  ) {
-    bannerToast('Effekt nicht möglich', 'Wähle zulässige Treffer-Effekte und höchstens eine Psionikenergie-Fähigkeit.');
+  if (ids.length > 1 || xs.some((x) => !x)) {
+    bannerToast('Effekt nicht möglich', 'Ein Treffer trägt höchstens einen Zusatzeffekt.');
     return false;
   }
   if (
@@ -3174,9 +3129,10 @@ function saHit() {
     P = ch.play,
     c = derive(ch, S.hb);
   if (canAct(ch)) return;
-  const choices = [$('#hxMindHit')?.value, $('#hxMindPsi')?.value].filter(Boolean);
+  const choices = [$('#hxMindHit')?.value].filter(Boolean);
   const hx = hxMindApplyHit(ch, o, choices);
   if (hx === false) return;
+  (o.hxPulseHits ||= []).push(o.tgt);
   o.phase = 'resolved';
   let base = o.expr;
   const add = [],
@@ -7601,7 +7557,6 @@ function slotsRows(c) {
 /* ---------- Ressourcen: aufklappbare Erklärung (Merkmal, Talent, Zauber oder Hausregel) ---------- */
 const RES_ALIAS = {
   hxm_psi: 'Psionikenergie',
-  hxt_swap: 'Wechselnde Gestalt',
   smite: 'Niederstrecken des Paladins',
   fe: 'Bevorzugter Feind',
   sp: 'Quelle der Magie',
@@ -13328,7 +13283,6 @@ function hpChange(ch, arg, n, crit, source) {
           });
           fall(P);
         } else if (
-          ['hx_intercept', 'hxg_save'].includes(source) &&
           c.lv('hxguard') >= 15 &&
           c.res.some(
             (r) => r.k === 'hxg_hold' && validResUsed(P, r.k, r.max) !== null && validResUsed(P, r.k, r.max) < r.max
@@ -13340,7 +13294,7 @@ function hpChange(ch, arg, n, crit, source) {
             cid: ch.id,
             label: 'Letzter Halt',
             total: 1,
-            detail: 'Abfangschaden: statt 0 TP verbleibt 1 TP (1× pro langer Rast).'
+            detail: 'Statt auf 0 TP zu fallen, bleibst du mit 1 TP stehen (1× pro langer Rast).'
           });
           if (P.conc) concCheck(ch, n);
         } else if (c.res.some((r) => r.k === 'bwundying' && (+P.res.bwundying || 0) < r.max)) {

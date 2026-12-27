@@ -626,7 +626,9 @@ function npcSelfDis(o) {
         ? e.src !== tgt
           ? ['herausgefordert von ' + partName(e.src)]
           : []
-        : /Nachteil auf (den nächsten Angriff|Angriffe)|nächster Angriff mit Nachteil/.test(String(e.note || ''))
+        : /Nachteil auf ((den nächsten|alle) Angriffe?|Angriffe)|nächster Angriff mit Nachteil/.test(
+              String(e.note || '')
+            )
           ? [e.name]
           : []
     );

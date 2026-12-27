@@ -3130,6 +3130,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     full: !!options.full,
     halfCap: !!options.halfCap,
     toHalf: !!options.toHalf,
+    puls: options.puls || 0,
     cures: condKeys(options.cures)
   };
   const h = S.healPend;
@@ -3219,8 +3220,11 @@ XA.healGo = (t, a, p, ch) => {
     return;
   }
   if (typeof a !== 'string') return;
+  const puls = () => h.puls && ch && tHealSelf(ch, derive(ch, S.hb), String(h.puls), 'Gemeinsamer Puls', false);
   if (a === 'x') {
     S.healPend = null;
+    if (h.cid) ch = S.chars[h.cid];
+    puls(); /* «Nur gewürfelt»: Das Ziel steht am Tisch, geheilt ist es trotzdem */
     return orbPrompt('');
   }
   /* MA68-02: jedes Ziel höchstens einmal, höchstens so viele Ziele wie der Zauber erlaubt; Heilung gehört dem wirkenden Helden */
@@ -3386,6 +3390,7 @@ XA.healGo = (t, a, p, ch) => {
   }
   if (!h.multi || h.pool === 0) {
     S.healPend = null;
+    puls();
     orbPrompt('');
   } else {
     h.done.push(a);

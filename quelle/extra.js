@@ -4337,19 +4337,6 @@ function doRest(ch, kind, silent, fromDialog) {
     P.runeActive = chosen.slice();
     if (kind === 'long' || chosen === plan) delete P.runePlan;
   }
-  const mo = c.optSets.find((o) => o.key === 'modules');
-  if (mo) {
-    const old = mo.active,
-      plan = mo.plan;
-    let chosen = old;
-    if (
-      kind === 'long' ||
-      (mo.lvl >= 2 && old.length === plan.length && old.filter((k) => !plan.includes(k)).length <= 1)
-    )
-      chosen = plan;
-    P.moduleActive = chosen.slice();
-    if (kind === 'long' || chosen === plan) delete P.modulePlan;
-  }
   for (const k of ['maCore', 'maShield', 'maSuit', 'maRocket', 'rksturm', 'rktitan', 'urhaut', 'urbestie', 'hxFace'])
     if (P.fx?.[k]) fxSet(P, k, false);
   delete P.turn; /* nach einer Rast ist auch die Reaktion wieder frei */
@@ -4563,7 +4550,9 @@ function optInfo(ch, c, o, it) {
   return { available: !!(cost || dice.length || special), cost, rk, act, dice, r, used, left, empty };
 }
 function optBlock(c) {
-  const sets = (c.optSets || []).filter((o) => (o.use || o.chosen).length && OPT_RES.hasOwnProperty(o.key));
+  const sets = (c.optSets || []).filter(
+    (o) => ((o.use || o.chosen).length || o.key === 'modules') && OPT_RES.hasOwnProperty(o.key)
+  );
   if (!sets.length) return '';
   const P = c.char.play;
   return (
@@ -4573,40 +4562,55 @@ function optBlock(c) {
         const rk = OPT_RES[o.key];
         const r = rk && c.res.find((x) => x.k === rk);
         const left = r ? r.max - (+P.res[rk] || 0) : null;
-        const planned = ['runes', 'modules'].includes(o.key),
-          isRune = o.key === 'runes',
-          handler = isRune ? 'runePlan' : 'modulePlan';
-        const plan = planned
+        const isRune = o.key === 'runes',
+          swap = o.key === 'modules',
+          chips = (keys, on, act) =>
+            '<div class="chips optplan">' +
+            keys
+              .map(
+                (k) =>
+                  '<button class="chip' +
+                  (on.includes(k) ? ' on' : '') +
+                  '" aria-pressed="' +
+                  on.includes(k) +
+                  '" data-act="' +
+                  act +
+                  '" data-arg="' +
+                  esc(k) +
+                  '">' +
+                  (on.includes(k) ? '✓ ' : '') +
+                  esc(o.items.find((i) => i.k === k).name) +
+                  '</button>'
+              )
+              .join('') +
+            '</div>';
+        const plan = isRune
           ? '<p class="hint">Aktiv: ' +
             o.active.length +
             ' / ' +
             o.limit +
             ' · Geplante Auswahl für die nächste Rast. ' +
-            (o.lvl >= (isRune ? 9 : 2)
-              ? 'Kurze Rast: höchstens eine Option tauschen.'
-              : 'Wechsel erst bei langer Rast.') +
-            '</p><div class="chips optplan">' +
-            o.use
-              .map(
-                (k) =>
-                  '<button class="chip' +
-                  (o.plan.includes(k) ? ' on' : '') +
-                  '" aria-pressed="' +
-                  o.plan.includes(k) +
-                  '" data-act="' +
-                  handler +
-                  '" data-arg="' +
-                  esc(k) +
-                  '">' +
-                  (o.plan.includes(k) ? '✓ ' : '') +
-                  esc(o.items.find((i) => i.k === k).name) +
-                  '</button>'
-              )
-              .join('') +
-            '</div><p class="hint">Jetzt aktiv: ' +
+            (o.lvl >= 9 ? 'Kurze Rast: höchstens eine Option tauschen.' : 'Wechsel erst bei langer Rast.') +
+            '</p>' +
+            chips(o.use, o.plan, 'runePlan') +
+            '<p class="hint">Jetzt aktiv: ' +
             esc(o.active.map((k) => o.items.find((i) => i.k === k).name).join(', ') || 'keine') +
             '</p>'
-          : '';
+          : swap && !inFight(c.char)
+            ? '<details class="modswap dmd" data-k="modswap"' +
+              ((S.dmOpen?.modswap ?? o.use.length < o.limit) ? ' open' : '') +
+              '><summary>Neu bestücken (nach jeder Rast): ' +
+              o.use.length +
+              ' / ' +
+              o.limit +
+              '</summary>' +
+              chips(
+                o.items.filter((x) => x.min <= o.lvl).map((x) => x.k),
+                o.use,
+                'moduleSet'
+              ) +
+              '</details>'
+            : '';
         return (
           '<h3>' +
           o.label +
@@ -4690,6 +4694,7 @@ const OPT_FOE = {
   angst: { ab: 'WEI', conds: ['frightened'], fx: 'bis zum Ende seines nächsten Zuges', dur: 'tgt' },
   fesseln: { ab: 'STÄ', conds: ['restrained'], fx: 'bis zum Ende seines nächsten Zuges', dur: 'tgt' },
   frost: { type: 'Kälte' },
+  glut: { type: 'Feuer' },
   echo: { type: 'Nekrotisch' },
   vergeltung: { type: 'Nekrotisch' }
 };
@@ -4745,6 +4750,14 @@ function optFoe(ch, c, o, it, k, key, dice) {
   const press = key === 'modules' && o.lvl >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
   if (press) onceMark(ch, 'ma_press');
   saveDmg({ label: it.name, expr: dice[0].expr + (press ? '+' + c.mod.int : ''), dc, ...x });
+}
+/* Verfehlt: Eine Rune, die einen Treffer braucht, bleibt dir */
+function optBack(ch, i, k) {
+  const P = ch.play;
+  if (!i.cost) return;
+  P.res[i.rk] = Math.max(0, (+P.res[i.rk] || 0) - i.cost);
+  P.runeUse = Object.assign({}, P.runeUse, { [k]: Math.max(0, (+P.runeUse?.[k] || 0) - 1) });
+  commitChar(ch, false);
 }
 function optUse(ch, key, k, paid) {
   if (!ch || cur() !== ch || S.chars[ch.id] !== ch || outgoingResolutionOpen() || specialSpellLive()) return false;
@@ -4844,6 +4857,15 @@ function optUse(ch, key, k, paid) {
       renderDmgPrompt();
       bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt der Fluch.');
     } else go();
+  } else if (key === 'runes' && k === 'glut' && S.dp?.cid === ch.id && !S.dp.fumble) {
+    /* PO 27.12.: Glutrune als sofortiger Schaden, gleich im selben Wurf wie der Treffer */
+    const d = S.dp;
+    d.runeHit = { n: (d.runeHit?.n || 0) + 2, s: +RW_DIE(o.lvl).slice(1), tag: 'Glutrune (Feuer)', ty: 'Feuer' };
+    d.curse = (d.curse ? d.curse + ', ' : '') + it.name;
+    (d.back = d.back || []).push(() => optBack(ch, i, k));
+    commitChar(ch, false);
+    renderDmgPrompt();
+    bannerToast(it.name, 'Vorgemerkt. Der Feuerschaden kommt zum Treffer dazu.');
   } else if (OPT_FOE[k]?.ab && onlineFight() && S.dp?.cid === ch.id && !S.dp.fumble && RUNES[k]?.[1] === 'Waffe') {
     /* Audit 27.12.: Bann-, Donner- und Bindungsrune löschten das offene Trefferfenster samt Treffer. Sie warten wie Flüche. */
     const d = S.dp,
@@ -4856,12 +4878,7 @@ function optUse(ch, key, k, paid) {
     };
     d.curse = (d.curse ? d.curse + ', ' : '') + it.name;
     /* verfehlt: die Rune brauchte einen Treffer und bleibt dir */
-    (d.back = d.back || []).push(() => {
-      if (key !== 'runes' || !i.cost) return;
-      P.res[i.rk] = Math.max(0, (+P.res[i.rk] || 0) - i.cost);
-      P.runeUse = Object.assign({}, P.runeUse, { [k]: Math.max(0, (+P.runeUse?.[k] || 0) - 1) });
-      commitChar(ch, false);
-    });
+    (d.back = d.back || []).push(() => key === 'runes' && optBack(ch, i, k));
     commitChar(ch, false);
     renderDmgPrompt();
     bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt die Rune.');
@@ -4890,10 +4907,11 @@ function optUse(ch, key, k, paid) {
   } else {
     let less;
     i.dice.forEach((d) => (less = rollDmg(d.expr, it.name + ': ' + d.what)));
-    if (k === 'schutz' && key === 'runes' && typeof hitLess === 'function') hitLess(less, it.name);
-    /* Audit 27.12.: Das Brennen der Glutrune stand nur im Text; jetzt sieht die SL es beim Gegner */
-    if (key === 'runes' && k === 'glut')
-      foeNote(ch, 'Glutrune: brennt, 1' + RW_DIE(o.lvl) + ' Feuer zu Beginn seiner Züge (Aktion löscht)', 10);
+    /* PO 27.12.: Geteilter Schutz (Wächterrunen 6) – ohne eigenen offenen Treffer geht der Abzug an einen Mitspieler */
+    if (k === 'schutz' && key === 'runes' && typeof hitLess === 'function') {
+      const own = S.hitPend && S.hitPend.cid === ch.id && !S.hitPend.heal;
+      if (own || o.lvl < 6 || c.subOf('rk') !== 'guard' || !hxShield(ch, it.name)) hitLess(less, it.name);
+    }
     /* Blutnebel braucht Konzentration */
     if (key === 'rites' && k === 'nebel') {
       if (P.conc) endConc(P);
@@ -5529,15 +5547,19 @@ const XA = {
     }, 50);
   },
   optUse: (t, a, p, ch) => optUse(ch, t.dataset.set, a),
-  modulePlan: (t, a, p, ch) => {
+  moduleSet: (t, a, p, ch) => {
     if (!ch || ch !== cur()) return;
-    const o = derive(ch, S.hb).optSets.find((x) => x.key === 'modules');
-    if (!o || !o.use.includes(a)) return;
-    let plan = o.plan.slice();
-    if (plan.includes(a)) plan = plan.filter((k) => k !== a);
-    else if (plan.length < o.limit) plan.push(a);
-    else return bannerToast('Modulplätze voll', 'Wähle zuerst ein geplantes Modul ab.');
-    ch.play.modulePlan = plan;
+    if (inFight(ch)) return bannerToast('Im Kampf nicht möglich', 'Neu bestücken kannst du nach einer Rast.');
+    const o = derive(ch, S.hb).optSets.find((x) => x.key === 'modules'),
+      it = o?.items.find((x) => x.k === a);
+    if (!it || it.min > o.lvl) return;
+    let on = o.use.slice();
+    if (on.includes(a)) on = on.filter((k) => k !== a);
+    else if (on.length < o.limit) on.push(a);
+    else return bannerToast('Alle Plätze belegt', 'Baue zuerst ein Modul aus.');
+    if (o.path === 'opts') ch.opts = on;
+    else ch.multi[+o.path.split('.')[1]].opts = on;
+    delete ch.play.moduleActive;
     commitChar(ch);
   },
   runePlan: (t, a, p, ch) => {

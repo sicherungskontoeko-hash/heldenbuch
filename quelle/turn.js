@@ -1057,7 +1057,9 @@ const FEAT_ACTIONS = [
           ' · Reichweite und Ziel durch SL bestätigen.',
         cid: ch.id
       });
-      healPrompt(ch, n, 'Blutstillung', false, { allowSelf: false });
+      /* PO 27.12.: Gemeinsamer Puls rechnet die App, sobald das Ziel feststeht; mit Blutpreis bezahlte Heilung zählt nicht */
+      const puls = c.lv('bw') >= 6 && c.subOf('bw') === 'life' && cap === Infinity ? Math.max(1, c.mod.con + c.pb) : 0;
+      healPrompt(ch, n, 'Blutstillung', false, { allowSelf: false, puls });
     }
   },
   {
@@ -1791,25 +1793,6 @@ const FEAT_ACTIONS = [
           RW_DIE(c.lv('bw')) +
           ' Stich.'
       })
-  },
-  {
-    id: 'maswap',
-    n: 'Schnellwechsel',
-    cost: 'b',
-    res: 'maswap',
-    when: (c) => c.lv('ma') >= 13,
-    check: (ch, c) => {
-      const o = c.optSets.find((x) => x.key === 'modules');
-      return !o || o.plan.length !== o.active.length || o.active.filter((k) => !o.plan.includes(k)).length !== 1
-        ? 'Wähle in Klassenoptionen genau einen Modultausch vor.'
-        : null;
-    },
-    run: (ch, c) => {
-      const o = c.optSets.find((x) => x.key === 'modules');
-      ch.play.moduleActive = o.plan.slice();
-      delete ch.play.modulePlan;
-      tLog('Schnellwechsel', 'Aktives Modul getauscht.');
-    }
   },
   {
     id: 'masuit',
@@ -2701,24 +2684,6 @@ function turnExtras(c, slim) {
   if (incap)
     extra.push(
       '<span class="tinfo warnc">' + COND[incap].name + ': keine Aktionen, Bonusaktionen oder Reaktionen.</span>'
-    );
-  const initChoices = hxInitChoices(c);
-  if (initChoices.length)
-    extra.push(
-      '<div class="hx-init"><span class="tinfo">Rasche Anpassung · einmal beim Initiativewurf, ohne Aktion</span><div class="chips">' +
-        initChoices
-          .map(
-            (x) =>
-              '<button class="chip hx-end" data-act="hxInit" data-hx-tx="' +
-              S.lastRoll.hxInit.tx +
-              '" data-arg="' +
-              esc(x.id) +
-              '">' +
-              esc(x.n) +
-              '</button>'
-          )
-          .join('') +
-        '</div></div>'
     );
   if (hxThreadLive(ch, c))
     extra.push(
@@ -3843,37 +3808,46 @@ function hxStrikeBack(ch, expr, label, type) {
   if (to) go(to);
   else dmgTgtAsk(label + ': ' + n + ' Schaden', go, { rolled: true });
 }
+/* Vertrautes Gesicht (PO 27.12.): Die Reaktion kommt nach dem Treffer. Die App würfelt den Angriff neu; verfehlt er jetzt, ist
+   der offene Treffer erledigt. Den Bonus kennt das Gerät aus dem Bestiarium, sonst gilt der alte Wurf als Massstab der SL. */
+function hxFaceReroll(ch, c) {
+  const h = S.hitPend,
+    open = h && !h.heal && !h.comp && h.cid === ch.id,
+    by = open ? String(h.by || '') : '',
+    foe = open && onlineFight() ? (S.combat.npcs || []).find((n) => by.startsWith(n.name + ': ')) : null,
+    at = foe && BESTIARY[foe.mid]?.[7]?.find((x) => by.slice(foe.name.length + 2).startsWith(x[0])),
+    r = rollExpr('1W20'),
+    n = r.total,
+    sum = at ? n + (+at[1] || 0) : null,
+    miss = n === 1 || (sum !== null && n !== 20 && sum < c.ac);
+  if (foe) fxSet(ch.play, 'hxFace', 'n:' + foe.id);
+  pushLog({
+    cid: ch.id,
+    label: 'Vertrautes Gesicht: neuer Angriffswurf',
+    groups: r.groups,
+    total: sum ?? n,
+    detail:
+      r.detail +
+      (sum === null
+        ? ' · SL zählt den Angriffsbonus dazu, das schlechtere Ergebnis gilt'
+        : ' ' + sgn(+at[1] || 0) + (miss ? ' · verfehlt RK ' + c.ac : ' · trifft trotzdem RK ' + c.ac)) +
+      (!miss && h?.crit && n < 20 ? ' · kein kritischer Treffer mehr, Schaden der SL erfragen' : ''),
+    sides: 20,
+    nat: n,
+    share: true
+  });
+  commitChar(ch, false);
+  if (!open || !miss) {
+    if (open) hitPrompt(h);
+    return;
+  }
+  S.hitPend = null;
+  orbPrompt('');
+  hitDone(h);
+  bannerToast('Vertrautes Gesicht', 'Der Angriff geht daneben.');
+  hitFlush();
+}
 const HX_FORMS = ['Klinge', 'Panzer', 'Greifer', 'Sehne', 'Flügel'];
-function hxInitChoices(c) {
-  const ch = c.char,
-    r = S.lastRoll,
-    o = r?.hxInit,
-    l = c.lv('hxform');
-  if (l < 13 || !o || r.preview || r.cid !== ch.id || cur() !== ch || !resolutionCurrent(o) || canAct(ch)) return [];
-  const active = (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).filter((x) => HX_FORMS.includes(x)),
-    cap = l >= 20 ? 3 : 2;
-  return HX_FORMS.filter((x) => !active.includes(x) && (x !== 'Flügel' || l >= 9)).flatMap((x) =>
-    active.length < cap
-      ? [{ id: HX_FORMS.indexOf(x) + '-add', n: x, forms: active.concat(x) }]
-      : active.map((a, i) => ({
-          id: HX_FORMS.indexOf(x) + '-' + i,
-          n: a + ' → ' + x,
-          forms: active.map((v, j) => (j === i ? x : v))
-        }))
-  );
-}
-function hxInitApply(ch, id) {
-  const c = derive(ch, S.hb),
-    choice = hxInitChoices(c).find((x) => x.id === id);
-  if (!choice || outgoingResolutionOpen() || specialSpellLive() || attackBusy(ch)) return false;
-  delete S.lastRoll.hxInit;
-  ch.play.hxForms = choice.forms;
-  tLog('Rasche Anpassung', choice.forms.join(' + '));
-  commitChar(ch);
-  return true;
-}
-XA.hxInit = (t, a, p, ch) =>
-  !!(t?.isConnected && t.dataset.hxTx === String(S.lastRoll?.hxInit?.tx)) && hxInitApply(ch, a);
 function hxThreadLive(ch, c = derive(ch, S.hb)) {
   return !!(ch.play.hxThread === true && c.lv('hxthread') && !canAct(ch));
 }
@@ -4364,6 +4338,13 @@ function hxPulseTail(c, cid) {
       tLog('Fadenkunst', 'Träger aufgelöst oder ausser Reichweite.');
     }
   });
+  note(
+    'hx_thread_swap',
+    'Marionettentausch',
+    'b',
+    (c) => c.lv('hxthread') >= 6 && c.subOf('hxthread') === 'marionette' && hxThreadLive(c.char, c),
+    'Du und dein Träger in 9 m tauscht den Platz (Teleportation, keine Gelegenheitsangriffe).'
+  );
   add({
     id: 'hx_thread_grip',
     n: 'Fadengriff',
@@ -5018,7 +4999,6 @@ function hxPulseTail(c, cid) {
     hxm_interrupt: 'r',
     hxg_hard: 'r',
     hxg_save: 'r',
-    hxt_swap: 'b',
     hxt_block: 'r',
     hxt_break: 'r',
     hxs_flap: 'b',
@@ -5038,21 +5018,17 @@ function hxPulseTail(c, cid) {
       hxm_field: 'Kraftfeld',
       hxm_read: 'Gedankenlesen',
       hxm_interrupt: 'Unterbrechung',
-      hxm_focus: 'Fokussierter Schlag',
       hxg_hold: 'Letzter Halt',
       hxg_hard: 'Zähigkeit',
       hxg_save: 'Rettender Zug',
-      hxt_swap: 'Marionettentausch',
       hxt_block: 'Blockierpuppe',
       hxs_fore: 'Vorausblick',
       hxs_flap: 'Flügelschlag',
-      hxt_snare: 'Fadenschlinge',
       hxt_break: 'Fadenbruch',
       hxe_swing: 'Schwung',
       hxe_pressure: 'Kampfdruck',
       hxb_spread: 'Geteilter Schwarm',
       hxb_wave: 'Heimsuchung',
-      hxb_sticky: 'Zäher Befall',
       hxb_heal: 'Offene Wunden',
       hxs_guest: 'Gastrecht',
       hxs_parry: 'Vierarmige Parade',
@@ -5064,8 +5040,7 @@ function hxPulseTail(c, cid) {
       cost,
       res: key,
       when: (c) =>
-        c.res.some((x) => x.k === key) &&
-        (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
+        c.res.some((x) => x.k === key) && (!['hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
       /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Heimsuchung bleibt als Frage */
       sub:
         key === 'hxs_flap'
@@ -5111,8 +5086,7 @@ function hxPulseTail(c, cid) {
         if (key === 'hxf_face') {
           const foe = onlineFight() && tgtNpc(S.combat.turn) ? S.combat.turn : true;
           fxSet(ch.play, 'hxFace', foe);
-          /* Audit 27.12.: Der Nachteil stand nur im Verlauf; jetzt steht er beim Gegner, sein nächster Angriff verbraucht ihn */
-          if (foe !== true) foeNote(ch, 'Geschwächt (Vertrautes Gesicht)', 1, foe);
+          return hxFaceReroll(ch, c);
         }
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');
