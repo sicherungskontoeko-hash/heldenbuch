@@ -290,7 +290,7 @@ const HX_CLASSES = {
  [7,'Formfestigkeit','Vorteil auf Rettungswürfe gegen fremde Effekte, die deine Gestalt gegen deinen Willen verändern würden.'],
  [7,'Doppelwandel','Du hältst zwei verschiedene Anpassungen gleichzeitig und wählst mit derselben Bonusaktion beide.'],
  [9,'Verstärkte Sehnen','Beim Einsatz von Sehne erhöht sich deine Sprungweite um 3 m (innerhalb deiner Bewegung). Greifer erlaubt beim ersten Packen in deinem Zug, den Wandel-SG statt des normalen Packen-SG zu verwenden. Neue Anpassung Flügel: Solange sie aktiv ist, hast du eine Flugbewegungsrate gleich deiner Gehgeschwindigkeit (kein Schweben). Endet sie in der Luft, fällst du nach den normalen Regeln.'],
- [11,'Gefestigte Form','Deine Klinge ist härter geworden als Stahl: Sie verursacht 2 Wandelwürfel statt 1, weiterhin nur einmal im eigenen Zug.'],
+ [11,'Gefestigte Form','Deine Klinge ist härter geworden als Stahl: Sie verursacht 2 Wandelwürfel statt 1 und wirkt in deinem Zug bei zwei Treffern statt nur bei einem.'],
  [13,'Rasche Anpassung','Einmal in jedem deiner Züge wechselst du deine Anpassungen ohne Aktion statt als Bonusaktion. Auch beim Initiativewurf darfst du ohne Aktion eine Anpassung aktivieren (zählt zu deinen gleichzeitigen Anpassungen; kein zusätzlicher Platz).'],
  [15,'Gedächtnis des Fleisches','Wenn du bei einer kurzen Rast mindestens einen Trefferwürfel ausgibst, addiere einmal deinen KON-Mod (mindestens 1) zur Heilung. Zusätzlich einmal pro kurzer oder langer Rast: Bonusaktion, gib einen deiner verfügbaren Trefferwürfel aus und heile nach der normalen Regel (Würfel + KON-Mod). Bei mehreren Klassen wählst du einen vorhandenen Trefferwürfel.'],
  [17,'Vollendete Form','Dein Wandelwürfel ist W10, und Klinge verursacht drei Wandelwürfel.'],

@@ -2144,7 +2144,9 @@ function dmgRoll(ch) {
     }
     if (!XD_MULTI.has(x.k)) {
       if (dpOnceUsed(d, ch, 'xd_' + hxExtraKey(x, d))) continue;
-      once.push('xd_' + hxExtraKey(x, d));
+      /* Klinge des Formwandlers ab 11: zweimal pro Zug, erst der zweite Treffer sperrt */
+      const ok1 = 'xd_' + hxExtraKey(x, d) + '_1';
+      once.push(x.twice && !dpOnceUsed(d, ch, ok1) ? ok1 : 'xd_' + hxExtraKey(x, d));
     }
     if (x.res) {
       const r = c.res.find((y) => y.k === x.res);

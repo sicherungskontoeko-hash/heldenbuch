@@ -2328,7 +2328,9 @@ function turnRun(ch, id) {
         offTurn() ||
         (inFight(ch) && rule('strict') && tLeft(ch, 'b') <= 0) ||
         !S.tgt ||
-        !hxBlightOwn(S.tgt).length
+        !hxBlightOwn(S.tgt).length ||
+        attackBusy(ch) ||
+        outgoingResolutionOpen()
       ) {
         bannerToast('Übertragung', 'Wähle ein eigenes lebendes Befallsziel; Bonusaktion muss verfügbar sein.');
         return;

@@ -1814,6 +1814,7 @@ function derive(ch, hb) {
       forms: bladeForms,
       label: 'Wandelklinge (aktiv)',
       n: lv('hxform') >= 17 ? 3 : lv('hxform') >= 11 ? 2 : 1,
+      ...(lv('hxform') >= 11 ? { twice: true } : {}),
       s: HX_DIE(lv('hxform'))
     });
   if (lv('hxform') >= 14 && subOf('hxform') === 'wild')

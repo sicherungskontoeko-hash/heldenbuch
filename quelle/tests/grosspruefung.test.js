@@ -649,6 +649,21 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       [k, eins, h.play.hxForms, turnSt(h).b]
     );
   });
+  await t('Formwandler ab 11: Klinge wirkt bei zwei Treffern pro Zug, vorher bei einem, ein dritter bleibt ohne', () => {
+    const w = (level) => {
+      const h = spieler({ cls: 'hxform', level, weapons: [{ w: 'longsword' }] }, kon);
+      h.play.hxForms = ['Klinge'];
+      return [1, 2, 3].map(() => {
+        turnSt(h).a = 0;
+        turnSt(h).atk = 0;
+        const da = angriff(h).xd.includes('hx_form_blade');
+        mit(0.5, () => dmgRoll(h));
+        return da;
+      });
+    };
+    const r = [w(5), w(11)];
+    return JSON.stringify(r) === '[[true,false,false],[true,true,false]]' || r;
+  });
   await t('Wildgestalt 3: Jagdinstinkt geht mit dem Schaden als Rettungswurf an die SL', () => {
     const h = spieler({ cls: 'hxform', level: 3, sub: 'wild', weapons: [{ w: 'longsword' }] }, kon);
     h.play.hxForms = ['Klinge'];
