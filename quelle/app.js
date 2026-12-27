@@ -13029,21 +13029,29 @@ function resumeLoad() {
    (Finger noch unten). Ein Neuzeichnen in diesem Moment ersetzt den Knopf, der Tipp geht verloren (z. B. Name eintippen, dann
    Klasse wählen). Deshalb: Neuzeichnen aus einem solchen «change» erst nach dem Loslassen; der Zustand ist schon gespeichert. */
 const PTR_CHG = { down: false, chg: false, deferred: false };
-document.addEventListener('pointerdown', () => (PTR_CHG.down = true), true);
-document.addEventListener(
-  'pointerup',
-  () => {
-    PTR_CHG.down = false;
-    PTR_CHG.chg = false;
-    if (!PTR_CHG.deferred) return;
-    PTR_CHG.deferred = false;
-    setTimeout(ptrRenderWhenFree, 0);
-  },
-  true
-);
+/* Generalprobe 27.12.: Am Handy kommt «pointerup» vor «mousedown», und erst dort verlässt der Tipp das Feld («change»). Der Schutz
+   war dann schon aus, der erste Tipp nach jeder Eingabe ging verloren. Deshalb gilt er auch zwischen mousedown und mouseup;
+   beim Wischen kommt statt pointerup nur pointercancel. */
+for (const e of ['pointerdown', 'mousedown']) document.addEventListener(e, () => (PTR_CHG.down = true), true);
+for (const e of ['pointerup', 'mouseup', 'pointercancel'])
+  document.addEventListener(
+    e,
+    () => {
+      PTR_CHG.down = false;
+      PTR_CHG.chg = false;
+      if (!PTR_CHG.deferred) return;
+      PTR_CHG.deferred = false;
+      setTimeout(ptrRenderWhenFree, 0);
+    },
+    true
+  );
 /* Grosstest 8.12. (R1-01): Ging der Tipp in ein anderes Eingabefeld, würde das Neuzeichnen genau dieses Feld ersetzen
    (Fokus und Tastatur weg). Dann erst neu zeichnen, wenn kein Eingabefeld mehr aktiv ist. */
 function ptrRenderWhenFree() {
+  if (PTR_CHG.down) {
+    PTR_CHG.deferred = true;
+    return;
+  }
   const a = document.activeElement;
   const editable =
     a &&
