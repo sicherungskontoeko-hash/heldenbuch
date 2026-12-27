@@ -1728,6 +1728,8 @@ function hxJudgeFollow(ch, c, a, d) {
 }
 function hxJudgmentHtml(ch, c, a, d) {
   const opts = hxJudgmentChoices(ch, c, a, d);
+  /* Audit 27.12.: kostenlose Wirkungen (Umwerfen, Heranziehen, Druckpunkt) sind am Tisch vorgewählt */
+  if (d.hxJudgment === undefined && slAtTable()) d.hxJudgment = opts.find(([k]) => k !== 'swing')?.[0];
   return opts.length
     ? '<label class="burst-type">' +
         (/^form_/.test(opts[0][0]) ? 'Treffer-Effekt' : 'Urteil – optionaler Folgeeffekt') +
@@ -1843,8 +1845,14 @@ function renderDmgPrompt() {
     !d.fumble &&
     !d.crit0 &&
     d.nat === 19
-  )
+  ) {
+    /* gezähltes Ziel: kritisch ist vorgewählt */
+    if (d.hx19 === undefined) {
+      d.hx19 = true;
+      if (hxHits(ch, d.tgt) > 0) d.crit = true;
+    }
     opts.push(chip(d.crit, 'Scharfrichter: Ziel schon von dir getroffen (kritisch)', 'data-act="dpT" data-arg="crit"'));
+  }
   const bo =
     !late && typeof boostOpts === 'function'
       ? boostOpts(c, 'attack').filter((x) => boostOptionOK(d.attackRoll, x, d.fumble))

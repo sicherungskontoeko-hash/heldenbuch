@@ -2364,6 +2364,11 @@ function turnRun(ch, id) {
     }
     if (f.id === 'hx_use_hxb_wave' && onlineFight()) return hxWaveAsk(ch, c);
     if (f.id === 'hx_blight_spread' && onlineFight()) {
+      const why = hxBlightAim();
+      if (why) {
+        bannerToast('Übertragung', why);
+        return;
+      }
       if (
         canAct(ch) ||
         offTurn() ||
@@ -3054,10 +3059,31 @@ function hxFormPick(ch) {
       HX_FORMS.map((n, i) =>
         n === 'Flügel' && c.lv('hxform') < 9
           ? ''
-          : areaPick('hxFm' + i, { name: n + ' · ' + HX_FORM_TXT[n] }, on.includes(n))
+          : areaPick(
+              'hxFm' + i,
+              {
+                name:
+                  n +
+                  ' · ' +
+                  (n === 'Klinge' && c.lv('hxform') >= 11 ? 'zwei Treffer pro Zug mit mehr Schaden' : HX_FORM_TXT[n])
+              },
+              on.includes(n)
+            )
       ).join('') +
       '</div><div class="chips end"><button class="btn ghost" data-act="hxFormGo" data-arg="x">Abbrechen</button><button class="btn" data-act="hxFormGo" data-arg="ok">Wandeln</button></div></div>',
     { noRoll: true }
+  );
+  /* Audit 27.12.: Eine weitere Wahl löst die älteste ab, statt dass man zuerst abwählen muss */
+  const boxes = [...document.querySelectorAll('#prompt input[id^="hxFm"]')],
+    folge = boxes.filter((x) => x.checked);
+  boxes.forEach((x) =>
+    x.addEventListener('change', () => {
+      const i = folge.indexOf(x);
+      if (i >= 0) folge.splice(i, 1);
+      if (!x.checked) return;
+      folge.push(x);
+      if (folge.length > max) folge.shift().checked = false;
+    })
   );
 }
 XA.hxFormGo = (t, a) => {
@@ -3472,6 +3498,38 @@ function hxGuardToHtml() {
     '</select></label>'
   );
 }
+/* letzter Treffer dieses Mitspielers im laufenden Kampf (höchstens 5 Minuten alt); null = unbekannt */
+function hxGuardHit(u) {
+  const h = (S.combat?.active ? S.combat.hits || [] : []).filter((x) => x.to === u && !x.heal && !x.comp).at(-1);
+  return h && Number.isSafeInteger(h.amount) && h.amount > 0 && Date.now() - h.t < 300000 ? h.amount : null;
+}
+function hxGuardPick(ch, name) {
+  const pl = players().filter(([u, p]) => u !== UID && p.char);
+  if (!pl.length) return false;
+  const o = (S.hxGuardPend = { ...resolutionRef(ch), save: false, keys: pl.map(([u]) => u) });
+  orbPrompt(
+    '<div class="pr resolution-card hx-guard"><b>' +
+      name +
+      '</b><p>Wen schützt du?</p><div class="chips">' +
+      pl
+        .map(([u, p], i) => {
+          const n = hxGuardHit(u);
+          return (
+            '<button class="btn sm" data-act="hxGuardGo" data-arg="p' +
+            i +
+            '">' +
+            esc(tableCharLabel(u, p)) +
+            (n ? ' · ' + n + ' Schaden' : '') +
+            '</button>'
+          );
+        })
+        .join('') +
+      '<button class="btn sm ghost" data-act="hxGuardGo" data-arg="sl">Andere Kreatur (SL trägt ein)</button><button class="btn sm ghost" data-act="hxGuardGo" data-arg="x">Abbrechen</button></div></div>',
+    { noRoll: true }
+  );
+  resolutionStamp(o, 'hxGuardGo');
+  return true;
+}
 function hxGuardAsk(ch, c, save) {
   if (!hxGuardReady(ch, c, save)) return false;
   if (attackBusy(ch) || promptOpen()) {
@@ -3481,7 +3539,10 @@ function hxGuardAsk(ch, c, save) {
   const l = c.lv('hxguard'),
     name = save ? 'Rettender Zug' : 'Abfangen',
     range = save ? '3' : l >= 18 && c.subOf('hxguard') === 'protector' ? '4,5' : l >= 13 ? '3' : '1,5';
+  /* Audit 27.12.: Am Tisch genügt ein Tipp auf den Mitspieler; seinen Treffer kennt die App */
+  if (!save && slAtTable() && hxGuardPick(ch, name)) return true;
   if (
+    !slAtTable() &&
     !window.confirm(
       save
         ? 'Fällt ein Verbündeter höchstens 3 m von dir durch einen Angriff auf 0 TP?\nSein Spieler weiss das; sofortiger Tod zählt nicht.'
@@ -3616,7 +3677,7 @@ XA.hxGuardGo = (t, a) => {
   const o = S.hxGuardPend;
   if (
     !o ||
-    !['ok', 'x'].includes(a) ||
+    !(o.keys ? /^(x|sl|p\d+)$/ : /^(ok|x)$/).test(a) ||
     !resolutionButtonOK(t, o, 'hxGuardGo') ||
     !resolutionLive('hxGuardPend', 'hxGuardGo') ||
     !pendingOwnerOK(o, 'Bollwerk')
@@ -3632,18 +3693,22 @@ XA.hxGuardGo = (t, a) => {
     save = o.save,
     name = save ? 'Rettender Zug' : 'Abfangen';
   if (!hxGuardReady(ch, c, save) || attackBusy(ch)) return false;
-  const raw = $('#hxGuardN')?.value,
-    n = Number(raw);
-  if (!save && (!raw || !Number.isSafeInteger(n) || n < 1 || n > 1000000)) {
+  const pick = o.keys ? (a === 'sl' ? '' : o.keys[+a.slice(1)]) : null,
+    raw = $('#hxGuardN')?.value,
+    known = pick ? hxGuardHit(pick) : null;
+  let n = pick === null ? Number(raw) : known;
+  if (pick === null && !save && (!raw || !Number.isSafeInteger(n) || n < 1 || n > 1000000)) {
     bannerToast('Ungültiger Schaden', 'Gib eine positive ganze Schadensmenge ein.');
     return false;
   }
-  const toKey = save ? '' : $('#hxGuardTo')?.value || '',
+  const toKey = pick ? 'u:' + pick : save || pick === '' ? '' : $('#hxGuardTo')?.value || '',
     to = toKey.startsWith('u:') && S.table && S.table[toKey.slice(2)] ? String(S.table[toKey.slice(2)].char || '') : '';
   if (!tSpend(ch, 'r', name)) return false;
   const r = rollExpr(
     save ? '2W10' : '1W' + HX_DIE(l) + '+' + (Math.max(1, c.mod.con) + c.pb) + (l >= 20 ? '+1W6' : '')
   );
+  /* Treffer unbekannt: der ganze Wurf zählt */
+  if (n === null) n = r.total;
   const prevented = save ? 0 : Math.min(n, r.total),
     /* PO 25.12.: Bollwerk trägt nur die Hälfte, die Lebenswacht ab 6 nichts */
     own = save ? r.total : l >= 6 && c.subOf('hxguard') === 'protector' ? 0 : Math.floor(prevented / 2);
@@ -3657,7 +3722,9 @@ XA.hxGuardGo = (t, a) => {
     ' · ' +
     (save
       ? 'Verbündeter bleibt auf 1 TP'
-      : prevented + ' Schaden verhindert; Verbündeter erleidet noch ' + (n - prevented)) +
+      : prevented +
+        ' Schaden verhindert' +
+        (pick !== null && !known ? '' : '; Verbündeter erleidet noch ' + (n - prevented))) +
     ' · ' +
     own +
     ' unveränderlicher eigener Schaden.' +
@@ -3676,7 +3743,12 @@ XA.hxGuardGo = (t, a) => {
     name,
     save
       ? 'Verbündeter: 1 TP · eigener Schaden ' + own
-      : 'Verhindert: ' + prevented + ' · Verbündeter: ' + (n - prevented) + ' Schaden · du: ' + own + ' Schaden'
+      : 'Verhindert: ' +
+          prevented +
+          (pick !== null && !known ? '' : ' · Verbündeter: ' + (n - prevented) + ' Schaden') +
+          ' · du: ' +
+          own +
+          ' Schaden'
   );
   return true;
 };
@@ -4471,10 +4543,10 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxblight') >= 10 && c.subOf('hxblight') === 'defile',
     check: () =>
-      (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      (!slAtTable() && !window.confirm('SL: Siehst du ein von dir befallenes Ziel höchstens 18 m entfernt?'))
+      hxBlightAim() ||
+      (!slAtTable() && !window.confirm('SL: Siehst du ein von dir befallenes Ziel höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
-        : null,
+        : null),
     run: (ch, c) =>
       saveCond({
         label: 'Schüttelfrost',
@@ -4508,10 +4580,10 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxblight') >= 2,
     check: () =>
-      (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      (!slAtTable() && !window.confirm('SL: Siehst du einen von dir befallenen Gegner höchstens 18 m entfernt?'))
+      hxBlightAim() ||
+      (!slAtTable() && !window.confirm('SL: Siehst du einen von dir befallenen Gegner höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
-        : null,
+        : null),
     run: (ch, c) => hxBlightBurst(ch, c)
   });
   /* Waffenangriffe ausserhalb der Angriffsaktion: Kosten zahlt die Aktion (Bonusaktion bzw. Reaktion), der Angriff zählt nicht zur Angriffsaktion */
@@ -4998,7 +5070,11 @@ function hxPulseTail(c, cid) {
       sub:
         key === 'hxs_flap'
           ? 'Bis Zugende fliegen, ohne Gelegenheitsangriffe auszulösen'
-          : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
+          : key === 'hxb_wave'
+            ? 'Bis zu drei Feinde: KON-Rettungswurf, Schaden und Befall'
+            : key === 'hxf_dread'
+              ? 'Feinde in der Nähe: WEI-Rettungswurf oder verängstigt'
+              : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
       check: (ch, c) =>
         key === 'hxb_wave' &&
         !window.confirm(
@@ -5035,6 +5111,8 @@ function hxPulseTail(c, cid) {
         if (key === 'hxf_face') {
           const foe = onlineFight() && tgtNpc(S.combat.turn) ? S.combat.turn : true;
           fxSet(ch.play, 'hxFace', foe);
+          /* Audit 27.12.: Der Nachteil stand nur im Verlauf; jetzt steht er beim Gegner, sein nächster Angriff verbraucht ihn */
+          if (foe !== true) foeNote(ch, 'Geschwächt (Vertrautes Gesicht)', 1, foe);
         }
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');

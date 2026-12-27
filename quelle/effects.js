@@ -73,6 +73,15 @@ function hxBlightTarget(key, c = S.combat) {
   const n = (c?.npcs || []).find((x) => 'n:' + x.id === key && !x.reserve && !x.ally);
   return n && Number.isFinite(n.hp) && n.hp > 0 ? n : null;
 }
+/* Audit 27.12.: Trägt das gewählte Ziel keinen eigenen Befall, nimmt die App den einzigen befallenen Gegner oder sagt, was fehlt */
+function hxBlightAim() {
+  if (!onlineFight() || (S.tgt && hxBlightOwn(S.tgt).length)) return null;
+  const k = [...new Set(hxBlightOwn().map((e) => e.tgt))];
+  if (!k.length) return 'Kein Gegner trägt deinen Befall.';
+  if (k.length > 1) return 'Wähle oben einen Gegner, der deinen Befall trägt.';
+  S.tgt = k[0];
+  return null;
+}
 function hxBlightOwn(key) {
   return effList().filter(
     (e) => hxBlightDie(e) && e.src === 'p:' + UID && e.left > 0 && hxBlightTarget(e.tgt) && (!key || e.tgt === key)
@@ -257,6 +266,9 @@ function hxBlightHtml(ch, c, a, d) {
       '> Befall anwenden / erneuern (SL)</label>'
     : '';
   const modes = hxBlightModes(ch, c, a, d);
+  /* Audit 27.12.: Schwache Glieder und Siechtum kosten nichts und sind am Tisch vorgewählt */
+  if (d.hxBlightMode === undefined && slAtTable())
+    d.hxBlightMode = modes.find(([k]) => k === 'weak_both' || k === 'weak_move')?.[0];
   const fast =
     hxFastOK(ch, c, a, d) && hxBlightHitOK(ch, c, a, d)
       ? '<label class="hx-blight-choice">Schneller Befall (erster Treffer im Kampf)<select id="hxFastMode"><option value="">Nicht einsetzen</option><option value="spread"' +

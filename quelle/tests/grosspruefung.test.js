@@ -1085,6 +1085,95 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     document.querySelector('#prompt [data-act="dpMiss"]')?.click();
     return (weg === 1 && !h.play.runeUse.bann && !S.dp) || [weg, h.play.runeUse, !!S.dp];
   });
+  await t('Abfangen am Tisch: ein Tipp auf den Mitspieler, sein Treffer ist bekannt, du trägst die Hälfte', () => {
+    const w = (treffer) => {
+      const h = spieler({ cls: 'hxguard', level: 5, sub: 'bastion' }, { con: 16 });
+      const tisch = S.table,
+        hp = h.play.hp;
+      S.combat.turn = 'n:a';
+      S.combat.hits = treffer ? [{ to: 'sp', amount: treffer, t: Date.now(), by: 'Goblin a' }] : [];
+      S.table = { sp: { char: 'Mira', hp: 10, hpMax: 20 }, [UID]: { char: h.name } };
+      asked.length = 0;
+      act(h, 'hx_intercept');
+      const b = document.querySelector('#prompt [data-act="hxGuardGo"][data-arg="p0"]'),
+        txt = b?.textContent || '',
+        feld = !!document.getElementById('hxGuardN');
+      mit(0.99, () => XA.hxGuardGo(b, 'p0'));
+      S.table = tisch;
+      const e = S.log.find((x) => x.label === 'Abfangen');
+      return [asked.length, feld, / 4 Schaden/.test(txt), e?.total, e?.to, hp - h.play.hp].join('/');
+    };
+    /* 1W6 (6) + KON 3 + ÜB 3 = 12 */
+    const r = [w(4), w(0)];
+    return r.join() === '0/false/true/4/sp/2,0/false/false/12/sp/6' || r;
+  });
+  await t('Vertrautes Gesicht: der Nachteil steht beim Gegner am Zug und wird vom nächsten Angriff verbraucht', () => {
+    const h = spieler({ cls: 'hxform', level: 5, sub: 'mimic' }, { con: 16 }, 'n:b');
+    S.combat.turn = 'n:a';
+    act(h, 'hx_use_hxf_face');
+    const e = S.combat.effects.filter((x) => /^Geschwächt \(Vertrautes Gesicht\)/.test(x.name));
+    return (e.length === 1 && e[0].tgt === 'n:a' && e[0].left === 1) || S.combat.effects;
+  });
+  await t('Sofortschaden und Übertragung finden den einzigen befallenen Gegner selbst', () => {
+    const w = (tgts) => {
+      const h = spieler({ cls: 'hxblight', level: 5 }, { con: 16 }, 'n:b');
+      S.combat.effects = tgts.map((x, i) => ({ id: 'e' + i, name: 'Befall (W8)', src: 'p:' + UID, tgt: x, left: 2, at: 'start', spell: 'hxblight-w8', t: 1 }));
+      act(h, 'hx_blight_burst');
+      return [S.tgt, turnSt(h).b].join('/');
+    };
+    const r = [w(['n:a']), w([])];
+    return r.join() === 'n:a/1,n:b/0' || r;
+  });
+  await t('Wandelgestalt wechseln: eine weitere Wahl löst die älteste ab', () => {
+    const h = spieler({ cls: 'hxform', level: 11 }, { con: 16 });
+    h.play.hxForms = ['Klinge', 'Panzer'];
+    hxFormPick(h);
+    const b = (n) => document.getElementById('hxFm' + HX_FORMS.indexOf(n));
+    b('Greifer').click();
+    const r = HX_FORMS.filter((n) => b(n)?.checked).join();
+    orbPrompt('');
+    return r === 'Panzer,Greifer' || r;
+  });
+  await t('Kostenlose Treffer-Effekte sind am Tisch vorgewählt, «Keiner» bleibt gewählt, Schwung nie', () => {
+    const w = (cls, sub, level, vor) => {
+      const h = spieler({ cls, sub, level, weapons: [{ w: 'longsword' }] }, { str: 16, con: 16 });
+      vor?.(h);
+      angriff(h);
+      const e = document.getElementById('hxJudgment'),
+        erst = e?.value;
+      if (e) {
+        e.value = '';
+        S.dp.hxJudgment = '';
+        renderDmgPrompt();
+      }
+      const danach = document.getElementById('hxJudgment')?.value;
+      S.dp = null;
+      orbPrompt('');
+      return [erst, danach].join('/');
+    };
+    const treffer1 = (h) => (h.play.hxHits = { f: 'k1', t: { 'n:a': 1 } });
+    const r = [
+      w('hxexec', 'tormentor', 5, treffer1),
+      w('hxexec', 'reaper', 10, treffer1),
+      w('hxform', 'horror', 5, (h) => (h.play.hxForms = ['Greifer']))
+    ];
+    return r.join() === 'pressure_react/,/,form_pull/' || r;
+  });
+  await t('Scharfrichter 14: natürliche 19 gegen ein schon getroffenes Ziel ist kritisch vorgewählt', () => {
+    const w = (hits) => {
+      const h = spieler({ cls: 'hxexec', level: 14, sub: 'headsman', weapons: [{ w: 'longsword' }] }, { str: 16 });
+      if (hits) h.play.hxHits = { f: 'k1', t: { 'n:a': hits } };
+      S.dp = null;
+      mit(0.92, () => weaponAttack(h, derive(h, S.hb).attacks.findIndex((a) => a.idx === 0)));
+      if (S.dp && S.dp.ui === undefined) renderDmgPrompt();
+      const r = [S.dp?.nat, !!S.dp?.crit].join('/');
+      S.dp = null;
+      orbPrompt('');
+      return r;
+    };
+    const r = [w(1), w(0)];
+    return r.join() === '19/true,19/false' || r;
+  });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {
       const m = mk({ cls: 'ran', level: 5 });

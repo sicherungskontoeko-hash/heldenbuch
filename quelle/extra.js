@@ -4696,16 +4696,16 @@ const OPT_FOE = {
 /* Ein Weg für Knopf und Zugleiste (MA68-05/06/07/09): nur gewählte, freigeschaltete Optionen; erst alles prüfen,
    dann Aktion und Ressource verbuchen; jede Rune einzeln einmal pro kurzer Rast (ab Stufe 20 zweimal) */
 /* Hinweis beim gewählten Gegner für alle sichtbar, ohne Rettungswurf */
-function foeNote(ch, name, left = 1) {
-  if (!onlineFight() || !slFoes().some((x) => x.key === S.tgt)) return false;
+function foeNote(ch, name, left = 1, key = S.tgt) {
+  if (!onlineFight() || !slFoes().some((x) => x.key === key)) return false;
   const all = S.combat.effects || [],
     src = 'p:' + UID;
   return (
     effSave({
       effects: all
-        .filter((e) => !(e.name === name && e.src === src && e.tgt === S.tgt))
-        .concat([{ id: effUid(), name, src, tgt: S.tgt, left, at: 'start', t: Date.now() }]),
-      log: clog(S.combat, ch.name + ': ' + name + ' auf ' + partName(S.tgt))
+        .filter((e) => !(e.name === name && e.src === src && e.tgt === key))
+        .concat([{ id: effUid(), name, src, tgt: key, left, at: 'start', t: Date.now() }]),
+      log: clog(S.combat, ch.name + ': ' + name + ' auf ' + partName(key))
     }) !== false
   );
 }
