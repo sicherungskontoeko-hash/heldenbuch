@@ -48,6 +48,8 @@ function ynPrompt(m, d) {
   if (YN.ctx) YN.ctx.ans.push({ m: k, a });
   return a;
 }
+/* gewählter Held und sein Stand (ohne Zeitstempel) */
+const ynHero = () => [S.cur, JSON.stringify({ ...S.chars[S.cur], updated: 0 })];
 /* Führt einen Klick aus; bei offener Rückfrage Dialog zeigen und mit der Antwort wiederholen */
 function ynRun(run, ans, act = undoPending && undoPending.act) {
   const prev = YN.ctx,
@@ -75,7 +77,15 @@ function ynRun(run, ans, act = undoPending && undoPending.act) {
   if (!x.asked) return;
   /* Rückfrage unterwegs abgefangen und danach weitergearbeitet: nicht wiederholen, sonst würde etwas doppelt geschehen */
   if (!thrown && ynSig() !== x.sig) return console.warn('Rückfrage übersprungen:', x.asked);
+  const hero0 = ynHero();
   ynShow(x.asked, (a) => {
+    /* Affentest 27.12.: Hat sich der Held geändert, solange die Frage offen war, fragt die Wiederholung vielleicht nicht
+       mehr – «Nein» hätte die Handlung dann trotzdem ausgeführt. Anderer Held: auch «Ja» gilt nicht mehr. */
+    const hero1 = ynHero();
+    if (hero1[0] !== hero0[0] || (!a && hero1[1] !== hero0[1])) {
+      bannerToast('Abgebrochen', 'Der Held hat sich inzwischen geändert. Tippe bei Bedarf nochmals.');
+      return;
+    }
     /* NT-19: die Antwort führt die Handlung erst aus – sonst fehlte der Schritt bei ↶ und «Zug zurückspulen» */
     if (act) undoBefore(act);
     ynRun(run, x.ans.concat({ m: x.asked, a }), act);

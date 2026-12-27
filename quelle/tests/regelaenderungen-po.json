@@ -2,6 +2,396 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "\"Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst,",
+      "neu": "\"Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst oder kritisch triffst,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "",
+      "neu": ",[13,\"Keine Gnade\",\"Reaktion, wenn eine von dir angeschlagene Kreatur in deiner Nahkampfreichweite einen Verbündeten angreift: Führe einen Nahkampfwaffenangriff gegen sie aus. Der Treffer zählt für dein Urteil, das Urteil selbst wirkt nur in deinem eigenen Zug.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "",
+      "neu": "[2,\"Schwäche lesen\",\"Bonusaktion: Mustere eine Kreatur, die du in 18 m siehst und in diesem Kampf noch nicht getroffen hast. Ein schleppender Schritt, eine zu hohe Deckung: Für dein Urteil gilt sie, als hättest du sie schon einmal selbst getroffen.\"],"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "5 m um das Ziel 1W6 Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.\"],[6,\"Schwarmblick\",\"Bonusaktion: Bis zum Beginn deines nächsten Zuges erkennst du auch, was dein Träger innerhalb 9 m sehen könnte. Keine Sicht durch Wände. Du kannst damit nicht deine Voraussetzung aufheben, Angriffsziele selbst sehen zu müssen.\"],[10,\"Schwarmwolke\",\"Bonusaktion: Bis zum Beginn deines nächsten Zuges ist ein Bereich in 3 m um den Träger für Gegner schwieriges Gelände. Keine weitere Bewegungssenkung, stapelt nicht mit sich selbst.\"],[14,\"Dichter Schwarm\",\"Schwarmstich verursacht 1W8 statt 1W6.\"],[18,\"Breiter Schwarm\",\"Schwarmstich trifft bis zu zwei verschiedene andere Feinde in 3 m um das Ziel, je 1W8; einmal pro Fadenschlag-Aktion,",
+      "neu": "5 m um das Ziel 1W6 + INT-Mod Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.\"],[6,\"Schwarmblick\",\"Du siehst jederzeit auch, was dein Träger innerhalb 9 m sehen könnte, und darfst mit Fadenschlägen vom Träger aus angreifen, was nur dein Schwarm sieht. Keine Sicht durch Wände.\"],[10,\"Schwarmwolke\",\"Bonusaktion: Der Schwarm hüllt einen Gegner in 3 m um den Träger ein. Er macht einen KON-Rettungswurf gegen Faden-SG; bei Misserfolg hat er bis zum Beginn deines nächsten Zuges Nachteil auf Angriffe.\"],[14,\"Dichter Schwarm\",\"Schwarmstich verursacht 1W8 statt 1W6, und Schwarmwolke hüllt bis zu zwei Gegner ein.\"],[18,\"Breiter Schwarm\",\"Schwarmstich trifft bis zu zwei verschiedene andere Feinde in 3 m um das Ziel, je 1W8 + INT-Mod; einmal pro Fadenschlag-Aktion,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "[5,\"Zweiter Fadenschlag\",\"Zwei getrennte Fadenschläge pro Magieaktion.\"],[7,\"Fadennetz\",\"Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer das Ziel (höchstens gross) bis 3 m zum Ursprung ziehen, wenn ein STÄ-Rettungswurf gegen Faden-SG misslingt.\"],[9,\"Lange Fäden\",\"Dein Fadenträger darf 27 m entfernt sein; seine Verschiebung als Bonusaktion beträgt 9 m.\"]",
+      "neu": "[3,\"Stolperfäden\",\"Im Umkreis von 3 m um deinen Fadenträger spannen sich feine Fäden. Für Gegner ist der Bereich schwieriges Gelände, und du spürst jede Kreatur darin, auch unsichtbare. Verlässt ein Gegner den Bereich aus eigener Bewegung, schnellt der Faden nach: Reaktion, ein einzelner Fadenschlag vom Träger gegen ihn, ohne weitere Zusätze.\"],[5,\"Zweiter Fadenschlag\",\"Zwei getrennte Fadenschläge pro Magieaktion.\"],[7,\"Fadennetz\",\"Einmal pro eigener Fadenschlag-Aktion zwingst du bei einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Faden-SG. Misslingt er, wähle: Du ziehst es bis 3 m zum Ursprung, oder seine Bewegungsrate ist bis zum Beginn deines nächsten Zuges 0.\"],[9,\"Lange Fäden\",\"Dein Fadenträger darf 27 m entfernt sein; seine Verschiebung als Bonusaktion beträgt 9 m.\"],[9,\"Fangnetz\",\"Bonusaktion, 1× pro kurzer oder langer Rast: Du ziehst alle Fäden zugleich an. Gegner deiner Wahl in 3 m um deinen Träger machen einen STÄ-Rettungswurf gegen Faden-SG. Bei Misserfolg sind sie bis zum Ende ihres nächsten Zuges festgesetzt.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "\"Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Keine Angriffe, keine magischen Gegenstände aktivieren.\"]",
+      "neu": "\"Bonusaktion: Über deinen Fadenträger bewegst du ein unbeaufsichtigtes Objekt von höchstens 10 kg um bis zu 9 m, öffnest oder schliesst eine unverschlossene Tür oder Truhe, legst einen Hebel um oder benutzt aus der Ferne dein Diebeswerkzeug. Damit kannst du weder angreifen noch magische Gegenstände aktivieren.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Gestohlener Augenblick\",\"Setzt du Vertrautes Gesicht ein, hat dein nächster Angriff bis zum Ende deines nächsten Zuges gegen diese Kreatur Vorteil.\"],[14,\"Trugwechsel\",\"Wenn du als Bonusaktion Wandelgestalt aktivierst, kannst du dich zugleich optisch verwandeln. Einmal pro kurzer Rast darfst du bis zum Zugende die Aktion Rückzug ohne weitere Aktion nutzen.\"],[18,\"Unlesbare Gestalt\",\"Du bist gegen magische Effekte geschützt, die allein dein Aussehen oder deine Gedanken offenbaren würden: Vorteil auf entsprechende Rettungswürfe. Wenn kein Rettungswurf vorgesehen ist, darfst du einen CHA-Rettungswurf gegen den Effekt-SG ablegen; bei Erfolg wird nur deine Information nicht offenbart. Deine Nutzungen von Vertrautes Gesicht kehren nach jeder kurzen oder langen Rast zurück.\"]],\"res\":\"(l,c)=>(l>=3?[HX_R('hxf_face','Vertrautes Gesicht',c.pb,l>=18?'short':'long')]",
+      "neu": "\"Tausend Gesichter\",\"Deine Nutzungen von Vertrautes Gesicht kehren nach jeder kurzen oder langen Rast zurück.\"],[14,\"Trugwechsel\",\"Wenn du deine Anpassungen wechselst, kannst du dich zugleich optisch verwandeln. Einmal pro kurzer Rast darfst du dabei bis zum Zugende die Aktion Rückzug ohne weitere Aktion nutzen.\"],[18,\"Unlesbare Gestalt\",\"Du bist gegen magische Effekte geschützt, die allein dein Aussehen oder deine Gedanken offenbaren würden: Vorteil auf entsprechende Rettungswürfe. Wenn kein Rettungswurf vorgesehen ist, darfst du einen CHA-Rettungswurf gegen den Effekt-SG ablegen; bei Erfolg wird nur deine Information nicht offenbart. Nach Vertrautes Gesicht haben alle deine Angriffe gegen diese Kreatur bis zum Ende deines nächsten Zuges Vorteil, nicht nur der nächste.\"]],\"res\":\"(l,c)=>(l>=3?[HX_R('hxf_face','Vertrautes Gesicht',c.pb,l>=10?'short':'long')]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " wirkt zugleich der Schaden von Klinge. Zudem kannst du beim ersten Nahkampftreffer in deinem Zug das Ziel (höchstens gross) 1,",
+      "neu": " wirkt zugleich der Schaden von Klinge. Zudem kannst du einmal in deinem Zug bei einem Nahkampftreffer mit Greifer das Ziel (höchstens gross) 1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist, darfst du Jagdinstinkt zusätzlich zum Wandelwürfel anwenden, statt auf den Zusatzschaden zu verzichten.\"]]}",
+      "neu": "[18,\"Ungezähmt\",\"Jagdinstinkt reisst auch riesige Ziele um, und Raubtierflanke verursacht 3 Wandelwürfel statt 2.\"]]}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\",\"Wenn Sehne aktiv ist, verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung). Springst du mindestens 3 m und landest neben einem Gegner, hat dein nächster Nahkampfangriff gegen ihn in diesem Zug Vorteil.\"],[10,\"Witterung\",\"Blindsicht 3 m, solange du nicht taub und nicht bewusstlos bist.\"],[14,\"Raubtierflanke\",\"Einmal in deinem Zug, wenn du einen liegenden Gegner mit einem Nahkampfangriff triffst und Klinge aktiv ist, verursachst du zusätzlich 2 Wandelwürfel Schaden.\"],[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist,",
+      "neu": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\",\"Wenn Sehne aktiv ist, verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung). Springst du mindestens 3 m und landest neben einem Gegner, hat dein nächster Nahkampfangriff gegen ihn in diesem Zug Vorteil.\"],[10,\"Witterung\",\"Blindsicht 9 m, solange du nicht taub und nicht bewusstlos bist.\"],[14,\"Raubtierflanke\",\"Einmal in deinem Zug, wenn du einen liegenden Gegner mit einem Nahkampfangriff triffst und Klinge aktiv ist, verursachst du zusätzlich 2 Wandelwürfel Schaden.\"],[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"feats\":[[3,\"Jagdinstinkt\",\"Vorteil bei Überlebenskunst-Proben zur Fährtensuche. Wenn Klinge aktiv ist, darfst du statt Zusatzschaden nach einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden. Einmal in deinem Zug.\"],[6,\"Bestiensprung\",",
+      "neu": "\"feats\":[[3,\"Jagdinstinkt\",\"Vorteil bei Überlebenskunst-Proben zur Fährtensuche. Wenn Klinge aktiv ist, darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Wenn Klinge aktiv ist, darfst du Jagdinstinkt zusätzlich zum Wandelwürfel anwenden, statt auf den Zusatzschaden zu verzichten.\"]",
+      "neu": "\"Jagdinstinkt reisst auch riesige Ziele um, und Raubtierflanke verursacht 3 Wandelwürfel statt 2.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Blindsicht 3 m,",
+      "neu": "\"Blindsicht 9 m,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " darfst du statt Zusatzschaden nach einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden. Einmal in deinem Zug.\"]",
+      "neu": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Nach einer langen Rast wähle Klettern oder Schwimmen. Bis zur nächsten langen Rast entspricht diese Bewegungsrate deiner normalen Gehgeschwindigkeit.\"]",
+      "neu": "\"Dein Körper richtet sich nach der Umgebung: Deine Kletter- und Schwimmbewegungsrate entsprechen deiner Gehgeschwindigkeit. Nach einer kurzen oder langen Rast wählst du zusätzlich eine Eigenschaft, die bis zur nächsten Wahl bleibt: Kiemen (du atmest auch unter Wasser), Katzenaugen (Dunkelsicht 18 m) oder feine Nase (Vorteil auf Wahrnehmungsproben, die auf Geruch beruhen).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Bonusaktion: Wähle eine Anpassung, die bis zum Beginn deines nächsten Zuges anhält (ab Stufe 7 länger, siehe Gefestigte Form). Keine Nutzungsgrenze. Klinge: Einmal in deinem Zug verursacht ein Nahkampfwaffen- oder waffenloser Treffer zusätzlich 1 Wandelwürfel in der normalen Schadensart. Panzer: Reaktion bei einem Treffer gegen dich; reduziere dessen Schaden um 1 Wandelwürfel + KON-Mod (mindestens 0). Greifer: Deine Nahkampfreichweite im eigenen Zug steigt um 1,",
+      "neu": "\"Bonusaktion: Wähle eine Anpassung. Dein Körper behält sie, bis du sie wechselst, ohne Aktion beendest, kampfunfähig wirst oder rastest. Keine Nutzungsgrenze. Klinge: Einmal in deinem Zug verursacht ein Nahkampfwaffen- oder waffenloser Treffer zusätzlich 1 Wandelwürfel in der normalen Schadensart. Panzer: Reaktion bei einem Treffer gegen dich; reduziere dessen Schaden um 1 Wandelwürfel + KON-Mod (mindestens 0). Greifer: Deine Nahkampfreichweite im eigenen Zug steigt um 1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "l>=20?3:l>=11?2:1]",
+      "neu": "l>=20?3:l>=7?2:1]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Seuchenträger.",
+      "alt": " und einen anderen sichtbaren feindlichen Gegner in 3 m von ihm. Der zweite erhält deinen Befall bis zum Beginn deines übernächsten Zuges,",
+      "neu": " und einen anderen sichtbaren feindlichen Gegner in 3 m von ihm. Der zweite erhält deinen Befall für die restliche Dauer des ersten,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Gedankenformer.",
+      "alt": "\"feats\":[[3,\"Zugkraft\",\"Gedankenstoss bewegt bis 3 m statt 1,5 m und darf ein Ziel stattdessen zu dir ziehen; der Rettungswurf bleibt gleich. Telekinetische Hand trägt bis 15 kg.\"],[6,\"Lufttritt\",\"Bonusaktion, 1× pro kurzer Rast: Bewege dich bis 4,5 m zu einem unbesetzten sichtbaren Platz am Boden. Diese Bewegung provoziert keine Gelegenheitsangriffe.\"],[10,\"Präzise Kraft\",\"Dein Gedankenstoss und Zugkraft bewegen bei misslungenem Rettungswurf bis 6 m statt 3 m.\"],[14,\"Schutzimpuls\",\"Reaktion, 1× pro kurzer Rast: Wenn eine Kreatur in 9 m durch einen Fernkampfwaffenangriff getroffen wird, reduziere Schaden um 2W8 + INT-Mod (mindestens 0).\"],[18,\"Kraftfeld\",\"Aktion, 1× pro langer Rast: Für 1 Minute (Konzentration) gilt der Bereich in 6 m um dich für feindliche Kreaturen als schwieriges Gelände. Betritt ein Feind ihn erstmals in seinem Zug, kann er bis Zugende keine Reaktionen nutzen.\"]]",
+      "neu": "\"feats\":[[3,\"Zugkraft\",\"Gedankenstoss bewegt bis 3 m statt 1,5 m und darf ein Ziel stattdessen zu dir ziehen; der Rettungswurf bleibt gleich. Telekinetische Hand trägt bis 15 kg.\"],[6,\"Lufttritt\",\"Bonusaktion, 1× pro kurzer Rast: Bewege dich bis 4,5 m zu einem unbesetzten sichtbaren Platz am Boden. Diese Bewegung provoziert keine Gelegenheitsangriffe.\"],[10,\"Präzise Kraft\",\"Dein Gedankenstoss und Zugkraft bewegen bei misslungenem Rettungswurf bis 6 m statt 3 m. Telekinetischer Stoss schleudert das Ziel bis 12 m weit und wirft es um (liegend).\"],[14,\"Schutzimpuls\",\"Reaktion, 1× pro kurzer Rast: Wenn eine Kreatur in 9 m durch einen Fernkampfwaffenangriff getroffen wird, reduziere Schaden um 2W8 + INT-Mod (mindestens 0).\"],[18,\"Kraftfeld\",\"Aktion, 1× pro langer Rast: Für 1 Minute (Konzentration) gilt der Bereich in 6 m um dich für feindliche Kreaturen als schwieriges Gelände. Betritt ein Feind ihn erstmals in seinem Zug, kann er bis Zugende keine Reaktionen nutzen.\"]]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Gedankenformer.",
+      "alt": "\"Dein Gedankenstoss und Zugkraft bewegen bei misslungenem Rettungswurf bis 6 m statt 3 m.\"]",
+      "neu": "\"Dein Gedankenstoss und Zugkraft bewegen bei misslungenem Rettungswurf bis 6 m statt 3 m. Telekinetischer Stoss schleudert das Ziel bis 12 m weit und wirft es um (liegend).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Gedankenformer.",
+      "alt": " dessen Schaden ohne INT-Mod auskommt und der keine weiteren Effekte auslöst. Oder du schiebst eine einverstandene sichtbare Kreatur in 9 m bis zu 3 m weit,",
+      "neu": " der keine weiteren Effekte auslöst (Schaden ohne INT-Mod, ab Stufe 5 mit INT-Mod). Oder du schiebst eine einverstandene sichtbare Kreatur in 9 m bis zu 3 m weit,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Maschinist.",
+      "alt": " sobald jemand sie betritt. Die Kreatur macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Stichschaden und ist bis zum Ende ihres nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug. Expertise in Nachforschungen.\"]",
+      "neu": " sobald jemand sie betritt. Die Kreatur macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Stichschaden und ist bis zum Ende ihres nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug. Gelegt bleiben höchstens so viele Fallen, wie dein Übungsbonus beträgt; legst du eine weitere, zerfällt die älteste. Expertise in Nachforschungen.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Maschinist.",
+      "alt": " erhältst du 2 zurück.\"],[11,\"Überladene Geschosse\",\"Einmal pro Zug verursacht ein Treffer mit einer Armbrust, einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden. Spulen knistern, und es riecht nach Gewitter und heissem Metall.\"],",
+      "neu": " erhältst du 2 zurück.\"],"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Maschinist.",
+      "alt": "",
+      "neu": ",[5,\"Überladene Geschosse\",\"Einmal pro Zug verursacht ein Treffer mit einer Armbrust, einer Feuerwaffe oder dem Schockhandschuh zusätzlich 1W6 Blitzschaden, ab Stufe 11 2W6 und ab Stufe 17 3W6. Spulen knistern, und es riecht nach Gewitter und heissem Metall.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Maschinist.",
+      "alt": "[2,\"Tüftlerblick\",",
+      "neu": "[2,\"Kampfstil\",\"Du erhältst ein Kampfstil-Talent.\"],[2,\"Tüftlerblick\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Maschinist.",
+      "alt": "\"musket\"],\"asi\":[4,8,",
+      "neu": "\"musket\"],\"fightingStyle\":2,\"asi\":[4,8,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Blutweber.",
+      "alt": "",
+      "neu": ",[10,\"Straffer Faden\",\"Dein Roter Faden verursacht 2 Blutwürfel statt 1. Er schneidet ein, sobald sich das Ziel rührt.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Blutweber.",
+      "alt": "\"feats\":[[3,\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe der geopferten TP.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP,",
+      "neu": "\"feats\":[[3,\"Kriegsblut\",\"Übung mit mittelschwerer Rüstung, Schilden und Kriegswaffen; du nutzt KON für Angriff und Schaden mit Waffen. Bei einem Waffentreffer kannst du 1 Blutladung ausgeben: +2 Blutwürfel nekrotischer Schaden.\"],[6,\"Zusätzlicher Angriff\",\"Mit der Angriffsaktion greifst du zweimal an; einen der Angriffe darfst du durch einen Strahl der Blutlanze ersetzen.\"],[6,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in halber Höhe der geopferten TP (abgerundet), ab Stufe 10 in voller Höhe.\"],[10,\"Kochendes Blut\",\"Kriegsblut verursacht 3 Blutwürfel statt 2. Dein Blut zischt auf der Klinge, bevor sie trifft.\"],[14,\"Rote Ernte\",\"Bringst du eine Kreatur auf 0 TP, erhältst du 1 Blutladung zurück (einmal pro Zug).\"],[18,\"Unsterbliches Blut\",\"Fällst du auf 0 TP,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Blutweber.",
+      "alt": "[10,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in Höhe der geopferten TP.\"]",
+      "neu": "[6,\"Blutrausch\",\"Zahlst du Blutpreis, erhältst du temporäre TP in halber Höhe der geopferten TP (abgerundet), ab Stufe 10 in voller Höhe.\"],[10,\"Kochendes Blut\",\"Kriegsblut verursacht 3 Blutwürfel statt 2. Dein Blut zischt auf der Klinge, bevor sie trifft.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Blutweber.",
+      "alt": " und du kannst dadurch nicht unter 1 TP fallen.\"]",
+      "neu": " und du kannst dadurch nicht unter 1 TP fallen. Blutstillung, die du so bezahlst, heilt höchstens so viele TP, wie du geopfert hast: Aus einer Wunde fliesst nicht mehr, als in ihr war.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle drei Klassen auf A und Schlupflöcher schliessen», Klassen auf A): Blutweber.",
+      "alt": "step(2,[[5,3],[11,4],[17,5]",
+      "neu": "step(3,[[5,4],[11,5],[17,6]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Seuchenträger.",
+      "alt": "",
+      "neu": ",[3,\"Ansteckende Nähe\",\"Reaktion, wenn dich eine Kreatur in 1,5 m mit einem Nahkampfangriff trifft: Dein Blut spritzt, und die Seuche greift über. Sie macht einen KON-Rettungswurf gegen deinen Seuchen-SG; bei Misserfolg trägt sie deinen Befall, als hättest du sie getroffen. Die Höchstzahl befallener Ziele gilt weiterhin.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Vollstrecker.",
+      "alt": "",
+      "neu": "\"Kein Entkommen\",\"Reaktion, wenn sich eine Kreatur, die du in diesem Kampf schon selbst getroffen hast, aus deiner Nahkampfreichweite entfernt: Du folgst ihr bis zur Hälfte deiner Bewegungsrate, ohne Gelegenheitsangriffe auszulösen, und musst näher bei ihr stehen bleiben als vorher. Wen du gezeichnet hast, der geht nicht einfach.\"],[3,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Maschinist.",
+      "alt": "",
+      "neu": "\"Rückstossladung\",\"Reaktion, 1 Energiezelle, wenn sich dir eine Kreatur auf 1,5 m nähert: Eine Druckkapsel an deinem Gürtel geht los. Die Kreatur (höchstens gross) macht einen STÄ-Rettungswurf gegen deinen Geräte-SG oder wird 3 m weggestossen.\"],[3,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Blutweber.",
+      "alt": "",
+      "neu": ",[3,\"Am Faden reissen\",\"Reaktion, wenn die von deinem Roten Faden markierte Kreatur in 18 m einen Angriff macht: Du reisst am Faden, und ihr Hieb gerät aus der Bahn. Zieh 1 Blutwürfel von ihrem Angriffswurf ab. Du darfst das auch erst nach dem Wurf tun, aber bevor feststeht, ob sie trifft.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Runenmeister.",
+      "alt": "",
+      "neu": "\"Aufflammende Rune\",\"Reaktion, wenn dich eine Kreatur in 1,5 m mit einem Nahkampfangriff trifft und mindestens eine deiner Runen aktiv ist: Das Zeichen glüht auf und brennt sich ihr ein. Sie erleidet 1 Runenwürfel Energieschaden. Die Rune wird dabei nicht verbraucht.\"],[3,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, Böser Blick auf ÜB-mal pro langer Rast begrenzen», Klassen auf A): Fluchklinge.",
+      "alt": "",
+      "neu": "\"Böser Blick\",\"Reaktion, ÜB-mal pro langer Rast, wenn die von dir markierte Kreatur in 18 m einen Rettungswurf besteht: Dein Blick trifft sie, und das Glück verlässt sie. Zieh 1 Fluchwürfel von ihrem Wurf ab; reicht er dann nicht mehr, ist er misslungen.\"],[3,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Seuchenträger.",
+      "alt": "\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, sinkt einmal in deinem Zug seine Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Der Seuchenschaden bleibt.\"]",
+      "neu": "\"Wen du mit einem Treffer befällst oder erneut befällst, dessen Bewegungsrate sinkt bis zum Beginn deines nächsten Zuges um 4,5 m.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Seuchenträger.",
+      "alt": "\"Einmal pro kurzer Rast, wenn du einen Befall auf einem Ziel erneuerst, hält er bis zum Beginn deines dritten folgenden Zuges.\"],[10,\"Aufbrechendes Geschwür\",\"Einmal in deinem Zug, wenn du ein bereits von dir befallenes Ziel mit einer Waffe triffst, darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast.\"],[14,\"Chronisch\",\"Zäher Befall ist zweimal pro kurzer Rast möglich.\"],[18,\"Endstadium\",\"Aufbrechendes Geschwür verursacht drei Seuchenwürfel statt zwei.\"]],\"res\":\"l=>l>=6?[HX_R('hxb_sticky','Zäher Befall',l>=14?2:1,'short')]:[]",
+      "neu": "\"Dein Befall hält immer einen Zug länger.\"],[10,\"Aufbrechendes Geschwür\",\"Einmal in deinem Zug, wenn du ein befallenes Ziel mit einer Waffe triffst, bricht das Geschwür auf: Es erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Der Befall bleibt.\"],[14,\"Chronisch\",\"Dein Befall heilt nicht mehr aus: Er endet erst bei 0 TP oder mit dem Kampf.\"],[18,\"Endstadium\",\"Aufbrechendes Geschwür verursacht drei Seuchenwürfel statt zwei.\"]],\"res\":\"l=>[]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Seuchenträger.",
+      "alt": "\"feats\":[[3,\"Der Schwarm zieht weiter\",\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, steigt der Schwarm aus ihm auf: Du darfst einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"],[6,",
+      "neu": "\"feats\":[[3,\"Der Schwarm zieht weiter\",\"Einmal pro Runde, wenn ein von dir befallener Gegner auf 0 TP fällt, steigt der Schwarm aus ihm auf und befällt einen Feind deiner Wahl in 3 m.\"],[6,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Seuchenträger.",
+      "alt": "\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, steigt der Schwarm aus ihm auf: Du darfst einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"]",
+      "neu": "\"Einmal pro Runde, wenn ein von dir befallener Gegner auf 0 TP fällt, steigt der Schwarm aus ihm auf und befällt einen Feind deiner Wahl in 3 m.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Seuchenträger.",
+      "alt": "\"Dein Seuchen-SG ist 8 + ÜB + KON-Mod. Einmal in deinem eigenen Zug, wenn du eine feindliche Kreatur mit einer Waffe triffst, kannst du sie bis zum Beginn deines übernächsten Zuges befallen. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden. Befall ist eine magische Seuche: Sie gilt weder als gewöhnliche Krankheit noch als Gift oder Zauber; Resistenz/Immunität gegen nekrotischen Schaden gilt. Kein Befall bei 0 TP. Mehrfacher Befall durch dich erneuert nur die Dauer. Maximal zwei deiner Befälle gleichzeitig (3 ab 5, 4 ab 11, 5 ab 17); wenn überschritten, beende einen alten. Befall mehrerer Seuchenträger verursacht nur den höchsten Würfel an einem Ziel, die jeweilige Dauer bleibt separat.\"]",
+      "neu": "\"Einmal in deinem Zug steckst du eine feindliche Kreatur an, die du mit einer Waffe triffst. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden, bis zum Beginn deines übernächsten Zuges. Ein neuer Treffer erneuert die Dauer. Du hältst zwei Ziele gleichzeitig befallen (3 ab Stufe 5, 4 ab 11, 5 ab 17); steckst du ein weiteres an, endet der älteste Befall. Der Befall ist magisch, weder Gift noch gewöhnliche Krankheit. Seuchen-SG = 8 + ÜB + KON-Mod.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Vollstrecker.",
+      "alt": "\"Wenn du Urteil gegen ein angeschlagenes Ziel auslöst, darfst du einen Druckpunkt treffen: Das Ziel macht einen KON-Rettungswurf (SG 8 + ÜB + STÄ- oder GES-Mod des Angriffs). Misslingt er, kann es bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen.\"],[6,\"Schwere Wunde\",\"Wenn das Ziel den Rettungswurf gegen Druckpunkt nicht besteht, erhält es bis zum Beginn deines nächsten Zuges nur die Hälfte (abgerundet) jeder Heilung.\"],[10,\"Getroffene Sehne\",\"Du darfst bei Druckpunkt statt Reaktionsverlust die Bewegungsrate des Ziels bis zum Beginn deines nächsten Zuges um 4,5 m senken (mindestens 0).\"],[14,\"Bedrängnis\",\"Bei einem misslungenen Rettungswurf gegen Druckpunkt gelten sowohl Reaktionsverlust als auch Bewegungssenkung und reduzierte Heilung.\"]",
+      "neu": "\"Triffst du ein angeschlagenes Ziel mit deinem Urteil, triffst du zugleich einen Druckpunkt: Das Ziel macht einen KON-Rettungswurf (SG 8 + ÜB + STÄ- oder GES-Mod des Angriffs). Misslingt er, hat es Nachteil auf seinen nächsten Angriff vor dem Beginn deines nächsten Zuges.\"],[6,\"Schwere Wunde\",\"Misslingt der Rettungswurf gegen Druckpunkt, kann das Ziel bis zum Beginn deines nächsten Zuges ausserdem keine Reaktionen nutzen und erhält nur die Hälfte (abgerundet) jeder Heilung.\"],[10,\"Getroffene Sehne\",\"Druckpunkt senkt zusätzlich die Bewegungsrate des Ziels bis zum Beginn deines nächsten Zuges um 4,5 m.\"],[14,\"Bedrängnis\",\"Misslingt der Rettungswurf gegen Druckpunkt, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe, nicht nur auf den nächsten.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Vollstrecker.",
+      "alt": "\"Urteilswürfel W10. Hast du das Ziel in diesem Kampf schon mindestens dreimal selbst mit einem Waffenangriff getroffen, verursachst du fünf Urteilswürfel.\"],[20,\"Endurteil\",\"Hast du ein Ziel in diesem Kampf vor deinem Urteil schon mindestens viermal selbst mit einem Waffenangriff getroffen, verursachst du insgesamt sechs Urteilswürfel. Kein automatisches Töten.\"]",
+      "neu": "\"Deine Urteilswürfel sind W10, und dein Urteil steigt bis auf fünf.\"],[20,\"Endurteil\",\"Dein Urteil steigt bis auf sechs Urteilswürfel.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Vollstrecker.",
+      "alt": "\"Hast du ein Ziel in diesem Kampf schon mindestens zweimal selbst mit einem Waffenangriff getroffen, verursacht dein Urteil insgesamt drei Urteilswürfel.\"],[11,\"Vertieftes Urteil\",\"Angeschlagene Ziele erleiden durch Urteil insgesamt drei Urteilswürfel. Hast du sie in diesem Kampf schon mindestens zweimal selbst mit einem Waffenangriff getroffen, sind es vier.\"]",
+      "neu": "\"Dein Urteil steigt bis auf drei Urteilswürfel. Mit jedem Treffer rückt das Ende näher.\"],[11,\"Vertieftes Urteil\",\"Dein Urteil steigt bis auf vier Urteilswürfel, und gegen angeschlagene Ziele kommt ein Würfel dazu: Schon der zweite Treffer zählt drei.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Vollstrecker.",
+      "alt": " wenn du eine feindliche, nicht bewusstlose Kreatur mit einem Waffenangriff triffst: zusätzlich 1 Urteilswürfel in der Schadensart der Waffe. Hast du sie in diesem Kampf schon vorher selbst mit einem Waffenangriff getroffen, ist sie für dich angeschlagen (Treffer von Verbündeten zählen nicht; die SL bestätigt): Würfle einen weiteren Urteilswürfel. Je öfter du dasselbe Ziel triffst, desto härter wird dein Urteil (Stufen 9, 11, 17 und 20). Bei kritischem Treffer werden auch diese Würfel verdoppelt. Keine Marke, keine Ressource; kein Zusatz bei bewusstlosen Zielen.\"]",
+      "neu": " wenn du eine feindliche Kreatur bei Bewusstsein mit einem Waffenangriff triffst, sprichst du dein Urteil: ein Urteilswürfel Zusatzschaden (Schadensart der Waffe) für jeden Treffer, den du ihr in diesem Kampf mit Waffen zugefügt hast, dieser eingerechnet. Höchstens zwei Würfel, ab Stufe 9 drei, ab 11 vier, ab 17 fünf, ab 20 sechs. Wen du schon getroffen hast, der ist für dich angeschlagen; Treffer von Verbündeten zählen nicht. Bei einem kritischen Treffer verdoppeln sich auch diese Würfel.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "c)=>(l>=10?[HX_R('hxt_snare','Fadenschlinge',1,'short')]:[]).concat(l>=18?[HX_R('hxt_break','Fadenbruch',Math.max(1,c.mod.int))]:[])\"}",
+      "neu": "c)=>l>=18?[HX_R('hxt_break','Fadenbruch',Math.max(1,c.mod.int))]:[]\"}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "\"Beim Einsatz von Fadenkunst darfst du eine sichtbare Kreatur in 1,5 m um deinen Träger wählen. Sie macht einen STÄ-Rettungswurf gegen Faden-SG; bei Misserfolg sinkt ihre Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Keine Stapelung.\"],[6,\"Sicherer Faden\",\"Bonusaktion, einmal pro eigenem Zug: Verschiebe einen bereitwilligen Verbündeten in 1,5 m vom Träger um bis zu 3 m. Kein Durchqueren von Hindernissen, keine Gelegenheitsangriffe durch diese Bewegung. Fadengriff für Objekte bleibt.\"],[10,\"Fadenschlinge\",\"1× pro kurzer Rast, statt eines Fadenschlags innerhalb deiner Magieaktion (kein Angriff, kein Schaden für diesen Fadenschlag): Eine sichtbare Kreatur höchstens gross in 3 m um den Träger macht einen STÄ-Rettungswurf. Bei Misserfolg ist sie bis zum Ende ihres nächsten Zuges festgesetzt. Der Träger muss in Reichweite bleiben.\"],[14,\"Starker Faden\",\"Fadennetz darf ein Ziel um bis zu 6 m ziehen.\"]",
+      "neu": "\"Einmal pro Zug, wenn du mit Fadenkunst den Träger erzeugst oder verschiebst, darfst du eine sichtbare Kreatur in 3 m um ihn wählen. Sie macht einen STÄ-Rettungswurf gegen Faden-SG; bei Misserfolg schiebst oder ziehst du sie bis 3 m weit, und ihre Bewegungsrate sinkt bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Keine Stapelung.\"],[6,\"Sicherer Faden\",\"Bonusaktion, einmal pro eigenem Zug: Verschiebe einen bereitwilligen Verbündeten in 3 m vom Träger um bis zu 6 m. Kein Durchqueren von Hindernissen, keine Gelegenheitsangriffe durch diese Bewegung.\"],[10,\"Zweites Netz\",\"Du kannst Fangnetz zweimal pro kurzer oder langer Rast auswerfen.\"],[14,\"Starker Faden\",\"Fadennetz und Fadenzug bewegen ein Ziel um bis zu 6 m.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "\"res\":\"l=>(l>=6?[HX_R('hxt_swap','Marionettentausch',1,'short')]:[]).concat(l>=10?[HX_R('hxt_block','Blockierpuppe',l>=18?2:1,'short')]:[])\"}",
+      "neu": "\"res\":\"l=>l>=10?[HX_R('hxt_block','Blockierpuppe',l>=18?2:1,'short')]:[]\"}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "\"feats\":[[3,\"Marionettenhieb\",\"Dein Fadenträger sieht wie eine von dir entworfene Puppe aus. Einmal pro eigener Fadenschlag-Aktion verursacht ein Treffer vom Träger zusätzlich 1W6 Hiebschaden, wenn das Ziel höchstens 1,5 m vom Träger entfernt ist.\"],[6,\"Wechselnde Gestalt\",\"Beim Erzeugen des Trägers kannst du ihn nach Belieben als Holz-, Stoff- oder Knochenpuppe erscheinen lassen. Seine mechanischen Werte ändern sich nicht. Vorteil auf Proben zum Darbieten von Puppenspielen (Darbietung). Neu: Marionettentausch, Bonusaktion, 1× pro kurzer oder langer Rast: Tausche den Platz mit deinem Träger in 9 m (Teleportation, keine Gelegenheitsangriffe); du brauchst am Zielort Platz, deine alte Position wird der neue Trägerpunkt.\"],[10,",
+      "neu": "\"feats\":[[3,\"Marionettenhieb\",\"Dein Fadenträger ist eine Puppe nach deinem Entwurf, aus Holz, Stoff oder Knochen. Einmal pro eigener Fadenschlag-Aktion verursacht ein Treffer vom Träger zusätzlich 1W6 Hiebschaden, wenn das Ziel höchstens 1,5 m vom Träger entfernt ist.\"],[6,\"Marionettentausch\",\"Bonusaktion: Ein Ruck an den Fäden, und du stehst, wo eben noch deine Puppe stand. Du tauschst den Platz mit deinem Träger in 9 m (Teleportation, keine Gelegenheitsangriffe).\"],[10,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "\"Dein Fadenträger sieht wie eine von dir entworfene Puppe aus. Einmal pro eigener Fadenschlag-Aktion verursacht ein Treffer vom Träger zusätzlich 1W6 Hiebschaden, wenn das Ziel höchstens 1,5 m vom Träger entfernt ist.\"],[6,\"Wechselnde Gestalt\",\"Beim Erzeugen des Trägers kannst du ihn nach Belieben als Holz-, Stoff- oder Knochenpuppe erscheinen lassen. Seine mechanischen Werte ändern sich nicht. Vorteil auf Proben zum Darbieten von Puppenspielen (Darbietung). Neu: Marionettentausch, Bonusaktion, 1× pro kurzer oder langer Rast: Tausche den Platz mit deinem Träger in 9 m (Teleportation, keine Gelegenheitsangriffe); du brauchst am Zielort Platz, deine alte Position wird der neue Trägerpunkt.\"]",
+      "neu": "\"Dein Fadenträger ist eine Puppe nach deinem Entwurf, aus Holz, Stoff oder Knochen. Einmal pro eigener Fadenschlag-Aktion verursacht ein Treffer vom Träger zusätzlich 1W6 Hiebschaden, wenn das Ziel höchstens 1,5 m vom Träger entfernt ist.\"],[6,\"Marionettentausch\",\"Bonusaktion: Ein Ruck an den Fäden, und du stehst, wo eben noch deine Puppe stand. Du tauschst den Platz mit deinem Träger in 9 m (Teleportation, keine Gelegenheitsangriffe).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": " darfst du ohne Aktion einen Fadenträger erzeugen. Bei einer Fadenschlag-Magieaktion darfst du für alle Impulse Energieschaden statt Hiebschaden wählen. Beim Verschieben des Trägers als Bonusaktion kannst du bis zu 12 m bewegen. Fadenschläge mit dem Träger als Ursprung ignorieren halbe Deckung (nicht Dreiviertel- oder vollständige Deckung).\"]",
+      "neu": " darfst du ohne Aktion einen Fadenträger erzeugen. Bei einer Fadenschlag-Magieaktion darfst du für alle Fadenschläge Energieschaden statt Hiebschaden wählen. Beim Verschieben des Trägers als Bonusaktion kannst du bis zu 12 m bewegen. Fadenschläge mit dem Träger als Ursprung ignorieren halbe Deckung (nicht Dreiviertel- oder vollständige Deckung).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fadenlenker.",
+      "alt": "\"Deine Fadenschläge verursachen 1W12 statt 1W10 Schaden. Du hast Vorteil auf Rettungswürfe gegen Gepackt und Festgesetzt. Keine Immunität, kein automatisches Entkommen.\"]",
+      "neu": "\"Deine Fadenschläge verursachen 1W12 statt 1W10 Schaden. Du hast Vorteil auf Rettungswürfe gegen Gepackt und Festgesetzt.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Bollwerk.",
+      "alt": "\"Wenn du durch Abfangen oder Rettender Zug auf 0 TP fallen würdest, ohne sofort zu sterben, bleibst du stattdessen auf 1 TP. 1× pro langer Rast.\"]",
+      "neu": "\"Fällst du auf 0 TP, ohne sofort zu sterben, bleibst du stattdessen mit 1 TP stehen. 1× pro langer Rast.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": "\"Wenn du mindestens zwei Impulse auf dasselbe Ziel richtest, kannst du einmal pro kurzer Rast vor einem dieser Angriffswürfe Vorteil wählen.\"],[18,\"Erschütterung\",\"Mentalbruch verursacht 2W6 statt 1W8. Das getroffene Ziel hat bis zum Beginn deines nächsten Zuges Nachteil auf den ersten Konzentrationsrettungswurf, der durch diesen Treffer ausgelöst wird.\"]],\"res\":\"l=>l>=14?[HX_R('hxm_focus','Fokussierter Schlag',1,'short')]:[]",
+      "neu": "\"Der letzte Impuls deiner Aktion hat Vorteil gegen ein Ziel, das du in dieser Aktion schon getroffen hast.\"],[18,\"Klarer Blick\",\"Mentalbruch verursacht 2W6 statt 1W8, und deine Gedankenimpulse ignorieren halbe Deckung.\"]],\"res\":\"l=>[]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": "\"Klarer Blick\",\"Du ignorierst halbe Deckung bei Gedankenimpulsen, nicht Dreiviertel- oder vollständige Deckung.\"]",
+      "neu": "\"Erschütterung\",\"Muss ein Ziel wegen eines Treffers mit Mentalbruch seine Konzentration halten, würfelt es mit Nachteil.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": "\"Gedankenimpuls erzeugt vier getrennte Angriffe. Neu: Mentale Dominanz (3 Psionikpunkte, Magieaktion statt Gedankenimpuls): eine sichtbare Kreatur in 18 m macht einen WEI-RW; bei Misserfolg ist sie bis zum Ende ihres nächsten Zuges gelähmt. Keine Verlängerung ohne neuen Einsatz und Rettungswurf.\"]",
+      "neu": "\"Gedankenimpuls erzeugt vier getrennte Angriffe. Mentale Dominanz (3 Psionikpunkte, Magieaktion statt Gedankenimpuls): eine sichtbare Kreatur in 18 m macht einen WEI-RW; bei Misserfolg ist sie bis zum Ende ihres nächsten Zuges gelähmt.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": "\"Gedankenimpuls reicht 27 m; Stille Sprache reicht 18 m. Neu: Gedankenbruch (2 Psionikpunkte): bei einem Gedankenimpuls-Treffer WEI-RW, bei Misserfolg Nachteil auf Angriffe des Ziels bis zum Beginn deines nächsten Zuges.\"],[11,\"Dritter Impuls\",\"Gedankenimpuls erzeugt drei getrennte Angriffe. Neu: Psionische Welle (2 Psionikpunkte,",
+      "neu": "\"Gedankenimpuls reicht 27 m; Stille Sprache reicht 18 m. Gedankenbruch (2 Psionikpunkte): bei einem Gedankenimpuls-Treffer WEI-RW, bei Misserfolg Nachteil auf Angriffe des Ziels bis zum Beginn deines nächsten Zuges.\"],[11,\"Dritter Impuls\",\"Gedankenimpuls erzeugt drei getrennte Angriffe. Psionische Welle (2 Psionikpunkte,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": "\"Gedankenimpuls erzeugt zwei getrennte Angriffe. Neu: Mentale Fessel (1 Psionikpunkt): bei einem Gedankenimpuls-Treffer WEI-RW,",
+      "neu": "\"Gedankenimpuls erzeugt zwei getrennte Angriffe. Mentale Fessel (1 Psionikpunkt): bei einem Gedankenimpuls-Treffer WEI-RW,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Gedankenformer.",
+      "alt": " alle zurück bei einer kurzen oder langen Rast. Höchstens eine Psionikenergie-Fähigkeit pro eigenem Zug; Reaktionen nur mit freier Reaktion. Rettungswürfe gegen Psionik-SG. Verbraucht wird beim Einsatz; ein bestandener Rettungswurf gibt nichts zurück. Telekinetischer Stoss (1): bei einem eigenen Gedankenimpuls-Treffer statt Gedankenstoss, Ziel höchstens gross, STÄ-RW, bei Misserfolg bis 6 m wegstossen (keine Hindernisse). Mentale Barriere (1,",
+      "neu": " alle zurück bei einer kurzen oder langen Rast. In deinem Zug setzt du höchstens eine Psionikfähigkeit ein. Ein Treffer mit Gedankenimpuls trägt höchstens einen Zusatzeffekt. Telekinetischer Stoss (1): bei einem Gedankenimpuls-Treffer, Ziel höchstens gross, STÄ-RW, bei Misserfolg bis 6 m wegstossen. Mentale Barriere (1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Formwandler.",
+      "alt": " wenn dich eine Kreatur angreift, die dich sieht (vor dem Wurf): Du trägst für einen Wimpernschlag das Gesicht von jemandem, den sie kennt. Der Angriff hat Nachteil.\"]",
+      "neu": " wenn dich eine Kreatur trifft, die dich sieht: Du trägst für einen Wimpernschlag das Gesicht von jemandem, den sie kennt. Sie würfelt den Angriff neu, das schlechtere Ergebnis gilt. Dein nächster Angriff gegen sie bis zum Ende deines nächsten Zuges hat Vorteil.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Formwandler.",
+      "alt": " und Klinge verursacht drei Wandelwürfel. Neue Anpassung Flügel: Solange sie aktiv ist, hast du eine Flugbewegungsrate gleich deiner Gehgeschwindigkeit (kein Schweben). Endet sie in der Luft, fällst du nach den normalen Regeln.\"],[20,\"Freier Wandel\",\"Bis zu drei verschiedene Anpassungen sind gleichzeitig aktiv und bleiben wie bei «Gefestigte Form» beschrieben bestehen. Einmal in jedem deiner Züge aktivierst oder wechselst du sie ohne Aktion statt als Bonusaktion. Kein vierter Platz, keine Anpassung doppelt.\"]",
+      "neu": " und Klinge verursacht drei Wandelwürfel.\"],[20,\"Freier Wandel\",\"Bis zu drei verschiedene Anpassungen sind gleichzeitig aktiv.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Formwandler.",
+      "alt": "\"Formfestigkeit\",\"Vorteil auf Rettungswürfe gegen fremde Effekte, die deine Gestalt gegen deinen Willen verändern würden.\"],[7,\"Gefestigte Form\",\"Deine Anpassungen bleiben aktiv, bis du sie per Wandelgestalt wechselst, sie ohne Aktion beendest, kampfunfähig wirst oder eine Rast endet. Die Zahl gleichzeitiger Anpassungen ändert sich nicht.\"],[9,\"Verstärkte Sehnen\",\"Beim Einsatz von Sehne erhöht sich deine Sprungweite um 3 m (innerhalb deiner Bewegung). Greifer erlaubt beim ersten Packen in deinem Zug, den Wandel-SG statt des normalen Packen-SG zu verwenden.\"],[11,\"Doppelwandel\",\"Mit derselben Bonusaktion wählst du zwei verschiedene Anpassungen statt einer; beide bleiben wie bei «Gefestigte Form» beschrieben aktiv. Klinge verursacht ab jetzt 2 Wandelwürfel statt 1, wirkt aber weiterhin nur einmal im eigenen Zug.\"],[13,\"Rasche Anpassung\",\"Beim Initiativewurf darfst du ohne Aktion eine Anpassung aktivieren (zählt zu deinen gleichzeitigen Anpassungen; kein zusätzlicher Platz). Sie bleibt wie bei «Gefestigte Form» beschrieben aktiv.\"]",
+      "neu": "\"Doppelwandel\",\"Du hältst zwei verschiedene Anpassungen gleichzeitig und wählst mit derselben Bonusaktion beide.\"],[9,\"Schwingen\",\"Aus deinem Rücken brechen Flügel. Neue Anpassung Flügel: Du fliegst so schnell, wie du gehst (kein Schweben). Endet sie in der Luft, fällst du.\"],[11,\"Gefestigte Form\",\"Deine Klinge ist härter geworden als Stahl: Sie verursacht 2 Wandelwürfel statt 1 und wirkt in deinem Zug bei zwei Treffern statt nur bei einem.\"],[13,\"Rasche Anpassung\",\"Einmal in jedem deiner Züge wechselst du deine Anpassungen ohne Aktion statt als Bonusaktion.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Maschinist.",
+      "alt": " und es riecht nach Gewitter und heissem Metall.\"],[13,\"Schnellwechsel\",\"Als Bonusaktion tauschst du ein aktives Modul gegen ein bekanntes, 1× pro langer Rast.\"],",
+      "neu": " und es riecht nach Gewitter und heissem Metall.\"],"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Maschinist.",
+      "alt": "\"Nach einer langen Rast bringst du so viele bekannte Module an deiner Ausrüstung an, wie die Tabelle als aktiv angibt. Viele Module kosten Energiezellen; diese kehren bei einer kurzen oder langen Rast zurück. Verbesserte Module ab Stufe 5, Meistermodule ab 15.\"],[2,\"Tüftlerblick\",\"Expertise mit Tüftlerwerkzeug und Diebeswerkzeug. Du kannst Identifizieren als Ritual wirken.\"],[2,\"Schnellbau\",\"Bei einer kurzen Rast darfst du ein aktives Modul gegen ein anderes bekanntes tauschen.\"]",
+      "neu": "\"Nach jeder kurzen oder langen Rast rüstest du deine Ausrüstung mit Modulen deiner Wahl aus; wie viele, steht in der Tabelle. Viele Module kosten Energiezellen; diese kehren bei einer kurzen oder langen Rast zurück. Verbesserte Module ab Stufe 5, Meistermodule ab 15.\"],[2,\"Tüftlerblick\",\"Expertise mit Tüftlerwerkzeug und Diebeswerkzeug. Du kannst Identifizieren als Ritual wirken.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Maschinist.",
+      "alt": "\"table\":\"(l)=>[['Bekannte Module',step(4,[[3,5],[5,6],[7,7],[9,8],[11,9],[13,10],[15,11],[17,12]])(l)],['Aktive Module',",
+      "neu": "\"table\":\"(l)=>[['Module',"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": "\"feats\":[[3,\"Gebundene Klinge\",\"Nach einer langen Rast bindest du eine Waffe an dich. Mit ihr nutzt du CHA statt STÄ oder GES für Angriff und Schaden, und sie gilt als magisch.\"],[6,\"Hunger der Klinge\",\"Triffst du dein markiertes Ziel mit der gebundenen Klinge,",
+      "neu": "\"feats\":[[3,\"Gebundene Klinge\",\"Nach einer langen Rast bindest du eine Waffe an dich. Mit ihr nutzt du CHA statt STÄ oder GES für Angriff und Schaden, und sie gilt als magisch.\"],[3,\"Blutzoll\",\"Deine Klinge trinkt, bevor sie schneidet: Einmal pro Zug, wenn du mit der gebundenen Klinge triffst, darfst du TP in Höhe deines ÜB opfern. Der Treffer verursacht dann zusätzlich 1 Fluchwürfel nekrotischen Schaden. Du kannst dadurch nicht unter 1 TP fallen.\"],[6,\"Hunger der Klinge\",\"Triffst du dein markiertes Ziel mit der gebundenen Klinge,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": "",
+      "neu": "[3,\"Blutzoll\",\"Deine Klinge trinkt, bevor sie schneidet: Einmal pro Zug, wenn du mit der gebundenen Klinge triffst, darfst du TP in Höhe deines ÜB opfern. Der Treffer verursacht dann zusätzlich 1 Fluchwürfel nekrotischen Schaden. Du kannst dadurch nicht unter 1 TP fallen.\"],"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": "\"Du lernst Flüche (Anzahl siehe Tabelle). Nach einem Stufenaufstieg darfst du einen austauschen.\"]",
+      "neu": "\"Du lernst Flüche (Anzahl siehe Tabelle). Einmal pro Zug, wenn du dein markiertes Ziel triffst, darfst du statt des Fluchschadens einen davon auslösen. Nach einem Stufenaufstieg darfst du einen austauschen.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": " verursachst du entweder 1 Fluchwürfel nekrotischen oder psychischen Schaden oder löst einen deiner Flüche aus. Fällt das Ziel auf 0 TP,",
+      "neu": " verursachst du 1 Fluchwürfel nekrotischen oder psychischen Schaden. Fällt das Ziel auf 0 TP,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": "\"Bei einem Treffer statt Fluchschaden: Der nächste Angriff eines Verbündeten gegen das Ziel hat Vorteil.\",2],\"schweigen\":[\"Fluch des Schweigens\",\"Bei einem Treffer statt Fluchschaden: CHA-Rettungswurf, bei Misserfolg kann das Ziel bis zum Ende seines nächsten Zuges keine Zauber mit verbaler Komponente wirken.\",5],\"angst\":[\"Fluch der Angst\",\"Bei einem Treffer statt Fluchschaden: WEI-Rettungswurf, bei Misserfolg ist das Ziel bis zum Ende seines nächsten Zuges verängstigt.\",5],\"fesseln\":[\"Fluch der Fesseln\",\"Bei einem Treffer statt Fluchschaden: STÄ-Rettungswurf, bei Misserfolg ist das Ziel bis zum Ende seines nächsten Zuges festgesetzt.\",9],\"verfall\":[\"Fluch des Verfalls\",\"Bei einem Treffer statt Fluchschaden: Das Ziel kann bis zum Beginn deines nächsten Zuges keine TP zurückgewinnen,",
+      "neu": "\"Der nächste Angriff eines Verbündeten gegen das Ziel hat Vorteil.\",2],\"schweigen\":[\"Fluch des Schweigens\",\"CHA-Rettungswurf, bei Misserfolg kann das Ziel bis zum Ende seines nächsten Zuges keine Zauber mit verbaler Komponente wirken.\",5],\"angst\":[\"Fluch der Angst\",\"WEI-Rettungswurf, bei Misserfolg ist das Ziel bis zum Ende seines nächsten Zuges verängstigt.\",5],\"fesseln\":[\"Fluch der Fesseln\",\"STÄ-Rettungswurf, bei Misserfolg ist das Ziel bis zum Ende seines nächsten Zuges festgesetzt.\",9],\"verfall\":[\"Fluch des Verfalls\",\"Das Ziel kann bis zum Beginn deines nächsten Zuges keine TP zurückgewinnen,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Fluchklinge.",
+      "alt": "\"Bei einem Treffer statt Fluchschaden: Das Ziel zieht bis zum Beginn deines nächsten Zuges 1 Fluchwürfel von jedem seiner Schadenswürfe ab.\",2],\"stolpern\":[\"Fluch des Stolperns\",\"Bei einem Treffer statt Fluchschaden: Die Bewegungsrate des Ziels halbiert sich bis zum Ende seines nächsten Zuges,",
+      "neu": "\"Das Ziel zieht bis zum Beginn deines nächsten Zuges 1 Fluchwürfel von jedem seiner Schadenswürfe ab.\",2],\"stolpern\":[\"Fluch des Stolperns\",\"Die Bewegungsrate des Ziels halbiert sich bis zum Ende seines nächsten Zuges,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Blutweber.",
+      "alt": "\"Heilst du eine andere Kreatur, heilst du selbst die Hälfte der tatsächlich wiederhergestellten TP (abgerundet, einmal pro Runde). Heilung, die mit Blutpreis oder durch Opfern eigener TP (z. B. Lebensfluss) bezahlt wurde, löst Gemeinsamer Puls nicht aus. Überheilung, Selbstheilung und temporäre TP zählen nicht.\"]",
+      "neu": "\"Schliesst deine Blutstillung die Wunde eines anderen, schliesst sich auch eine von dir: Du heilst KON-Mod + ÜB TP. Mit Blutpreis bezahlte Blutstillung zählt nicht.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Runenmeister.",
+      "alt": "\"Lebendige Festung\",\"+1 RK, solange mindestens drei Runen aktiv sind. Die Schutzrune kannst du zweimal pro kurzer Rast aktivieren.\"]]}",
+      "neu": "\"Lebendige Festung\",\"+1 RK, solange mindestens drei Runen aktiv sind.\"]]}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Runenmeister.",
+      "alt": "\"feats\":[[3,\"Schildwacht\",\"Du kennst die Schutzrune zusätzlich. Als Reaktion, wenn eine Kreatur in 1,5 m einen anderen als dich angreift, gibst du dem Angriff Nachteil.\"],[6,\"Geteilter Schutz\",\"Die Aktivierung deiner Schutzrune darf auch den Schaden eines Verbündeten in 9 m verringern.\"],[10,\"Unverrückbar\",\"Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Effekte, die euch umwerfen (liegend) oder verschieben.\"],[14,\"Runenbollwerk\",\"Aktion,",
+      "neu": "\"feats\":[[3,\"Schildwacht\",\"Du kennst die Schutzrune zusätzlich. Als Reaktion, wenn eine Kreatur in 1,5 m einen anderen als dich angreift, gibst du dem Angriff Nachteil.\"],[6,\"Geteilter Schutz\",\"Deine Schutzrune darf auch einen Verbündeten in 9 m schützen. Du kannst sie zweimal pro kurzer Rast aktivieren.\"],[10,\"Unverrückbar\",\"Du und deine Verbündeten in 3 m habt Vorteil auf Rettungswürfe gegen den Zustand verängstigt sowie gegen Effekte, die euch umwerfen (liegend) oder verschieben.\"],[14,\"Runenbollwerk\",\"Aktion,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Runenmeister.",
+      "alt": " solange mindestens drei Runen aktiv sind. Die Schutzrune kannst du zweimal pro kurzer Rast aktivieren.\"]",
+      "neu": " solange mindestens drei Runen aktiv sind.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Runenmeister.",
+      "alt": "\"Die Aktivierung deiner Schutzrune darf auch den Schaden eines Verbündeten in 9 m verringern.\"]",
+      "neu": "\"Deine Schutzrune darf auch einen Verbündeten in 9 m schützen. Du kannst sie zweimal pro kurzer Rast aktivieren.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, alles einbauen und danach die Stärke nachrechnen», Klassen auf A einfacher): Runenmeister.",
+      "alt": "\"Solange aktiv: Einmal pro Zug verursacht ein Treffer mit der Waffe 1W4 zusätzlichen Feuerschaden (1W6 ab Stufe 11). Aktivierung (bei einem Treffer): Das Ziel brennt – zu Beginn seiner Züge 1 Runenwürfel Feuerschaden, bis es eine Aktion zum Löschen nutzt oder 1 Minute vergeht.\",",
+      "neu": "\"Solange aktiv: Einmal pro Zug verursacht ein Treffer mit der Waffe 1W4 zusätzlichen Feuerschaden (1W6 ab Stufe 11). Aktivierung (bei einem Treffer): Die Glut springt über, das Ziel erleidet sofort 2 Runenwürfel Feuerschaden.\","
+    },
+    {
       "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
       "alt": "\"name\":\"Pfad der Versehrung\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, darfst du einmal in deinem Zug den nächsten periodischen Seuchenschaden an ihm aussetzen: Bis zum Beginn deines nächsten Zuges sinkt seine Bewegungsrate um 4,5 m (mindestens 0).\"],[6,\"Trüber Befall\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Verwelkung\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Versengte Erholung\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Versehrende Seuche\",\"Bei Schwache Glieder gelten beide Effekte (Bewegungssenkung und keine Reaktionen), ohne dass der nächste periodische Seuchenschaden entfällt.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Versengte Erholung',",
       "neu": "\"name\":\"Pfad des Siechtums\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, sinkt einmal in deinem Zug seine Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Der Seuchenschaden bleibt.\"],[6,\"Fieberwahn\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Schüttelfrost\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Offene Wunden\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Siechtum\",\"Schwache Glieder und Fieberwahn gelten zugleich: Bewegungssenkung und keine Reaktionen.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Offene Wunden',"

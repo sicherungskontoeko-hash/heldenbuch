@@ -651,12 +651,16 @@ function derive(ch, hb) {
           for (const k of ks)
             if (Object.prototype.hasOwnProperty.call(O.list, k) && !granted.includes(k))
               granted.push(k); /* F1-01: «kennst du zusätzlich» gilt ohne Mindeststufe */
-    const raw = Array.isArray(e.m.opts) ? e.m.opts : [],
+    /* bis 1.9.102 standen die eingebauten Module getrennt in play.moduleActive: sie gehen den bloss bekannten vor */
+    const raw = (O.key === 'modules' && Array.isArray(ch.play?.moduleActive) ? ch.play.moduleActive : []).concat(
+        Array.isArray(e.m.opts) ? e.m.opts : []
+      ),
       eligible = [...new Set(raw)].filter(
         (k) => Object.prototype.hasOwnProperty.call(O.list, k) && norm(k).min <= e.lvl && !granted.includes(k)
       ),
       chosen = eligible.slice(0, n);
-    if (raw.length !== chosen.length)
+    /* Altstände kannten mehr Module als eingebaut: kein Hinweis, die eingebauten gelten */
+    if (O.key !== 'modules' && raw.length !== chosen.length)
       warn.push(
         O.label + ': Doppelte, ungültige, automatisch gewährte oder überzählige Auswahl wird nicht zusätzlich gewertet.'
       );
@@ -682,7 +686,8 @@ function derive(ch, hb) {
       [17, 4]
     ])(ro.lvl);
     const sel = (v) => [...new Set(Array.isArray(v) ? v : [])].filter((k) => ro.use.includes(k)).slice(0, ro.limit);
-    ro.active = sel(Array.isArray(ch.play?.runeActive) ? ch.play.runeActive : ro.use);
+    /* Audit 27.12.: Ein frischer Held hat die geschenkte Rune seiner Tradition zuerst aktiv */
+    ro.active = sel(Array.isArray(ch.play?.runeActive) ? ch.play.runeActive : ro.granted.concat(ro.use));
     ro.plan = sel(Array.isArray(ch.play?.runePlan) ? ch.play.runePlan : ro.active);
     if (!Array.isArray(ch.play?.runeActive) && ro.use.length > ro.limit)
       warn.push(
@@ -691,23 +696,11 @@ function derive(ch, hb) {
           ' aktive Runen begrenzt; Prägung bei der nächsten Rast prüfen.'
       );
   }
+  /* PO 27.12.: eine Modulliste, was gewählt ist, ist eingebaut */
   const mo = c.optSets.find((o) => o.key === 'modules');
   if (mo) {
-    mo.limit = step(2, [
-      [3, 3],
-      [7, 4],
-      [11, 5],
-      [15, 6]
-    ])(mo.lvl);
-    const sel = (v) => [...new Set(Array.isArray(v) ? v : [])].filter((k) => mo.use.includes(k)).slice(0, mo.limit);
-    mo.active = sel(Array.isArray(ch.play?.moduleActive) ? ch.play.moduleActive : mo.use);
-    mo.plan = sel(Array.isArray(ch.play?.modulePlan) ? ch.play.modulePlan : mo.active);
-    if (!Array.isArray(ch.play?.moduleActive) && mo.use.length > mo.limit)
-      warn.push(
-        'Gerätemodule: bisherige Auswahl auf ' +
-          mo.limit +
-          ' aktive Module begrenzt; Auswahl bei der nächsten Rast prüfen.'
-      );
+    mo.limit = mo.n;
+    mo.active = mo.use.slice();
   }
   const moduleOn = (k) => !!mo?.active.includes(k);
   const runeOn = (k) => !!ro?.active.includes(k);
@@ -1706,14 +1699,32 @@ function derive(ch, hb) {
       s: die(lv('fk')),
       note: 'nekrotisch/psychisch'
     });
+  if (lv('fk') >= 3 && subOf('fk') === 'blade')
+    xd.push({
+      k: 'fkzoll',
+      hxGroup: 'fkzoll',
+      label: 'Blutzoll (' + pb + ' TP opfern)',
+      n: 1,
+      s: die(lv('fk')),
+      note: 'nekrotisch',
+      ty: 'Nekrotisch',
+      hpCost: pb
+    });
   if (lv('fk') >= 18 && subOf('fk') === 'shadow')
     xd.push({ k: 'fkend', label: 'Jagdende (markiertes Ziel schon von dir getroffen)', n: 2, s: die(lv('fk')) });
-  if (lv('bw') >= 2) xd.push({ k: 'bwfaden', label: 'Roter Faden', n: 1, s: die(lv('bw')), note: 'nekrotisch' });
+  if (lv('bw') >= 2)
+    xd.push({
+      k: 'bwfaden',
+      label: 'Roter Faden',
+      n: lv('bw') >= 10 && subOf('bw') === 'vein' ? 2 : 1,
+      s: die(lv('bw')),
+      note: 'nekrotisch'
+    });
   if (lv('bw') >= 3 && subOf('bw') === 'battle')
     xd.push({
       k: 'bwkrieg',
       label: 'Kriegsblut (1 Blutladung)',
-      n: 2,
+      n: lv('bw') >= 10 ? 3 : 2,
       s: die(lv('bw')),
       res: 'blood',
       note: 'nekrotisch'
@@ -1744,11 +1755,11 @@ function derive(ch, hb) {
       note: 'nekrotisch',
       ty: 'Nekrotisch'
     });
-  if (lv('ma') >= 11)
+  if (lv('ma') >= 5)
     xd.push({
       k: 'maover',
       label: 'Überladene Geschosse (Armbrust, Feuerwaffe, Schockhandschuh)',
-      n: 2,
+      n: lv('ma') >= 17 ? 3 : lv('ma') >= 11 ? 2 : 1,
       s: 6,
       note: 'Blitz',
       ty: 'Blitz'
@@ -1814,6 +1825,7 @@ function derive(ch, hb) {
       forms: bladeForms,
       label: 'Wandelklinge (aktiv)',
       n: lv('hxform') >= 17 ? 3 : lv('hxform') >= 11 ? 2 : 1,
+      ...(lv('hxform') >= 11 ? { twice: true } : {}),
       s: HX_DIE(lv('hxform'))
     });
   if (lv('hxform') >= 14 && subOf('hxform') === 'wild')
@@ -1821,7 +1833,7 @@ function derive(ch, hb) {
       k: 'hx_form_flank',
       hxGroup: 'hxflank',
       label: 'Raubtierflanke (Ziel liegt)',
-      n: 2,
+      n: lv('hxform') >= 18 ? 3 : 2,
       s: HX_DIE(lv('hxform'))
     });
   if (lv('hxguard'))

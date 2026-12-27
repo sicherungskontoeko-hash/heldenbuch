@@ -23,14 +23,6 @@ function turnSt(ch) {
 function turnReset(ch, keepReaction) {
   const t = turnSt(ch);
   const r = t.r;
-  /* Wandelgestalt: bis Stufe 6 endet sie zu Beginn des eigenen Zugs, ab Stufe 7 bleibt sie (Gefestigte Form, Balance C01b) */
-  if (!keepReaction) {
-    let keepForm = false;
-    try {
-      keepForm = derive(ch, S.hb).lv('hxform') >= 7;
-    } catch (e) {}
-    if (!keepForm) delete ch.play.hxForms;
-  }
   if (!keepReaction) delete ch.play.ready; /* Vorbereitete Handlung verfällt zu Beginn des nächsten eigenen Zugs */
   ch.play.turn = {
     a: 0,
@@ -214,12 +206,12 @@ const tSave = (expr, label, ab, dc, half, type, areaMax) =>
   typeof saveDmg === 'function'
     ? saveDmg({ label, expr, ab, dc, half, type: type || '', areaMax })
     : tRoll(expr, label + ' (' + ab + '-RW SG ' + dc + (half ? ' halbiert' : '') + ')');
-function tHealSelf(ch, c, expr, label, temp, minimum = 0) {
+function tHealSelf(ch, c, expr, label, temp, minimum = 0, cap = Infinity) {
   if (!ch || S.chars[ch.id] !== ch || ch.play.dead) return false;
   const r = rollExpr(expr);
   if (r.invalid) return false;
   const P = ch.play;
-  const n = Math.max(minimum, r.total);
+  const n = Math.min(cap, Math.max(minimum, r.total));
   const before = temp ? P.temp || 0 : (P.hp ?? c.hpMax);
   if (n > 0 && !hpChange(ch, temp ? 'temp' : 'heal', n)) return false;
   pushLog({
@@ -227,6 +219,7 @@ function tHealSelf(ch, c, expr, label, temp, minimum = 0) {
     total: n,
     detail:
       r.detail +
+      (n < r.total ? ' · Blutpreis: höchstens ' + cap : '') +
       (temp ? ' · temporäre TP jetzt ' + (P.temp || 0) : ' · TP jetzt ' + (P.hp ?? c.hpMax) + '/' + c.hpMax) +
       ' · tatsächlich +' +
       Math.max(0, (temp ? P.temp || 0 : (P.hp ?? c.hpMax)) - before),
@@ -262,6 +255,28 @@ const maDie = (c) =>
   ])(c.lv('mon'));
 
 const bwPrice = (c) => (c.lv('bw') >= 13 ? Math.ceil(c.lv('bw') / 2) : c.lv('bw') + 2);
+/* Roter Faden: Aderkunde ab 10 zwei Blutwürfel (PO 27.12.) */
+const bwThreadN = (c) => (c.lv('bw') >= 10 && c.subOf('bw') === 'vein' ? 2 : 1);
+/* PO 27.12.: Mit Blutpreis bezahlte Blutstillung heilt höchstens die geopferten TP (sonst Endlosheilung). Gezählt wird je Rast
+   (play.bwPay: n Blutpreise, r freie, c gedeckelte Heilungen); bezahlte Ladungen gelten zuerst als für anderes verbraucht. */
+function bwHealCap(ch, c, preview) {
+  const P = ch.play,
+    p = P.bwPay || { n: 0, r: 0, c: 0 },
+    max = c.res.find((x) => x.k === 'blood')?.max || 0;
+  if (!p.n && !preview) {
+    P.bwPay = { ...p, r: p.r + 1 };
+    return Infinity;
+  }
+  const other = (+P.res?.blood || 0) + p.n - (preview ? 0 : 1) - p.r - p.c,
+    viaPrice = Math.max(0, Math.min(other, p.n - p.c)),
+    free = max - p.r - (other - viaPrice) > 0;
+  if (!preview) P.bwPay = free ? { ...p, r: p.r + 1 } : { ...p, c: p.c + 1 };
+  return free ? Infinity : bwPrice(c);
+}
+const bwHealSub = (c) =>
+  bwHealExpr(c) +
+  ' TP' +
+  (bwHealCap(c.char, c, true) < Infinity ? ', mit Blutpreis bezahlt höchstens ' + bwPrice(c) : '');
 const FEAT_ACTIONS = [
   /* Barbar */
   {
@@ -1000,7 +1015,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('bw') && (+c.char.play.res?.blood || 0) > 0,
     sub: (c) => bwPrice(c) + ' TP statt 1 Blutladung · 1× pro Zug',
     check: (ch, c) =>
-      onceUsed(ch, 'bw_price')
+      onceUsed(ch, 'bw_price') && inFight(ch)
         ? 'Nur einmal pro Zug.'
         : (ch.play.hp ?? c.hpMax) <= bwPrice(c)
           ? 'Zu wenig TP: Du kannst dadurch nicht unter 1 TP fallen.'
@@ -1010,10 +1025,11 @@ const FEAT_ACTIONS = [
         n = bwPrice(c);
       P.hp = (P.hp ?? c.hpMax) - n;
       P.res.blood = Math.max(0, (+P.res.blood || 0) - 1);
+      P.bwPay = { r: 0, c: 0, ...P.bwPay, n: (P.bwPay?.n || 0) + 1 };
       onceMark(ch, 'bw_price');
       const rit = (c.optSets || []).find((o) => o.cls === 'bw'),
         tmp = Math.max(
-          c.lv('bw') >= 10 && c.subOf('bw') === 'battle' ? n : 0,
+          c.lv('bw') >= 6 && c.subOf('bw') === 'battle' ? (c.lv('bw') >= 10 ? n : Math.floor(n / 2)) : 0,
           (rit?.use || []).includes('gerinnung') ? c.pb + c.mod.con : 0
         );
       if (tmp > 0) P.temp = Math.max(+P.temp || 0, tmp);
@@ -1026,18 +1042,24 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'blood',
     when: (c) => c.lv('bw'),
-    sub: (c) => bwHealExpr(c) + ' TP · ' + (c.lv('bw') >= 3 && c.subOf('bw') === 'life' ? '9 m' : 'Berührung'),
+    sub: (c) => bwHealSub(c) + ' · ' + (c.lv('bw') >= 3 && c.subOf('bw') === 'life' ? '9 m' : 'Berührung'),
     run: (ch, c) => {
       const r = rollExpr(bwHealExpr(c));
       if (r.invalid) return;
-      const n = Math.max(0, r.total);
+      const cap = bwHealCap(ch, c),
+        n = Math.min(cap, Math.max(0, r.total));
       pushLog({
         label: 'Blutstillung (Verbündeter)',
         total: n,
-        detail: r.detail + ' · Reichweite und Ziel durch SL bestätigen.',
+        detail:
+          r.detail +
+          (n < r.total ? ' · Blutpreis: höchstens ' + cap : '') +
+          ' · Reichweite und Ziel durch SL bestätigen.',
         cid: ch.id
       });
-      healPrompt(ch, n, 'Blutstillung', false, { allowSelf: false });
+      /* PO 27.12.: Gemeinsamer Puls rechnet die App, sobald das Ziel feststeht; mit Blutpreis bezahlte Heilung zählt nicht */
+      const puls = c.lv('bw') >= 6 && c.subOf('bw') === 'life' && cap === Infinity ? Math.max(1, c.mod.con + c.pb) : 0;
+      healPrompt(ch, n, 'Blutstillung', false, { allowSelf: false, puls });
     }
   },
   {
@@ -1048,8 +1070,8 @@ const FEAT_ACTIONS = [
     extraRes: 'bwself',
     extraN: 1,
     when: (c) => c.lv('bw'),
-    sub: (c) => bwHealExpr(c) + ' TP · 1× pro kurzer Rast',
-    run: (ch, c) => tHealSelf(ch, c, bwHealExpr(c), 'Blutstillung (selbst)')
+    sub: (c) => bwHealSub(c) + ' · 1× pro kurzer Rast',
+    run: (ch, c) => tHealSelf(ch, c, bwHealExpr(c), 'Blutstillung (selbst)', false, 0, bwHealCap(ch, c))
   },
   {
     id: 'bwfaden',
@@ -1058,10 +1080,13 @@ const FEAT_ACTIONS = [
     res: 'blood',
     when: (c) => c.lv('bw') >= 2,
     run: (ch, c) => {
-      hxMarkSet(ch, 'bw');
+      hxMarkAsk(ch, 'bw', 'Roter Faden');
       tLog(
         'Roter Faden',
-        'Kreatur in 18 m markiert: +1' + RW_DIE(c.lv('bw')) + ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
+        'Kreatur in 18 m markiert: +' +
+          bwThreadN(c) +
+          RW_DIE(c.lv('bw')) +
+          ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
       );
     }
   },
@@ -1073,7 +1098,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('bw') >= 2 && (+c.char.play.res?.blood || 0) > 0,
     sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
     run: (ch) => {
-      hxMarkSet(ch, 'bw');
+      hxMarkAsk(ch, 'bw', 'Roter Faden');
       tLog('Roter Faden', 'Auf eine andere Kreatur in 18 m übertragen, keine Blutladung verbraucht.');
     }
   },
@@ -1104,7 +1129,7 @@ const FEAT_ACTIONS = [
         dc: 8 + c.pb + c.mod.con,
         conds: ['restrained'],
         dur: 'min',
-        fx: '1 Minute, neuer Rettungswurf am Ende jedes Zuges',
+        fx: '1 Minute, neuer Rettungswurf am Ende jedes Zuges' + bwWeak(ch, c),
         okFx: 'nichts passiert',
         tail: 'Konzentration'
       });
@@ -1120,14 +1145,21 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('bw') >= 15,
     sub: '2 Blutladungen · SL bestätigt Auslöser',
     check: () =>
-      confirm('Blutbann: Wirkt eine Kreatur in 18 m gerade einen Zauber?') ? null : 'Auslöser nicht bestätigt.',
-    run: (ch, c) =>
+      slAtTable() || confirm('Blutbann: Wirkt eine Kreatur in 18 m gerade einen Zauber?')
+        ? null
+        : 'Auslöser nicht bestätigt.',
+    /* Audit 27.12.: Der Rettungswurf geht wie beim Einspruch des Bannrichters an die SL */
+    run: (ch, c) => {
+      const dc = 8 + c.pb + c.mod.con;
       tLog(
         'Blutbann',
         'Zaubernde Kreatur: KON-Rettungswurf SG ' +
-          (8 + c.pb + c.mod.con) +
+          dc +
           ', bei Misserfolg scheitert der Zauber. Zwei Blutladungen verbraucht.'
-      )
+      );
+      if (onlineFight())
+        saveCond({ label: 'Blutbann', ab: 'KON', dc, conds: [], fx: 'der Zauber scheitert', okFx: 'der Zauber wirkt' });
+    }
   },
   {
     id: 'fkmark',
@@ -1137,7 +1169,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('fk'),
     sub: (c) => (c.lv('fk') >= 11 ? '+2' : '+1') + RW_DIE(c.lv('fk')) + ' pro Zug',
     run: (ch, c) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog(
         'Fluchmarke',
         'Kreatur in 18 m markiert (+' +
@@ -1154,7 +1186,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('fk') && c.lv('fk') < 20 && (+c.char.play.res?.mark || 0) > 0,
     sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
     run: (ch) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog('Fluchmarke', 'Auf eine andere Kreatur versetzt, keine Nutzung verbraucht.');
     }
   },
@@ -1164,8 +1196,20 @@ const FEAT_ACTIONS = [
     cost: 'b',
     when: (c) => c.lv('fk') >= 20,
     run: (ch) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog('Fluchmarke', 'Kreatur markiert.');
+    }
+  },
+  {
+    /* Audit 27.12.: «Springende Marke» stand nur im Text und kostete über «versetzen» die Bonusaktion */
+    id: 'fkjump',
+    n: 'Springende Marke',
+    cost: 'r',
+    when: (c) => c.lv('fk') >= 13,
+    sub: 'Markiertes Ziel fällt auf 0 TP: neue Kreatur in 9 m, keine Nutzung',
+    run: (ch) => {
+      hxMarkAsk(ch, 'fk', 'Springende Marke');
+      tLog('Springende Marke', 'Die Fluchmarke springt auf eine Kreatur in 9 m über.');
     }
   },
   /* Spezies */
@@ -1751,25 +1795,6 @@ const FEAT_ACTIONS = [
       })
   },
   {
-    id: 'maswap',
-    n: 'Schnellwechsel',
-    cost: 'b',
-    res: 'maswap',
-    when: (c) => c.lv('ma') >= 13,
-    check: (ch, c) => {
-      const o = c.optSets.find((x) => x.key === 'modules');
-      return !o || o.plan.length !== o.active.length || o.active.filter((k) => !o.plan.includes(k)).length !== 1
-        ? 'Wähle in Klassenoptionen genau einen Modultausch vor.'
-        : null;
-    },
-    run: (ch, c) => {
-      const o = c.optSets.find((x) => x.key === 'modules');
-      ch.play.moduleActive = o.plan.slice();
-      delete ch.play.modulePlan;
-      tLog('Schnellwechsel', 'Aktives Modul getauscht.');
-    }
-  },
-  {
     id: 'masuit',
     n: 'Schlachtanzug',
     cost: 'b',
@@ -1819,7 +1844,10 @@ const FEAT_ACTIONS = [
     cost: 'r',
     res: 'drohnen',
     when: (c) => c.lv('ma') >= 6 && c.subOf('ma') === 'schwarm',
-    run: (ch, c) => tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)')
+    run: (ch, c) => {
+      tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)');
+      hxShield(ch, 'Schutzschwarm');
+    }
   }
 ];
 /* Zähes Fell: jede Schadensart ausser psychisch und Energie */
@@ -2187,7 +2215,7 @@ function turnOpts(c) {
     out.push({
       id: 'f:' + f.id,
       cost: f.cost,
-      grp: 'Fähigkeit',
+      grp: f.grp || 'Fähigkeit',
       n: f.n,
       sub: typeof f.sub === 'function' ? f.sub(c) : f.sub || '',
       left,
@@ -2319,20 +2347,24 @@ function turnRun(ch, id) {
     }
     if (f.id === 'hx_use_hxb_wave' && onlineFight()) return hxWaveAsk(ch, c);
     if (f.id === 'hx_blight_spread' && onlineFight()) {
+      const why = hxBlightAim();
+      if (why) {
+        bannerToast('Übertragung', why);
+        return;
+      }
       if (
         canAct(ch) ||
         offTurn() ||
         (inFight(ch) && rule('strict') && tLeft(ch, 'b') <= 0) ||
         !S.tgt ||
-        !hxBlightOwn(S.tgt).length
+        !hxBlightOwn(S.tgt).length ||
+        attackBusy(ch) ||
+        outgoingResolutionOpen()
       ) {
         bannerToast('Übertragung', 'Wähle ein eigenes lebendes Befallsziel; Bonusaktion muss verfügbar sein.');
         return;
       }
-      const plan = hxBlightSpreadPlan(ch, c);
-      if (!plan || !tSpend(ch, 'b', 'Übertragung')) return;
-      hxBlightSpreadRun(ch, c, plan);
-      commit();
+      hxBlightSpreadAsk(ch, c);
       return;
     }
     if (f.id === 'hx_cell') return hxCellAsk(ch, c);
@@ -2653,24 +2685,6 @@ function turnExtras(c, slim) {
     extra.push(
       '<span class="tinfo warnc">' + COND[incap].name + ': keine Aktionen, Bonusaktionen oder Reaktionen.</span>'
     );
-  const initChoices = hxInitChoices(c);
-  if (initChoices.length)
-    extra.push(
-      '<div class="hx-init"><span class="tinfo">Rasche Anpassung · einmal beim Initiativewurf, ohne Aktion</span><div class="chips">' +
-        initChoices
-          .map(
-            (x) =>
-              '<button class="chip hx-end" data-act="hxInit" data-hx-tx="' +
-              S.lastRoll.hxInit.tx +
-              '" data-arg="' +
-              esc(x.id) +
-              '">' +
-              esc(x.n) +
-              '</button>'
-          )
-          .join('') +
-        '</div></div>'
-    );
   if (hxThreadLive(ch, c))
     extra.push(
       '<span class="tinfo">Fadenträger aktiv · Position SL</span><button class="chip hx-end" data-act="tUse" data-arg="f:hx_thread_end">Auflösen</button>'
@@ -2696,7 +2710,7 @@ function turnExtras(c, slim) {
     innate: 'Angeborene Zauberei',
     rksturm: 'Runensturm · Runenklinge mit drei Würfeln',
     rktitan: 'Titanenrune · einmal pro Zug +1 Runenwürfel',
-    hxFace: 'Gestohlener Augenblick · Vorteil auf den nächsten Angriff',
+    hxFace: 'Vertrautes Gesicht · Vorteil auf den nächsten Angriff',
     urhaut: 'Urhaut · Klauen und dickes Fell',
     urbestie: 'Urbestie · Klauen +2W8, Reichweite 3 m',
     wings: 'Drachenflügel · Flug 18 m (SL)',
@@ -2973,6 +2987,94 @@ function turnOptInfo(c, o) {
     byText(base);
   return f ? pre + (f.n !== n && !n.startsWith(f.n) ? f.n + ': ' : '') + String(f.t) : pre;
 }
+/* PO 27.12. (Formwandler): Ab zwei Anpassungen stand jede Kombination als eigener Knopf da (bis zu 25). Jetzt ein Knopf mit
+   Fenster zum Ankreuzen; die einzelnen Aktionen bleiben für Favoriten gültig. */
+const HX_FORM_ID = /^f:hx_form_\d+e?$/;
+function hxFormFold(list) {
+  const l = list.filter((o) => HX_FORM_ID.test(o.id));
+  if (l.length < 6) return list;
+  return list
+    .filter((o) => o === l[0] || !l.includes(o))
+    .map((o) =>
+      o === l[0]
+        ? {
+            ...o,
+            id: 'f:hx_form_pick',
+            n: 'Wandelgestalt wechseln',
+            sub: 'Anpassungen ankreuzen, sie halten bis zum nächsten Wechsel'
+          }
+        : o
+    );
+}
+const HX_FORM_TXT = {
+  Klinge: 'einmal pro Zug mehr Schaden',
+  Panzer: 'Reaktion, Schaden mindern',
+  Greifer: 'Reichweite +1,5 m',
+  Sehne: 'Tempo +3 m',
+  Flügel: 'fliegen'
+};
+function hxFormPick(ch) {
+  const c = derive(ch, S.hb),
+    max = c.lv('hxform') >= 20 ? 3 : 2,
+    on = Array.isArray(ch.play.hxForms) ? ch.play.hxForms : [];
+  orbPrompt(
+    '<div class="pr resolution-card sv-area"><b>Wandelgestalt</b><p>' +
+      (max === 3 ? 'Bis zu drei' : 'Zwei') +
+      ' Anpassungen ankreuzen.</p><div class="sv-area-list">' +
+      HX_FORMS.map((n, i) =>
+        n === 'Flügel' && c.lv('hxform') < 9
+          ? ''
+          : areaPick(
+              'hxFm' + i,
+              {
+                name:
+                  n +
+                  ' · ' +
+                  (n === 'Klinge' && c.lv('hxform') >= 11 ? 'zwei Treffer pro Zug mit mehr Schaden' : HX_FORM_TXT[n])
+              },
+              on.includes(n)
+            )
+      ).join('') +
+      '</div><div class="chips end"><button class="btn ghost" data-act="hxFormGo" data-arg="x">Abbrechen</button><button class="btn" data-act="hxFormGo" data-arg="ok">Wandeln</button></div></div>',
+    { noRoll: true }
+  );
+  /* Audit 27.12.: Eine weitere Wahl löst die älteste ab, statt dass man zuerst abwählen muss */
+  const boxes = [...document.querySelectorAll('#prompt input[id^="hxFm"]')],
+    folge = boxes.filter((x) => x.checked);
+  boxes.forEach((x) =>
+    x.addEventListener('change', () => {
+      const i = folge.indexOf(x);
+      if (i >= 0) folge.splice(i, 1);
+      if (!x.checked) return;
+      folge.push(x);
+      if (folge.length > max) folge.shift().checked = false;
+    })
+  );
+}
+XA.hxFormGo = (t, a) => {
+  const ch = cur();
+  if (a !== 'ok' || !ch) return orbPrompt('');
+  let mask = 0,
+    n = 0;
+  HX_FORMS.forEach((x, i) => {
+    if ($('#hxFm' + i)?.checked) {
+      mask |= 1 << i;
+      n++;
+    }
+  });
+  const f = FEAT_ACTIONS.filter((x) => x.id === 'hx_form_' + mask || x.id === 'hx_form_' + mask + 'e').find((x) =>
+    x.when(derive(ch, S.hb))
+  );
+  if (!f) {
+    bannerToast(
+      'Wandelgestalt',
+      n === 2 || n === 3 ? 'Diese Wahl geht gerade nicht.' : 'Kreuze genau zwei Anpassungen an.'
+    );
+    return;
+  }
+  turnRun(ch, 'f:' + f.id);
+  orbPrompt('');
+};
 function openTurnPicker(k) {
   const ch = cur();
   if (!ch) return;
@@ -2980,13 +3082,15 @@ function openTurnPicker(k) {
   const c = derive(ch, S.hb);
   const t = turnSt(ch);
   const favs = ch.favs || [];
-  const list = turnOpts(c)
+  const list = hxFormFold(turnOpts(c))
     .filter((o) => o.cost === k || o.cost === 'f')
     .map((o) => (o.cost === 'f' ? Object.assign({}, o, { grp: 'Frei (kostet keine Aktion)' }) : o));
   const groups = {};
   list.forEach((o) => {
     (groups[o.grp] = groups[o.grp] || []).push(o);
   });
+  /* Gedankenimpuls und Fadenschlag stehen vor den Waffen */
+  (groups.Angriff || []).sort((x, y) => /^f:hx_(mind|thread)/.test(y.id) - /^f:hx_(mind|thread)/.test(x.id));
   const order = [
     'Angriff',
     'Gelegenheitsangriff',
@@ -3057,13 +3161,16 @@ function openTurnPicker(k) {
                     esc(o.n) +
                     '">ⓘ</button>'
                   : '') +
-                '<button class="tstar' +
-                (favs.includes(o.id) ? ' on' : '') +
-                '" data-act="tFav" data-arg="' +
-                esc(o.id) +
-                '" aria-label="Favorit">' +
-                (favs.includes(o.id) ? '★' : '☆') +
-                '</button></div>' +
+                (o.id === 'f:hx_form_pick'
+                  ? ''
+                  : '<button class="tstar' +
+                    (favs.includes(o.id) ? ' on' : '') +
+                    '" data-act="tFav" data-arg="' +
+                    esc(o.id) +
+                    '" aria-label="Favorit">' +
+                    (favs.includes(o.id) ? '★' : '☆') +
+                    '</button>') +
+                '</div>' +
                 (info && S.tInfo === o.id ? '<p class="tinfx">' + esc(info) + '</p>' : '')
             )
             .join('') +
@@ -3110,6 +3217,10 @@ Object.assign(XA, {
       commitChar(ch);
       return;
     }
+    if (a === 'f:hx_form_pick')
+      return attackBusy(ch) || promptOpen()
+        ? bannerToast('Erst die offene Abfrage', 'Danach kannst du dich wandeln.')
+        : hxFormPick(ch);
     turnRun(ch, a);
   },
   tFav: (t, a, p, ch) => {
@@ -3224,8 +3335,7 @@ Object.assign(XA, {
     ch.play.localFight = !ch.play.localFight;
     delete ch.play.hxFast;
     if (ch.play.localFight) turnReset(ch);
-    else if (derive(ch, S.hb).lv('hxform') < 7) delete ch.play.hxForms;
-    /* Gefestigte Form bleibt auch ausserhalb des Kampfs aktiv */ commit();
+    commit(); /* Wandelgestalt bleibt auch ausserhalb des Kampfs aktiv (PO 27.12.: ab Stufe 1) */
   },
   tMove: (t, a, p, ch) => {
     const n = Number(a);
@@ -3353,6 +3463,38 @@ function hxGuardToHtml() {
     '</select></label>'
   );
 }
+/* letzter Treffer dieses Mitspielers im laufenden Kampf (höchstens 5 Minuten alt); null = unbekannt */
+function hxGuardHit(u) {
+  const h = (S.combat?.active ? S.combat.hits || [] : []).filter((x) => x.to === u && !x.heal && !x.comp).at(-1);
+  return h && Number.isSafeInteger(h.amount) && h.amount > 0 && Date.now() - h.t < 300000 ? h.amount : null;
+}
+function hxGuardPick(ch, name) {
+  const pl = players().filter(([u, p]) => u !== UID && p.char);
+  if (!pl.length) return false;
+  const o = (S.hxGuardPend = { ...resolutionRef(ch), save: false, keys: pl.map(([u]) => u) });
+  orbPrompt(
+    '<div class="pr resolution-card hx-guard"><b>' +
+      name +
+      '</b><p>Wen schützt du?</p><div class="chips">' +
+      pl
+        .map(([u, p], i) => {
+          const n = hxGuardHit(u);
+          return (
+            '<button class="btn sm" data-act="hxGuardGo" data-arg="p' +
+            i +
+            '">' +
+            esc(tableCharLabel(u, p)) +
+            (n ? ' · ' + n + ' Schaden' : '') +
+            '</button>'
+          );
+        })
+        .join('') +
+      '<button class="btn sm ghost" data-act="hxGuardGo" data-arg="sl">Andere Kreatur (SL trägt ein)</button><button class="btn sm ghost" data-act="hxGuardGo" data-arg="x">Abbrechen</button></div></div>',
+    { noRoll: true }
+  );
+  resolutionStamp(o, 'hxGuardGo');
+  return true;
+}
 function hxGuardAsk(ch, c, save) {
   if (!hxGuardReady(ch, c, save)) return false;
   if (attackBusy(ch) || promptOpen()) {
@@ -3362,7 +3504,10 @@ function hxGuardAsk(ch, c, save) {
   const l = c.lv('hxguard'),
     name = save ? 'Rettender Zug' : 'Abfangen',
     range = save ? '3' : l >= 18 && c.subOf('hxguard') === 'protector' ? '4,5' : l >= 13 ? '3' : '1,5';
+  /* Audit 27.12.: Am Tisch genügt ein Tipp auf den Mitspieler; seinen Treffer kennt die App */
+  if (!save && slAtTable() && hxGuardPick(ch, name)) return true;
   if (
+    !slAtTable() &&
     !window.confirm(
       save
         ? 'Fällt ein Verbündeter höchstens 3 m von dir durch einen Angriff auf 0 TP?\nSein Spieler weiss das; sofortiger Tod zählt nicht.'
@@ -3394,11 +3539,110 @@ function hxGuardAsk(ch, c, save) {
   resolutionStamp(o, 'hxGuardGo');
   return true;
 }
+/* Lebensfluss: Betrag wählen, eigene TP zahlen, dann Ziel */
+function bwFlowMax(ch, c) {
+  return Math.min(2 * c.lv('bw'), Math.max(0, (ch.play.hp ?? c.hpMax) - 1));
+}
+function bwFlowAsk(ch, c) {
+  const max = bwFlowMax(ch, c),
+    o = (S.bwFlowPend = { ...resolutionRef(ch), late: true });
+  orbPrompt(
+    '<div class="pr resolution-card"><b>Lebensfluss</b><p>Wie viele TP opferst du? Höchstens ' +
+      max +
+      '.</p><label>TP <input id="bwFlowN" type="number" inputmode="numeric" min="1" max="' +
+      max +
+      '" value="' +
+      max +
+      '"></label><div class="chips end"><button class="btn" data-act="bwFlowGo">Weiter</button></div></div>',
+    { noRoll: true }
+  );
+  resolutionStamp(o, 'bwFlowGo');
+}
+XA.bwFlowGo = (t) => {
+  const o = S.bwFlowPend,
+    ch = cur();
+  if (
+    !o ||
+    !resolutionButtonOK(t, o, 'bwFlowGo') ||
+    !resolutionLive('bwFlowPend', 'bwFlowGo') ||
+    !pendingOwnerOK(o, 'Lebensfluss')
+  )
+    return false;
+  const c = derive(ch, S.hb),
+    n = Number($('#bwFlowN')?.value);
+  if (!Number.isSafeInteger(n) || n < 1 || n > bwFlowMax(ch, c)) {
+    bannerToast('Lebensfluss', 'Zwischen 1 und ' + bwFlowMax(ch, c) + ' TP.');
+    return false;
+  }
+  S.bwFlowPend = null;
+  orbPrompt('');
+  ch.play.hp = (ch.play.hp ?? c.hpMax) - n;
+  tLog('Lebensfluss', n + ' eigene TP geopfert.');
+  commitChar(ch, false);
+  healPrompt(ch, n, 'Lebensfluss', false, { allowSelf: false });
+  return true;
+};
+/* Audit 27.12.: Blockierpuppe und Schutzimpuls schützen Mitspieler – der Wurf geht wie beim Abfangen an dessen offene
+   Schadensfrage; vorher zog die App ihn beim Schützenden selbst ab */
+function hxShield(ch, title, self) {
+  const n = Number(S.log[0]?.total),
+    pl = S.camp && typeof players === 'function' ? players().filter(([u]) => u !== UID) : [];
+  if (!pl.length || !(n > 0)) return false;
+  const own = self && S.hitPend && S.hitPend.cid === ch.id && !S.hitPend.heal;
+  if (own) return false;
+  if (outgoingResolutionOpen()) return false;
+  const o = (S.hxShieldPend = { ...resolutionRef(ch), late: true, n, title, keys: pl.map(([u]) => u) });
+  orbPrompt(
+    '<div class="pr resolution-card"><b>' +
+      esc(title) +
+      ': ' +
+      n +
+      ' Schaden weniger</b><p>Wen schützt du?</p><div class="chips">' +
+      pl
+        .map(
+          ([u, p], i) =>
+            '<button class="btn sm" data-act="hxShieldGo" data-arg="' +
+            i +
+            '">' +
+            esc(tableCharLabel(u, p)) +
+            '</button>'
+        )
+        .join('') +
+      '<button class="btn sm ghost" data-act="hxShieldGo" data-arg="x">Andere Kreatur (SL trägt ein)</button></div></div>',
+    { noRoll: true }
+  );
+  resolutionStamp(o, 'hxShieldGo');
+  return true;
+}
+XA.hxShieldGo = (t, a) => {
+  const o = S.hxShieldPend;
+  if (
+    !o ||
+    !resolutionButtonOK(t, o, 'hxShieldGo') ||
+    !resolutionLive('hxShieldPend', 'hxShieldGo') ||
+    !pendingOwnerOK(o, o.title)
+  )
+    return false;
+  const u = o.keys[+a],
+    to = u && S.table?.[u] ? String(S.table[u].char || '') : '';
+  resolutionDiscard('hxShieldPend', 'hxShieldGo');
+  if (to)
+    pushLog({
+      cid: o.cid,
+      label: o.title,
+      total: o.n,
+      detail: 'Abfangen für ' + to + ' · ' + o.n + ' verhindert · ' + o.title,
+      share: true,
+      pub: 'all',
+      to: u
+    });
+  return true;
+};
 XA.hxGuardGo = (t, a) => {
   const o = S.hxGuardPend;
   if (
     !o ||
-    !['ok', 'x'].includes(a) ||
+    !(o.keys ? /^(x|sl|p\d+)$/ : /^(ok|x)$/).test(a) ||
     !resolutionButtonOK(t, o, 'hxGuardGo') ||
     !resolutionLive('hxGuardPend', 'hxGuardGo') ||
     !pendingOwnerOK(o, 'Bollwerk')
@@ -3414,18 +3658,22 @@ XA.hxGuardGo = (t, a) => {
     save = o.save,
     name = save ? 'Rettender Zug' : 'Abfangen';
   if (!hxGuardReady(ch, c, save) || attackBusy(ch)) return false;
-  const raw = $('#hxGuardN')?.value,
-    n = Number(raw);
-  if (!save && (!raw || !Number.isSafeInteger(n) || n < 1 || n > 1000000)) {
+  const pick = o.keys ? (a === 'sl' ? '' : o.keys[+a.slice(1)]) : null,
+    raw = $('#hxGuardN')?.value,
+    known = pick ? hxGuardHit(pick) : null;
+  let n = pick === null ? Number(raw) : known;
+  if (pick === null && !save && (!raw || !Number.isSafeInteger(n) || n < 1 || n > 1000000)) {
     bannerToast('Ungültiger Schaden', 'Gib eine positive ganze Schadensmenge ein.');
     return false;
   }
-  const toKey = save ? '' : $('#hxGuardTo')?.value || '',
+  const toKey = pick ? 'u:' + pick : save || pick === '' ? '' : $('#hxGuardTo')?.value || '',
     to = toKey.startsWith('u:') && S.table && S.table[toKey.slice(2)] ? String(S.table[toKey.slice(2)].char || '') : '';
   if (!tSpend(ch, 'r', name)) return false;
   const r = rollExpr(
     save ? '2W10' : '1W' + HX_DIE(l) + '+' + (Math.max(1, c.mod.con) + c.pb) + (l >= 20 ? '+1W6' : '')
   );
+  /* Treffer unbekannt: der ganze Wurf zählt */
+  if (n === null) n = r.total;
   const prevented = save ? 0 : Math.min(n, r.total),
     /* PO 25.12.: Bollwerk trägt nur die Hälfte, die Lebenswacht ab 6 nichts */
     own = save ? r.total : l >= 6 && c.subOf('hxguard') === 'protector' ? 0 : Math.floor(prevented / 2);
@@ -3439,7 +3687,9 @@ XA.hxGuardGo = (t, a) => {
     ' · ' +
     (save
       ? 'Verbündeter bleibt auf 1 TP'
-      : prevented + ' Schaden verhindert; Verbündeter erleidet noch ' + (n - prevented)) +
+      : prevented +
+        ' Schaden verhindert' +
+        (pick !== null && !known ? '' : '; Verbündeter erleidet noch ' + (n - prevented))) +
     ' · ' +
     own +
     ' unveränderlicher eigener Schaden.' +
@@ -3458,7 +3708,12 @@ XA.hxGuardGo = (t, a) => {
     name,
     save
       ? 'Verbündeter: 1 TP · eigener Schaden ' + own
-      : 'Verhindert: ' + prevented + ' · Verbündeter: ' + (n - prevented) + ' Schaden · du: ' + own + ' Schaden'
+      : 'Verhindert: ' +
+          prevented +
+          (pick !== null && !known ? '' : ' · Verbündeter: ' + (n - prevented) + ' Schaden') +
+          ' · du: ' +
+          own +
+          ' Schaden'
   );
   return true;
 };
@@ -3536,47 +3791,63 @@ XA.hxCellGo = (t, a, p, ch) => {
   return true;
 };
 /* Schaden zurück an den Angreifer: wer am Zug ist, sonst das gewählte Ziel, sonst fragt die App */
+/* Reaktion auf einen Gegner: wer am Zug ist, sonst das gewählte Ziel */
+const foeNow = () => (onlineFight() && [S.combat.turn, S.tgt].find((k) => slFoes().some((x) => x.key === k))) || '';
+/* Reaktion mit Rettungswurf: geht ohne weiteres Fenster an die SL (PO 27.12.) */
+function foeReact(o) {
+  const to = foeNow(),
+    go = (k) => hitCond({ conds: [], ...o, tgt: k || '' });
+  if (to || !onlineFight() || !dmgTgtAsk(o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')', go)) go(to);
+}
 function hxStrikeBack(ch, expr, label, type) {
   tRoll(expr, label + ': ' + type + 'schaden');
   const n = Math.max(1, Number(S.log[0]?.total) || 0);
   if (!onlineFight()) return;
-  const foe = (k) => slFoes().some((x) => x.key === k),
-    to = [S.combat.turn, S.tgt].find(foe),
+  const to = foeNow(),
     go = (k) => k && applyPrompt(k, n, label, '', null, null, type);
   if (to) go(to);
   else dmgTgtAsk(label + ': ' + n + ' Schaden', go, { rolled: true });
 }
+/* Vertrautes Gesicht (PO 27.12.): Die Reaktion kommt nach dem Treffer. Die App würfelt den Angriff neu; verfehlt er jetzt, ist
+   der offene Treffer erledigt. Den Bonus kennt das Gerät aus dem Bestiarium, sonst gilt der alte Wurf als Massstab der SL. */
+function hxFaceReroll(ch, c) {
+  const h = S.hitPend,
+    open = h && !h.heal && !h.comp && h.cid === ch.id,
+    by = open ? String(h.by || '') : '',
+    foe = open && onlineFight() ? (S.combat.npcs || []).find((n) => by.startsWith(n.name + ': ')) : null,
+    at = foe && BESTIARY[foe.mid]?.[7]?.find((x) => by.slice(foe.name.length + 2).startsWith(x[0])),
+    r = rollExpr('1W20'),
+    n = r.total,
+    sum = at ? n + (+at[1] || 0) : null,
+    miss = n === 1 || (sum !== null && n !== 20 && sum < c.ac);
+  if (foe) fxSet(ch.play, 'hxFace', 'n:' + foe.id);
+  pushLog({
+    cid: ch.id,
+    label: 'Vertrautes Gesicht: neuer Angriffswurf',
+    groups: r.groups,
+    total: sum ?? n,
+    detail:
+      r.detail +
+      (sum === null
+        ? ' · SL zählt den Angriffsbonus dazu, das schlechtere Ergebnis gilt'
+        : ' ' + sgn(+at[1] || 0) + (miss ? ' · verfehlt RK ' + c.ac : ' · trifft trotzdem RK ' + c.ac)) +
+      (!miss && h?.crit && n < 20 ? ' · kein kritischer Treffer mehr, Schaden der SL erfragen' : ''),
+    sides: 20,
+    nat: n,
+    share: true
+  });
+  commitChar(ch, false);
+  if (!open || !miss) {
+    if (open) hitPrompt(h);
+    return;
+  }
+  S.hitPend = null;
+  orbPrompt('');
+  hitDone(h);
+  bannerToast('Vertrautes Gesicht', 'Der Angriff geht daneben.');
+  hitFlush();
+}
 const HX_FORMS = ['Klinge', 'Panzer', 'Greifer', 'Sehne', 'Flügel'];
-function hxInitChoices(c) {
-  const ch = c.char,
-    r = S.lastRoll,
-    o = r?.hxInit,
-    l = c.lv('hxform');
-  if (l < 13 || !o || r.preview || r.cid !== ch.id || cur() !== ch || !resolutionCurrent(o) || canAct(ch)) return [];
-  const active = (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).filter((x) => HX_FORMS.includes(x)),
-    cap = l >= 20 ? 3 : 2;
-  return HX_FORMS.filter((x) => !active.includes(x) && (x !== 'Flügel' || l >= 17)).flatMap((x) =>
-    active.length < cap
-      ? [{ id: HX_FORMS.indexOf(x) + '-add', n: x, forms: active.concat(x) }]
-      : active.map((a, i) => ({
-          id: HX_FORMS.indexOf(x) + '-' + i,
-          n: a + ' → ' + x,
-          forms: active.map((v, j) => (j === i ? x : v))
-        }))
-  );
-}
-function hxInitApply(ch, id) {
-  const c = derive(ch, S.hb),
-    choice = hxInitChoices(c).find((x) => x.id === id);
-  if (!choice || outgoingResolutionOpen() || specialSpellLive() || attackBusy(ch)) return false;
-  delete S.lastRoll.hxInit;
-  ch.play.hxForms = choice.forms;
-  tLog('Rasche Anpassung', choice.forms.join(' + '));
-  commitChar(ch);
-  return true;
-}
-XA.hxInit = (t, a, p, ch) =>
-  !!(t?.isConnected && t.dataset.hxTx === String(S.lastRoll?.hxInit?.tx)) && hxInitApply(ch, a);
 function hxThreadLive(ch, c = derive(ch, S.hb)) {
   return !!(ch.play.hxThread === true && c.lv('hxthread') && !canAct(ch));
 }
@@ -3602,7 +3873,8 @@ function hxPulseTail(c, cid) {
     const head = 'Einmal pro Magieaktion bei einem Treffer wählbar: ';
     const psi =
       l >= 2
-        ? ' Psionikpunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis 6 m)' +
+        ? ' Psionikpunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis ' +
+          (sub === 'kinetic' && l >= 10 ? '12 m, wirft um)' : '6 m)') +
           (l >= 5 ? ', Mentale Fessel (1)' : '') +
           (l >= 9 ? ', Gedankenbruch (2)' : '') +
           '; höchstens eine pro Zug.'
@@ -3631,7 +3903,7 @@ function hxPulseTail(c, cid) {
     l >= 7
       ? ' Fadennetz: einmal pro Aktion bis ' +
         (sub === 'threads' && l >= 14 ? '6' : '3') +
-        ' m zum Ursprung ziehen (STÄ-RW SG ' +
+        ' m zum Ursprung ziehen oder festhalten (STÄ-RW SG ' +
         dc +
         ').'
       : '';
@@ -3643,10 +3915,10 @@ function hxPulseTail(c, cid) {
       ? ' Marionettenhieb: einmal pro Aktion +' + w(6, 8, 10) + ' Hieb, wenn das Ziel höchstens 1,5 m vom Träger steht.'
       : sub === 'swarm'
         ? l >= 18
-          ? ' Breiter Schwarm: einmal pro Aktion je 1W8 Stich an bis zu zwei andere Feinde in 3 m um das Ziel.'
+          ? ' Breiter Schwarm: einmal pro Aktion je 1W8 + INT-Mod Stich an bis zu zwei andere Feinde in 3 m um das Ziel.'
           : ' Schwarmstich: einmal pro Aktion ' +
             (l >= 14 ? '1W8' : '1W6') +
-            ' Stich an einen zweiten Feind in 1,5 m um das Ziel.'
+            ' + INT-Mod Stich an einen zweiten Feind in 1,5 m um das Ziel.'
         : '') +
     (l >= 20 ? ' Vom Träger aus: halbe Deckung ignoriert.' : '')
   );
@@ -3680,10 +3952,10 @@ function hxPulseTail(c, cid) {
         cost: epic ? 'f' : 'b',
         when: (c) => {
           let l = c.lv('hxform');
-          if (chosen.includes('Flügel') && l < 17) return false;
+          if (chosen.includes('Flügel') && l < 9) return false;
           return epic
-            ? l >= 20 && !offTurn() && !onceUsed(c.char, 'hx_form')
-            : l > 0 && l < 20 && chosen.length === (l >= 11 ? 2 : 1) && !onceUsed(c.char, 'hx_form');
+            ? l >= 13 && (l >= 20 || chosen.length === 2) && !offTurn() && !onceUsed(c.char, 'hx_form')
+            : l > 0 && l < 13 && chosen.length === (l >= 7 ? 2 : 1) && !onceUsed(c.char, 'hx_form');
         },
         run: (ch, c) => {
           ch.play.hxForms = chosen.slice();
@@ -3691,21 +3963,14 @@ function hxPulseTail(c, cid) {
           tLog(
             'Wandelgestalt',
             chosen.join(' + ') +
-              (c.lv('hxform') >= 7
-                ? ' bleibt aktiv, bis du wechselst oder beendest, kampfunfähig wirst oder eine Rast endet.'
-                : ' bis Beginn deines nächsten Zuges.') +
+              ' bleibt aktiv, bis du wechselst oder beendest, kampfunfähig wirst oder eine Rast endet.' +
               ' Greifer-Reichweite und bedingte Effekte: SL beachten.'
           );
-          if (
-            !epic &&
-            c.lv('hxform') >= 14 &&
-            c.subOf('hxform') === 'mimic' &&
-            hxOptional(ch, c, 'hxf_trug', HX_TRUG_Q)
-          )
+          if (c.lv('hxform') >= 14 && c.subOf('hxform') === 'mimic' && hxOptional(ch, c, 'hxf_trug', HX_TRUG_Q))
             stdRun(ch, c, 'disengage');
         },
         pre: (ch, c) =>
-          !epic && c.lv('hxform') >= 14 && c.subOf('hxform') === 'mimic' && hxOptionalOK(ch, c, 'hxf_trug')
+          c.lv('hxform') >= 14 && c.subOf('hxform') === 'mimic' && hxOptionalOK(ch, c, 'hxf_trug')
             ? [['hxf_trug', HX_TRUG_Q]]
             : []
       });
@@ -3773,6 +4038,7 @@ function hxPulseTail(c, cid) {
       n,
       cost: 'a',
       magic: true,
+      grp: 'Angriff',
       when: (c) => c.lv(cid) >= (id === 'hx_mind_force' ? 7 : id === 'hx_thread_force' ? 20 : 1),
       check: () => (S.sa || S.dp ? 'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.' : null),
       sub: (c) =>
@@ -3814,14 +4080,18 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxmind') >= 2,
     check: echoNo,
-    sub: (c) => 'Nach Gedankenimpuls · 1W10 · ' + (c.lv('hxmind') >= 9 ? '27 m' : '18 m'),
+    sub: (c) =>
+      'Nach Gedankenimpuls · 1W10' +
+      (c.lv('hxmind') >= 5 ? ' ' + sgn(c.mod.int) : '') +
+      ' · ' +
+      (c.lv('hxmind') >= 9 ? '27 m' : '18 m'),
     run: (ch, c) => {
       const dmg = onceUsed(ch, 'hx_mind_e') ? 'Energie' : 'Psychisch';
       spellAttack(
         ch,
         { name: 'Nachhall', id: 'hx_mind_echo' },
         1,
-        hxPulseDie(c, 'hxmind'),
+        hxPulseDie(c, 'hxmind') + (c.lv('hxmind') >= 5 ? sgn(c.mod.int).replace('−', '-') : ''),
         '',
         dmg,
         c.pb + c.mod.int + (+ch.misc.atk || 0),
@@ -3984,7 +4254,76 @@ function hxPulseTail(c, cid) {
         : null,
     run: (ch, c) => {
       ch.play.hxThread = true;
+      onceMark(ch, 'hx_thread_put');
       tLog('Fadenkunst', 'Träger aktiv; Position durch SL markieren.');
+    }
+  });
+  /* PO 27.12. (Fadenlenker auf Stärke A): Stolperfäden, Fangnetz und Fadenzug gehen wie Zauber an die SL */
+  add({
+    id: 'hx_thread_trip',
+    n: 'Stolperfäden: Fadenschlag',
+    cost: 'r',
+    magic: true,
+    when: (c) => c.lv('hxthread') >= 3 && hxThreadLive(c.char, c),
+    check: hxBusy,
+    sub: 'Wenn ein Gegner den Bereich von 3 m um deinen Träger verlässt',
+    run: (ch, c) =>
+      spellAttack(
+        ch,
+        { name: 'Stolperfäden', id: 'hx_thread_trip' },
+        1,
+        hxPulseDie(c, 'hxthread') + sgn(c.mod.int).replace('−', '-'),
+        '',
+        'Hieb',
+        c.pb + c.mod.int + (+ch.misc.atk || 0),
+        { kind: 'attack:spell:ranged', dtype: 'Hieb' }
+      )
+  });
+  add({
+    id: 'hx_thread_net',
+    n: 'Fangnetz',
+    cost: 'b',
+    res: 'hxt_net',
+    when: (c) => c.lv('hxthread') >= 9 && hxThreadLive(c.char, c),
+    check: hxBusy,
+    sub: 'Gegner deiner Wahl in 3 m um den Träger: STÄ-Rettungswurf oder festgesetzt',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Fangnetz',
+        ab: 'STÄ',
+        dc: 8 + c.pb + c.mod.int,
+        conds: ['restrained'],
+        dur: 'tgt',
+        areaMax: 25,
+        fx: 'bis zum Ende seines nächsten Zuges'
+      })
+  });
+  add({
+    id: 'hx_thread_pull',
+    n: 'Fadenzug',
+    cost: 'f',
+    when: (c) =>
+      c.lv('hxthread') >= 3 &&
+      c.subOf('hxthread') === 'threads' &&
+      hxThreadLive(c.char, c) &&
+      (!turnTrack() || onceUsed(c.char, 'hx_thread_put')) &&
+      !onceUsed(c.char, 'hx_thread_pull'),
+    check: hxBusy,
+    sub: 'Nach dem Setzen des Trägers · eine Kreatur in 3 m um ihn',
+    run: (ch, c) => {
+      onceMark(ch, 'hx_thread_pull');
+      saveCond({
+        label: 'Fadenzug',
+        ab: 'STÄ',
+        dc: 8 + c.pb + c.mod.int,
+        conds: [],
+        dur: 'next',
+        fx:
+          'bis zu ' +
+          (c.lv('hxthread') >= 14 ? 6 : 3) +
+          ' m verschoben, Bewegungsrate −4,5 m bis zum Beginn des nächsten Zuges von ' +
+          (ch.name || 'dir')
+      });
     }
   });
   add({
@@ -3999,39 +4338,40 @@ function hxPulseTail(c, cid) {
       tLog('Fadenkunst', 'Träger aufgelöst oder ausser Reichweite.');
     }
   });
+  note(
+    'hx_thread_swap',
+    'Marionettentausch',
+    'b',
+    (c) => c.lv('hxthread') >= 6 && c.subOf('hxthread') === 'marionette' && hxThreadLive(c.char, c),
+    'Du und dein Träger in 9 m tauscht den Platz (Teleportation, keine Gelegenheitsangriffe).'
+  );
   add({
     id: 'hx_thread_grip',
     n: 'Fadengriff',
-    cost: 'a',
-    when: (c) => c.lv('hxthread') >= 2 && hxThreadLive(c.char, c),
-    check: () =>
-      !window.confirm('SL: Trägt niemand das Objekt, und wiegt es höchstens 10 kg?\nDer Faden bewegt es bis 3 m.')
-        ? 'Auslöser nicht bestätigt.'
-        : null,
-    run: () => tLog('Fadengriff', 'Objekt bis 3 m über den Träger bewegt; kein Angriff.')
-  });
-  add({
-    id: 'hx_swarm_view',
-    n: 'Schwarmblick',
     cost: 'b',
-    when: (c) => c.lv('hxthread') >= 6 && c.subOf('hxthread') === 'swarm' && hxThreadLive(c.char, c),
-    run: (ch) => {
-      fxSet(ch.play, 'hxSwarmView', true);
-      tLog(
-        'Schwarmblick',
-        'Bis zu deinem nächsten Zug: Sicht des Trägers in 9 m; kein Ersatz für eigene Sicht beim Angriff.'
-      );
-    }
+    when: (c) => c.lv('hxthread') >= 2 && hxThreadLive(c.char, c),
+    sub: 'Unbeaufsichtigtes Objekt bis 10 kg um 9 m bewegen, Tür oder Hebel bedienen, Diebeswerkzeug benutzen',
+    run: () => tLog('Fadengriff', 'Objekt über den Träger bewegt oder bedient; kein Angriff.')
   });
   add({
     id: 'hx_swarm_cloud',
     n: 'Schwarmwolke',
     cost: 'b',
     when: (c) => c.lv('hxthread') >= 10 && c.subOf('hxthread') === 'swarm' && hxThreadLive(c.char, c),
-    run: (ch) => {
-      fxSet(ch.play, 'hxSwarmCloud', true);
-      tLog('Schwarmwolke', 'Bis zu deinem nächsten Zug: 3 m um den Träger schwieriges Gelände für Feinde (SL).');
-    }
+    check: hxBusy,
+    sub: (c) =>
+      (c.lv('hxthread') >= 14 ? 'Bis zu zwei Gegner' : 'Ein Gegner') +
+      ' in 3 m um den Träger: KON-Rettungswurf oder Nachteil auf Angriffe',
+    run: (ch, c) =>
+      saveCond({
+        label: 'Schwarmwolke',
+        ab: 'KON',
+        dc: 8 + c.pb + c.mod.int,
+        conds: [],
+        dur: 'next',
+        ...(c.lv('hxthread') >= 14 ? { areaMax: 2 } : {}),
+        fx: 'Nachteil auf Angriffe bis zum Beginn des nächsten Zuges von ' + (ch.name || 'dir')
+      })
   });
   add({
     id: 'hx_safe_thread',
@@ -4043,14 +4383,15 @@ function hxPulseTail(c, cid) {
       hxThreadLive(c.char, c) &&
       !onceUsed(c.char, 'hx_safe_thread'),
     check: () =>
+      !slAtTable() &&
       !window.confirm(
-        'SL: Steht ein einverstandener Verbündeter höchstens 1,5 m vom Träger?\nDer Weg bis 3 m muss frei sein.'
+        'SL: Steht ein einverstandener Verbündeter höchstens 3 m vom Träger?\nDer Weg bis 6 m muss frei sein.'
       )
         ? 'Auslöser nicht bestätigt.'
         : null,
     run: (ch) => {
       onceMark(ch, 'hx_safe_thread');
-      tLog('Sicherer Faden', 'Verbündeten bis 3 m bewegen, ohne Gelegenheitsangriffe (SL).');
+      tLog('Sicherer Faden', 'Verbündeten bis 6 m bewegen, ohne Gelegenheitsangriffe (SL).');
     }
   });
   note(
@@ -4183,10 +4524,10 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxblight') >= 10 && c.subOf('hxblight') === 'defile',
     check: () =>
-      (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      (!slAtTable() && !window.confirm('SL: Siehst du ein von dir befallenes Ziel höchstens 18 m entfernt?'))
+      hxBlightAim() ||
+      (!slAtTable() && !window.confirm('SL: Siehst du ein von dir befallenes Ziel höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
-        : null,
+        : null),
     run: (ch, c) =>
       saveCond({
         label: 'Schüttelfrost',
@@ -4216,19 +4557,22 @@ function hxPulseTail(c, cid) {
   });
   add({
     id: 'hx_blight_burst',
-    n: 'Befall – sofortige Zersetzung',
+    n: 'Befall – sofortiger Schaden',
     cost: 'b',
     when: (c) => c.lv('hxblight') >= 2,
     check: () =>
-      (onlineFight() && (!S.tgt || !hxBlightOwn(S.tgt).length)) ||
-      (!slAtTable() && !window.confirm('SL: Siehst du einen von dir befallenen Gegner höchstens 18 m entfernt?'))
+      hxBlightAim() ||
+      (!slAtTable() && !window.confirm('SL: Siehst du einen von dir befallenen Gegner höchstens 18 m entfernt?')
         ? 'Ziel nicht bestätigt.'
-        : null,
+        : null),
     run: (ch, c) => hxBlightBurst(ch, c)
   });
   /* Waffenangriffe ausserhalb der Angriffsaktion: Kosten zahlt die Aktion (Bonusaktion bzw. Reaktion), der Angriff zählt nicht zur Angriffsaktion */
   /* nur echte Waffenangriffe (kein waffenloser Schlag); Nachsetzen darf auch Fernkampfwaffen nutzen */
   const hxWeapon = (c, meleeOnly) => {
+    /* Audit 27.12.: zuerst die zuletzt benutzte Waffe, nicht einfach die erste auf dem Bogen */
+    const last = c.attacks.findIndex((a) => a.idx !== undefined && a.idx === c.char.play.hxWpn);
+    if (last >= 0 && (!meleeOnly || c.attacks[last].melee)) return last;
     let i = c.attacks.findIndex((a) => a.melee && a.idx !== undefined);
     if (i < 0 && !meleeOnly) i = c.attacks.findIndex((a) => a.idx !== undefined);
     return i;
@@ -4239,7 +4583,7 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxexec') >= 3 && c.subOf('hxexec') === 'reaper' && !onceUsed(c.char, 'hx_reap'),
     sub: (c) =>
-      'Nur nachdem du in diesem Zug einen Feind auf 0 TP gebracht hast' +
+      'Nur nachdem du in diesem Zug einen Feind auf 0 TP gebracht oder kritisch getroffen hast' +
       (c.lv('hxexec') >= 6 ? '; vorher bis 3 m bewegen' : ''),
     run: (ch, c) => {
       onceMark(ch, 'hx_reap');
@@ -4248,16 +4592,18 @@ function hxPulseTail(c, cid) {
         'Weiterer Waffenangriff gegen eine andere Kreatur in Reichweite. Sie gilt schon als angeschlagen, und das Urteil darf dabei nochmals wirken. Löst kein weiteres Nachsetzen aus.'
       );
       const go = () => weaponAttack(ch, hxWeapon(c, false), { bonusPaid: true, reap: true });
-      const now = tgtNpc(S.tgt);
+      const last = turnSt(ch).hxLast || S.tgt,
+        now = tgtNpc(S.tgt);
+      /* Audit 27.12.: Nach einem kritischen Treffer ging der Hieb auf dieselbe, noch lebende Kreatur */
       if (
-        (now && !now.ally && now.hp !== 0) ||
+        (now && !now.ally && now.hp !== 0 && S.tgt !== last) ||
         !dmgTgtAsk(
           'Nachsetzen',
           (k) => {
             if (k) S.tgt = k;
             go();
           },
-          { not: S.tgt }
+          { not: last }
         )
       )
         go();
@@ -4267,7 +4613,50 @@ function hxPulseTail(c, cid) {
         ? 'Keine Waffe ausgerüstet: Nachsetzen braucht einen Waffenangriff.'
         : !slAtTable() &&
             !window.confirm(
-              'SL: Hast du in diesem Zug einen Feind mit einem Waffenangriff auf 0 TP gebracht?\nDer weitere Angriff geht gegen eine andere Kreatur.'
+              'SL: Hast du in diesem Zug einen Feind mit einem Waffenangriff auf 0 TP gebracht oder kritisch getroffen?\nDer weitere Angriff geht gegen eine andere Kreatur.'
+            )
+          ? 'Auslöser nicht bestätigt.'
+          : null
+  });
+  /* PO 27.12. («Vollstrecker bitte auch etwas pushen»): Bonusaktion und Reaktion rund um das Urteil */
+  add({
+    id: 'hx_read',
+    n: 'Schwäche lesen',
+    cost: 'b',
+    when: (c) => c.lv('hxexec') >= 2 && !(S.tgt && hxHits(c.char, S.tgt) > 0),
+    sub: 'Eine sichtbare Kreatur in 18 m gilt für dein Urteil als schon einmal getroffen',
+    run: (ch) => {
+      const go = (k) => {
+        const foe = tgtNpc(k);
+        if (foe) S.tgt = k; /* Audit 27.12.: das erfragte Ziel gilt auch für den nächsten Angriff */
+        if (foe && !hxHits(ch, k)) {
+          hxHitSet(ch, k, 1);
+          commitChar(ch, false);
+        }
+        tLog(
+          'Schwäche lesen',
+          (foe ? foe.name : 'Das Ziel') + ' gilt für dein Urteil als schon einmal von dir getroffen.'
+        );
+      };
+      if (tgtNpc(S.tgt) || !dmgTgtAsk('Schwäche lesen: Wen musterst du?', (k) => k && go(k))) go(S.tgt);
+    }
+  });
+  add({
+    id: 'hx_mercy',
+    n: 'Keine Gnade',
+    cost: 'r',
+    when: (c) => c.lv('hxexec') >= 13,
+    sub: 'Wenn eine von dir angeschlagene Kreatur in Reichweite einen Verbündeten angreift',
+    run: (ch, c) => {
+      tLog('Keine Gnade', 'Nahkampfwaffenangriff gegen die angeschlagene Kreatur.');
+      weaponAttack(ch, hxWeapon(c, true), { bonusPaid: true });
+    },
+    check: (ch, c) =>
+      hxWeapon(c, true) < 0
+        ? 'Keine Nahkampfwaffe ausgerüstet: Keine Gnade braucht einen Nahkampfwaffenangriff.'
+        : !slAtTable() &&
+            !window.confirm(
+              'SL: Hat eine von dir angeschlagene Kreatur gerade einen Verbündeten angegriffen?\nSie steht in deiner Nahkampfreichweite.'
             )
           ? 'Auslöser nicht bestätigt.'
           : null
@@ -4505,7 +4894,11 @@ function hxPulseTail(c, cid) {
           : '6 m um dich · Konzentration bis 1 Minute',
       check: (ch, c) => {
         if (canAct(ch) || ch.play.raging) return 'Konzentration ist aktuell nicht möglich.';
-        if (key === 'hxm_read' && !window.confirm('SL: Siehst du die Kreatur, und ist sie höchstens 9 m entfernt?'))
+        if (
+          key === 'hxm_read' &&
+          !slAtTable() &&
+          !window.confirm('SL: Siehst du die Kreatur, und ist sie höchstens 9 m entfernt?')
+        )
           return 'Ziel nicht bestätigt.';
         if (
           ch.play.conc &&
@@ -4515,7 +4908,7 @@ function hxPulseTail(c, cid) {
         return null;
       },
       pre: (ch, c) =>
-        key === 'hxm_read'
+        key === 'hxm_read' && !slAtTable()
           ? [
               [
                 'hxm_read_save',
@@ -4528,8 +4921,11 @@ function hxPulseTail(c, cid) {
       run: (ch, c) => {
         const P = ch.play;
         if (P.conc) endConc(P);
+        /* Audit 27.12.: Rettungswürfe von Gegnern würfelt die SL, nicht der Spieler */
+        const viaSl = key === 'hxm_read' && slAtTable();
         if (
           key === 'hxm_read' &&
+          !viaSl &&
           !hxAsk(
             'hxm_read_save',
             'SL: WEI-Rettungswurf SG ' + (8 + c.pb + c.mod.int) + ' misslungen? OK = misslungen, Abbrechen = geschafft.'
@@ -4544,6 +4940,15 @@ function hxPulseTail(c, cid) {
         P.fxDur[key] = 10;
         P.fxSrc[key] = key;
         hxConcTable(ch, key, title, key === 'hxm_read' ? S.tgt || '' : '');
+        if (viaSl)
+          saveCond({
+            label: title,
+            ab: 'WEI',
+            dc: 8 + c.pb + c.mod.int,
+            conds: [],
+            fx: 'oberflächliche Gedanken offen, solange die Konzentration hält (höchstens 1 Minute)',
+            okFx: 'nichts passiert, die Konzentration endet'
+          });
         tLog(
           title,
           key === 'hxm_read'
@@ -4594,7 +4999,6 @@ function hxPulseTail(c, cid) {
     hxm_interrupt: 'r',
     hxg_hard: 'r',
     hxg_save: 'r',
-    hxt_swap: 'b',
     hxt_block: 'r',
     hxt_break: 'r',
     hxs_flap: 'b',
@@ -4614,21 +5018,17 @@ function hxPulseTail(c, cid) {
       hxm_field: 'Kraftfeld',
       hxm_read: 'Gedankenlesen',
       hxm_interrupt: 'Unterbrechung',
-      hxm_focus: 'Fokussierter Schlag',
       hxg_hold: 'Letzter Halt',
       hxg_hard: 'Zähigkeit',
       hxg_save: 'Rettender Zug',
-      hxt_swap: 'Marionettentausch',
       hxt_block: 'Blockierpuppe',
       hxs_fore: 'Vorausblick',
       hxs_flap: 'Flügelschlag',
-      hxt_snare: 'Fadenschlinge',
       hxt_break: 'Fadenbruch',
       hxe_swing: 'Schwung',
       hxe_pressure: 'Kampfdruck',
       hxb_spread: 'Geteilter Schwarm',
       hxb_wave: 'Heimsuchung',
-      hxb_sticky: 'Zäher Befall',
       hxb_heal: 'Offene Wunden',
       hxs_guest: 'Gastrecht',
       hxs_parry: 'Vierarmige Parade',
@@ -4640,13 +5040,16 @@ function hxPulseTail(c, cid) {
       cost,
       res: key,
       when: (c) =>
-        c.res.some((x) => x.k === key) &&
-        (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
+        c.res.some((x) => x.k === key) && (!['hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
       /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Heimsuchung bleibt als Frage */
       sub:
         key === 'hxs_flap'
           ? 'Bis Zugende fliegen, ohne Gelegenheitsangriffe auszulösen'
-          : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
+          : key === 'hxb_wave'
+            ? 'Bis zu drei Feinde: KON-Rettungswurf, Schaden und Befall'
+            : key === 'hxf_dread'
+              ? 'Feinde in der Nähe: WEI-Rettungswurf oder verängstigt'
+              : 'Nur wenn der Auslöser im Regeltext eingetreten ist (SL)',
       check: (ch, c) =>
         key === 'hxb_wave' &&
         !window.confirm(
@@ -4669,9 +5072,21 @@ function hxPulseTail(c, cid) {
             fx: 'bis zum Ende des nächsten Zuges von ' + (ch.name || 'dir'),
             okFx: 'nichts passiert'
           });
-        if (key === 'hxf_face' && c.lv('hxform') >= 10) {
+        /* Audit 27.12.: der Rettungswurf stand nur im Text */
+        if (key === 'hxm_interrupt')
+          return saveCond({
+            label: title,
+            ab: 'WEI',
+            dc: 8 + c.pb + c.mod.int,
+            conds: [],
+            ...(onlineFight() && tgtNpc(S.combat.turn) ? { tgt: S.combat.turn } : {}),
+            fx: 'Nachteil auf diesen Angriff',
+            okFx: 'der Angriff geht normal weiter'
+          });
+        if (key === 'hxf_face') {
           const foe = onlineFight() && tgtNpc(S.combat.turn) ? S.combat.turn : true;
           fxSet(ch.play, 'hxFace', foe);
+          return hxFaceReroll(ch, c);
         }
         const f = c.features.find((x) => x.n === title);
         const m = (a) => sgn(c.mod[a]).replace('−', '-');
@@ -4697,7 +5112,10 @@ function hxPulseTail(c, cid) {
           hxt_block: ['3W6' + m('int'), 'Schaden um diesen Wert verringern']
         }[key];
         if (dice) {
-          hitLess(tRoll(dice[0], title + ': ' + dice[1]), title);
+          tRoll(dice[0], title + ': ' + dice[1]);
+          if (key === 'hxg_hard' || !hxShield(ch, title, key === 'hxm_guard')) {
+            if (key !== 'hxt_block') hitLess(true, title);
+          }
           if (key === 'hxt_block') {
             delete ch.play.hxThread;
             fxSet(ch.play, 'hxSwarmView', false);
@@ -4777,6 +5195,28 @@ function hxPulseTail(c, cid) {
         areaMax: 25,
         tail: '9-m-Kugel in 36 m.'
       })
+  });
+  /* Audit 27.12.: Dornenkette stand nur im Text */
+  add({
+    id: 'fk_chain',
+    n: 'Dornenkette',
+    cost: 'f',
+    when: (c) => subAt('fk', 'dornen', 10)(c) && !onceUsed(c.char, 'fk_chain'),
+    check: hxBusy,
+    sub: (c) =>
+      'Dein markiertes Ziel ist gefallen: Kreaturen in 3 m darum erleiden 2' + RW_DIE(c.lv('fk')) + ' nekrotisch',
+    run: (ch, c) => {
+      onceMark(ch, 'fk_chain');
+      tRoll('2' + RW_DIE(c.lv('fk')), 'Dornenkette: nekrotischer Schaden an jede Kreatur deiner Wahl in 3 m');
+      const n = Number(S.log[0]?.total) || 0,
+        weiter = (hit) =>
+          dmgTgtAsk(
+            'Dornenkette: ' + n + ' Schaden',
+            (k) => k && applyPrompt(k, n, 'Dornenkette', '', () => weiter(hit.concat(k)), null, 'Nekrotisch'),
+            { rolled: true, not: hit }
+          );
+      weiter([]);
+    }
   });
   add({
     id: 'fk_step',
@@ -4885,6 +5325,163 @@ function hxPulseTail(c, cid) {
         tail: 'Dornensiegel wachsen auf 6 m; bei Misserfolg festgesetzt (SL).'
       })
   });
+  /* Audit 27.12.: vier Fähigkeiten des Blutwebers standen nur im Text */
+  add({
+    id: 'bw_flow',
+    n: 'Lebensfluss',
+    cost: 'b',
+    when: subAt('bw', 'life', 3),
+    check: (ch, c) => hxBusy(ch, c) || ((ch.play.hp ?? c.hpMax) <= 1 ? 'Du kannst keine TP mehr opfern.' : null),
+    sub: (c) => 'Opfere bis ' + 2 * c.lv('bw') + ' TP, eine Kreatur in 9 m heilt gleich viel',
+    run: (ch, c) => bwFlowAsk(ch, c)
+  });
+  add({
+    id: 'bw_stab',
+    n: 'Stabilisieren',
+    cost: 'r',
+    res: 'blood',
+    when: subAt('bw', 'life', 10),
+    check: hxBusy,
+    sub: (c) => 'Verbündeter in 18 m fällt auf 0 TP: 1 + 1' + RW_DIE(c.lv('bw')) + ' TP',
+    run: (ch, c) => {
+      const r = rollExpr('1' + RW_DIE(c.lv('bw')) + '+1');
+      pushLog({ label: 'Stabilisieren', groups: r.groups, total: r.total, detail: r.detail, cid: ch.id });
+      healPrompt(ch, Math.max(1, r.total), 'Stabilisieren', false, { allowSelf: false });
+    }
+  });
+  add({
+    id: 'bw_pain',
+    n: 'Geteiltes Leid',
+    cost: 'r',
+    res: 'blood',
+    when: subAt('bw', 'vein', 10),
+    check: (ch) => {
+      const h = S.hitPend;
+      return onlineFight() && (!h || h.heal || h.comp || h.cid !== ch.id || !(h.amount > 1))
+        ? 'Tippe an, solange die Schadensfrage offen ist.'
+        : null;
+    },
+    sub: 'Halber Schaden geht an die markierte Kreatur',
+    run: (ch) => {
+      const h = S.hitPend;
+      if (!onlineFight() || !h)
+        return tLog('Geteiltes Leid', 'Die Hälfte des Schadens erleidet die markierte Kreatur.');
+      const n = Math.floor(h.amount / 2),
+        m = ch.play.hxMk?.f === S.combat.id ? ch.play.hxMk.bw : '';
+      if (S.meta?.dm && !isDM() && slFoes().some((x) => x.key === m)) applyPrompt(m, n, 'Geteiltes Leid');
+      else
+        pushLog({
+          cid: ch.id,
+          label: 'Geteiltes Leid',
+          total: n,
+          detail: n + ' Schaden an die markierte Kreatur (SL trägt ein)',
+          share: true
+        });
+      hitLess(true, 'Geteiltes Leid');
+    }
+  });
+  add({
+    id: 'rk_burst',
+    n: 'Elementarer Ausbruch',
+    cost: 'f',
+    when: (c) => subAt('rk', 'war', 10)(c) && !onceUsed(c.char, 'rk_burst'),
+    check: hxBusy,
+    sub: (c) =>
+      'Nach kritischem Treffer: 3 m um das Ziel, GES-RW SG ' + sgOf(c, 'Runen-SG') + ' · 2' + RW_DIE(c.lv('rk')),
+    run: (ch, c) => {
+      onceMark(ch, 'rk_burst');
+      saveDmg({
+        label: 'Elementarer Ausbruch',
+        expr: '2' + RW_DIE(c.lv('rk')),
+        ab: 'GES',
+        dc: sgOf(c, 'Runen-SG'),
+        half: true,
+        areaMax: 25
+      });
+    }
+  });
+  /* PO 27.12.: Jede eigene Klasse hat früh eine Reaktion mit eigenem Charakter */
+  add({
+    id: 'rk_flare',
+    n: 'Aufflammende Rune',
+    cost: 'r',
+    when: (c) => c.lv('rk') >= 3 && !!c.optSets.find((o) => o.key === 'runes')?.active.length,
+    sub: (c) => 'Nahkampftreffer aus 1,5 m: 1' + RW_DIE(c.lv('rk')) + ' Energieschaden zurück',
+    run: (ch, c) => hxStrikeBack(ch, '1' + RW_DIE(c.lv('rk')), 'Aufflammende Rune', 'Energie')
+  });
+  add({
+    id: 'bw_tug',
+    n: 'Am Faden reissen',
+    cost: 'r',
+    when: (c) => c.lv('bw') >= 3,
+    sub: (c) => 'Markierte Kreatur greift an: −1' + RW_DIE(c.lv('bw')) + ' auf ihren Angriffswurf',
+    run: (ch, c) =>
+      tRoll('1' + RW_DIE(c.lv('bw')), 'Am Faden reissen: vom Angriffswurf der markierten Kreatur abziehen')
+  });
+  add({
+    id: 'fk_eye',
+    n: 'Böser Blick',
+    cost: 'r',
+    res: 'fkeye',
+    when: (c) => c.lv('fk') >= 3,
+    sub: (c) => 'Markierte Kreatur besteht einen Rettungswurf: −1' + RW_DIE(c.lv('fk')),
+    run: (ch, c) => tRoll('1' + RW_DIE(c.lv('fk')), 'Böser Blick: vom Rettungswurf der markierten Kreatur abziehen')
+  });
+  add({
+    id: 'ma_recoil',
+    n: 'Rückstossladung',
+    cost: 'r',
+    res: 'cells',
+    when: (c) => c.lv('ma') >= 3,
+    sub: (c) => '1 Zelle · Kreatur kommt auf 1,5 m heran: STÄ-RW SG ' + sgOf(c, 'Geräte-SG') + ' oder 3 m weg',
+    run: (ch, c) =>
+      foeReact({
+        label: 'Rückstossladung',
+        ab: 'STÄ',
+        dc: sgOf(c, 'Geräte-SG'),
+        fx: '3 m weggestossen (höchstens gross)'
+      })
+  });
+  add({
+    id: 'hx_chase',
+    n: 'Kein Entkommen',
+    cost: 'r',
+    when: (c) => c.lv('hxexec') >= 3,
+    sub: (c) => 'Von dir getroffene Kreatur entfernt sich: bis ' + fmtM(c.speed / 2) + ' hinterher',
+    run: (ch, c) =>
+      tLog('Kein Entkommen', 'Folgt der Kreatur bis ' + fmtM(c.speed / 2) + ', ohne Gelegenheitsangriffe auszulösen.')
+  });
+  add({
+    id: 'hx_contact',
+    n: 'Ansteckende Nähe',
+    cost: 'r',
+    when: (c) => c.lv('hxblight') >= 3,
+    check: (ch, c) => {
+      const own = onlineFight() ? hxBlightOwn() : [];
+      return own.length >= hxBlightLimit(c.lv('hxblight')) && !own.some((e) => e.tgt === foeNow())
+        ? 'Befall-Limit erreicht: Es sind schon so viele Ziele befallen, wie du halten kannst.'
+        : null;
+    },
+    sub: (c) => 'Nahkampftreffer aus 1,5 m: KON-RW SG ' + sgOf(c, 'Seuchen-SG') + ' oder dein Befall',
+    run: (ch, c) => {
+      const l = c.lv('hxblight');
+      foeReact({
+        label: 'Ansteckende Nähe (Befall W' + HX_DIE(l) + (l >= 20 ? ', 3 Züge)' : ')'),
+        ab: 'KON',
+        dc: sgOf(c, 'Seuchen-SG'),
+        fx: 'befallen von ' + (ch.name || 'dir')
+      });
+    }
+  });
+  add({
+    id: 'rk_guard',
+    n: 'Schildwacht',
+    cost: 'r',
+    when: subAt('rk', 'guard', 3),
+    sub: 'Kreatur in 1,5 m greift einen anderen an: Nachteil',
+    run: (ch) =>
+      pushLog({ cid: ch.id, label: 'Schildwacht', total: '✦', detail: 'Der Angriff hat Nachteil.', share: true })
+  });
   add({
     id: 'bw_herz',
     n: 'Herz anhalten',
@@ -4920,7 +5517,7 @@ function hxPulseTail(c, cid) {
         ab: 'KON',
         dc: sgOf(c, 'Blut-SG'),
         conds: [],
-        fx: 'du bewegst das Ziel bis 4,5 m, und es greift mit seiner Reaktion ein Ziel deiner Wahl an',
+        fx: 'du bewegst das Ziel bis 4,5 m, und es greift mit seiner Reaktion ein Ziel deiner Wahl an' + bwWeak(ch, c),
         okFx: 'nichts passiert'
       })
   });
@@ -4950,6 +5547,18 @@ function hxPulseTail(c, cid) {
       healPrompt(ch, Math.max(1, r.total), 'Lebensnetz', 6);
     }
   });
+  /* Audit 27.12.: stand nur im Text, einen Knopf gab es nicht */
+  add({
+    id: 'bw_heart2',
+    n: 'Zweiter Herzschlag',
+    cost: 'f',
+    active: true,
+    res: 'bwherz2',
+    when: subAt('bw', 'life', 18),
+    check: hxBusy,
+    sub: 'Verbündeter in 18 m fällt auf 0 TP: Er hat stattdessen die Hälfte seines Maximums',
+    run: (ch) => healPrompt(ch, 999, 'Zweiter Herzschlag', false, { halfCap: true, allowSelf: false, toHalf: true })
+  });
   add({
     id: 'ma_trap',
     n: 'Falle werfen',
@@ -4963,21 +5572,40 @@ function hxPulseTail(c, cid) {
       sgOf(c, 'Geräte-SG') +
       ' · 2W10+' +
       (c.lv('ma') + (c.lv('ma') >= 9 && !onceUsed(c.char, 'ma_press') ? Math.max(0, c.mod.int) : 0)) +
-      ' Stich, festgesetzt',
+      ' Stich, festgesetzt · höchstens ' +
+      c.pb +
+      ' gelegt',
     run: (ch, c) => {
       onceMark(ch, 'ma_trap');
-      saveDmg({
-        label: 'Falle',
-        expr: '2W10+' + c.lv('ma'),
-        ab: 'GES',
-        dc: sgOf(c, 'Geräte-SG'),
-        half: true,
-        type: 'Stich',
-        areaMax: c.lv('ma') >= 6 ? 9 : 1,
-        tail: 'Bei Misserfolg festgesetzt bis zum Ende des nächsten Zuges des Ziels (SL).'
-      });
+      trapGo(ch, c);
     }
   });
+  /* Audit 27.12.: eine gelegte Falle liess sich nur mit einer weiteren Zelle auslösen */
+  add({
+    id: 'ma_trap_go',
+    n: 'Gelegte Falle löst aus',
+    cost: 'f',
+    when: subAt('ma', 'field', 3),
+    check: hxBusy,
+    sub: (c) =>
+      'Keine Zelle · jemand betritt sie' + (c.lv('ma') >= 6 ? '; aus der Ferne zünden kostet deine Bonusaktion' : ''),
+    run: (ch, c) => trapGo(ch, c)
+  });
+  function trapGo(ch, c) {
+    /* Überdruck wie bei den Modulen: einmal pro Zug INT-Mod */
+    const press = c.lv('ma') >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
+    if (press) onceMark(ch, 'ma_press');
+    saveDmg({
+      label: 'Falle',
+      expr: '2W10+' + (c.lv('ma') + (press ? c.mod.int : 0)),
+      ab: 'GES',
+      dc: sgOf(c, 'Geräte-SG'),
+      half: true,
+      type: 'Stich',
+      areaMax: c.lv('ma') >= 6 ? 9 : 1,
+      tail: 'Bei Misserfolg festgesetzt bis zum Ende des nächsten Zuges des Ziels (SL).'
+    });
+  }
   for (const [id, dmg] of [
     ['ma_vial', 'Feuer'],
     ['ma_vial_acid', 'Säure']

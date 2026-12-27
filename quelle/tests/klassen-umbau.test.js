@@ -250,8 +250,9 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Gedankenformer ---------- */
+  /* PO 27.12.: INT-Mod kommt ab Stufe 5 dazu (grosspruefung), darunter weiter ohne */
   await t('Nachhall: erst nach Gedankenimpuls, ein Impuls mit 1W10 ohne INT und ohne Zusatzeffekte', () => {
-    const h = mk({ cls: 'hxmind', level: 5, sub: 'kinetic' }, { int: 16 });
+    const h = mk({ cls: 'hxmind', level: 4, sub: 'kinetic' }, { int: 16 });
     act(h, 'hx_echo');
     const vor = !S.sa && !turnSt(h).b;
     act(h, 'hx_mind');
@@ -294,11 +295,11 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     h.play.hxForms = ['Klinge'];
     return (x.n === 2 && x.s === 8 && !ohne && hxExtraEligible(x, { idx: 0, melee: true }, h)) || [x, ohne];
   });
-  await t('Mimik: Vertrautes Gesicht ab 3 als Reaktion, ÜB-mal; ab 18 nach kurzer Rast', () => {
+  await t('Mimik: Vertrautes Gesicht ab 3 als Reaktion, ÜB-mal; ab 10 nach kurzer Rast (PO 27.12.)', () => {
     const r = (l) => derive(mk({ cls: 'hxform', level: l, sub: 'mimic' }), S.hb).res.find((x) => x.k === 'hxf_face');
     const a = r(10),
-      b = r(18);
-    return (!r(2) && r(3).max === 2 && a.max === 4 && a.reset === 'long' && b.reset === 'short') || [a, b];
+      b = r(9);
+    return (!r(2) && r(3).max === 2 && a.max === 4 && a.reset === 'short' && b.reset === 'long') || [a, b];
   });
   await t('Mimik: Vertrautes Gesicht verbraucht Reaktion und Nutzung', () => {
     const h = mk({ cls: 'hxform', level: 10, sub: 'mimic' });

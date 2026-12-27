@@ -73,6 +73,15 @@ function hxBlightTarget(key, c = S.combat) {
   const n = (c?.npcs || []).find((x) => 'n:' + x.id === key && !x.reserve && !x.ally);
   return n && Number.isFinite(n.hp) && n.hp > 0 ? n : null;
 }
+/* Audit 27.12.: Trägt das gewählte Ziel keinen eigenen Befall, nimmt die App den einzigen befallenen Gegner oder sagt, was fehlt */
+function hxBlightAim() {
+  if (!onlineFight() || (S.tgt && hxBlightOwn(S.tgt).length)) return null;
+  const k = [...new Set(hxBlightOwn().map((e) => e.tgt))];
+  if (!k.length) return 'Kein Gegner trägt deinen Befall.';
+  if (k.length > 1) return 'Wähle oben einen Gegner, der deinen Befall trägt.';
+  S.tgt = k[0];
+  return null;
+}
 function hxBlightOwn(key) {
   return effList().filter(
     (e) => hxBlightDie(e) && e.src === 'p:' + UID && e.left > 0 && hxBlightTarget(e.tgt) && (!key || e.tgt === key)
@@ -83,7 +92,14 @@ function hxBlightWinner(effects, key, turn) {
     .filter((e) => e.tgt === key && hxBlightDie(e) && e.left > 0 && (!turn || e.hxSkipTurn !== turn))
     .sort((a, b) => hxBlightDie(b) - hxBlightDie(a) || String(a.id).localeCompare(String(b.id)))[0];
 }
-function hxBlightMark(ch, c, key, mode = '', cause = null) {
+/* Fäulnis (PO 27.12.): ab 6 immer einen Zug länger, ab 14 bis 0 TP oder Kampfende */
+const HX_CHRONIC = 99;
+function hxBlightLeft(c) {
+  const l = c.lv('hxblight'),
+    d = c.subOf('hxblight') === 'decay';
+  return d && l >= 14 ? HX_CHRONIC : (l >= 20 ? 3 : 2) + (d && l >= 6 ? 1 : 0);
+}
+function hxBlightMark(ch, c, key, cause = null) {
   if (
     !onlineFight() ||
     !UID ||
@@ -99,8 +115,6 @@ function hxBlightMark(ch, c, key, mode = '', cause = null) {
   let remove = null;
   if (!existing && own.length >= limit) {
     remove = own.slice().sort((a, b) => (a.t || 0) - (b.t || 0) || String(a.id).localeCompare(String(b.id)))[0];
-    if (!window.confirm('Befall-Limit erreicht. Ältesten eigenen Befall auf ' + partName(remove.tgt) + ' beenden?'))
-      return false;
   }
   let eid = existing?.id || effUid();
   if (!existing) {
@@ -114,7 +128,7 @@ function hxBlightMark(ch, c, key, mode = '', cause = null) {
       name: 'Befall (W' + die + ')',
       src: 'p:' + UID,
       tgt: key,
-      left: c.lv('hxblight') >= 20 || mode === 'sticky' ? 3 : 2,
+      left: hxBlightLeft(c),
       at: 'start',
       spell: 'hxblight-w' + die,
       t: Date.now(),
@@ -187,11 +201,7 @@ function hxFastFinish(ch, key, ref, mode) {
   }
   if (!key || !hxBlightOwn(key).length) return false;
   if (mode === 'spread') {
-    const plan = hxBlightSpreadPlan(ch, c, key);
-    if (!plan) return false;
-    hxBlightSpreadRun(ch, c, plan);
-    commitChar(ch, false);
-    return true;
+    return hxBlightSpreadAsk(ch, c, key, true);
   }
   return hxBlightBurst(ch, c, key);
 }
@@ -205,7 +215,7 @@ function hxBlightBurst(ch, c, key = S.tgt) {
     );
   if (result.invalid) return false;
   pushLog({
-    label: 'Übertragung: sofortige Zersetzung',
+    label: 'Übertragung: sofortiger Schaden',
     groups: result.groups,
     total: result.total,
     detail: result.detail + ' · nekrotisch',
@@ -227,7 +237,6 @@ function hxBlightModes(ch, c, a, d) {
     d.cleave ||
     offTurn() ||
     d.fumble ||
-    !old ||
     (onlineFight() && !hxBlightTarget(d.tgt))
   )
     return [];
@@ -238,20 +247,15 @@ function hxBlightModes(ch, c, a, d) {
     return u !== null && u < r.max;
   };
   if (hxBlightHitOK(ch, c, a, d)) {
-    if (sub === 'decay' && l >= 6 && l < 20 && avail('hxb_sticky'))
-      out.push(['sticky', 'Zäher Befall: 3 Züge (1 Anwendung)']);
     if (sub === 'defile' && l >= 3) {
       out.push(['weak_move', 'Schwache Glieder: −4,5 m']);
       if (l >= 6 && l < 18) out.push(['weak_react', 'Fieberwahn: keine Reaktionen']);
       if (l >= 18) out[out.length - 1] = ['weak_both', 'Siechtum: −4,5 m und keine Reaktionen'];
     }
   }
-  if (sub === 'decay' && l >= 10 && !onceUsed(ch, 'hxb_decay'))
-    out.push([
-      'decay',
-      'Aufbrechendes Geschwür: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch, Befall bricht auf'
-    ]);
-  if (sub === 'defile' && l >= 14 && avail('hxb_heal')) out.push(['heal', 'Offene Wunden: Heilung halbiert']);
+  if (old && sub === 'decay' && l >= 10 && !onceUsed(ch, 'hxb_decay'))
+    out.push(['decay', 'Aufbrechendes Geschwür: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch']);
+  if (old && sub === 'defile' && l >= 14 && avail('hxb_heal')) out.push(['heal', 'Offene Wunden: Heilung halbiert']);
   return out;
 }
 function hxBlightHtml(ch, c, a, d) {
@@ -261,19 +265,22 @@ function hxBlightHtml(ch, c, a, d) {
       '> Befall anwenden / erneuern (SL)</label>'
     : '';
   const modes = hxBlightModes(ch, c, a, d);
+  /* Audit 27.12.: Schwache Glieder und Siechtum kosten nichts und sind am Tisch vorgewählt */
+  if (d.hxBlightMode === undefined && slAtTable())
+    d.hxBlightMode = modes.find(([k]) => ['weak_both', 'weak_move', 'decay'].includes(k))?.[0];
   const fast =
     hxFastOK(ch, c, a, d) && hxBlightHitOK(ch, c, a, d)
       ? '<label class="hx-blight-choice">Schneller Befall (erster Treffer im Kampf)<select id="hxFastMode"><option value="">Nicht einsetzen</option><option value="spread"' +
         (d.hxFastMode === 'spread' ? ' selected' : '') +
         '>Befall und freie Übertragung</option><option value="burst"' +
         (d.hxFastMode === 'burst' ? ' selected' : '') +
-        '>Befall und freie Zersetzung</option></select></label>'
+        '>Befall und sofortiger Schaden</option></select></label>'
       : '';
   return (
     base +
     fast +
     (modes.length
-      ? '<label class="hx-blight-choice">Befall-Folgefähigkeit (bereits befallenes Ziel)<select id="hxBlightMode"><option value="">Keine</option>' +
+      ? '<label class="hx-blight-choice">Befall-Folgefähigkeit<select id="hxBlightMode"><option value="">Keine</option>' +
         modes
           .map(
             ([k, n]) =>
@@ -297,12 +304,15 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
     online = onlineFight();
   if (online && !hxBlightTarget(key)) return false;
   const old = online ? hxBlightOwn(key)[0] : null;
-  if (mode && (!hxBlightModes(ch, c, ref.a || c.attacks[ref.i], ref).some((x) => x[0] === mode) || (online && !old)))
+  if (
+    mode &&
+    (!hxBlightModes(ch, c, ref.a || c.attacks[ref.i], ref).some((x) => x[0] === mode) ||
+      (online && !old && !mode.startsWith('weak_')))
+  )
     return false;
   if (mode === 'decay') {
     if (onceUsed(ch, 'hxb_decay')) return false;
     onceMark(ch, 'hxb_decay');
-    if (online) effSave({ effects: effList().filter((x) => x.id !== old.id) });
     const result = rollExpr((l >= 18 ? '3' : '2') + 'W' + HX_DIE(l));
     if (!result.invalid) {
       pushLog({
@@ -315,34 +325,24 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
       if (online && result.total > 0)
         applyPrompt(key, result.total, 'Aufbrechendes Geschwür', '', null, null, 'Nekrotisch');
     }
-    tLog('Aufbrechendes Geschwür', 'Der Befall bricht auf' + (normal ? ' und setzt sich neu fest.' : '.'));
     commitChar(ch, false);
     return normal ? hxBlightHit(ch, key, ref) : true;
   }
-  if (mode === 'sticky' || mode.startsWith('weak_')) {
+  if (mode.startsWith('weak_')) {
     if (onceUsed(ch, 'hx_blight_hit')) return false;
-    if (mode === 'sticky') {
-      const r = c.res.find((x) => x.k === 'hxb_sticky'),
-        u = r ? validResUsed(ch.play, r.k, r.max) : null;
-      if (u === null || u >= r.max) return false;
-      if (online && !hxBlightMark(ch, c, key, 'sticky')) return false;
-      ch.play.res[r.k] = u + 1;
-      tLog('Zäher Befall', 'Befall für drei eigene Zugbeginne erneuert.');
-    } else {
-      if (online && !hxBlightMark(ch, c, key)) return false;
-      const name =
-        mode === 'weak_move'
-          ? 'Bewegungsrate −4,5 m'
-          : mode === 'weak_react'
-            ? 'Keine Reaktionen'
-            : 'Bewegungsrate −4,5 m; keine Reaktionen';
-      if (online) {
-        const e = hxBlightOwn(key)[0];
-        effSave({ effects: effList().map((x) => (x.id === e.id ? { ...x, hxSkip: false } : x)) });
-        hxBlightStatus(key, 'hxb-weak', name);
-      }
-      tLog('Schwache Glieder', name + ' bis zum nächsten eigenen Zug.');
+    if (online && !hxBlightMark(ch, c, key)) return false;
+    const name =
+      mode === 'weak_move'
+        ? 'Bewegungsrate −4,5 m'
+        : mode === 'weak_react'
+          ? 'Keine Reaktionen'
+          : 'Bewegungsrate −4,5 m; keine Reaktionen';
+    if (online) {
+      const e = hxBlightOwn(key)[0];
+      effSave({ effects: effList().map((x) => (x.id === e.id ? { ...x, hxSkip: false } : x)) });
+      hxBlightStatus(key, 'hxb-weak', name);
     }
+    tLog('Schwache Glieder', name + ' bis zum nächsten eigenen Zug.');
     onceMark(ch, 'hx_blight_hit');
     commitChar(ch, false);
     return true;
@@ -382,14 +382,15 @@ function hxBlightPrune(c, npcs) {
     (e) => !(hxBlightDie(e) || String(e.spell || '').startsWith('hxb-')) || hxBlightTarget(e.tgt, { ...c, npcs })
   );
 }
+/* PO 27.12.: einmal pro Runde, auch wenn der Befall selbst das Ziel fällt */
+const hxJumped = (ch) => onceUsed(ch, 'hxb_death') || ch.play.hxJump === S.combat?.id + ':' + S.combat?.round;
 function hxBlightDeath(ch, key, old) {
   if (
     !onlineFight() ||
     !UID ||
     !ch ||
     ch !== cur() ||
-    offTurn() ||
-    onceUsed(ch, 'hxb_death') ||
+    hxJumped(ch) ||
     !old.some((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key && e.left > 0)
   )
     return false;
@@ -399,7 +400,7 @@ function hxBlightDeath(ch, key, old) {
   if (!choices.length) return false;
   /* Zielknöpfe statt Nummern; läuft gerade ein Fenster, wartet die Frage kurz */
   const ask = (n) => {
-    if (ch !== cur() || offTurn() || onceUsed(ch, 'hxb_death')) return;
+    if (ch !== cur() || hxJumped(ch)) return;
     if ((promptOpen() || outgoingResolutionOpen()) && n < 40) return void setTimeout(() => ask(n + 1), 500);
     dmgTgtAsk(
       'Der Schwarm zieht weiter: Der Befall springt auf einen Feind in 3 m',
@@ -412,7 +413,7 @@ function hxBlightDeath(ch, key, old) {
 function hxBlightDeathGo(ch, key, old, to) {
   const c = derive(ch, S.hb),
     target = order().find((x) => x.key === to && x.key !== key && hxBlightTarget(x.key));
-  if (!target || offTurn() || onceUsed(ch, 'hxb_death')) return false;
+  if (!target || hxJumped(ch)) return false;
   const mark = old.find((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key && e.left > 0),
     /* Buchung, die das Ziel gefällt hat – auch wenn die SL sie eingetragen hat */
     tail = mark ? ':' + key.slice(2) + ':' + mark.id : '',
@@ -422,8 +423,9 @@ function hxBlightDeathGo(ch, key, old, to) {
       : null;
   if (!cause || (S.combat.hpDeathKeys || []).includes(cause.op + ':' + cause.target + ':' + cause.mark) === false)
     return false;
-  if (!hxBlightMark(ch, c, target.key, '', cause)) return false;
+  if (!hxBlightMark(ch, c, target.key, cause)) return false;
   onceMap(ch).hxb_death = { fight: S.combat.id, turn: turnKeyNow(ch) };
+  ch.play.hxJump = S.combat.id + ':' + S.combat.round;
   tLog('Der Schwarm zieht weiter', 'Befall ohne Aktion auf ' + target.name + ' übertragen.');
   commitChar(ch, false);
   return true;
@@ -470,41 +472,64 @@ function hxBlightHit(ch, key, ref) {
   commitChar(ch, false);
   return true;
 }
-function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
-  if (!onlineFight()) return null;
+/* Audit 27.12. (k2): Die Ziele standen als Nummernliste in window.prompt; die PC-Fassung kennt das nicht, und ein Vertipper
+   blieb ohne Meldung. Jetzt Fenster zum Ankreuzen wie bei Flächenzaubern. «free»: Schneller Befall, ohne Bonusaktion. */
+function hxBlightSpreadCan(l) {
+  return l >= 9;
+}
+function hxBlightSpreadAsk(ch, c, sourceKey = S.tgt, free = false) {
+  if (!onlineFight() || outgoingResolutionOpen()) return false;
   const source = sourceKey && hxBlightOwn(sourceKey)[0];
-  if (!source) return null;
-  const candidates = order().filter((x) => x.key !== source.tgt && hxBlightTarget(x.key));
-  if (!candidates.length) return null;
-  const list = candidates.map((x, i) => i + 1 + ': ' + x.name).join('\n');
+  if (!source) return false;
+  const foes = order().filter((x) => x.key !== source.tgt && hxBlightTarget(x.key));
+  if (!foes.length) {
+    bannerToast('Übertragung', 'Es gibt keinen weiteren lebenden Gegner.');
+    return false;
+  }
   const l = c.lv('hxblight'),
-    r = c.res.find((x) => x.k === 'hxb_spread'),
-    u = r ? validResUsed(ch.play, r.k, r.max) : null,
-    second = l >= 20 || (u !== null && u < r.max);
-  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
-    'SL: Wähle ' +
-      (second ? 'ein oder zwei verschiedene Ziele (Nummern durch Komma getrennt)' : 'ein neues Ziel (Nummer)') +
-      ' in Reichweite von ' +
-      partName(source.tgt) +
-      '.' +
-      (l >= 9 ? ' Für Versetzen: v vor einer Nummer, z. B. v1.' : '') +
-      '\n' +
-      list,
-    ''
+    max = hxBlightSpreadMax(ch, c),
+    m = l >= 6 && c.subOf('hxblight') === 'spread' ? '6' : l >= 9 ? '4,5' : '3',
+    o = (S.hxSpreadPend = { ...resolutionRef(ch), free, source: source.tgt, keys: foes.map((x) => x.key) });
+  orbPrompt(
+    '<div class="pr resolution-card sv-area"><b>Übertragung von ' +
+      esc(partName(source.tgt)) +
+      '</b><p>Wer steht höchstens ' +
+      m +
+      ' m daneben? ' +
+      (max > 1 ? (l >= 20 ? 'Höchstens zwei Ziele.' : 'Ein Ziel, ein zweites kostet eine Anwendung.') : 'Ein Ziel.') +
+      '</p><div class="sv-area-list">' +
+      foes.map((x, i) => areaPick('hxSpr' + i, x, foes.length === 1)).join('') +
+      '</div>' +
+      (hxBlightSpreadCan(l)
+        ? '<label class="chk"><input type="checkbox" id="hxSprMove"> Befall versetzen: ' +
+          esc(partName(source.tgt)) +
+          ' verliert ihn</label>'
+        : '') +
+      '<div class="chips end"><button class="btn ghost" data-act="hxSpreadGo" data-arg="x">Abbrechen</button><button class="btn" data-act="hxSpreadGo" data-arg="ok">Übertragen</button></div></div>',
+    { noRoll: true }
   );
-  if (input === null) return null;
-  let text = input.trim();
-  const move = l >= 9 && /^v\s*\d+$/i.test(text);
-  if (move) text = text.replace(/^v\s*/i, '');
-  if (!/^\d+(\s*,\s*\d+)?$/.test(text)) return null;
-  const keys = text.split(',').map((s) => candidates[Number(s.trim()) - 1]?.key);
-  if (keys.some((x) => !x) || new Set(keys).size !== keys.length || keys.length > (second ? 2 : 1)) return null;
+  resolutionStamp(o, 'hxSpreadGo');
+  return true;
+}
+function hxBlightSpreadMax(ch, c) {
+  const r = c.res.find((x) => x.k === 'hxb_spread'),
+    u = r ? validResUsed(ch.play, r.k, r.max) : null;
+  return c.lv('hxblight') >= 20 || (u !== null && u < r.max) ? 2 : 1;
+}
+function hxBlightSpreadPlan(ch, c, sourceKey, keys, move) {
+  const source = sourceKey && hxBlightOwn(sourceKey)[0],
+    l = c.lv('hxblight');
+  if (
+    !source ||
+    !keys.length ||
+    keys.length > hxBlightSpreadMax(ch, c) ||
+    new Set(keys).size !== keys.length ||
+    keys.some((k) => k === source.tgt || !hxBlightTarget(k)) ||
+    (move && (!hxBlightSpreadCan(l) || keys.length !== 1))
+  )
+    return null;
   const own = hxBlightOwn().filter((e) => !move || e.id !== source.id),
-    limit = step(2, [
-      [5, 3],
-      [11, 4],
-      [17, 5]
-    ])(l),
+    limit = hxBlightLimit(l),
     newCount = keys.filter((k) => !own.some((e) => e.tgt === k)).length,
     overflow = Math.max(0, own.length + newCount - limit),
     drop = own
@@ -514,12 +539,6 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
   if (
     drop.length !== overflow ||
     (overflow && !window.confirm('Befall-Limit: ' + drop.map((e) => partName(e.tgt)).join(', ') + ' beenden?'))
-  )
-    return null;
-  if (
-    !window.confirm(
-      'SL: Siehst du das befallene Ziel und die gewählten neuen Ziele?\nDas befallene Ziel höchstens 18 m von dir, die neuen Ziele lebende Feinde in Übertragungsreichweite.'
-    )
   )
     return null;
   return {
@@ -532,6 +551,8 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
 function hxBlightSpreadRun(ch, c, plan) {
   const combat = S.combat,
     die = HX_DIE(c.lv('hxblight'));
+  /* PO 27.12.: Übertragen gibt nur die Restdauer weiter, sonst hielte Hin- und Herübertragen den Befall endlos */
+  const rest = +hxBlightOwn(plan.source)[0]?.left || 1;
   let effects = (combat.effects || []).filter((e) => !plan.drop.includes(e.id));
   for (const key of plan.keys) {
     const old = effects.find((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key);
@@ -545,7 +566,7 @@ function hxBlightSpreadRun(ch, c, plan) {
       name: 'Befall (W' + die + ')',
       src: 'p:' + UID,
       tgt: key,
-      left: c.lv('hxblight') >= 20 ? 3 : 2,
+      left: Math.max(rest, +old?.left || 0),
       at: 'start',
       spell: 'hxblight-w' + die,
       t: Date.now(),
@@ -1106,7 +1127,7 @@ function effBadges(key, lead, remOnly) {
         (e.conc ? '<i>K</i>' : '') +
         esc(e.name) +
         (e.cond && ownKey(COND, e.cond) && e.cond !== e.name ? ' · ' + esc(COND[e.cond].name) : '') +
-        (e.left != null ? ' <b>' + esc(e.left) + '</b>' : '') +
+        (e.left != null && e.left < HX_CHRONIC - 20 ? ' <b>' + esc(e.left) + '</b>' : '') +
         '</button>'
     )
     .join('');

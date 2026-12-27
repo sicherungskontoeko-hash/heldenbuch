@@ -1160,6 +1160,7 @@ XA.npcAtk = (t, a) => {
   const rd = typeof mobRider === 'function' ? mobRider(x.mid, at[0]) : null;
   S.npcA = {
     fightId: S.combat?.id || '',
+    nid: x.id,
     name: x.name + ': ' + at[0],
     dmg: at[2],
     dtype: at[3],
@@ -1236,6 +1237,15 @@ function hitFlush() {
   S.hitQ = q;
   setTimeout(() => hitPrompt(h), 150);
 }
+/* Fluch der Schwäche auf diesem Angreifer: Würfel, den die App von seinem Schaden abzieht */
+function npcWeakDie(nid) {
+  const e =
+    nid &&
+    (S.combat?.effects || []).find(
+      (x) => x.tgt === 'n:' + nid && x.left > 0 && /^Fluch der Schwäche: −1W\d+/.test(String(x.name))
+    );
+  return e ? /W\d+/.exec(e.name)[0] : '';
+}
 XA.npcHit = () => {
   const o = S.npcA;
   if (!o?.name || o.nat === 1) return;
@@ -1263,7 +1273,20 @@ XA.npcHit = () => {
   }
   S.npcA = { tgt: o.tgt };
   orbPrompt('');
-  const amt = Number(S.log[0]?.total);
+  const groups = S.log[0]?.groups;
+  let amt = Number(S.log[0]?.total);
+  /* Audit 27.12.: Fluch der Schwäche stand beim Gegner, der volle Schaden ging trotzdem hinaus */
+  const weak = Number.isSafeInteger(amt) && npcWeakDie(o.nid);
+  if (weak) {
+    const w = rollExpr('1' + weak);
+    amt = Math.max(0, amt - w.total);
+    pushLog({
+      label: o.name + ': Fluch der Schwäche',
+      total: '−' + w.total,
+      detail: w.detail + ' · bleiben ' + amt + ' Schaden'
+    });
+    if (!amt) bannerToast('Fluch der Schwäche', 'Der Hieb verliert alle Wucht: kein Schaden.');
+  }
   if (!o.tgt && Number.isSafeInteger(amt) && amt > 0) {
     /* R4-02 (Grossrunde 7.12.): ohne Ziel nicht still verlieren */
     bannerToast(
@@ -1277,7 +1300,7 @@ XA.npcHit = () => {
   const h = {
     by: o.name,
     amount: amt,
-    dtype: dtypeParts(o.dtype, o.dmg, S.log[0]?.groups, amt),
+    dtype: dtypeParts(o.dtype, o.dmg, groups, amt),
     crit,
     atk: o.total,
     nat: o.nat,
@@ -1675,7 +1698,7 @@ function dmgReqNpc(h) {
 }
 /* Schaden ohne eigenen Angriffswurf: Die SL sah dazu den Wurf des letzten anderen Angriffs, oft «Verfehlt» */
 const NO_ATK =
-  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Aufbrechendes Geschwür|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle|Heimsuchung)/;
+  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Aufbrechendes Geschwür|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle|Heimsuchung|Geteiltes Leid|Aufflammende Rune)/;
 function dmgReqIncoming(p, r) {
   if (!isDM() || !r || !nvPlain(r.nq)) return;
   const q = r.nq;
@@ -1819,6 +1842,7 @@ function dmgReqAll(g) {
       return;
     }
   }
+  for (const { x, n } of hit) if (x.sv && x.svr?.save === 'fail') failRider(x.label, 'n:' + n.id, x.src);
   S.dmgQ = (S.dmgQ || []).filter((x) => !g.includes(x));
   g.forEach((x) => dmgDoneAdd(x.k));
   orbPrompt('');
@@ -2138,6 +2162,45 @@ function condReqGo(h, a, more) {
   setTimeout(() => dmgReqFlush(), 0);
   return true;
 }
+/* Audit 27.12. (k2): Befall zu Beginn des Gegnerzugs – der Hinweis bei der SL ist jetzt ein Knopf. Vorher hing der Schaden
+   daran, dass der Spieler seinen Knopf im Aktionsmenü fand, bevor die SL den Zug beendete. */
+XA.blightTick = () => {
+  const c = S.combat;
+  if (!isDM() || !onlineFight()) return;
+  const turn = c.round + ':' + c.turn,
+    e = hxBlightWinner(c.effects || [], c.turn, turn),
+    n = e && hxBlightTarget(c.turn);
+  if (!n || (c.effects || []).some((x) => hxBlightDie(x) && x.tgt === c.turn && x.hxPaidTurn === turn)) return;
+  const expr = hxBlightN(hxBlightDie(e)) + 'W' + hxBlightDie(e),
+    r = rollExpr(expr);
+  if (r.invalid) return;
+  if (
+    effSave({
+      effects: c.effects.map((x) =>
+        hxBlightDie(x) && x.tgt === e.tgt ? Object.assign({}, x, { hxPaidTurn: turn }) : x
+      )
+    }) === false
+  )
+    return;
+  pushLog({ label: 'Befall: ' + n.name, groups: r.groups, total: r.total, detail: r.detail + ' · nekrotisch' });
+  if (r.total > 0)
+    S.dmgQ = (S.dmgQ || []).concat([
+      {
+        id: n.id,
+        f: c.id,
+        a: r.total,
+        ty: 'Nekrotisch',
+        by: partName(e.src),
+        label: 'Befall',
+        t: Date.now(),
+        k: 'befall:' + turn,
+        src: e.src,
+        atk: null,
+        a20: false
+      }
+    ]);
+  dmgReqFlush();
+};
 XA.dmgReq = (t, a) => {
   const h = S.dmgPend;
   if (Date.now() < (S.dmgLock || 0)) return;
@@ -2188,12 +2251,20 @@ XA.dmgReq = (t, a) => {
     mastTakeBack(h);
     /* NT-66: kein Treffer, also auch kein Umwerfen */
     (S.dmgQ || [])
-      .filter((x) => x.c && x.label === 'Umwerfen' && x.src === h.src && x.id === h.id && Math.abs(x.t - h.t) < 5000)
+      .filter(
+        (x) =>
+          x.c &&
+          /^(Umwerfen|Druckpunkt|Jagdinstinkt|Fremde Glieder)$/.test(x.label) &&
+          x.src === h.src &&
+          x.id === h.id &&
+          Math.abs(x.t - h.t) < 5000
+      )
       .forEach((x) => {
         S.dmgQ = S.dmgQ.filter((y) => y !== x);
         dmgDoneAdd(x.k);
       });
-  } else if (h.sv && n && dmg > 0) failRider(h.label, 'n:' + n.id, h.src);
+  } else if (h.sv && n && dmg > 0 && (h.svr ? h.svr.save === 'fail' : a !== '0.5'))
+    failRider(h.label, 'n:' + n.id, h.src);
   S.dmgQ = (S.dmgQ || []).filter((x) => x !== h);
   dmgDoneAdd(h.k);
   orbPrompt('');
@@ -2209,7 +2280,10 @@ function mastTakeBack(h) {
         !(
           e.src === h.src &&
           e.tgt === 'n:' + h.id &&
-          /^(Geschwächt|Verlangsamt) \(/.test(String(e.name || '')) &&
+          (/^(Geschwächt|Verlangsamt) \(/.test(String(e.name || '')) ||
+            /* Audit 27.12.: auch der Befall dieses Treffers; ein schon laufender (ältere Kennung) bleibt */
+            (/^Befall \(/.test(String(e.name || '')) &&
+              Math.abs(parseInt(String(e.id).slice(1, 9), 36) - h.t) < 5000)) &&
           Math.abs(e.t - h.t) < 5000
         )
     );
@@ -2217,7 +2291,40 @@ function mastTakeBack(h) {
 }
 /* NT-51 (Nutzertest 24.12.): «Gehässiger Spott» – misslungener Rettungswurf heisst auch Nachteil auf den nächsten Angriff.
    Derselbe Eintrag wie bei «Schwächen», der nächste Angriff des Gegners verbraucht ihn. */
+/* Audit 27.12.: Schaden mit Rettungswurf, der bei Misserfolg auch festsetzt – der Zustand stand nur beim Spieler */
+const FAIL_COND = { Falle: 'tgt', Gravitationsfalle: 'end', 'Garten der Qualen': 'tgt' };
 function failRider(label, tgt, src) {
+  const bl = /^(?:Heimsuchung|Ansteckende Nähe) \(Befall (W\d+)(, 3 Züge)?\)$/.exec(String(label || ''));
+  if (bl && onlineFight() && typeof hxBlightTarget === 'function' && hxBlightTarget(tgt)) {
+    const spell = 'hxblight-' + bl[1].toLowerCase(),
+      all = S.combat.effects || [],
+      old = all.find((e) => e.spell === spell && e.src === src && e.tgt === tgt),
+      e = {
+        id: effUid(),
+        name: 'Befall (' + bl[1] + ')',
+        src,
+        tgt,
+        left: bl[2] ? 3 : 2,
+        at: 'start',
+        spell,
+        t: Date.now()
+      };
+    effSave({
+      effects: old ? all.map((x) => (x === old ? Object.assign({}, x, { left: e.left, t: e.t }) : x)) : all.concat([e])
+    });
+    return;
+  }
+  if (nvOwn(FAIL_COND, label) && onlineFight()) {
+    const n = tgtNpc(tgt);
+    if (n && n.hp !== 0)
+      condApply(
+        { label, tgt, conds: ['restrained'], dur: FAIL_COND[label], fx: '' },
+        n,
+        src,
+        condNames(['restrained'])
+      );
+    return;
+  }
   if (!/^Gehässiger Spott\b/.test(String(label || '')) || !onlineFight()) return;
   const name = 'Geschwächt (Nachteil auf nächsten Angriff)',
     l = S.combat.effects || [];

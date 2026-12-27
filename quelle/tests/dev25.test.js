@@ -22,7 +22,8 @@ await t('Temporäre TP werden zuerst abgezogen',()=>{let h=g25(),hp=h.play.hp;h.
 await t('Stufe 20 würfelt W10 und W6',()=>{let h=g25({level:20}),hp=h.play.hp;ask25(h);return go25(100)&&S.log.some(x=>x.label==='Abfangen'&&/1W10.*1W6/.test(x.detail))&&h.play.hp<hp});
 await t('Letzter Halt: verhindert 0 TP',()=>{let h=g25({level:15});h.play.hp=1;ask25(h);return go25(2)&&h.play.hp===1&&h.play.res.hxg_hold===1});
 await t('Letzter Halt: verbraucht, kein zweites Mal',()=>{let h=g25({level:15});h.play.hp=1;h.play.res.hxg_hold=1;ask25(h);return go25(2)&&h.play.hp===0&&h.play.res.hxg_hold===1});
-await t('Letzter Halt nicht bei anderem Schaden',()=>{let h=g25({level:15});h.play.hp=1;hpChange(h,'dmg',2);return h.play.hp===0&&!h.play.res.hxg_hold});
+/* PO 27.12. («alles einbauen»): gilt für jeden Schaden, nicht nur beim Abfangen */
+await t('Letzter Halt gilt bei jedem Schaden',()=>{let h=g25({level:15});h.play.hp=1;hpChange(h,'dmg',2);return h.play.hp===1&&h.play.res.hxg_hold===1});
 await t('Letzter Halt nicht bei sofortigem Tod',()=>{let h=g25({level:15});h.play.hp=1;hpChange(h,'dmg',derive(h,S.hb).hpMax+1,false,'hx_intercept');return h.play.dead&&!h.play.res.hxg_hold});
 await t('Letzter Halt ist keine freie manuelle Nutzung',()=>{let h=g25({level:15});return !turnOpts(derive(h,S.hb)).some(x=>x.id==='f:hx_use_hxg_hold')});
 await t('Rettender Zug ab Stufe 14',()=>{let h=g25({level:14,sub:'protector'}),hp=h.play.hp;ask25(h,true);return go25(null)&&h.play.res.hxg_save===1&&turnSt(h).r===1&&hp-h.play.hp===12});
