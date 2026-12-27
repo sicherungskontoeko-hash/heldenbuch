@@ -1581,6 +1581,7 @@ function hxMarkAsk(ch, k, what) {
   if (!tgtNpc(S.tgt))
     dmgTgtAsk(what + ': Wen markierst du?', (key) => {
       if (!key) return;
+      S.tgt = key;
       ch.play.hxMk = { ...ch.play.hxMk, [k]: key };
       commitChar(ch, false);
     });
@@ -8557,6 +8558,12 @@ function orbPrompt(html, options = {}) {
   orbPrompt.rev = (orbPrompt.rev || 0) + 1;
   const p = $('#prompt');
   if (!html) {
+    /* Audit 27.12.: Ein Gegenschlag (Schmerzensecho, Frostrune, Aufflammende Rune …) schloss die offene Schadensfrage, und der
+       Held verlor keine TP. Sie kommt jetzt zurück, sobald der Dialog frei ist. */
+    if (S.hitPend && !p.hidden) {
+      S.hitQ = [S.hitPend].concat(S.hitQ || []);
+      S.hitPend = null;
+    }
     if (openLive.size) setTimeout(openTrack, 0); /* abgeschlossene Auswertung nicht nach Neuladen zurückholen */
     p.hidden = true;
     p.innerHTML = '';
@@ -8737,6 +8744,7 @@ function healSnap(h) {
     allowSelf: h.allowSelf,
     pool: h.pool !== null,
     full: h.full,
+    toHalf: h.toHalf,
     cures: h.cures,
     conc: !!h.concRef,
     done: h.done,

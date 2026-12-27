@@ -1143,14 +1143,21 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('bw') >= 15,
     sub: '2 Blutladungen · SL bestätigt Auslöser',
     check: () =>
-      confirm('Blutbann: Wirkt eine Kreatur in 18 m gerade einen Zauber?') ? null : 'Auslöser nicht bestätigt.',
-    run: (ch, c) =>
+      slAtTable() || confirm('Blutbann: Wirkt eine Kreatur in 18 m gerade einen Zauber?')
+        ? null
+        : 'Auslöser nicht bestätigt.',
+    /* Audit 27.12.: Der Rettungswurf geht wie beim Einspruch des Bannrichters an die SL */
+    run: (ch, c) => {
+      const dc = 8 + c.pb + c.mod.con;
       tLog(
         'Blutbann',
         'Zaubernde Kreatur: KON-Rettungswurf SG ' +
-          (8 + c.pb + c.mod.con) +
+          dc +
           ', bei Misserfolg scheitert der Zauber. Zwei Blutladungen verbraucht.'
-      )
+      );
+      if (onlineFight())
+        saveCond({ label: 'Blutbann', ab: 'KON', dc, conds: [], fx: 'der Zauber scheitert', okFx: 'der Zauber wirkt' });
+    }
   },
   {
     id: 'fkmark',
@@ -5483,6 +5490,18 @@ function hxPulseTail(c, cid) {
       pushLog({ label: 'Lebensnetz', total: r.total, detail: r.detail + ' · je Kreatur', cid: ch.id });
       healPrompt(ch, Math.max(1, r.total), 'Lebensnetz', 6);
     }
+  });
+  /* Audit 27.12.: stand nur im Text, einen Knopf gab es nicht */
+  add({
+    id: 'bw_heart2',
+    n: 'Zweiter Herzschlag',
+    cost: 'f',
+    active: true,
+    res: 'bwherz2',
+    when: subAt('bw', 'life', 18),
+    check: hxBusy,
+    sub: 'Verbündeter in 18 m fällt auf 0 TP: Er hat stattdessen die Hälfte seines Maximums',
+    run: (ch) => healPrompt(ch, 999, 'Zweiter Herzschlag', false, { halfCap: true, allowSelf: false, toHalf: true })
   });
   add({
     id: 'ma_trap',

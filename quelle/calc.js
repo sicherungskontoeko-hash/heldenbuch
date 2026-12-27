@@ -682,7 +682,8 @@ function derive(ch, hb) {
       [17, 4]
     ])(ro.lvl);
     const sel = (v) => [...new Set(Array.isArray(v) ? v : [])].filter((k) => ro.use.includes(k)).slice(0, ro.limit);
-    ro.active = sel(Array.isArray(ch.play?.runeActive) ? ch.play.runeActive : ro.use);
+    /* Audit 27.12.: Ein frischer Held hat die geschenkte Rune seiner Tradition zuerst aktiv */
+    ro.active = sel(Array.isArray(ch.play?.runeActive) ? ch.play.runeActive : ro.granted.concat(ro.use));
     ro.plan = sel(Array.isArray(ch.play?.runePlan) ? ch.play.runePlan : ro.active);
     if (!Array.isArray(ch.play?.runeActive) && ro.use.length > ro.limit)
       warn.push(
@@ -700,7 +701,7 @@ function derive(ch, hb) {
       [15, 6]
     ])(mo.lvl);
     const sel = (v) => [...new Set(Array.isArray(v) ? v : [])].filter((k) => mo.use.includes(k)).slice(0, mo.limit);
-    mo.active = sel(Array.isArray(ch.play?.moduleActive) ? ch.play.moduleActive : mo.use);
+    mo.active = sel(Array.isArray(ch.play?.moduleActive) ? ch.play.moduleActive : mo.granted.concat(mo.use));
     mo.plan = sel(Array.isArray(ch.play?.modulePlan) ? ch.play.modulePlan : mo.active);
     if (!Array.isArray(ch.play?.moduleActive) && mo.use.length > mo.limit)
       warn.push(

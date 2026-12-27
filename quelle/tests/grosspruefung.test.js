@@ -939,6 +939,86 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.table = tisch;
     return (da && S.log.some((x) => x.to === 'sp' && /^Abfangen für Mira · \d+ verhindert/.test(x.detail || ''))) || [da, S.log.slice(0, 2)];
   });
+  await t('Gegenschlag bei offener Schadensfrage: die Frage kommt zurück, der Treffer geht nicht verloren', async () => {
+    const w = async (o, base, id) => {
+      const h = spieler(o, base);
+      S.combat.turn = 'n:a';
+      S.hitQ = [];
+      hitPrompt({ cid: h.id, amount: 7, by: 'Goblin a', atk: 18, total: 18, hid: id });
+      const offen = !!S.hitPend;
+      act(h, id);
+      for (let i = 0; i < 40 && !(S.hitPend && S.hitPend.amount === 7 && promptOpen()); i++) await new Promise((r) => setTimeout(r, 50));
+      const wieder = S.hitPend?.amount === 7 && /7/.test(document.getElementById('prompt').textContent);
+      const einmal = !(S.hitQ || []).length;
+      S.hitPend = null;
+      S.hitQ = [];
+      orbPrompt('');
+      return [offen, S.log.some((x) => x.nq), wieder, einmal].join('/');
+    };
+    const r = [
+      await w({ cls: 'rk', level: 5, opts: ['schutz'] }, { int: 16 }, 'rk_flare'),
+      await w({ cls: 'hxguard', level: 5, sp: 'hxgolem' }, { con: 16 }, 'nix')
+    ];
+    return (r[0] === 'true/true/true/true' && r[1] === 'true/false/true/true') || r;
+  });
+  await t('Waffenrune bei offenem Trefferfenster: der Treffer bleibt, die Rune wirkt nach dem Schaden', () => {
+    const w = (k) => {
+      const h = spieler({ cls: 'rk', level: 5, opts: [k], weapons: [{ w: 'longsword' }] }, { str: 16, int: 16 });
+      h.play.runeActive = [k];
+      angriff(h);
+      const vor = !!S.dp;
+      optUse(h, 'runes', k);
+      const da = !!S.dp;
+      mit(0.5, () => dmgRoll(h));
+      const sg = !!(S.sc || S.sv);
+      weiter();
+      if (S.sc) condToSl(S.sc, ['n:a']);
+      const q = S.log.filter((x) => x.nq).length;
+      S.applyPend = S.dp = S.sc = S.sv = S.tgtAsk = null;
+      orbPrompt('');
+      return [k, vor, da, sg, q].join('/');
+    };
+    const r = [w('bann'), w('donner')];
+    return r.join() === 'bann/true/true/true/2,donner/true/true/true/3' || r;
+  });
+  await t('Runenmeister: die geschenkte Rune der Tradition ist von Anfang an aktiv', () => {
+    const o = (runeActive) => {
+      const h = mk({ cls: 'rk', level: 5, sub: 'war', opts: ['schutz', 'frost', 'leben'] }, { int: 16 });
+      if (runeActive) h.play.runeActive = runeActive;
+      return derive(h, S.hb).optSets.find((x) => x.key === 'runes').active.join();
+    };
+    return (o() === 'glut,schutz' && o(['frost']) === 'frost') || [o(), o(['frost'])];
+  });
+  await t('Roter Faden ohne gewähltes Ziel: die erfragte Kreatur ist danach das gewählte Ziel', () => {
+    const h = spieler({ cls: 'bw', level: 5 }, { con: 16 }, '');
+    act(h, 'bwfaden');
+    const frage = !!S.tgtAsk;
+    [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].find((b) => /Goblin b/.test(b.textContent))?.click();
+    return (frage && S.tgt === 'n:b' && hxMarked(h, 'bw', 'n:b')) || [frage, S.tgt, opts(h)];
+  });
+  await t('Blutbann fragt mit SL nicht nach und schickt ihr den KON-Rettungswurf', () => {
+    const h = spieler({ cls: 'bw', level: 15 }, { con: 16 });
+    S.combat.turn = 'n:a';
+    let gefragt = 0;
+    const alt = window.confirm;
+    window.confirm = () => (gefragt++, true);
+    act(h, 'bwspell');
+    window.confirm = alt;
+    if (S.sc) condToSl(S.sc, ['n:a']);
+    const q = nqs()[0];
+    return (!gefragt && q?.[0] === 'Blutbann' && q[2] === 'KON') || [gefragt, q];
+  });
+  await t('Zweiter Herzschlag: hebt den Mitspieler auf die Hälfte seines Maximums, einmal je langer Rast', () => {
+    const h = spieler({ cls: 'bw', level: 18, sub: 'life' }, { con: 16 });
+    const tisch = S.table;
+    S.table = { sp: { char: 'Mira', hp: 0, hpMax: 41 }, [UID]: { char: h.name } };
+    act(h, 'bw_heart2');
+    const da = !!S.healPend;
+    XA.healGo(document.querySelector('#prompt [data-arg="u:sp"]'), 'u:sp');
+    S.table = tisch;
+    const e = S.log.find((x) => /Zweiter Herzschlag/.test(x.label));
+    return (da && e?.total === 20 && e.to === 'sp' && h.play.res.bwherz2 === 1 && !opts(mk({ cls: 'bw', level: 17, sub: 'life' })).includes('bw_heart2')) || [da, e, h.play.res];
+  });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {
       const m = mk({ cls: 'ran', level: 5 });

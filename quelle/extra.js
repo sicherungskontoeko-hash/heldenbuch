@@ -4735,6 +4735,17 @@ function curseGo(ch, c, o, it, k, gratis) {
     applyPrompt(S.tgt, n, 'Doppelfluch', '', go, null, 'Nekrotisch');
   else go();
 }
+/* Rune oder Modul mit Rettungswurf: Zustand oder Schaden wie bei Zaubern an die SL */
+function optFoe(ch, c, o, it, k, key, dice) {
+  const x = OPT_FOE[k],
+    sg = { runes: 'Runen-SG', modules: 'Geräte-SG', curses: 'Fluch-SG' }[key],
+    dc = (c.classDC.find((y) => y[0] === sg) || [0, 8 + c.pb + c.mod.int])[1];
+  if (x.conds) return saveCond({ label: it.name, cid: ch.id, dc, ...x });
+  /* Überdruck (Maschinist 9): einmal pro Zug INT zum Schaden eines Moduls */
+  const press = key === 'modules' && o.lvl >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
+  if (press) onceMark(ch, 'ma_press');
+  saveDmg({ label: it.name, expr: dice[0].expr + (press ? '+' + c.mod.int : ''), dc, ...x });
+}
 function optUse(ch, key, k, paid) {
   if (!ch || cur() !== ch || S.chars[ch.id] !== ch || outgoingResolutionOpen() || specialSpellLive()) return false;
   const c = derive(ch, S.hb);
@@ -4833,18 +4844,23 @@ function optUse(ch, key, k, paid) {
       renderDmgPrompt();
       bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt der Fluch.');
     } else go();
+  } else if (OPT_FOE[k]?.ab && onlineFight() && S.dp?.cid === ch.id && !S.dp.fumble && RUNES[k]?.[1] === 'Waffe') {
+    /* Audit 27.12.: Bann-, Donner- und Bindungsrune löschten das offene Trefferfenster samt Treffer. Sie warten wie Flüche. */
+    const d = S.dp,
+      vor = d.then,
+      i2 = i.dice.slice();
+    d.then = (tgt) => {
+      if (vor) vor(tgt);
+      if (tgt) S.tgt = tgt;
+      optFoe(ch, c, o, it, k, key, i2);
+    };
+    d.curse = (d.curse ? d.curse + ', ' : '') + it.name;
+    commitChar(ch, false);
+    renderDmgPrompt();
+    bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt die Rune.');
   } else if (OPT_FOE[k]?.ab && onlineFight()) {
-    const x = OPT_FOE[k],
-      sg = { runes: 'Runen-SG', modules: 'Geräte-SG', curses: 'Fluch-SG' }[key],
-      dc = (c.classDC.find((y) => y[0] === sg) || [0, 8 + c.pb + c.mod.int])[1];
     commitChar(ch);
-    if (x.conds) saveCond({ label: it.name, cid: ch.id, dc, ...x });
-    else {
-      /* Überdruck (Maschinist 9): einmal pro Zug INT zum Schaden eines Moduls */
-      const press = key === 'modules' && o.lvl >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
-      if (press) onceMark(ch, 'ma_press');
-      saveDmg({ label: it.name, expr: i.dice[0].expr + (press ? '+' + c.mod.int : ''), dc, ...x });
-    }
+    optFoe(ch, c, o, it, k, key, i.dice);
   } else if (OPT_FOE[k] && i.dice.length === 1 && typeof onlineFight === 'function' && onlineFight()) {
     /* NT-100 (Nutzertest 25.12.): Der Schaden stand nur im Verlauf – jetzt geht er wie jeder andere an die SL. Angreifer ist,
        wer am Zug ist; sonst das gewählte Ziel, sonst fragt die App. */

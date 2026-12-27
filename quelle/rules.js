@@ -3129,6 +3129,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     pool: options.pool ? amount : null,
     full: !!options.full,
     halfCap: !!options.halfCap,
+    toHalf: !!options.toHalf,
     cures: condKeys(options.cures)
   };
   const h = S.healPend;
@@ -3151,7 +3152,7 @@ function healPrompt(ch, amount, name, multi, options = {}) {
     '<div class="pr resolution-card"><b>' +
       esc(name) +
       ': ' +
-      (h.full ? 'vollständige Heilung' : amount + ' TP Heilung') +
+      (h.full ? 'vollständige Heilung' : h.toHalf ? 'halbes TP-Maximum' : amount + ' TP Heilung') +
       '</b>' +
       (h.pool !== null
         ? '<p>Verbleibender Pool: <b id="healPoolLeft">' +
@@ -3200,6 +3201,16 @@ function healPrompt(ch, amount, name, multi, options = {}) {
   resolutionStamp(S.healPend, 'healGo');
   if (typeof openSave === 'function') openSave('heal', healSnap(S.healPend));
 }
+/* Wie viele TP fehlen dem Ziel bis zur Hälfte seines Maximums? null, wenn seine TP unbekannt sind */
+function halfRoom(ch, a) {
+  const x =
+    a === 'me'
+      ? { hp: ch.play.hp ?? derive(ch, S.hb).hpMax, hpMax: derive(ch, S.hb).hpMax }
+      : a.startsWith('u:')
+        ? S.table[a.slice(2)]
+        : (S.combat?.npcs || []).find((n) => 'n:' + n.id === a);
+  return x && Number.isFinite(x.hp) && x.hpMax > 0 ? Math.max(0, Math.floor(x.hpMax / 2) - x.hp) : null;
+}
 XA.healGo = (t, a, p, ch) => {
   const h = S.healPend;
   if (!h || !resolutionButtonOK(t, h, 'healGo') || !resolutionLive('healPend', 'healGo')) return;
@@ -3225,19 +3236,25 @@ XA.healGo = (t, a, p, ch) => {
   }
   if (!ch) return;
   let amount = h.amount;
+  /* Zweiter Herzschlag: genau auf die Hälfte des Maximums */
+  if (h.toHalf) {
+    const room = halfRoom(ch, a);
+    if (!room) {
+      bannerToast(
+        'Nicht möglich',
+        room === 0 ? 'Dieses Ziel hat schon die Hälfte seiner TP.' : 'TP des Ziels unbekannt: am Tisch eintragen.'
+      );
+      return;
+    }
+    amount = room;
+  }
   if (h.pool !== null) {
     const raw = $('#healPoolAmount')?.value;
     amount = Number(raw);
     if (!raw || !Number.isSafeInteger(amount) || amount <= 0 || amount > h.pool) return;
     /* NT-82: «Bewahrung des Lebens» heilt höchstens bis zur Hälfte des Maximums */
     if (h.halfCap) {
-      const x =
-        a === 'me'
-          ? { hp: ch.play.hp ?? derive(ch, S.hb).hpMax, hpMax: derive(ch, S.hb).hpMax }
-          : a.startsWith('u:')
-            ? S.table[a.slice(2)]
-            : (S.combat?.npcs || []).find((n) => 'n:' + n.id === a);
-      const room = x && Number.isFinite(x.hp) && x.hpMax > 0 ? Math.max(0, Math.floor(x.hpMax / 2) - x.hp) : amount;
+      const room = halfRoom(ch, a) ?? amount;
       if (amount > room) {
         bannerToast(
           room ? 'Höchstens ' + room + ' TP' : 'Schon bei der Hälfte',

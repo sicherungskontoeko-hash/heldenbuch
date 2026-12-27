@@ -885,8 +885,8 @@ XA.hitShield = (t) => {
   const sh = shieldInfo(ch, c, h);
   if (!sh || !sh.blocks) return;
   const n0 = S.log.length;
-  orbPrompt('');
   S.hitPend = null;
+  orbPrompt('');
   castSpell(ch, 'shield', sh.pact || sh.lvl, sh.pact ? 'pact' : 'slot');
   if (S.log.length > n0 && /\+5 RK/.test(String(S.log[0].total))) {
     pushLog({
