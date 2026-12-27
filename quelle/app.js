@@ -9241,9 +9241,9 @@ function homeToggle() {
   return (
     '<div class="homeview"><span>Auswahl</span><div class="seg"><button class="' +
     (on ? '' : 'on') +
-    '" data-act="homeView" data-arg="0">Klassisch</button><button class="' +
+    '" data-act="homeView" data-arg="0">Standard</button><button class="' +
     (on ? 'on' : '') +
-    '" data-act="homeView" data-arg="1">+ Fablecrown ✦</button></div><small>' +
+    '" data-act="homeView" data-arg="1">Erweitert</button></div><small>' +
     (on ? 'mit eigenen Klassen und Völkern' : 'ohne die eigenen Klassen und Völker') +
     '</small></div>'
   );

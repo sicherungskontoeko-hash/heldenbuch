@@ -392,6 +392,7 @@ function tgtSelect(c) {
   );
 }
 function rangedAny(c) {
+  if (!c) return false; /* Zielwahl ohne Bogen */
   if ((c.attacks || []).some((a) => !a.melee || a.thrown)) return true;
   return !!(c.spell && c.spell.has) || (c.extraSpells || []).length > 0;
 }
