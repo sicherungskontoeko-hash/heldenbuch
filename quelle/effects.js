@@ -545,6 +545,8 @@ function hxBlightSpreadPlan(ch, c, sourceKey, keys, move) {
 function hxBlightSpreadRun(ch, c, plan) {
   const combat = S.combat,
     die = HX_DIE(c.lv('hxblight'));
+  /* PO 27.12.: Übertragen gibt nur die Restdauer weiter, sonst hielte Hin- und Herübertragen den Befall endlos */
+  const rest = +hxBlightOwn(plan.source)[0]?.left || 1;
   let effects = (combat.effects || []).filter((e) => !plan.drop.includes(e.id));
   for (const key of plan.keys) {
     const old = effects.find((e) => hxBlightDie(e) && e.src === 'p:' + UID && e.tgt === key);
@@ -558,7 +560,7 @@ function hxBlightSpreadRun(ch, c, plan) {
       name: 'Befall (W' + die + ')',
       src: 'p:' + UID,
       tgt: key,
-      left: c.lv('hxblight') >= 20 ? 3 : 2,
+      left: Math.max(rest, +old?.left || 0),
       at: 'start',
       spell: 'hxblight-w' + die,
       t: Date.now(),

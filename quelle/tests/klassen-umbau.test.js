@@ -250,8 +250,9 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Gedankenformer ---------- */
+  /* PO 27.12.: INT-Mod kommt ab Stufe 5 dazu (grosspruefung), darunter weiter ohne */
   await t('Nachhall: erst nach Gedankenimpuls, ein Impuls mit 1W10 ohne INT und ohne Zusatzeffekte', () => {
-    const h = mk({ cls: 'hxmind', level: 5, sub: 'kinetic' }, { int: 16 });
+    const h = mk({ cls: 'hxmind', level: 4, sub: 'kinetic' }, { int: 16 });
     act(h, 'hx_echo');
     const vor = !S.sa && !turnSt(h).b;
     act(h, 'hx_mind');

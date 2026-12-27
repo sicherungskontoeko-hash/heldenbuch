@@ -4425,6 +4425,7 @@ function doRest(ch, kind, silent, fromDialog) {
     });
     if (typeof myzelRest === 'function') myzelRest(ch, c);
   }
+  delete P.bwPay; /* Blutpreis-Zähler der Blutstillung (PO 27.12.) */
   if (ch === cur() && typeof vfxRest === 'function') vfxRest(kind);
   commitChar(ch);
   return true;

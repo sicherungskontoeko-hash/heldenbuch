@@ -1708,12 +1708,19 @@ function derive(ch, hb) {
     });
   if (lv('fk') >= 18 && subOf('fk') === 'shadow')
     xd.push({ k: 'fkend', label: 'Jagdende (markiertes Ziel schon von dir getroffen)', n: 2, s: die(lv('fk')) });
-  if (lv('bw') >= 2) xd.push({ k: 'bwfaden', label: 'Roter Faden', n: 1, s: die(lv('bw')), note: 'nekrotisch' });
+  if (lv('bw') >= 2)
+    xd.push({
+      k: 'bwfaden',
+      label: 'Roter Faden',
+      n: lv('bw') >= 10 && subOf('bw') === 'vein' ? 2 : 1,
+      s: die(lv('bw')),
+      note: 'nekrotisch'
+    });
   if (lv('bw') >= 3 && subOf('bw') === 'battle')
     xd.push({
       k: 'bwkrieg',
       label: 'Kriegsblut (1 Blutladung)',
-      n: 2,
+      n: lv('bw') >= 10 ? 3 : 2,
       s: die(lv('bw')),
       res: 'blood',
       note: 'nekrotisch'
@@ -1744,11 +1751,11 @@ function derive(ch, hb) {
       note: 'nekrotisch',
       ty: 'Nekrotisch'
     });
-  if (lv('ma') >= 11)
+  if (lv('ma') >= 5)
     xd.push({
       k: 'maover',
       label: 'Überladene Geschosse (Armbrust, Feuerwaffe, Schockhandschuh)',
-      n: 2,
+      n: lv('ma') >= 17 ? 3 : lv('ma') >= 11 ? 2 : 1,
       s: 6,
       note: 'Blitz',
       ty: 'Blitz'

@@ -465,9 +465,9 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       v = /Schattenschritt/.test(JSON.stringify(S.log[0]) + JSON.stringify(S.lastRoll) + pTxt());
     return (d.xd.includes('fkshade') && v && turnSt(h).hxShade === 2) || [d.xd, v, turnSt(h).hxShade];
   });
-  await t('Maschinist: Überladene Geschosse ab 11 nur mit Armbrust, Feuerwaffe oder Schockhandschuh vorgewählt', () => {
+  await t('Maschinist: Überladene Geschosse ab 5 (PO 27.12., vorher 11) nur mit Armbrust, Feuerwaffe oder Schockhandschuh vorgewählt', () => {
     const w = (id, level) => angriff(tisch({ cls: 'ma', level, sub: 'alch', weapons: [{ w: id }] }, { int: 16, dex: 14 })).xd.includes('maover');
-    const r = [w('lcrossbow', 11), w('longsword', 11), w('lcrossbow', 10)];
+    const r = [w('lcrossbow', 5), w('longsword', 11), w('lcrossbow', 4)];
     return r.join() === 'true,false,false' || r;
   });
   await t('Maschinist: Drohnen greifen mit Angriffswurf an, ab 10 zwei, nie mehr als vorhanden', () => {
@@ -648,6 +648,112 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       (JSON.stringify(k) === '["f:hx_form_pick"]' && eins && h.play.hxForms.join() === 'Klinge,Flügel' && turnSt(h).b === 1) ||
       [k, eins, h.play.hxForms, turnSt(h).b]
     );
+  });
+  /* ---------- PO 27.12.: Blutweber, Maschinist und Gedankenformer auf A, Schlupflöcher ---------- */
+  await t('Blutweber: Blutladungen 3/4/5/6, Kriegsblut ab 10 drei Würfel, Straffer Faden nur Aderkunde ab 10', () => {
+    const l = (n) => derive(mk({ cls: 'bw', level: n }), S.hb).res.find((x) => x.k === 'blood').max,
+      k = (level, sub, id) => xd({ cls: 'bw', level, sub }, id)?.n;
+    const r = [l(1), l(5), l(11), l(17), k(9, 'battle', 'bwkrieg'), k(10, 'battle', 'bwkrieg'), k(9, 'vein', 'bwfaden'), k(10, 'vein', 'bwfaden'), k(10, 'life', 'bwfaden')];
+    const h = mk({ cls: 'bw', level: 10, sub: 'vein' });
+    r.push(saFadenDie(h, { sid: 'blood-lance' }).die);
+    return r.join() === '3,4,5,6,2,3,1,2,1,2W8' || r;
+  });
+  await t('Blutrausch: ab 6 halbe, ab 10 volle temporäre TP des Blutpreises, vorher keine', () => {
+    const w = (level) => {
+      const h = spieler({ cls: 'bw', level, sub: 'battle' }, kon);
+      h.play.res.blood = 1;
+      act(h, 'bwprice');
+      return h.play.temp || 0;
+    };
+    const r = [w(5), w(6), w(10)];
+    return r.join() === '0,4,12' || r;
+  });
+  await t('Blutstillung: freie Ladungen heilen voll, mit Blutpreis bezahlte höchstens die geopferten TP, nach der Rast wieder voll', () => {
+    const h = mk({ cls: 'bw', level: 3, sub: 'life' }, { con: 18 });
+    h.play.localFight = false;
+    const heil = () => {
+      act(h, 'bwheal');
+      const n = S.healPend?.amount;
+      S.healPend = null;
+      orbPrompt('');
+      return n;
+    };
+    const preis = () => {
+      act(h, 'bwprice');
+      h.play.hp = derive(h, S.hb).hpMax;
+    };
+    const r = [];
+    mit(0.99, () => {
+      r.push(heil(), heil(), heil());
+      preis();
+      r.push(heil());
+      preis();
+      r.push(heil());
+      doRest(h, 'short', true, true);
+      r.push(heil());
+    });
+    return r.join() === '20,20,20,5,5,20' || r;
+  });
+  await t('Blutstillung: eine für anderes bezahlte Ladung deckelt eine freie Heilung nicht', () => {
+    const h = mk({ cls: 'bw', level: 3, sub: 'life' }, { con: 18 });
+    h.play.localFight = false;
+    act(h, 'bwfaden');
+    orbPrompt('');
+    act(h, 'bwprice');
+    h.play.hp = derive(h, S.hb).hpMax;
+    S.healPend = S.tgtAsk = null;
+    let n;
+    mit(0.99, () => {
+      act(h, 'bwheal');
+      n = S.healPend?.amount;
+    });
+    return n === 20 || [n, h.play.bwPay, h.play.res];
+  });
+  await t('Maschinist: Kampfstil ab 2, Überladene Geschosse 1/2/3W6, Falle nennt die Obergrenze', () => {
+    const s = (l) => derive(mk({ cls: 'ma', level: l }), S.hb).styleN,
+      o = (l) => xd({ cls: 'ma', level: l }, 'maover')?.n;
+    const h = tisch({ cls: 'ma', level: 5, sub: 'field' }, { int: 16 }),
+      f = opt(h, 'ma_trap').sub;
+    const r = [s(1), s(2), o(4), o(5), o(11), o(17), /höchstens 3 gelegt/.test(typeof f === 'function' ? f(derive(h, S.hb)) : f)];
+    return r.join() === '0,1,,1,2,3,true' || r;
+  });
+  await t('Gedankenformer: Nachhall ab 5 mit INT-Mod', () => {
+    const w = (level) => {
+      const h = mk({ cls: 'hxmind', level }, { int: 16 });
+      act(h, 'hx_mind');
+      S.sa = null;
+      orbPrompt('');
+      act(h, 'hx_echo');
+      return S.sa?.expr;
+    };
+    const r = [w(4), w(5)];
+    return r.join() === '1W10,1W10+3' || r;
+  });
+  await t('Fernkraft ab 10: Telekinetischer Stoss 12 m und liegend, geht so an die SL; andere Schulen 6 m', () => {
+    const w = (level, sub) => {
+      const h = spieler({ cls: 'hxmind', level, sub }, { int: 16 });
+      const o = { sid: 'hx_mind', phase: 'result', tgt: 'n:a' };
+      const x = hxMindHitChoices(h, o).find((y) => y.id === 'tele');
+      if (!x) return 'fehlt';
+      S.log = [];
+      hxMindSend(h, o, [x]);
+      const q = S.log.find((y) => y.nq)?.nq;
+      return [/12 m/.test(x.text), !!q?.c?.l?.includes('prone')].join('/');
+    };
+    const r = [w(9, 'kinetic'), w(10, 'kinetic'), w(10, 'dominion')];
+    return r.join() === 'false/false,true/true,false/false' || r;
+  });
+  await t('Übertragung gibt nur die Restdauer weiter, ein längerer Befall des Ziels bleibt', () => {
+    const w = (von, zu) => {
+      const h = spieler({ cls: 'hxblight', level: 5 }, kon),
+        bef = (id, tgt, left) => ({ id, name: 'Befall (W6)', src: 'p:' + UID, tgt, left, at: 'start', spell: 'hxblight-w6', t: 1 });
+      S.combat.effects = [bef('e1', 'n:a', von)].concat(zu ? [bef('e2', 'n:b', zu)] : []);
+      const c = derive(h, S.hb);
+      hxBlightSpreadRun(h, c, hxBlightSpreadPlan(h, c, 'n:a', ['n:b'], false));
+      return S.combat.effects.find((e) => e.tgt === 'n:b')?.left;
+    };
+    const r = [w(2), w(1), w(1, 2)];
+    return r.join() === '2,1,2' || r;
   });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {

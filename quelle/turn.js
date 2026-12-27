@@ -206,12 +206,12 @@ const tSave = (expr, label, ab, dc, half, type, areaMax) =>
   typeof saveDmg === 'function'
     ? saveDmg({ label, expr, ab, dc, half, type: type || '', areaMax })
     : tRoll(expr, label + ' (' + ab + '-RW SG ' + dc + (half ? ' halbiert' : '') + ')');
-function tHealSelf(ch, c, expr, label, temp, minimum = 0) {
+function tHealSelf(ch, c, expr, label, temp, minimum = 0, cap = Infinity) {
   if (!ch || S.chars[ch.id] !== ch || ch.play.dead) return false;
   const r = rollExpr(expr);
   if (r.invalid) return false;
   const P = ch.play;
-  const n = Math.max(minimum, r.total);
+  const n = Math.min(cap, Math.max(minimum, r.total));
   const before = temp ? P.temp || 0 : (P.hp ?? c.hpMax);
   if (n > 0 && !hpChange(ch, temp ? 'temp' : 'heal', n)) return false;
   pushLog({
@@ -219,6 +219,7 @@ function tHealSelf(ch, c, expr, label, temp, minimum = 0) {
     total: n,
     detail:
       r.detail +
+      (n < r.total ? ' · Blutpreis: höchstens ' + cap : '') +
       (temp ? ' · temporäre TP jetzt ' + (P.temp || 0) : ' · TP jetzt ' + (P.hp ?? c.hpMax) + '/' + c.hpMax) +
       ' · tatsächlich +' +
       Math.max(0, (temp ? P.temp || 0 : (P.hp ?? c.hpMax)) - before),
@@ -254,6 +255,28 @@ const maDie = (c) =>
   ])(c.lv('mon'));
 
 const bwPrice = (c) => (c.lv('bw') >= 13 ? Math.ceil(c.lv('bw') / 2) : c.lv('bw') + 2);
+/* Roter Faden: Aderkunde ab 10 zwei Blutwürfel (PO 27.12.) */
+const bwThreadN = (c) => (c.lv('bw') >= 10 && c.subOf('bw') === 'vein' ? 2 : 1);
+/* PO 27.12.: Mit Blutpreis bezahlte Blutstillung heilt höchstens die geopferten TP (sonst Endlosheilung). Gezählt wird je Rast
+   (play.bwPay: n Blutpreise, r freie, c gedeckelte Heilungen); bezahlte Ladungen gelten zuerst als für anderes verbraucht. */
+function bwHealCap(ch, c, preview) {
+  const P = ch.play,
+    p = P.bwPay || { n: 0, r: 0, c: 0 },
+    max = c.res.find((x) => x.k === 'blood')?.max || 0;
+  if (!p.n && !preview) {
+    P.bwPay = { ...p, r: p.r + 1 };
+    return Infinity;
+  }
+  const other = (+P.res?.blood || 0) + p.n - (preview ? 0 : 1) - p.r - p.c,
+    viaPrice = Math.max(0, Math.min(other, p.n - p.c)),
+    free = max - p.r - (other - viaPrice) > 0;
+  if (!preview) P.bwPay = free ? { ...p, r: p.r + 1 } : { ...p, c: p.c + 1 };
+  return free ? Infinity : bwPrice(c);
+}
+const bwHealSub = (c) =>
+  bwHealExpr(c) +
+  ' TP' +
+  (bwHealCap(c.char, c, true) < Infinity ? ', mit Blutpreis bezahlt höchstens ' + bwPrice(c) : '');
 const FEAT_ACTIONS = [
   /* Barbar */
   {
@@ -1002,10 +1025,11 @@ const FEAT_ACTIONS = [
         n = bwPrice(c);
       P.hp = (P.hp ?? c.hpMax) - n;
       P.res.blood = Math.max(0, (+P.res.blood || 0) - 1);
+      P.bwPay = { r: 0, c: 0, ...P.bwPay, n: (P.bwPay?.n || 0) + 1 };
       onceMark(ch, 'bw_price');
       const rit = (c.optSets || []).find((o) => o.cls === 'bw'),
         tmp = Math.max(
-          c.lv('bw') >= 10 && c.subOf('bw') === 'battle' ? n : 0,
+          c.lv('bw') >= 6 && c.subOf('bw') === 'battle' ? (c.lv('bw') >= 10 ? n : Math.floor(n / 2)) : 0,
           (rit?.use || []).includes('gerinnung') ? c.pb + c.mod.con : 0
         );
       if (tmp > 0) P.temp = Math.max(+P.temp || 0, tmp);
@@ -1018,15 +1042,19 @@ const FEAT_ACTIONS = [
     cost: 'b',
     res: 'blood',
     when: (c) => c.lv('bw'),
-    sub: (c) => bwHealExpr(c) + ' TP · ' + (c.lv('bw') >= 3 && c.subOf('bw') === 'life' ? '9 m' : 'Berührung'),
+    sub: (c) => bwHealSub(c) + ' · ' + (c.lv('bw') >= 3 && c.subOf('bw') === 'life' ? '9 m' : 'Berührung'),
     run: (ch, c) => {
       const r = rollExpr(bwHealExpr(c));
       if (r.invalid) return;
-      const n = Math.max(0, r.total);
+      const cap = bwHealCap(ch, c),
+        n = Math.min(cap, Math.max(0, r.total));
       pushLog({
         label: 'Blutstillung (Verbündeter)',
         total: n,
-        detail: r.detail + ' · Reichweite und Ziel durch SL bestätigen.',
+        detail:
+          r.detail +
+          (n < r.total ? ' · Blutpreis: höchstens ' + cap : '') +
+          ' · Reichweite und Ziel durch SL bestätigen.',
         cid: ch.id
       });
       healPrompt(ch, n, 'Blutstillung', false, { allowSelf: false });
@@ -1040,8 +1068,8 @@ const FEAT_ACTIONS = [
     extraRes: 'bwself',
     extraN: 1,
     when: (c) => c.lv('bw'),
-    sub: (c) => bwHealExpr(c) + ' TP · 1× pro kurzer Rast',
-    run: (ch, c) => tHealSelf(ch, c, bwHealExpr(c), 'Blutstillung (selbst)')
+    sub: (c) => bwHealSub(c) + ' · 1× pro kurzer Rast',
+    run: (ch, c) => tHealSelf(ch, c, bwHealExpr(c), 'Blutstillung (selbst)', false, 0, bwHealCap(ch, c))
   },
   {
     id: 'bwfaden',
@@ -1053,7 +1081,10 @@ const FEAT_ACTIONS = [
       hxMarkAsk(ch, 'bw', 'Roter Faden');
       tLog(
         'Roter Faden',
-        'Kreatur in 18 m markiert: +1' + RW_DIE(c.lv('bw')) + ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
+        'Kreatur in 18 m markiert: +' +
+          bwThreadN(c) +
+          RW_DIE(c.lv('bw')) +
+          ' nekrotisch einmal pro Zug (im Trefferdialog wählbar).'
       );
     }
   },
@@ -3777,7 +3808,8 @@ function hxPulseTail(c, cid) {
     const head = 'Einmal pro Magieaktion bei einem Treffer wählbar: ';
     const psi =
       l >= 2
-        ? ' Psionikpunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis 6 m)' +
+        ? ' Psionikpunkte: Telekinetischer Stoss (1, statt Gedankenstoss, bis ' +
+          (sub === 'kinetic' && l >= 10 ? '12 m, wirft um)' : '6 m)') +
           (l >= 5 ? ', Mentale Fessel (1)' : '') +
           (l >= 9 ? ', Gedankenbruch (2)' : '') +
           '; höchstens eine pro Zug.'
@@ -3982,14 +4014,18 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     when: (c) => c.lv('hxmind') >= 2,
     check: echoNo,
-    sub: (c) => 'Nach Gedankenimpuls · 1W10 · ' + (c.lv('hxmind') >= 9 ? '27 m' : '18 m'),
+    sub: (c) =>
+      'Nach Gedankenimpuls · 1W10' +
+      (c.lv('hxmind') >= 5 ? ' ' + sgn(c.mod.int) : '') +
+      ' · ' +
+      (c.lv('hxmind') >= 9 ? '27 m' : '18 m'),
     run: (ch, c) => {
       const dmg = onceUsed(ch, 'hx_mind_e') ? 'Energie' : 'Psychisch';
       spellAttack(
         ch,
         { name: 'Nachhall', id: 'hx_mind_echo' },
         1,
-        hxPulseDie(c, 'hxmind'),
+        hxPulseDie(c, 'hxmind') + (c.lv('hxmind') >= 5 ? sgn(c.mod.int).replace('−', '-') : ''),
         '',
         dmg,
         c.pb + c.mod.int + (+ch.misc.atk || 0),
@@ -5353,7 +5389,9 @@ function hxPulseTail(c, cid) {
       sgOf(c, 'Geräte-SG') +
       ' · 2W10+' +
       (c.lv('ma') + (c.lv('ma') >= 9 && !onceUsed(c.char, 'ma_press') ? Math.max(0, c.mod.int) : 0)) +
-      ' Stich, festgesetzt',
+      ' Stich, festgesetzt · höchstens ' +
+      c.pb +
+      ' gelegt',
     run: (ch, c) => {
       onceMark(ch, 'ma_trap');
       trapGo(ch, c);

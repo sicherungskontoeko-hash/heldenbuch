@@ -1637,7 +1637,7 @@ function hxJudgePick(ch, c, a, d) {
   )
     d.hxBlight = true;
 }
-/* Überladene Geschosse (Maschinist 11) */
+/* Überladene Geschosse (Maschinist ab 5) */
 const hxOverloadOK = (a) =>
   /armbrust|pistole|muskete|schockhandschuh/i.test(String(a.name || '') + ' ' + (a.wid || ''));
 /* Letzter Widerstand (Vollstrecker 15): Fehlschlag gegen ein angeschlagenes Ziel zählt als Treffer, kein kritischer */
@@ -2783,7 +2783,12 @@ function hxMindHitChoices(ch, o) {
       add(
         'tele',
         'Telekinetischer Stoss (1 Psionikpunkt)',
-        'Ziel höchstens gross; STÄ-RW SG ' + dc + '; bei Misserfolg bis 6 m wegstossen (keine Hindernisse).',
+        'Ziel höchstens gross; STÄ-RW SG ' +
+          dc +
+          '; bei Misserfolg ' +
+          (sub === 'kinetic' && l >= 10
+            ? 'bis 12 m wegschleudern und liegend.'
+            : 'bis 6 m wegstossen (keine Hindernisse).'),
         1
       );
     if (l >= 5 && u + 1 <= r.max)
@@ -2876,7 +2881,7 @@ function hxMindSend(ch, o, xs) {
       label: x.n.replace(/ \(.*$/, ''),
       ab: move || 'WEI',
       dc: 8 + c.pb + c.mod.int,
-      conds: [],
+      conds: x.id === 'tele' && c.lv('hxmind') >= 10 && c.subOf('hxmind') === 'kinetic' ? ['prone'] : [],
       tgt: o.tgt,
       ...(move ? {} : { dur: 'next' }),
       fx: move
@@ -2985,7 +2990,7 @@ function saFadenDie(ch, o) {
   const c = ch && derive(ch, S.hb);
   if (!c) return null;
   if (o.sid === 'blood-lance' && c.lv('bw') >= 2 && !onceUsed(ch, 'xd_bwfaden'))
-    return { die: '1' + RW_DIE(c.lv('bw')), n: 'Roter Faden', q: 'Ziel ist markiert', ty: 'Nekrotisch' };
+    return { die: bwThreadN(c) + RW_DIE(c.lv('bw')), n: 'Roter Faden', q: 'Ziel ist markiert', ty: 'Nekrotisch' };
   const l = c.lv('hxthread');
   if (saThreadAct(o) && l >= 3 && c.subOf('hxthread') === 'marionette' && o.origin === 'carrier' && !o.puppe)
     return {
