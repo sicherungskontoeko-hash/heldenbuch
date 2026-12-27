@@ -846,6 +846,7 @@ function rollState(kind, ch = cur()) {
       adv.push('Überladung');
     if (k.type === 'attack' && !offTurn() && turnSt(ch).hxNight) adv.push('Nachtjäger');
     if (k.type === 'attack' && !offTurn() && turnSt(ch).hxShade === 1) adv.push('Schattenschritt');
+    if (k.type === 'attack' && k.skill !== 'melee' && turnSt(ch).maOptik) adv.push('Zieloptik');
     if (k.type === 'attack' && !offTurn() && fx.hxFace && (fx.hxFace === true || fx.hxFace === S.tgt))
       adv.push('Vertrautes Gesicht');
     /* RK-04: nur Zauber des Zauberers; ohne bekannten Zauber gilt es, wenn die Klasse allein ist */
@@ -1082,6 +1083,7 @@ function d20(mod, label, opts = {}) {
   if (!opts.preview && ch && st.adv.includes('Überladung')) delete turnSt(ch).runeOver;
   if (!opts.preview && ch && st.adv.includes('Nachtjäger')) delete turnSt(ch).hxNight;
   if (!opts.preview && ch && st.adv.includes('Schattenschritt')) turnSt(ch).hxShade = 2;
+  if (!opts.preview && ch && st.adv.includes('Zieloptik')) delete turnSt(ch).maOptik;
   /* Mimik ab 18 (Unlesbare Gestalt): Vorteil auf alle Angriffe gegen diese Kreatur, nicht nur auf den nächsten */
   if (!opts.preview && ch && st.adv.includes('Vertrautes Gesicht') && derive(ch, S.hb).lv('hxform') < 18)
     fxSet(ch.play, 'hxFace', false);
@@ -2305,6 +2307,22 @@ function dmgRoll(ch) {
         }
       : masteryHit(ch, c, a, d);
   if (d.hxStop) smiteNote += ' · Kein Vorbeikommen: Bewegungsrate des Ziels 0 bis zum Ende dieses Zuges';
+  /* Audit 27.12.: Hunger der Klinge stand nur im Text */
+  if (
+    c.lv('fk') >= 6 &&
+    c.subOf('fk') === 'blade' &&
+    a.melee &&
+    a.idx !== undefined &&
+    c.mod.cha > 0 &&
+    (hxMarked(ch, 'fk', d.tgt) || (d.xd || []).includes('fkmark')) &&
+    !onceUsed(ch, 'fk_hunger')
+  ) {
+    onceMark(ch, 'fk_hunger');
+    if (c.mod.cha > (+ch.play.temp || 0)) {
+      ch.play.temp = c.mod.cha;
+      smiteNote += ' · Hunger der Klinge: ' + c.mod.cha + ' temporäre TP';
+    }
+  }
   if (late) smiteNote += ' · Vorheriger Zug – zeitgebundene Folgefähigkeiten durch SL prüfen.';
   pushLog({
     label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''),
@@ -2340,6 +2358,12 @@ function dmgRoll(ch) {
   } else if (split) sendType = '';
   if (fastEligible) ch.play.hxFast.ready = false;
   hxHitAdd(ch, c, a, d.tgt);
+  if (d.tgt) turnSt(ch).hxLast = d.tgt;
+  if (d.hxStop && d.tgt) {
+    /* Audit 27.12.: Die SL sah nichts davon */
+    S.tgt = d.tgt;
+    if (typeof foeNote === 'function') foeNote(ch, 'Kein Vorbeikommen: Bewegungsrate 0 bis zum Ende dieses Zuges');
+  }
   S.dp = null;
   commit();
   const follow =

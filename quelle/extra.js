@@ -4501,6 +4501,9 @@ function optDice(key, text, c, lvl) {
   }
   return out.slice(0, 2);
 }
+/* Meisterklinge (Fluchklinge 18): ein kritischer Treffer löst zusätzlich einen Fluch aus, auch wenn im Zug schon einer lief */
+const fkCritCurse = (ch, c) =>
+  c.lv('fk') >= 18 && c.subOf('fk') === 'blade' && S.dp?.cid === ch.id && !!S.dp.crit && !onceUsed(ch, 'fkcrit');
 /* Aktionsliste und Ausführung teilen sich dieselbe Kostenprüfung. */
 function optActive(o) {
   return ['runes', 'modules'].includes(o.key) ? o.active : o.use || o.chosen;
@@ -4553,6 +4556,7 @@ function optInfo(ch, c, o, it) {
   if (
     key === 'curses' &&
     k !== 'vergeltung' &&
+    !fkCritCurse(ch, c) &&
     (onceUsed(ch, 'fkcurse') || (onceUsed(ch, 'xd_fkmark') && !(c.lv('fk') >= 3 && c.subOf('fk') === 'judge')))
   )
     empty = true;
@@ -4707,7 +4711,7 @@ function foeNote(ch, name, left = 1) {
 }
 /* Wirkung eines Fluchs: ab 11 zuerst der Fluchwürfel (Doppelfluch), dann Rettungswurf an die SL oder Hinweis beim Gegner.
    Beim Bannrichter ersetzt der Fluch die Marke nicht, dort gibt es keinen Ausgleichswürfel. */
-function curseGo(ch, c, o, it, k) {
+function curseGo(ch, c, o, it, k, gratis) {
   const x = OPT_FOE[k],
     die = RW_DIE(o.lvl),
     note = {
@@ -4716,12 +4720,15 @@ function curseGo(ch, c, o, it, k) {
       verwundbar: 'Fluch der Verwundbarkeit: nächster Angriff eines Verbündeten mit Vorteil'
     }[k],
     go = () => {
+      if (o.lvl >= 3 && c.subOf('fk') === 'dornen')
+        foeNote(ch, 'Widerhaken: kommt nicht weiter als 3 m von ' + ch.name + ' weg');
       if (x?.ab && onlineFight()) {
         const dc = (c.classDC.find((y) => y[0] === 'Fluch-SG') || [0, 8 + c.pb + c.mod.int])[1];
         saveCond({ label: it.name, cid: ch.id, dc, ...x });
       } else if (note) foeNote(ch, note);
     };
-  if (o.lvl < 11 || (c.subOf('fk') === 'judge' && !onceUsed(ch, 'xd_fkmark'))) return go();
+  /* Audit 27.12.: Im Trefferfenster bekam der Bannrichter den Würfel zusätzlich zur vollen Marke, ausserhalb nicht */
+  if (o.lvl < 11 || gratis || c.subOf('fk') === 'judge') return go();
   rollDmg('1' + die, 'Doppelfluch: nekrotisch');
   const n = Number(S.log[0]?.total) || 0;
   if (n > 0 && onlineFight() && S.tgt && slFoes().some((y) => y.key === S.tgt))
@@ -4754,7 +4761,9 @@ function optUse(ch, key, k, paid) {
     P.runeUse = Object.assign({}, P.runeUse);
     P.runeUse[k] = Number(P.runeUse[k] ?? 0) + 1;
   }
-  if (key === 'curses' && k !== 'vergeltung') {
+  const gratis = key === 'curses' && k !== 'vergeltung' && fkCritCurse(ch, c);
+  if (gratis) onceMark(ch, 'fkcrit');
+  else if (key === 'curses' && k !== 'vergeltung') {
     onceMark(ch, 'fkcurse');
     /* Bannrichter (PO 26.12.): Der Fluch ersetzt den Fluchschaden nicht */
     if (!(o.lvl >= 3 && c.subOf('fk') === 'judge')) onceMark(ch, 'xd_fkmark');
@@ -4790,6 +4799,7 @@ function optUse(ch, key, k, paid) {
   else if (key === 'modules' && k === 'kern') fxSet(P, 'maCore', true);
   else if (key === 'modules' && k === 'schild') fxSet(P, 'maShield', true);
   else if (key === 'modules' && k === 'impuls') turnSt(ch).maImpulse = true;
+  else if (key === 'modules' && k === 'optik') turnSt(ch).maOptik = true;
   else if (key === 'modules' && k === 'rakete') fxSet(P, 'maRocket', true);
   else if (key === 'runes' && k === 'titan') fxSet(P, 'rktitan', true);
   else if (key === 'modules' && k === 'daempfer') {
@@ -4807,17 +4817,19 @@ function optUse(ch, key, k, paid) {
     /* NT-106: Die Zelle nimmt nur die Reaktion; der Blitzschaden steckt im waffenlosen Schlag selbst */
   } else if (key === 'curses' && k !== 'vergeltung') {
     commitChar(ch);
-    const go = () => curseGo(ch, c, o, it, k);
+    const go = () => curseGo(ch, c, o, it, k, gratis);
     /* Audit 27.12. (k5, hoch): Ein Fluch gehört zum Treffer. Lag das Trefferfenster offen, überschrieb der Rettungswurf es,
        und der ganze Treffer war weg. Der Fluch wartet jetzt, bis der Schaden gewürfelt ist. */
     const d = S.dp;
     if (d && d.cid === ch.id && !d.fumble) {
+      const vor = d.then;
       d.then = (tgt) => {
+        if (vor) vor(tgt);
         if (tgt) S.tgt = tgt;
         go();
       };
-      d.curse = it.name;
-      d.xd = (d.xd || []).filter((x) => x !== 'fkmark' || (o.lvl >= 3 && c.subOf('fk') === 'judge'));
+      d.curse = (d.curse ? d.curse + ', ' : '') + it.name;
+      d.xd = (d.xd || []).filter((x) => x !== 'fkmark' || gratis || (o.lvl >= 3 && c.subOf('fk') === 'judge'));
       renderDmgPrompt();
       bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt der Fluch.');
     } else go();

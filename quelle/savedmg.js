@@ -309,7 +309,9 @@ function saveFailEffect(o, key) {
 function dmgTgtAsk(title, cb, opt = {}) {
   const ch = cur();
   if (!ch || !onlineFight() || outgoingResolutionOpen()) return false;
-  const foes = order().filter((x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0) && x.key !== opt.not);
+  const foes = order().filter(
+    (x) => x.npc && !x.ally && !(x.hpMax && +x.hp <= 0) && ![].concat(opt.not || []).includes(x.key)
+  );
   if (!foes.length) return false;
   /* gewürfelter Schaden darf wie bei Waffen auch nach einem Zugwechsel noch zugeteilt werden (GK05-T08) */
   const o = (S.tgtAsk = {

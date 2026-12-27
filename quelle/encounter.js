@@ -1237,6 +1237,15 @@ function hitFlush() {
   S.hitQ = q;
   setTimeout(() => hitPrompt(h), 150);
 }
+/* Fluch der Schwäche auf diesem Angreifer: Würfel, den die App von seinem Schaden abzieht */
+function npcWeakDie(nid) {
+  const e =
+    nid &&
+    (S.combat?.effects || []).find(
+      (x) => x.tgt === 'n:' + nid && x.left > 0 && /^Fluch der Schwäche: −1W\d+/.test(String(x.name))
+    );
+  return e ? /W\d+/.exec(e.name)[0] : '';
+}
 XA.npcHit = () => {
   const o = S.npcA;
   if (!o?.name || o.nat === 1) return;
@@ -1264,7 +1273,20 @@ XA.npcHit = () => {
   }
   S.npcA = { tgt: o.tgt };
   orbPrompt('');
-  const amt = Number(S.log[0]?.total);
+  const groups = S.log[0]?.groups;
+  let amt = Number(S.log[0]?.total);
+  /* Audit 27.12.: Fluch der Schwäche stand beim Gegner, der volle Schaden ging trotzdem hinaus */
+  const weak = Number.isSafeInteger(amt) && npcWeakDie(o.nid);
+  if (weak) {
+    const w = rollExpr('1' + weak);
+    amt = Math.max(0, amt - w.total);
+    pushLog({
+      label: o.name + ': Fluch der Schwäche',
+      total: '−' + w.total,
+      detail: w.detail + ' · bleiben ' + amt + ' Schaden'
+    });
+    if (!amt) bannerToast('Fluch der Schwäche', 'Der Hieb verliert alle Wucht: kein Schaden.');
+  }
   if (!o.tgt && Number.isSafeInteger(amt) && amt > 0) {
     /* R4-02 (Grossrunde 7.12.): ohne Ziel nicht still verlieren */
     bannerToast(
@@ -1278,7 +1300,7 @@ XA.npcHit = () => {
   const h = {
     by: o.name,
     amount: amt,
-    dtype: dtypeParts(o.dtype, o.dmg, S.log[0]?.groups, amt),
+    dtype: dtypeParts(o.dtype, o.dmg, groups, amt),
     crit,
     atk: o.total,
     nat: o.nat,

@@ -352,7 +352,10 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       if (S.dp && S.dp.ui === undefined) renderDmgPrompt();
       if (!S.dp) return 'kein Angriff ' + level + how;
       mit(0.5, () => dmgRoll(h));
-      const r = S.log.some((x) => /Kein Vorbeikommen: Bewegungsrate des Ziels 0/.test(x.detail || ''));
+      const r =
+        S.log.some((x) => /Kein Vorbeikommen: Bewegungsrate des Ziels 0/.test(x.detail || '')) &&
+        /* Audit 27.12.: Die SL muss es beim Gegner sehen */
+        S.combat.effects.some((e) => /^Kein Vorbeikommen/.test(e.name) && e.tgt === 'n:a');
       S.applyPend = S.dp = S.tgtAsk = null;
       orbPrompt('');
       return r;
@@ -833,6 +836,108 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     };
     const r = [w(['glut']), w([])];
     return JSON.stringify(r) === '["Aufflammende Rune,a,8,Energie,0","fehlt"]' || r;
+  });
+  /* ---------- Grossaudit 27.12.: Text und Knopf ---------- */
+  await t('Fluchmarke ohne gewähltes Ziel fragt, wen sie trifft, und wählt den Würfel danach vor', () => {
+    const h = spieler({ cls: 'fk', level: 5 }, { cha: 16 }, '');
+    act(h, 'fkmark');
+    const frage = !!S.tgtAsk;
+    [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].find((b) => /Goblin b/.test(b.textContent))?.click();
+    return (frage && hxMarked(h, 'fk', 'n:b')) || [frage, h.play.hxMk];
+  });
+  await t('Schwäche lesen: das erfragte Ziel ist danach auch das gewählte Ziel', () => {
+    const h = spieler({ cls: 'hxexec', level: 5 }, { str: 16 }, '');
+    act(h, 'hx_read');
+    [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].find((b) => /Goblin b/.test(b.textContent))?.click();
+    return (S.tgt === 'n:b' && hxHits(h, 'n:b') === 1) || [S.tgt, h.play.hxHits];
+  });
+  await t('Nachsetzen nach einem kritischen Treffer: fragt nach einer anderen Kreatur', () => {
+    const h = spieler({ cls: 'hxexec', level: 5, sub: 'reaper', weapons: [{ w: 'longsword' }] }, { str: 16 });
+    turnSt(h).hxLast = 'n:a';
+    act(h, 'hx_reap');
+    const ziele = [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].map((b) => b.textContent);
+    return (!!S.tgtAsk && ziele.some((x) => /Goblin b/.test(x)) && !ziele.some((x) => /Goblin a/.test(x))) || ziele;
+  });
+  await t('Zieloptik: der nächste Fernkampfangriff hat Vorteil, ein Nahkampfangriff nicht, danach verbraucht', () => {
+    const h = spieler({ cls: 'ma', level: 5, opts: ['optik'], modules: ['optik'] }, { int: 16 });
+    turnSt(h).maOptik = true;
+    const w = (kind) => rollState(kind, h).adv.includes('Zieloptik');
+    const vor = [w('attack:int:ranged'), w('attack:dex'), w('attack:str:melee')];
+    d20(5, 'Schuss', { kind: 'attack:dex' });
+    return [...vor, w('attack:dex')].join() === 'true,true,false,false' || [vor, w('attack:dex'), turnSt(h).maOptik];
+  });
+  await t('Fluch der Schwäche: die App zieht den Fluchwürfel vom Schaden des Gegners ab', () => {
+    const w = (fluch) => {
+      slSeite();
+      S.combat.effects = fluch ? [{ id: 'w', name: 'Fluch der Schwäche: −1W8 auf seine Schadenswürfe', src: 'p:sp', tgt: 'n:a', left: 1, at: 'start', t: 1 }] : [];
+      S.npcA = { name: 'Goblin a', nid: 'a', nat: 15, total: 20, dmg: '1W1+17', dtype: 'Hieb', tgt: 'u:sp', fightId: 'k1' };
+      mit(0.99, () => XA.npcHit());
+      return S.combat.hits?.at(-1)?.amount;
+    };
+    const tisch = S.table;
+    const r = [w(false), w(true)];
+    S.table = tisch;
+    return r.join() === '18,10' || r;
+  });
+  await t('Bannrichter 11: ein Fluch gibt nie einen zusätzlichen Doppelfluch-Würfel', () => {
+    const w = (sub, marke) => {
+      const h = spieler({ cls: 'fk', level: 11, sub, opts: ['stolpern'] }, { cha: 16 });
+      if (marke) onceMark(h, 'xd_fkmark');
+      optUse(h, 'curses', 'stolpern');
+      return S.log.some((x) => /^Doppelfluch/.test(x.label));
+    };
+    const r = [w('judge', false), w('judge', true), w('shadow', false)];
+    return r.join() === 'false,false,true' || r;
+  });
+  await t('Schwarzdornen: Widerhaken steht beim Gegner, Dornenkette trifft mehrere Kreaturen', () => {
+    const h = spieler({ cls: 'fk', level: 11, sub: 'dornen', opts: ['stolpern'] }, { cha: 16 });
+    optUse(h, 'curses', 'stolpern');
+    orbPrompt('');
+    S.applyPend = null;
+    const haken = S.combat.effects.some((e) => /^Widerhaken/.test(e.name) && e.tgt === 'n:a');
+    act(h, 'fk_chain');
+    const wahl = (n) => [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].find((b) => b.textContent.includes(n))?.click();
+    wahl('Goblin a');
+    const doppelt = [...document.querySelectorAll('#prompt [data-act="tgtAsk"]')].some((b) => /Goblin a/.test(b.textContent));
+    wahl('Goblin b');
+    const q = S.log.filter((x) => x.nq && x.label === 'Dornenkette').map((x) => x.nq.id);
+    return (haken && !doppelt && q.sort().join() === 'a,b') || [haken, doppelt, q, S.combat.effects.map((e) => e.name)];
+  });
+  await t('Hunger der Klinge: Treffer am markierten Ziel gibt CHA-Mod temporäre TP, einmal pro Zug und erst ab 6', () => {
+    const w = (level, marke) => {
+      const h = spieler({ cls: 'fk', level, sub: 'blade', weapons: [{ w: 'longsword' }] }, { cha: 16 });
+      if (marke) h.play.hxMk = { f: 'k1', fk: 'n:a' };
+      treffer(h);
+      return +h.play.temp || 0;
+    };
+    const r = [w(6, true), w(6, false), w(5, true)];
+    return r.join() === '3,0,0' || r;
+  });
+  await t('Meisterklinge 18: ein kritischer Treffer löst zusätzlich einen Fluch aus, die Marke wirkt trotzdem', () => {
+    const w = (crit) => {
+      const h = spieler({ cls: 'fk', level: 18, sub: 'blade', opts: ['stolpern'], weapons: [{ w: 'longsword' }] }, { cha: 16 });
+      h.play.hxMk = { f: 'k1', fk: 'n:a' };
+      onceMark(h, 'fkcurse');
+      angriff(h);
+      S.dp.crit = crit;
+      const ok = optUse(h, 'curses', 'stolpern') !== false;
+      const r = [ok, S.dp.xd.includes('fkmark'), /Stolpern/.test(S.dp.curse || '')];
+      S.dp = null;
+      orbPrompt('');
+      return r.join('/');
+    };
+    const r = [w(true), w(false)];
+    return r.join() === 'true/true/true,false/true/false' || r;
+  });
+  await t('Schutzschwarm fragt, wen er schützt, und schickt die Minderung an den Mitspieler', () => {
+    const h = spieler({ cls: 'ma', level: 6, sub: 'schwarm' }, { int: 16 });
+    const tisch = S.table;
+    S.table = { sp: { char: 'Mira', hp: 10, hpMax: 20 }, [UID]: { char: h.name } };
+    act(h, 'xschutzschwarm');
+    const da = !!S.hxShieldPend;
+    XA.hxShieldGo(null, '0');
+    S.table = tisch;
+    return (da && S.log.some((x) => x.to === 'sp' && /^Abfangen für Mira · \d+ verhindert/.test(x.detail || ''))) || [da, S.log.slice(0, 2)];
   });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {

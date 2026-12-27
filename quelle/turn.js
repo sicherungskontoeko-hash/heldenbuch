@@ -1160,7 +1160,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('fk'),
     sub: (c) => (c.lv('fk') >= 11 ? '+2' : '+1') + RW_DIE(c.lv('fk')) + ' pro Zug',
     run: (ch, c) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog(
         'Fluchmarke',
         'Kreatur in 18 m markiert (+' +
@@ -1177,7 +1177,7 @@ const FEAT_ACTIONS = [
     when: (c) => c.lv('fk') && c.lv('fk') < 20 && (+c.char.play.res?.mark || 0) > 0,
     sub: 'kostenlos, wenn das markierte Ziel auf 0 TP fiel',
     run: (ch) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog('Fluchmarke', 'Auf eine andere Kreatur versetzt, keine Nutzung verbraucht.');
     }
   },
@@ -1187,7 +1187,7 @@ const FEAT_ACTIONS = [
     cost: 'b',
     when: (c) => c.lv('fk') >= 20,
     run: (ch) => {
-      hxMarkSet(ch, 'fk');
+      hxMarkAsk(ch, 'fk', 'Fluchmarke');
       tLog('Fluchmarke', 'Kreatur markiert.');
     }
   },
@@ -1854,7 +1854,10 @@ const FEAT_ACTIONS = [
     cost: 'r',
     res: 'drohnen',
     when: (c) => c.lv('ma') >= 6 && c.subOf('ma') === 'schwarm',
-    run: (ch, c) => tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)')
+    run: (ch, c) => {
+      tRoll('1W10+' + Math.max(0, c.mod.int), 'Schutzschwarm (Schaden verringern)');
+      hxShield(ch, 'Schutzschwarm');
+    }
   }
 ];
 /* Zähes Fell: jede Schadensart ausser psychisch und Energie */
@@ -4525,16 +4528,18 @@ function hxPulseTail(c, cid) {
         'Weiterer Waffenangriff gegen eine andere Kreatur in Reichweite. Sie gilt schon als angeschlagen, und das Urteil darf dabei nochmals wirken. Löst kein weiteres Nachsetzen aus.'
       );
       const go = () => weaponAttack(ch, hxWeapon(c, false), { bonusPaid: true, reap: true });
-      const now = tgtNpc(S.tgt);
+      const last = turnSt(ch).hxLast || S.tgt,
+        now = tgtNpc(S.tgt);
+      /* Audit 27.12.: Nach einem kritischen Treffer ging der Hieb auf dieselbe, noch lebende Kreatur */
       if (
-        (now && !now.ally && now.hp !== 0) ||
+        (now && !now.ally && now.hp !== 0 && S.tgt !== last) ||
         !dmgTgtAsk(
           'Nachsetzen',
           (k) => {
             if (k) S.tgt = k;
             go();
           },
-          { not: S.tgt }
+          { not: last }
         )
       )
         go();
@@ -4559,6 +4564,7 @@ function hxPulseTail(c, cid) {
     run: (ch) => {
       const go = (k) => {
         const foe = tgtNpc(k);
+        if (foe) S.tgt = k; /* Audit 27.12.: das erfragte Ziel gilt auch für den nächsten Angriff */
         if (foe && !hxHits(ch, k)) {
           hxHitSet(ch, k, 1);
           commitChar(ch, false);
@@ -5126,6 +5132,28 @@ function hxPulseTail(c, cid) {
         areaMax: 25,
         tail: '9-m-Kugel in 36 m.'
       })
+  });
+  /* Audit 27.12.: Dornenkette stand nur im Text */
+  add({
+    id: 'fk_chain',
+    n: 'Dornenkette',
+    cost: 'f',
+    when: (c) => subAt('fk', 'dornen', 10)(c) && !onceUsed(c.char, 'fk_chain'),
+    check: hxBusy,
+    sub: (c) =>
+      'Dein markiertes Ziel ist gefallen: Kreaturen in 3 m darum erleiden 2' + RW_DIE(c.lv('fk')) + ' nekrotisch',
+    run: (ch, c) => {
+      onceMark(ch, 'fk_chain');
+      tRoll('2' + RW_DIE(c.lv('fk')), 'Dornenkette: nekrotischer Schaden an jede Kreatur deiner Wahl in 3 m');
+      const n = Number(S.log[0]?.total) || 0,
+        weiter = (hit) =>
+          dmgTgtAsk(
+            'Dornenkette: ' + n + ' Schaden',
+            (k) => k && applyPrompt(k, n, 'Dornenkette', '', () => weiter(hit.concat(k)), null, 'Nekrotisch'),
+            { rolled: true, not: hit }
+          );
+      weiter([]);
+    }
   });
   add({
     id: 'fk_step',
