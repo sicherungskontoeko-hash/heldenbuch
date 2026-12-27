@@ -2375,6 +2375,7 @@ function dmgRoll(ch) {
         }
       : null;
   const after = () => {
+    if (press) hitCond({ ...press, tgt: d.tgt }); /* erst der Treffer, dann der Rettungswurf */
     if (follow) follow();
     if (d.then) d.then(d.tgt); /* Fluch, der während des Treffers eingesetzt wurde */
     if (swing > 0)
@@ -2385,14 +2386,13 @@ function dmgRoll(ch) {
       );
   };
   const apply = () => {
-    if (press) hitCond({ ...press, tgt: d.tgt });
     if (d.tgt && d.tgt.startsWith('n:') && onlineFight())
       applyPrompt(
         d.tgt,
         r.total,
         a.name,
         mast.prompt || '',
-        follow || swing > 0 || d.then ? after : null,
+        press || follow || swing > 0 || d.then ? after : null,
         sendSplit,
         sendType || undefined,
         {
@@ -2589,7 +2589,9 @@ function saStartNext(o) {
       o.k +
       ' von ' +
       o.count +
-      '</b><p>Ursprung für diesen Angriff wählen. Ziel muss sichtbar und innerhalb 9 m vom Ursprung sein; vollständige Deckung verhindert den Angriff. SL prüft Position.</p><div class="chips"><button class="btn" data-act="saOrigin" data-arg="self">Vom Helden</button><button class="btn" data-act="saOrigin" data-arg="carrier">Vom Fadenträger</button>' +
+      '</b><p>Ursprung für diesen Angriff wählen. Ziel muss sichtbar und innerhalb 9 m vom Ursprung sein; vollständige Deckung verhindert den Angriff. SL prüft Position.' +
+      (o.k > 1 ? ' Ein anderes Ziel wählst du vorher oben im Kampf.' : '') +
+      '</p><div class="chips"><button class="btn" data-act="saOrigin" data-arg="self">Vom Helden</button><button class="btn" data-act="saOrigin" data-arg="carrier">Vom Fadenträger</button>' +
       snare +
       '<button class="btn ghost" data-act="saCancel">Rest verwerfen</button></div></div>'
   );
@@ -3064,7 +3066,7 @@ function renderSaResult(o) {
       spCmeHtml(cur().play) +
       (faden
         ? '<label class="chk"><input type="checkbox" id="saFaden"' +
-          (o.sid === 'blood-lance' && hxMarked(cur(), 'bw', o.tgt) ? ' checked' : '') +
+          (o.sid !== 'blood-lance' || hxMarked(cur(), 'bw', o.tgt) ? ' checked' : '') +
           '> ' +
           esc(faden.n + ': ' + faden.q + ' (+' + faden.die) +
           ')</label>'
@@ -3096,6 +3098,8 @@ function saAdvance(o) {
   if (o.k < o.count) {
     o.k++;
     o.phase = 'next';
+    /* Audit 27.12.: Mit Fadenträger steht die Wahl des Ursprungs gleich hier, statt nach einem Zwischenfenster */
+    if (saThreadAct(o) && hxThreadLive(cur(), derive(cur(), S.hb))) return void saStartNext(o);
     orbPrompt(
       '<div class="pr"><b>' +
         esc(o.name) +
@@ -3266,9 +3270,12 @@ function saHit() {
     } else if (swarm) saSwarmGo(o, swarm.n, () => saAdvance(o)); /* saAdvance prüft selbst, ob der Angriff noch läuft */
     else saAdvance(o);
   };
-  const apply = () => {
+  /* Audit 27.12.: Die SL entscheidet zuerst über den Treffer, erst danach kommt der Rettungswurf der Wirkung */
+  const rider = () => {
     hxMindSend(ch, o, hx);
     if (net) saNetSend(ch, o, net);
+  };
+  const apply = () => {
     if (
       o.tgt &&
       o.tgt.startsWith('n:') &&
@@ -3276,7 +3283,19 @@ function saHit() {
       onlineFight() &&
       !(o.sid === 'sorcerous-burst' && r.real)
     )
-      return applyPrompt(o.tgt, r.total, o.name, '', after, split, add.length ? '' : dtype);
+      return applyPrompt(
+        o.tgt,
+        r.total,
+        o.name,
+        '',
+        () => {
+          rider();
+          after();
+        },
+        split,
+        add.length ? '' : dtype
+      );
+    rider();
     after();
   };
   /* B-01 (Grossaudit): wie beim Waffenangriff */
@@ -6793,6 +6812,37 @@ function atkOrder(c) {
   }
   return out;
 }
+/* Audit 27.12.: Gedankenimpuls und Fadenschlag sind der Hauptangriff ihrer Klasse und fehlten unter «Angriffe» */
+function hxPulseRow(c) {
+  return [
+    ['hxmind', 'f:hx_mind', 'Gedankenimpuls', 'Psychisch'],
+    ['hxthread', 'f:hx_thread', 'Fadenschlag', 'Hieb']
+  ]
+    .filter(([cid]) => c.lv(cid) > 0)
+    .map(([cid, id, n, ty]) => {
+      const k = HX_PULSE(c.lv(cid));
+      return (
+        '<div class="atk"><div class="an"><b>' +
+        n +
+        '</b><small>Magieaktion · ' +
+        (k === 1 ? '1 Angriff' : k + ' Angriffe') +
+        ' · ' +
+        (cid === 'hxmind' ? (c.lv(cid) >= 9 ? '27 m' : '18 m') : '9 m von dir oder vom Träger') +
+        ' · je ' +
+        esc(hxPulseDie(c, cid) + sgn(c.mod.int)) +
+        ' ' +
+        ty +
+        '</small></div><button class="rb" data-act="tUse" data-arg="' +
+        id +
+        '" aria-label="Angriff mit ' +
+        n +
+        ' würfeln">' +
+        sgn(c.pb + c.mod.int + (+c.char.misc.atk || 0)) +
+        ' <small>Angriff</small></button></div>'
+      );
+    })
+    .join('');
+}
 /* Zaubertricks mit Schaden gehören zu den Angriffen: kein Wechsel auf „Zauber“ im Kampf */
 function atkCantrips(c) {
   if (!c.spell || (!c.spell.has && !(c.extraSpells || []).length)) return '';
@@ -7211,6 +7261,7 @@ function renderSheet(c) {
       ? '<p class="hint">Noch keine Waffe und keine Rüstung eingetragen. <button class="btn ghost sm" data-act="gostep" data-arg="5">Ausrüstung wählen</button></p>'
       : '') +
     '<div class="atks">' +
+    hxPulseRow(c) +
     order
       .map((ai) => {
         const a = c.attacks[ai];
@@ -14395,6 +14446,7 @@ document.addEventListener('click', (ev) => {
     dpMiss: () => {
       if (!pendingOwnerOK(S.dp, 'Schadenswurf') || !damagePendingOK(S.dp, ch)) return;
       const gz = grazeMiss(ch);
+      (S.dp.back || []).forEach((f) => typeof f === 'function' && f());
       if (S.dp.curse) {
         /* der vorgemerkte Fluch braucht einen Treffer und bleibt dir */
         delete onceMap(ch).fkcurse;

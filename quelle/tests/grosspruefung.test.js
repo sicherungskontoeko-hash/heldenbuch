@@ -1019,6 +1019,72 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const e = S.log.find((x) => /Zweiter Herzschlag/.test(x.label));
     return (da && e?.total === 20 && e.to === 'sp' && h.play.res.bwherz2 === 1 && !opts(mk({ cls: 'bw', level: 17, sub: 'life' })).includes('bw_heart2')) || [da, e, h.play.res];
   });
+  await t('Gedankenimpuls und Fadenschlag stehen auf dem Bogen unter Angriffe und im Aktionsfenster zuoberst', () => {
+    const w = (cls, id) => {
+      const h = spieler({ cls, level: 5, weapons: [{ w: 'dagger' }] }, { int: 16 });
+      S.view = 'sheet';
+      render();
+      const knopf = !!document.querySelector('.atks [data-act="tUse"][data-arg="f:' + id + '"]');
+      openTurnPicker('a');
+      const erst = document.querySelector('#modal .trow [data-act="tUse"]')?.dataset.arg;
+      S.modal = null;
+      document.getElementById('modal').hidden = true;
+      return [h.cls, knopf, erst].join('/');
+    };
+    const r = [w('hxmind', 'hx_mind'), w('hxthread', 'hx_thread'), w('fig', 'hx_mind')];
+    return r.join() === 'hxmind/true/f:hx_mind,hxthread/true/f:hx_thread,fig/false/atk:0' || r;
+  });
+  await t('Wirkung nach einem Treffer: die SL bekommt zuerst den Schaden, dann den Rettungswurf', () => {
+    const w = (cls, sel, wert) => {
+      const h = spieler({ cls, level: 7 }, { int: 16 });
+      h.play.hxThread = true;
+      mit(0.7, () => act(h, cls === 'hxmind' ? 'hx_mind' : 'hx_thread'));
+      if (S.sa?.phase === 'next') mit(0.7, () => saStartNext(S.sa));
+      if (S.sa?.phase === 'origin') mit(0.7, () => document.querySelector('#prompt [data-act="saOrigin"][data-arg="self"]').click());
+      renderSaResult(S.sa);
+      const e = document.getElementById(sel);
+      if (!e) return 'ohne Auswahl ' + S.sa?.phase + document.getElementById('prompt').textContent.slice(0, 90);
+      e.value = wert;
+      mit(0.7, () => saHit());
+      const q = nqs().reverse();
+      S.sa = null;
+      orbPrompt('');
+      return q.map((x) => (x[1] > 0 ? 'Schaden' : x[2])).join('>');
+    };
+    const r = [w('hxmind', 'hxMindHit', 'push'), w('hxthread', 'saNet', 'hold')];
+    return r.join() === 'Schaden>STÄ,Schaden>STÄ' || r;
+  });
+  await t('Fadenschlag mit Träger: der nächste Schlag fragt gleich nach dem Ursprung', () => {
+    const h = traeger(spieler({ cls: 'hxthread', level: 11, sub: 'marionette' }, { int: 16 }));
+    mit(0.7, () => act(h, 'hx_thread'));
+    if (S.sa?.phase === 'next') saStartNext(S.sa);
+    mit(0.7, () => document.querySelector('#prompt [data-act="saOrigin"][data-arg="carrier"]').click());
+    renderSaResult(S.sa);
+    const vor = !!document.getElementById('saFaden')?.checked;
+    mit(0.7, () => saHit());
+    const r = [vor, S.sa?.k, S.sa?.phase];
+    S.sa = null;
+    orbPrompt('');
+    return r.join() === 'true,2,origin' || r;
+  });
+  await t('Sicherer Faden fragt mit SL am Tisch nicht nach', () => {
+    const h = traeger(spieler({ cls: 'hxthread', level: 6, sub: 'threads' }, { int: 16 }));
+    let n = 0;
+    const alt = window.confirm;
+    window.confirm = () => (n++, true);
+    act(h, 'hx_safe_thread');
+    window.confirm = alt;
+    return (n === 0 && turnSt(h).b > 0) || [n, turnSt(h).b];
+  });
+  await t('Waffenrune vorgemerkt und verfehlt: die Rune bleibt unverbraucht', () => {
+    const h = spieler({ cls: 'rk', level: 5, opts: ['bann'], weapons: [{ w: 'longsword' }] }, { str: 16, int: 16 });
+    h.play.runeActive = ['bann'];
+    angriff(h);
+    optUse(h, 'runes', 'bann');
+    const weg = h.play.runeUse?.bann;
+    document.querySelector('#prompt [data-act="dpMiss"]')?.click();
+    return (weg === 1 && !h.play.runeUse.bann && !S.dp) || [weg, h.play.runeUse, !!S.dp];
+  });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {
       const m = mk({ cls: 'ran', level: 5 });

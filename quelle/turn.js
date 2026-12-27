@@ -2232,7 +2232,7 @@ function turnOpts(c) {
     out.push({
       id: 'f:' + f.id,
       cost: f.cost,
-      grp: 'Fähigkeit',
+      grp: f.grp || 'Fähigkeit',
       n: f.n,
       sub: typeof f.sub === 'function' ? f.sub(c) : f.sub || '',
       left,
@@ -3098,6 +3098,8 @@ function openTurnPicker(k) {
   list.forEach((o) => {
     (groups[o.grp] = groups[o.grp] || []).push(o);
   });
+  /* Gedankenimpuls und Fadenschlag stehen vor den Waffen */
+  (groups.Angriff || []).sort((x, y) => /^f:hx_(mind|thread)/.test(y.id) - /^f:hx_(mind|thread)/.test(x.id));
   const order = [
     'Angriff',
     'Gelegenheitsangriff',
@@ -3990,6 +3992,7 @@ function hxPulseTail(c, cid) {
       n,
       cost: 'a',
       magic: true,
+      grp: 'Angriff',
       when: (c) => c.lv(cid) >= (id === 'hx_mind_force' ? 7 : id === 'hx_thread_force' ? 20 : 1),
       check: () => (S.sa || S.dp ? 'Schliesse zuerst den laufenden Angriffs-/Schadensdialog ab.' : null),
       sub: (c) =>
@@ -4327,6 +4330,7 @@ function hxPulseTail(c, cid) {
       hxThreadLive(c.char, c) &&
       !onceUsed(c.char, 'hx_safe_thread'),
     check: () =>
+      !slAtTable() &&
       !window.confirm(
         'SL: Steht ein einverstandener Verbündeter höchstens 3 m vom Träger?\nDer Weg bis 6 m muss frei sein.'
       )

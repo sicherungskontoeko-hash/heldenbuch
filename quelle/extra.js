@@ -4855,6 +4855,13 @@ function optUse(ch, key, k, paid) {
       optFoe(ch, c, o, it, k, key, i2);
     };
     d.curse = (d.curse ? d.curse + ', ' : '') + it.name;
+    /* verfehlt: die Rune brauchte einen Treffer und bleibt dir */
+    (d.back = d.back || []).push(() => {
+      if (key !== 'runes' || !i.cost) return;
+      P.res[i.rk] = Math.max(0, (+P.res[i.rk] || 0) - i.cost);
+      P.runeUse = Object.assign({}, P.runeUse, { [k]: Math.max(0, (+P.runeUse?.[k] || 0) - 1) });
+      commitChar(ch, false);
+    });
     commitChar(ch, false);
     renderDmgPrompt();
     bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt die Rune.');
