@@ -68,11 +68,7 @@ function effSave(patch, cause = null) {
 const hxBlightDie = (e) => (/^hxblight-w(4|6|8|10)$/.test(e?.spell || '') ? Number(e.spell.slice(10)) : 0);
 /* PO 26.12.: ab Stufe 11 (W8) zwei Seuchenwürfel zu Beginn der Züge des Ziels */
 const hxBlightN = (die) => (die >= 8 ? 2 : 1);
-const hxBlightLimit = step(2, [
-  [5, 3],
-  [11, 4],
-  [17, 5]
-]);
+const hxBlightLimit = (l) => (l >= 17 ? 5 : l >= 11 ? 4 : l >= 5 ? 3 : 2);
 function hxBlightTarget(key, c = S.combat) {
   const n = (c?.npcs || []).find((x) => 'n:' + x.id === key && !x.reserve && !x.ally);
   return n && Number.isFinite(n.hp) && n.hp > 0 ? n : null;

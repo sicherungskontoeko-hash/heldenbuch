@@ -11071,7 +11071,7 @@ function hpRemoteDeath(prev, next) {
       (next.npcs || []).some((x) => x.id === n.id && x.hp === 0) &&
       (prev.effects || []).some((e) => hxBlightDie(e) && e.tgt === 'n:' + n.id && e.left > 0)
   );
-  const me = cur(),
+  const me = typeof cur === 'function' ? cur() : null,
     mine =
       me &&
       dead.find((n) =>

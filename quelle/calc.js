@@ -1753,8 +1753,8 @@ function derive(ch, hb) {
       note: 'Blitz',
       ty: 'Blitz'
     });
-  if (lv('ma') >= 6 && subOf('ma') === 'combat')
-    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 10 ? 2 : 1, s: 6 });
+  if (lv('ma') >= 3 && subOf('ma') === 'combat')
+    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 6 ? 2 : 1, s: 6 });
   if (lv('wlk') >= 3 && subOf('wlk') === 'shadowblade')
     xd.push({ k: 'smal', label: 'Schattenmal', n: 1, s: lv('wlk') >= 10 ? 8 : 6, note: 'nekrotisch' });
   /* weitere ✦-Unterklassen */

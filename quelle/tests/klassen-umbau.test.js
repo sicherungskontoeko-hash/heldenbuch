@@ -264,9 +264,9 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Übrige Klassen und Unterklassen ---------- */
-  await t('Kampfingenieur: Waffenmodifikation 1W6, ab Stufe 10 2W6, ab 14 3W6', () => {
+  await t('Kampfingenieur: Waffenmodifikation ab 3 1W6, ab 6 2W6, ab 14 3W6 (PO 26.12.)', () => {
     const m = (l) => xd({ cls: 'ma', level: l, sub: 'combat' }, 'mamod').n;
-    return (m(9) === 1 && m(10) === 2 && m(13) === 2 && m(14) === 3) || [m(9), m(10), m(13), m(14)];
+    return (m(3) === 1 && m(5) === 1 && m(6) === 2 && m(13) === 2 && m(14) === 3) || [m(3), m(5), m(6), m(13), m(14)];
   });
   await t('Fluchklinge: Fluchmarke ab Stufe 11 mit zwei Fluchwürfeln, ein Fluch gibt weiter einen', () => {
     const m = (l) => xd({ cls: 'fk', level: l }, 'fkmark');

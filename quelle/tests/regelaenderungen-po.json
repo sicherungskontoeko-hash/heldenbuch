@@ -2,6 +2,11 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Kampfingenieur: Waffenmodifikation schon ab 3, ab 6 2W6 (lag auf Stufe 3 bis 5 klar hinter dem Kämpfer)",
+      "alt": "[6,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6, ab Stufe 14 3W6).\"]",
+      "neu": "[3,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.\"],[6,\"Verstärkte Modifikation\",\"Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6.\"]"
+    },
+    {
       "grund": "PO 26.12. (Manu «Fehler klar beheben»): Bollwerk Letzter Halt gilt auch für Rettender Zug, sonst war die Stufe bei der Lebenswacht leer.",
       "alt": "Wenn du durch Abfangen auf 0 TP fallen",
       "neu": "Wenn du durch Abfangen oder Rettender Zug auf 0 TP fallen"
