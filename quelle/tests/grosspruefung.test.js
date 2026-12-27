@@ -770,6 +770,22 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     });
     return r.every((x) => /:fehlt:1$/.test(x)) || r;
   });
+  await t('Böser Blick: ÜB-mal pro langer Rast, danach gesperrt; die lange Rast füllt auf, die kurze nicht', () => {
+    const h = spieler({ cls: 'fk', level: 5 }, { cha: 16 });
+    const max = derive(h, S.hb).res.find((x) => x.k === 'fkeye')?.max;
+    const nutze = () => {
+      turnReset(h);
+      act(h, 'fk_eye');
+      return [turnSt(h).r, +h.play.res.fkeye || 0].join('/');
+    };
+    const r = [max, nutze(), nutze(), nutze(), nutze()];
+    S.combat = null;
+    doRest(h, 'short');
+    r.push(+h.play.res.fkeye || 0);
+    doRest(h, 'long');
+    r.push(+h.play.res.fkeye || 0);
+    return r.join() === '3,1/1,1/2,1/3,0/3,3,0' || r;
+  });
   await t('Ansteckende Nähe und Rückstossladung gehen ohne Fenster an die SL, gegen den Gegner am Zug', () => {
     const w = (o, base, id) => {
       const h = spieler(o, base, 'n:b');

@@ -207,11 +207,6 @@
       "neu": "\"Rückstossladung\",\"Reaktion, 1 Energiezelle, wenn sich dir eine Kreatur auf 1,5 m nähert: Eine Druckkapsel an deinem Gürtel geht los. Die Kreatur (höchstens gross) macht einen STÄ-Rettungswurf gegen deinen Geräte-SG oder wird 3 m weggestossen.\"],[3,"
     },
     {
-      "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Fluchklinge.",
-      "alt": "",
-      "neu": "\"Böser Blick\",\"Reaktion, wenn die von dir markierte Kreatur in 18 m einen Rettungswurf besteht: Dein Blick trifft sie, und das Glück verlässt sie. Zieh 1 Fluchwürfel von ihrem Wurf ab; reicht er dann nicht mehr, ist er misslungen.\"],[3,"
-    },
-    {
       "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Blutweber.",
       "alt": "",
       "neu": ",[3,\"Am Faden reissen\",\"Reaktion, wenn die von deinem Roten Faden markierte Kreatur in 18 m einen Angriff macht: Du reisst am Faden, und ihr Hieb gerät aus der Bahn. Zieh 1 Blutwürfel von ihrem Angriffswurf ab. Du darfst das auch erst nach dem Wurf tun, aber bevor feststeht, ob sie trifft.\"]"
@@ -220,6 +215,11 @@
       "grund": "PO 27.12. (Manu «ja, alle sechs Reaktionen einbauen», Klassen auf A): Runenmeister.",
       "alt": "",
       "neu": "\"Aufflammende Rune\",\"Reaktion, wenn dich eine Kreatur in 1,5 m mit einem Nahkampfangriff trifft und mindestens eine deiner Runen aktiv ist: Das Zeichen glüht auf und brennt sich ihr ein. Sie erleidet 1 Runenwürfel Energieschaden. Die Rune wird dabei nicht verbraucht.\"],[3,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «ja, Böser Blick auf ÜB-mal pro langer Rast begrenzen», Klassen auf A): Fluchklinge.",
+      "alt": "",
+      "neu": "\"Böser Blick\",\"Reaktion, ÜB-mal pro langer Rast, wenn die von dir markierte Kreatur in 18 m einen Rettungswurf besteht: Dein Blick trifft sie, und das Glück verlässt sie. Zieh 1 Fluchwürfel von ihrem Wurf ab; reicht er dann nicht mehr, ist er misslungen.\"],[3,"
     },
     {
       "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",

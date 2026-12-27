@@ -5331,6 +5331,7 @@ function hxPulseTail(c, cid) {
     id: 'fk_eye',
     n: 'Böser Blick',
     cost: 'r',
+    res: 'fkeye',
     when: (c) => c.lv('fk') >= 3,
     sub: (c) => 'Markierte Kreatur besteht einen Rettungswurf: −1' + RW_DIE(c.lv('fk')),
     run: (ch, c) => tRoll('1' + RW_DIE(c.lv('fk')), 'Böser Blick: vom Rettungswurf der markierten Kreatur abziehen')
