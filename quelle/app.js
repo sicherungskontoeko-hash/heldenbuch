@@ -1884,9 +1884,10 @@ function renderDmgPrompt() {
       ? boostOpts(c, 'attack').filter((x) => boostOptionOK(d.attackRoll, x, d.fumble))
       : [];
   const bown = bo.filter((x) => !x.ext);
-  if (!late && (!d.fumble || bown.some((x) => x.how !== 'add')))
+  const bext = bo.filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k));
+  if (!late && (!d.fumble || bown.some((x) => x.how !== 'add')) && (bown.length || bext.length))
     opts.push(
-      '<span class="bsep">Nachbessern:</span>' +
+      (bown.length ? '<span class="bsep">Nachbessern:</span>' : '') +
         bown
           .map(
             (x) =>
@@ -1897,17 +1898,21 @@ function renderDmgPrompt() {
               '</button>'
           )
           .join('') +
-        bo
-          .filter((x) => x.ext && ['xW4', 'xW6', 'xW8'].includes(x.k))
-          .map(
-            (x) =>
-              '<button class="chip" data-act="boostAtk" data-arg="' +
-              esc(x.k + ':' + (d.attackRoll?.token || '')) +
-              '">' +
-              x.label +
-              '</button>'
-          )
-          .join('')
+        /* Lean 27.12.: fremde Zusatzwürfel nur auf Wunsch (PO: «Wurf verbessern» nur über ＋) */
+        (bext.length
+          ? '<details class="bext"><summary class="chip">＋ Nachbessern</summary><span>' +
+            bext
+              .map(
+                (x) =>
+                  '<button class="chip" data-act="boostAtk" data-arg="' +
+                  esc(x.k + ':' + (d.attackRoll?.token || '')) +
+                  '">' +
+                  x.label +
+                  '</button>'
+              )
+              .join('') +
+            '</span></details>'
+          : '')
     );
   /* Vollstrecker: hat die App schon Treffer an diesem Ziel gezählt, steht nur das passende Urteil da */
   const judge = hxHitsAt(ch, d) ? hxJudgeKey(ch, c, d) : '';
@@ -2054,7 +2059,7 @@ function renderDmgPrompt() {
       (d.fumble ? ' disabled' : '') +
       '>' +
       (d.crit ? 'Kritischen Schaden würfeln' : 'Treffer – Schaden würfeln') +
-      '</button><button class="btn ghost" data-act="dpMiss">Verfehlt</button><button class="btn ghost" data-act="dpCancel">Verwerfen</button></div></div>'
+      '</button><button class="btn ghost" data-act="dpMiss">Verfehlt</button><button class="btn ghost quietb" data-act="dpCancel">Verwerfen</button></div></div>'
   );
   dpStamp(d);
 }
@@ -5213,6 +5218,26 @@ function flavBox(n, t, kind, k) {
 function slimBanner(k, t, p) {
   return '<div class="hero-intro banner slim" style="' + bannerStyle(k) + '"><h1>' + t + '</h1><p>' + p + '</p></div>';
 }
+/* Lean 27.12.: erst später wählbare Optionen (Module, Runen …) stehen eingeklappt am Ende. Einträge: [html, gesperrt, Stufe] */
+function lateOpts(L) {
+  const now = L.filter((x) => !x[1]),
+    late = L.filter((x) => x[1]);
+  const lv = [...new Set(late.map((x) => x[2]))].sort((a, b) => a - b);
+  return (
+    '<div class="opts">' +
+    now.map((x) => x[0]).join('') +
+    '</div>' +
+    (late.length
+      ? '<details class="dmd lateo" data-k="lateo"><summary>Später wählbar (' +
+        late.length +
+        ', ab Stufe ' +
+        lv.join(' und ') +
+        ')</summary><div class="opts">' +
+        late.map((x) => x[0]).join('') +
+        '</div></details>'
+      : '')
+  );
+}
 /* Offene Auswahl beim Erschaffen (Rückmeldung 3.12.): Warnungen plus weiche Punkte, die keine Warnung sind (Meisterschaften) */
 function buildOpen(c) {
   const ch = c.char;
@@ -5222,12 +5247,24 @@ function buildOpen(c) {
   const used = ws.filter((w) => w.mastery).length;
   /* PO 21.12.: fehlende Waffe nennen (Mönche kämpfen waffenlos, Zauberkundige mit Zaubertricks) */
   if (buildNoWeapon(ch)) out.push({ t: 'Keine Waffe eingetragen (Ausrüstung)', st: 5 });
+  else if (buildNoKit(ch)) out.push({ t: 'Startausrüstung noch nicht gewählt', st: 5 });
   if (c.masteryN && used < can)
     out.push({ t: 'Waffenmeisterschaften: noch ' + (can - used) + ' wählen (bei deinen Waffen antippen)', st: 5 });
   /* PO 9.12. (Grosstest R1-07): Sprachen als weicher Punkt, keine Warnung */
   const langN = langLeft(ch);
   if (langN > 0) out.push({ t: 'Sprachen: noch ' + langN + ' wählen', st: STEP_END });
   return out;
+}
+/* Lean 27.12.: Zauberkundige ohne Paket, Waffe und Rüstung galten als fertig (Klerikerin mit RK 11) */
+function buildNoKit(ch) {
+  return (
+    !!ch.building &&
+    !(ch.weapons || []).length &&
+    (!ch.armor || ch.armor === 'none') &&
+    typeof kitTaken === 'function' &&
+    !!START_KITS[ch.cls] &&
+    kitTaken(ch, 'cls') === null
+  );
 }
 function buildNoWeapon(ch) {
   return !(ch.weapons || []).length && ch.cls !== 'mon' && !(ch.cantrips || []).length;
@@ -5938,7 +5975,7 @@ function renderBuild(c) {
           .join('') +
         '</div>';
     body +=
-      '<div class="skillgrid">' +
+      '<details class="dmd" data-k="skillvals"><summary>Alle Fertigkeitswerte</summary><div class="skillgrid">' +
       ALL_SKILLS.map(
         (s) =>
           '<div class="sk' +
@@ -5951,7 +5988,7 @@ function renderBuild(c) {
           sgn(c.skills[s].val) +
           '</b></div>'
       ).join('') +
-      '</div>';
+      '</div></details>';
     const styleN = c.styleN;
     if (styleN) {
       body +=
@@ -6024,40 +6061,43 @@ function renderBuild(c) {
         o.chosen.length +
         ' / ' +
         o.n +
-        '</span></h3><div class="opts">' +
-        o.items
-          .map((it) => {
-            if ((o.granted || []).includes(it.k))
-              return (
-                '<button class="opt on" disabled title="Durch deine Unterklasse bekannt"><b>' +
-                esc(it.name) +
-                ' <small>Unterklasse</small></b><span>' +
-                esc(it.text) +
-                '</span></button>'
-              );
-            const on = o.chosen.includes(it.k);
-            const locked = it.min > o.lvl;
-            return (
-              '<button class="opt' +
-              (on ? ' on' : '') +
-              '"' +
-              (locked && !on ? ' disabled' : '') +
-              ' data-act="toggle" data-path="' +
-              esc(o.path) +
-              '" data-val="' +
-              esc(it.k) +
-              '" data-max="' +
-              esc(o.n) +
-              '"><b>' +
-              esc(it.name) +
-              (it.min > 1 ? ' <small>ab Stufe ' + it.min + '</small>' : '') +
-              '</b><span>' +
-              esc(it.text) +
-              '</span></button>'
-            );
+        '</span></h3>' +
+        lateOpts(
+          o.items.map((it) => {
+            const html = optCard(it);
+            return [html, it.min > o.lvl && !o.chosen.includes(it.k) && !(o.granted || []).includes(it.k), it.min];
           })
-          .join('') +
-        '</div>';
+        );
+      function optCard(it) {
+        if ((o.granted || []).includes(it.k))
+          return (
+            '<button class="opt on" disabled title="Durch deine Unterklasse bekannt"><b>' +
+            esc(it.name) +
+            ' <small>Unterklasse</small></b><span>' +
+            esc(it.text) +
+            '</span></button>'
+          );
+        const on = o.chosen.includes(it.k);
+        const locked = it.min > o.lvl;
+        return (
+          '<button class="opt' +
+          (on ? ' on' : '') +
+          '"' +
+          (locked && !on ? ' disabled' : '') +
+          ' data-act="toggle" data-path="' +
+          esc(o.path) +
+          '" data-val="' +
+          esc(it.k) +
+          '" data-max="' +
+          esc(o.n) +
+          '"><b>' +
+          esc(it.name) +
+          (it.min > 1 ? ' <small>ab Stufe ' + it.min + '</small>' : '') +
+          '</b><span>' +
+          esc(it.text) +
+          '</span></button>'
+        );
+      }
     });
     body += '<h3>Talente</h3>' + featList(c.features.filter((f) => f.feat));
   }
@@ -6373,15 +6413,17 @@ function renderBuild(c) {
       esc(ch.id) +
       '" title="Als Datei sichern, um den Helden später wieder zu laden oder weiterzugeben">Als Datei sichern</button></div></div>';
   }
-  const nav =
-    '<div class="stepnav">' +
-    (st > 0
-      ? '<button class="btn ghost" data-act="step" data-arg="' + (st - 1) + '">← ' + STEPS[st - 1] + '</button>'
-      : '<span></span>') +
-    (st < STEPS.length - 1
-      ? '<button class="btn" data-act="step" data-arg="' + (st + 1) + '">' + STEPS[st + 1] + ' →</button>'
-      : '<button class="btn" data-act="view" data-arg="sheet" data-done="1">Losspielen →</button>') +
-    '</div>';
+  const editing = !!(S.edit && S.edit.id === ch.id);
+  const nav = editing
+    ? '<div class="stepnav"><button class="btn" data-act="editDone">Fertig</button></div>'
+    : '<div class="stepnav">' +
+      (st > 0
+        ? '<button class="btn ghost" data-act="step" data-arg="' + (st - 1) + '">← ' + STEPS[st - 1] + '</button>'
+        : '<span></span>') +
+      (st < STEPS.length - 1
+        ? '<button class="btn" data-act="step" data-arg="' + (st + 1) + '">' + STEPS[st + 1] + ' →</button>'
+        : '<button class="btn" data-act="view" data-arg="sheet" data-done="1">Losspielen →</button>') +
+      '</div>';
   /* FC-22 Charaktereditor: bestehender Held, direkt zur Kategorie springen; Verwerfen stellt nur die Konfiguration wieder her */
   const edBar =
     S.edit && S.edit.id === ch.id
@@ -6402,7 +6444,9 @@ function renderBuild(c) {
       : '';
   return (
     edBar +
-    '<div class="build"><ol class="steps" aria-label="Schritte">' +
+    '<div class="build' +
+    (editing ? ' editing' : '') +
+    '"><ol class="steps" aria-label="Schritte">' +
     STEPS.map(
       (s, i) =>
         '<li><button class="' +
@@ -6627,7 +6671,7 @@ function summary(c) {
         c.warn.length +
         ' noch offen – anzeigen">⚠ ' +
         c.warn.length +
-        '<i> offen</i> <span>anzeigen</span></button>'
+        '<i>&nbsp;offen</i> <span>anzeigen</span></button>'
       : '<p class="ok">✓ Alles ausgewählt.</p>') +
     '</aside>'
   );
@@ -6990,9 +7034,12 @@ function renderSheet(c) {
   if (P.hp == null || P.hp > c.hpMax) P.hp = Math.min(P.hp ?? c.hpMax, c.hpMax);
   let h = P.dead
     ? fallenHtml(ch, c) + '<div class="sheet fallen" aria-hidden="true" inert>'
-    : mgOf(c) === 'alle'
-      ? '<div class="sheet' + (explainOn() ? ' explain' : '') + '">'
-      : '<div class="sheet' + (explainOn() ? ' explain' : '') + '" data-mg="' + mgOf(c) + '">';
+    : '<div class="sheet' +
+      (explainOn() ? ' explain' : '') +
+      (inFight(ch) ? ' infight' : '') +
+      '"' +
+      (mgOf(c) === 'alle' ? '' : ' data-mg="' + mgOf(c) + '"') +
+      '>';
   /* Kopf wie die Banner der anderen Seiten: Rahmen mit dem Bild der Klasse rechts, ohne zusätzliche Höhe */
   const shArt = typeof bannerStyle === 'function' ? bannerStyle('bogen') : '';
   h +=
@@ -7061,7 +7108,6 @@ function renderSheet(c) {
   h += '<div class="shbar' + (S.hpOpen || P.hp <= 0 ? ' hpo' : '') + '">' + sheetNav(c) + vbarHtml(c) + '</div>';
   if (typeof hintBlock === 'function') h += hintBlock(c);
   if (!P.dead && typeof turnBlock === 'function') h += turnBlock(c);
-  if (S.camp && typeof ansBox === 'function') h += ansBox('sheet');
   if (P.hp <= 0)
     h +=
       '<div class="death" data-grp="kampf werte zauber faehig gear begleiter notiz"><b>Todesrettungswürfe</b>' +
@@ -7103,7 +7149,6 @@ function renderSheet(c) {
     '</div>';
   h += condBlock(P);
   h += '<div class="cols"><div class="col">';
-  h += statsBlock(c);
   h +=
     '<section class="blk" data-grp="werte"><h2>Attribute und Rettungswürfe</h2>' +
     hlTip(
@@ -7189,6 +7234,7 @@ function renderSheet(c) {
         '" title="Wofür?">i</button></li>'
     ).join('') +
     '</ul></section>';
+  h += statsBlock(c); /* Lean 27.12. (PO): zuerst, was gewürfelt wird, dann zum Nachschlagen */
   h +=
     '<section class="blk" data-grp="werte"><h2>Übungen</h2><dl class="dl"><dt>Rüstung</dt><dd>' +
     c.profText.armor +
@@ -7285,6 +7331,8 @@ function renderSheet(c) {
         '</button></div>'
       : '') +
     '</div></section>';
+  /* Lean 27.12.: die Ansage steht unter den Angriffen, nicht mehr zwischen Ziel und Angriff */
+  if (S.camp && typeof ansBox === 'function') h += ansBox('sheet');
   if (!c.res.length && c.classDC && c.classDC.length)
     h +=
       '<section class="blk" data-grp="kampf faehig"><h2>Klassen-SG <small>' +
@@ -7367,11 +7415,12 @@ function renderSheet(c) {
   h += '<section class="blk" data-grp="faehig"><h2>Merkmale und Talente</h2>' + featList(c.features) + '</section>';
   if (['gear', 'alle'].includes(mgOf(c)))
     h += '<section class="blk gear" data-grp="gear">' + gearBlock(c) + '</section>';
-  if (typeof storyBlock === 'function') h += storyBlock(ch); /* PO 8.12.: Vorgeschichte, Stärken, Schwächen */
+  /* Lean 27.12.: Notizen braucht man jeden Abend, sie stehen vor dem Fragebogen */
   h +=
     '<section class="blk" data-grp="notiz"><h2>Notizen</h2>' +
     area('notes', ch.notes, 'Notizen, Kampagne …', 6) +
     '</section>';
+  if (typeof storyBlock === 'function') h += storyBlock(ch); /* PO 8.12.: Vorgeschichte, Stärken, Schwächen */
   h +=
     '</div></div><div class="logs" data-grp="notiz kampf">' +
     (S.camp
@@ -7793,10 +7842,10 @@ function spellBlock(c) {
         '</span>' +
         pips('pact', sc.pact.n, +P.pact || 0, 'Paktplatz Grad ' + sc.pact.lvl) +
         '</div>';
-    h +=
-      '<button class="btn sm ghost" data-act="d20" data-kind="attack:spell" data-mod="' +
-      esc(sc.atk) +
-      '" data-label="Zauberangriff">Zauberangriff würfeln</button></div>';
+    /* Lean 27.12.: Weg zum Vorbereiten auf der Zauberseite (Wechsel nach der langen Rast) */
+    if (!inFight(ch) && ['cle', 'dru', 'pal', 'ran', 'wiz'].some((k) => c.lv(k)))
+      h += '<button class="btn sm ghost prepl" data-act="gostep" data-arg="4">Vorbereitete ändern</button>';
+    h += '</div>';
   }
   const seen = new Set();
   const all = [];
@@ -7831,7 +7880,7 @@ function spellBlock(c) {
   all.sort((a, b) => a.s.lvl - b.s.lvl || cmpDe(a.s.name, b.s.name));
   let lv = -1;
   h +=
-    '<div class="sheetfilter"><label for="sheetSpellQ">Deine Zauber durchsuchen</label><input type="search" id="sheetSpellQ" placeholder="Name oder Grad …" autocomplete="off"><small id="sheetSpellCount" aria-live="polite"></small></div><div class="splist">';
+    '<div class="sheetfilter"><input type="search" id="sheetSpellQ" aria-label="Deine Zauber durchsuchen" placeholder="Name, Grad oder Bonusaktion …" autocomplete="off"><small id="sheetSpellCount" aria-live="polite"></small></div><div class="splist">';
   for (const x of all) {
     if (x.s.lvl !== lv) {
       lv = x.s.lvl;
@@ -7855,7 +7904,17 @@ function spellBlock(c) {
   if (!all.length)
     h +=
       '<p class="empty">Noch keine Zauber gewählt. <button class="link" data-act="gostep" data-arg="4">Zauber auswählen</button></p>';
-  return h + '</div></section>';
+  /* Lean 27.12.: «Wirken» würfelt den Angriff selbst; der freie Wurf steht am Listenende */
+  return (
+    h +
+    '</div>' +
+    (sc.has
+      ? '<button class="btn sm ghost spatk" data-act="d20" data-kind="attack:spell" data-mod="' +
+        esc(sc.atk) +
+        '" data-label="Zauberangriff">Zauberangriff würfeln</button>'
+      : '') +
+    '</section>'
+  );
 }
 /* ---------- Zauber wirken ---------- */
 function slotLevels(c, s) {
@@ -7995,8 +8054,8 @@ function castCard(x, c) {
         esc(s.id) +
         '" data-lvl="' +
         esc(pa) +
-        '" data-mode="pact">Wirken · Paktplatz' +
-        (pa > s.lvl ? ' (als Grad ' + pa + ')' : '') +
+        '" data-mode="pact">Wirken' +
+        (pa > s.lvl ? ' · Grad ' + pa : '') +
         '</button>';
     else if (lv.length)
       btns +=
@@ -8006,8 +8065,9 @@ function castCard(x, c) {
         esc(s.id) +
         '" data-lvl="' +
         esc(lv[0]) +
-        '">Wirken · Grad ' +
-        lv[0] +
+        '">Wirken' +
+        /* Lean 27.12.: der Grad steht schon in der Überschrift; genannt wird nur ein höherer Platz */
+        (lv[0] > s.lvl ? ' · Grad ' + lv[0] : '') +
         '</button>';
     if (!btns && !isExtra) btns = '<span class="noslot">kein Platz frei</span>';
     if (s.ritual && !isExtra && sc.has)
@@ -8028,8 +8088,17 @@ function castCard(x, c) {
     '<details class="spell' +
     (isConc ? ' concon' : '') +
     '" data-sheet-spell="' +
-    esc(s.name + ' ' + (s.en || '') + ' ' + (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick')) +
-    '"><summary><b>' +
+    esc(
+      s.name +
+        ' ' +
+        (s.en || '') +
+        ' ' +
+        (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') +
+        ' ' +
+        s.time +
+        (s.conc ? ' Konzentration' : '')
+    ) +
+    '"><summary><span class="sn"><b>' +
     esc(s.name) +
     '</b>' +
     (s.conc ? '<i title="Konzentration">K</i>' : '') +
@@ -8037,7 +8106,7 @@ function castCard(x, c) {
     (s.matCost ? '<i class="gm" title="' + esc(s.mat) + '">GM</i>' : '') +
     (x.tag ? '<em>' + esc(x.tag) + '</em>' : '') +
     (isConc ? '<em class="cc">aktiv</em>' : '') +
-    '<small>' +
+    '</span><small>' +
     esc(s.time) +
     ' · ' +
     esc(s.range) +
@@ -8391,8 +8460,7 @@ function castSpell(ch, id, lvl, mode, resKey, noAsk) {
         (used ? used + ' verbraucht' : s.lvl ? 'gewirkt' : 'Zaubertrick') +
         concNote +
         (svN ? ' · ' + svN[1] + '-Rettungswurf gegen SG ' + spellCtx(c, id).dc : '') +
-        (s.matUsed ? ' · Material verbraucht: ' + s.mat : '') +
-        ' · Würfel bei Bedarf über „Nur würfeln“ in der Zauberkarte',
+        (s.matUsed ? ' · Material verbraucht: ' + s.mat : ''),
       share: true
     });
     commit();
@@ -9179,7 +9247,7 @@ function homeToggle() {
     '" data-act="homeView" data-arg="0">Standard</button><button class="' +
     (on ? 'on' : '') +
     '" data-act="homeView" data-arg="1">Erweitert</button></div><small>' +
-    (on ? 'mit eigenen Klassen und Völkern (Hausregeln)' : 'nur Klassen und Völker aus dem SRD') +
+    (on ? 'mit eigenen Klassen und Völkern' : 'ohne die eigenen Klassen und Völker') +
     '</small></div>'
   );
 }
@@ -10416,12 +10484,21 @@ function partyHtml() {
 }
 /* V2 (PO 24.12.): Während des Kampfs ist der Tischkopf eine Zeile (Raum, Verbindung); alles Übrige liegt unter «⋯» */
 const campHeadCls = () => (S.combat?.active ? ' infight' + (S.campHd ? ' hdopen' : '') : '');
+const partyOpen = () => !S.combat?.active || players().some(([, p]) => p.dead);
 function campHeadPaint() {
   const el = $('.camp');
   if (!el) return;
   if (!S.combat?.active) S.campHd = false;
   el.className = 'camp' + campHeadCls();
   $('.chmore', el)?.setAttribute('aria-expanded', String(!!S.campHd));
+  /* Lean 27.12.: Im Kampf zeigt die Reihenfolge TP, RK und Zustände; die Gruppe klappt beim Kampfbeginn einmal zu.
+     Danach entscheidet der Tipp. Wartet jemand auf Gnade, geht sie von selbst auf. */
+  const pd = $('.partyd', el);
+  const mode = (S.combat?.active ? 'k' : 'r') + (players().some(([, p]) => p.dead) ? 'd' : '');
+  if (pd && pd.dataset.mode !== mode) {
+    if (pd.dataset.mode !== undefined || S.partyMode !== mode) pd.open = partyOpen();
+    pd.dataset.mode = S.partyMode = mode;
+  }
 }
 function renderCamp() {
   if (!S.camp && isApp()) return appJoinHtml();
@@ -10453,7 +10530,7 @@ function renderCamp() {
       !S.share ? 'Verdeckt würfeln' : S.secret ? 'Würfe nur bei der SL' : 'Würfe teilen: an',
       'data-act="campShare" title="Antippen zum Wechseln: alle sehen – nur bei der Spielleitung angezeigt – niemand sieht. Hinweis: Im Raum sind die Würfe verschlüsselt, aber nicht vor Mitspielern mit eigener Technik geschützt. Für echte Geheimnisse verdeckt würfeln."'
     ) +
-    '<button class="btn ghost" data-act="view" data-arg="sheet">Zum Bogen</button><button class="btn ghost" data-act="campLeave" data-confirm="Tisch verlassen? Zurück kommst du nur mit dem Raumcode «' +
+    '<button class="btn ghost" data-act="campLeave" data-confirm="Tisch verlassen? Zurück kommst du nur mit dem Raumcode «' +
     esc(S.camp) +
     '».">Verlassen</button></div></header>' +
     (players().length
@@ -10467,9 +10544,13 @@ function renderCamp() {
     '<div id="dmTools">' +
     dmTools() +
     '</div>' +
-    '<div class="cols"><section class="blk"><h2>Die Gruppe</h2><div id="partyBox">' +
+    '<div class="cols"><details class="blk partyd"' +
+    (partyOpen() ? ' open' : '') +
+    '><summary><h2>Die Gruppe <small>' +
+    players().length +
+    '</small></h2></summary><div id="partyBox">' +
     partyHtml() +
-    '</div></section><section class="blk"><h2>Würfe am Tisch</h2><div id="tableBox">' +
+    '</div></details><section class="blk"><h2>Würfe am Tisch</h2><div id="tableBox">' +
     tableBox(12) +
     '</div></section></div></div>'
   );
@@ -12467,7 +12548,9 @@ function fightHtml() {
     '</h2><p class="hint" style="margin:0">' +
     (c.turn
       ? cur
-        ? 'Am Zug: <b>' + esc(cur.name) + '</b>'
+        ? lead && cur.npc && typeof npcTurnBox === 'function'
+          ? '' /* Lean 27.12.: steht gleich darunter im Kasten des Gegners und oben in der Zugleiste */
+          : 'Am Zug: <b>' + esc(cur.name) + '</b>'
         : ''
       : 'Alle würfeln Initiative (auf dem Bogen oder hier). Dann „Ersten Zug starten“.') +
     '</p></div><div class="chips">' +
@@ -12510,7 +12593,9 @@ function fightHtml() {
               (x.key === c.turn ? 'now' : '') +
               (x.me ? ' me' : '') +
               (x.npc ? ' npc' : '') +
-              '"><span class="iv">' +
+              '"' +
+              (x.key === c.turn ? ' aria-current="true"' : '') +
+              '><span class="iv">' +
               esc(x.v) +
               '</span>' +
               (x.npc
@@ -12855,6 +12940,7 @@ function warnTarget(c, w) {
   if (/Zaubertricks/.test(w)) return [4, 'a-cantrips'];
   if (/vorbereitete Zauber|Vorbereitete Zauber/.test(w)) return [4, 'a-prep'];
   if (/Waffenmeisterschaften|^Keine Waffe eingetragen/.test(w)) return [5, 'a-weapons'];
+  if (/^Startausrüstung/.test(w)) return [5, null];
   if (/^Keine Übung mit/.test(w))
     return Object.values(ARMOR).some((a) => w.includes(a.name)) || /Schild/.test(w) ? [5, 'a-armor'] : [5, 'a-weapons'];
   if (/Ordnung wählen/.test(w)) return [0, 'a-order'];
@@ -13099,7 +13185,8 @@ function render0() {
         : S.view === 'build'
           ? slimBanner(
               'erschaffen',
-              'Held erschaffen<small class="bstep">Schritt ' +
+              (S.edit && cur() && S.edit.id === cur().id ? 'Held bearbeiten' : 'Held erschaffen') +
+                '<small class="bstep">Schritt ' +
                 ((+S.step || 0) + 1) +
                 ' von ' +
                 STEPS.length +
@@ -13396,7 +13483,12 @@ document.addEventListener('click', (ev) => {
       if (t.dataset.done && ch) {
         /* Nutzertest 15.12. (Runde 2): offene Pflichtpunkte (Zauber, Fertigkeiten …) beim ersten Losspielen nachfragen */
         const wo = ch.building
-          ? (buildNoWeapon(ch) ? ['Keine Waffe eingetragen (Ausrüstung)'] : []).concat(derive(ch, S.hb).warn)
+          ? (buildNoWeapon(ch)
+              ? ['Keine Waffe eingetragen (Ausrüstung)']
+              : buildNoKit(ch)
+                ? ['Startausrüstung noch nicht gewählt']
+                : []
+            ).concat(derive(ch, S.hb).warn)
           : [];
         if (
           wo.length &&
@@ -13439,6 +13531,7 @@ document.addEventListener('click', (ev) => {
     newChar: () => {
       /* PO 20.12.: Volk und Hintergrund frei wählen, nichts vorgeben */
       const n = newChar({ name: 'Neuer Held', species: '', bg: '', bgPlus: {} });
+      if (typeof myName === 'function' && myName() && !n.player) n.player = myName();
       n.building = true; /* PO 12.12.: im Bau, bis «Losspielen» */
       S.chars[n.id] = n;
       S.cur = n.id;
@@ -13991,6 +14084,10 @@ document.addEventListener('click', (ev) => {
         /* NT-37 (zwei Tester): ebenso Tiergestalt (ohne Formwahl) und Bardische Inspiration (ohne Empfänger) */
         if (path === 'res.ws' && v > was && !offTurn()) return turnRun(ch, 'f:wshape');
         if (path === 'res.insp' && v > was && inFight(ch) && !offTurn() && !turnSt(ch).b) return turnRun(ch, 'f:binsp');
+        /* Lean 27.12.: jede Ressource mit genau einer Fähigkeit löst sie im eigenen Zug aus (Zweiter Atem kostete über den
+           Punkt keine Bonusaktion, Fluchmarke und Kampfrausch zählten nur die Nutzung) */
+        const pf = v === was + 1 && inFight(ch) && !offTurn() ? pipFeat(c, path.slice(4)) : null;
+        if (pf) return turnRun(ch, 'f:' + pf.id);
         P.res[path.slice(4)] = v;
         /* Nutzertest 15.12.: Zweiter Atem über den Punkt antippen heilt auch (vorher nur Nutzung verbraucht) */
         if (path === 'res.sw' && v === was + 1 && c.lv('fig') > 0)

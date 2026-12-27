@@ -1388,8 +1388,23 @@ function gearBlock(c, inBuilder) {
   const over = kg > c.carry;
   const att = attuneCount(ch);
   const am = c.attuneMax || 3;
+  /* Lean 27.12.: Getragenes stand nirgends auf dem Bogen; «Ändern» führt direkt zur Rüstungswahl */
+  const worn = [ARMOR[ch.armor] && ch.armor !== 'none' ? ARMOR[ch.armor].name : '', ch.shield ? 'Schild' : ''].filter(
+    Boolean
+  );
   let h =
-    '<div id="a-items"></div><div class="sheetfilter"><label for="ownedGearQ">Dein Inventar durchsuchen</label><input type="search" id="ownedGearQ" placeholder="Name oder Beschriftung …" autocomplete="off"><small id="ownedGearCount" aria-live="polite"></small></div><h2>Magische Gegenstände <small>Einstimmung ' +
+    (inBuilder
+      ? ''
+      : '<div class="worn"><span><b>' +
+        esc(worn.length ? worn.join(' · ') : 'Keine Rüstung') +
+        '</b><small>RK ' +
+        c.ac +
+        ' = ' +
+        esc(c.acParts.join(' + ')) +
+        '</small></span><button class="btn sm ghost" data-act="gostep" data-arg="5">Ändern</button></div>') +
+    '<div id="a-items"></div><div class="sheetfilter"' +
+    (!(ch.inv || []).length && !itemList(ch).length ? ' hidden' : '') +
+    '><label for="ownedGearQ">Dein Inventar durchsuchen</label><input type="search" id="ownedGearQ" placeholder="Name oder Beschriftung …" autocomplete="off"><small id="ownedGearCount" aria-live="polite"></small></div><h2>Magische Gegenstände <small>Einstimmung ' +
     att +
     ' / ' +
     am +
@@ -1546,19 +1561,35 @@ function gearBlock(c, inBuilder) {
         .join('') +
       '</div>'
     : '<p class="empty">Noch keine magischen Gegenstände.</p>';
-  h +=
+  /* Lean 27.12. (PO): zuerst der eigene Besitz, die Kataloge klappen auf Wunsch auf (im Heldenbau stehen sie offen) */
+  const addBox = (k, title, html) =>
+    inBuilder
+      ? html
+      : '<details class="dmd addgear" data-k="' +
+        k +
+        '"' +
+        (S.dmOpen?.[k] ? ' open' : '') +
+        '><summary>' +
+        title +
+        '</summary>' +
+        html +
+        '</details>';
+  h += addBox(
+    'addItem',
+    'Magischen Gegenstand hinzufügen',
     '<div class="sheetfilter">' +
-    field(
-      'Magische Gegenstände im Katalog suchen',
-      '<input type="search" id="itemCatalogQ" placeholder="Name oder Seltenheit …" autocomplete="off">'
-    ) +
-    '<small id="itemCatalogCount" aria-live="polite"></small></div><div class="row">' +
-    field(
-      'Beschriftung (optional, vor dem Hinzufügen)',
-      '<input type="text" id="itemLabel" placeholder="z. B. Langschwert, Feuer, Feenfeuer …">'
-    ) +
-    field('Gegenstand hinzufügen', itemOpts()) +
-    '</div><p class="hint">◈ braucht Einstimmung · ☠ verflucht (Spielwissen: Identifizieren enthüllt Flüche normalerweise nicht) · ✦ Fablecrown-Eigeninhalt oder aus einem aktiven Abenteuer</p>';
+      field(
+        'Magische Gegenstände im Katalog suchen',
+        '<input type="search" id="itemCatalogQ" placeholder="Name oder Seltenheit …" autocomplete="off">'
+      ) +
+      '<small id="itemCatalogCount" aria-live="polite"></small></div><div class="row">' +
+      field(
+        'Beschriftung (optional, vor dem Hinzufügen)',
+        '<input type="text" id="itemLabel" placeholder="z. B. Langschwert, Feuer, Feenfeuer …">'
+      ) +
+      field('Gegenstand hinzufügen', itemOpts()) +
+      '</div><p class="hint">◈ braucht Einstimmung · ☠ verflucht (Spielwissen: Identifizieren enthüllt Flüche normalerweise nicht) · ✦ Fablecrown-Eigeninhalt oder aus einem aktiven Abenteuer</p>'
+  );
   h +=
     '<h2>Münzen <small>Gesamtwert ' +
     (Math.round(COIN.reduce((s, [k, , v]) => s + (+co[k] || 0) * v, 0) * 100) / 100).toString().replace('.', ',') +
@@ -1618,15 +1649,18 @@ function gearBlock(c, inBuilder) {
         .join('') +
       '</div>'
     : '<p class="empty">Noch keine Ausrüstung eingetragen. Rüstung und Schild werden automatisch mitgewogen.</p>';
-  h +=
+  h += addBox(
+    'addGearK',
+    'Ausrüstung hinzufügen',
     '<div class="sheetfilter">' +
-    field(
-      'Ausrüstung im Katalog suchen',
-      '<input type="search" id="gearCatalogQ" placeholder="Name oder Kategorie …" autocomplete="off">'
-    ) +
-    '<small id="gearCatalogCount" aria-live="polite"></small></div><div class="row">' +
-    field('Ausrüstung hinzufügen', gearOpts()) +
-    '<button class="btn ghost" data-act="invNew">Eigener Eintrag</button></div>';
+      field(
+        'Ausrüstung im Katalog suchen',
+        '<input type="search" id="gearCatalogQ" placeholder="Name oder Kategorie …" autocomplete="off">'
+      ) +
+      '<small id="gearCatalogCount" aria-live="polite"></small></div><div class="row">' +
+      field('Ausrüstung hinzufügen', gearOpts()) +
+      '<button class="btn ghost" data-act="invNew">Eigener Eintrag</button></div>'
+  );
   h += field('Weitere Notizen zum Inventar', area('inventory', ch.inventory, 'Schätze, Briefe, Hinweise …', 3));
   return h;
 }
@@ -1717,6 +1751,15 @@ function sheetSearchPaint(id) {
     }
     const c = document.getElementById(id + 'Count');
     if (c) c.textContent = n + ' von ' + rows.length + (n ? '' : ' – keine Treffer');
+    /* Lean 27.12.: gesuchte eigene Klasse oder eigenes Volk steckt in der erweiterten Auswahl */
+    if (c && !n && !rule('homeview') && id !== 'buildBgQ') {
+      const src = id === 'buildClassQ' ? CLASSES : SPECIES;
+      const hit = Object.values(src).find((x) => x.home && matches(x.name));
+      if (hit)
+        c.innerHTML =
+          esc(hit.name) +
+          ' gehört zur erweiterten Auswahl. <button type="button" class="link" data-act="homeView" data-arg="1">Anzeigen</button>';
+    }
     return;
   }
   if (id === 'itemCatalogQ' || id === 'gearCatalogQ') {
@@ -1753,7 +1796,8 @@ function sheetSearchPaint(id) {
       if (head) head.hidden = !visible;
     }
     const count = document.getElementById(owned ? 'ownedGearCount' : 'sheetSpellCount');
-    if (count) count.textContent = n + ' von ' + rows.length + (n ? '' : ' – keine Treffer');
+    if (count)
+      count.textContent = String(q || '').trim() ? n + ' von ' + rows.length + (n ? '' : ' – keine Treffer') : '';
   }
 }
 function sheetSearchRestore() {
@@ -5898,7 +5942,7 @@ function helpView() {
     ]) +
     sec('Spielen', [
       'Auf dem <b>Bogen</b> tippst du Attribute, Fertigkeiten, Rettungswürfe oder Angriffe an – die App würfelt mit Animation und beachtet Vor-/Nachteil und Zustände.',
-      'Oben im Bogen wechselst du zwischen <b>Kampf, Werte, Zauber, Fähigkeiten, Ausrüstung, Begleiter</b> und <b>Notizen</b>. Darunter stehen immer TP, RK, Initiative und Bewegung – TP antippen trägt Schaden oder Heilung ein.',
+      'Oben im Bogen wechselst du zwischen <b>Kampf, Werte, Zauber, Fähigkeiten, Ausrüstung, Begleiter</b> und <b>Geschichte</b> (dort zuoberst deine Notizen). Darunter stehen immer TP, RK, Initiative und Bewegung – TP antippen trägt Schaden oder Heilung ein.',
       'Vertan? <b>↶</b> rechts in der Reiterleiste nimmt den letzten Schritt zurück, <b>↷</b> holt ihn wieder. <b>⟲ Zug</b> (Zugleiste oder ⋯) spult alles seit Beginn deines Zuges zurück.',
       'Jeder Wurf landet im <b>Würfelverlauf</b> (Würfelfenster antippen oder Mehr → Würfelverlauf), auch die der Kreaturen und Mitspieler.',
       'Zauber wirken zieht den Platz automatisch ab. Konzentration, Segnen, Mal des Jägers usw. werden verfolgt.',

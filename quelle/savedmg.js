@@ -167,17 +167,31 @@ function missileAsk(ch, n, label, tail) {
       esc(label) +
       ' · ' +
       n +
-      ' Geschosse</b><p>Verteile die Geschosse auf sichtbare Ziele in Reichweite. SL bestätigt. Nicht zugeteilte Geschosse werden nur im Verlauf angezeigt.</p><div class="sv-area-list">' +
+      ' Geschosse</b><p>Verteile ' +
+      n +
+      ' Geschosse auf Ziele, die du siehst.</p><div class="sv-area-list">' +
       targets
         .map(
           (x, i) =>
-            '<label class="sv-area-row"><span>' +
-            esc(x.name) +
-            '</span><input type="number" min="0" max="' +
-            n +
-            '" step="1" value="0" inputmode="numeric" id="missile' +
+            '<div class="sv-area-row misr"><label for="missile' +
             i +
-            '"></label>'
+            '">' +
+            esc(x.name) +
+            '</label><div class="stepper"><button type="button" data-act="misStep" data-arg="' +
+            i +
+            ':-1" aria-label="ein Geschoss weniger auf ' +
+            esc(x.name) +
+            '">−</button><input type="number" min="0" max="' +
+            n +
+            '" step="1" value="' +
+            (x.key === S.tgt ? n : 0) +
+            '" inputmode="numeric" id="missile' +
+            i +
+            '"><button type="button" data-act="misStep" data-arg="' +
+            i +
+            ':1" aria-label="ein Geschoss mehr auf ' +
+            esc(x.name) +
+            '">+</button></div></div>'
         )
         .join('') +
       '</div><div class="chips end"><button class="btn ghost" data-act="svRes" data-arg="missileManual">Nur würfeln</button><button class="btn" data-act="svRes" data-arg="missileGo">Geschosse auswerten</button></div></div>',
@@ -186,6 +200,22 @@ function missileAsk(ch, n, label, tail) {
   resolutionStamp(o, 'svRes');
   return true;
 }
+/* −/+ statt Zahlentastatur; höchstens so viele Geschosse, wie es gibt (vom gewählten Ziel wird abgezogen) */
+XA.misStep = (t, a) => {
+  const o = S.sv;
+  if (!o || !o.missiles || !Array.isArray(o.keys)) return;
+  const [i, d] = String(a).split(':').map(Number);
+  const f = o.keys.map((_, j) => document.getElementById('missile' + j));
+  if (!f[i] || ![1, -1].includes(d)) return;
+  const v = f.map((x) => Math.max(0, +(x ? x.value : 0) || 0));
+  if (v[i] + d < 0) return;
+  if (d > 0 && v.reduce((s, x) => s + x, 0) >= o.missiles) {
+    const j = v.findIndex((x, k) => k !== i && x > 0);
+    if (j < 0) return;
+    f[j].value = v[j] - 1;
+  }
+  f[i].value = v[i] + d;
+};
 function missileRoll(n, label, tail) {
   const r = rollExpr(n + 'W4+' + n);
   pushLog({

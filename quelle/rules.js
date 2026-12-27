@@ -363,9 +363,7 @@ function tgtSelect(c) {
   if (!o.length) return '';
   if (S.tgt && !o.some((x) => x.key === S.tgt)) S.tgt = '';
   return (
-    '<button class="chip' +
-    (S.adjFoe ? ' on' : '') +
-    '" data-act="adjFoe" title="Fernkampfangriffe haben Nachteil, wenn ein Gegner in 1,5 m steht">Gegner neben mir</button><label class="tgtsel">Ziel <select id="tgtSel" aria-label="Ziel wählen"><option value="">— kein bestimmtes —</option>' +
+    '<label class="tgtsel">Ziel <select id="tgtSel" aria-label="Ziel wählen"><option value="">— kein bestimmtes —</option>' +
     tgtGroups(
       o,
       (x) =>
@@ -384,8 +382,19 @@ function tgtSelect(c) {
           : '') +
         '</option>'
     ) +
-    '</select></label>'
+    '</select></label>' +
+    /* Lean 27.12.: der Schalter wirkt nur auf Fernangriffe, also steht er nur da, wenn es welche gibt */
+    (S.adjFoe || rangedAny(c)
+      ? '<button class="chip' +
+        (S.adjFoe ? ' on' : '') +
+        '" data-act="adjFoe" title="Fernkampfangriffe haben Nachteil, wenn ein Gegner in 1,5 m steht">Gegner neben mir</button>'
+      : '')
   );
+}
+function rangedAny(c) {
+  if (!c) return false; /* Zielwahl ohne Bogen */
+  if ((c.attacks || []).some((a) => !a.melee || a.thrown)) return true;
+  return !!(c.spell && c.spell.has) || (c.extraSpells || []).length > 0;
 }
 /* PO 9.12. (Grosstest R1-11): Gegner zuerst, Verbündete und Mitspieler darunter – kein Fehlgriff auf einen Freund */
 function tgtGroups(o, opt) {
@@ -2743,7 +2752,7 @@ function shortRestOpen(ch, keep = false) {
     hpNow +
     ' / ' +
     c.hpMax +
-    '. Wähle, wie viele Trefferwürfel du ausgibst. Gewürfelt und verbucht wird erst beim Abschliessen der Rast; pro Würfel heilst du Ergebnis ' +
+    '. Wähle deine Trefferwürfel; jeder heilt sein Ergebnis ' +
     sgn(c.mod.con) +
     ' (KON).</p>' +
     pools
@@ -2779,7 +2788,7 @@ function shortRestOpen(ch, keep = false) {
       : avg
         ? 'Erwartete Heilung ≈ ' + Math.min(Math.round(avg), Math.max(0, c.hpMax - hpNow)) + ' TP.'
         : 'Ohne Trefferwürfel erhältst du nur die Kurzrast-Ressourcen zurück.') +
-    ' Bricht die Rast ab, verfallen nur die Würfel-Auswahl – nichts wird verbraucht.</p>' +
+    ' Gewürfelt und verbucht wird erst beim Abschliessen.</p>' +
     '<div class="chips end"><button class="btn ghost" data-act="srCancel">Rast abbrechen</button><button class="btn" data-act="srDone">Rast abschliessen</button></div></div>';
   m.querySelectorAll('[data-act^=sr]').forEach((b) => (b.dataset.srToken = S.sr.token));
   m.hidden = false;
@@ -3191,10 +3200,14 @@ function healPrompt(ch, amount, name, multi, options = {}) {
             u +
             '">' +
             esc(typeof tableCharLabel === 'function' ? tableCharLabel(u, p) : p.char) +
-            ' (meldet die Heilung)</button>'
+            '</button>'
         )
         .join('') +
-      tgBtns(tg.filter((x) => !x.ally)) +
+      (dm || !tg.some((x) => !x.ally)
+        ? tgBtns(tg.filter((x) => !x.ally))
+        : '<details class="healfoe"><summary class="btn sm ghost">Gegner heilen …</summary><div class="chips">' +
+          tgBtns(tg.filter((x) => !x.ally)) +
+          '</div></details>') +
       '<button class="btn sm ghost" data-act="healGo" data-arg="x">' +
       (multi ? 'Fertig' : 'Nur gewürfelt') +
       '</button></div></div>'

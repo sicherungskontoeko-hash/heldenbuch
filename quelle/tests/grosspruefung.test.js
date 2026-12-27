@@ -1032,7 +1032,8 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       return [h.cls, knopf, erst].join('/');
     };
     const r = [w('hxmind', 'hx_mind'), w('hxthread', 'hx_thread'), w('fig', 'hx_mind')];
-    return r.join() === 'hxmind/true/f:hx_mind,hxthread/true/f:hx_thread,fig/false/atk:0' || r;
+    /* Lean 27.12.: beim Kämpfer steht die Waffe (atk:1) vor dem waffenlosen Schlag (atk:0), wie auf dem Bogen */
+    return r.join() === 'hxmind/true/f:hx_mind,hxthread/true/f:hx_thread,fig/false/atk:1' || r;
   });
   await t('Wirkung nach einem Treffer: die SL bekommt zuerst den Schaden, dann den Rettungswurf', () => {
     const w = (cls, sel, wert) => {

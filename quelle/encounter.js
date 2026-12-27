@@ -3104,7 +3104,7 @@ if (typeof dmTools === 'function') {
   const _dmChk0 = dmTools;
   dmTools = function () {
     const h = _dmChk0.apply(this, arguments);
-    return h + chkSection();
+    return chkSection() + h; /* Lean 27.12.: «Probe anfordern» braucht die SL am häufigsten */
   };
 }
 if (typeof applyMeta === 'function') {

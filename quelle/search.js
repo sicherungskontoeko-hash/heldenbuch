@@ -301,11 +301,19 @@ function srchIndex() {
         k === 'wundenspiegel' || /^u-/.test(k) || /✦/.test(M[0]) ? 'eigen' : 'srd'
       );
   RULES.forEach(([n, t], i) => add('rule', 'r' + i, n, 'Regel', t));
+  /* Lean 27.12.: die 18 Fertigkeiten fehlten in der Suche («Wahrnehmung» fand Zauber und Völker, nicht die Fertigkeit) */
+  if (typeof SKILL_DESC !== 'undefined')
+    for (const [k, s] of Object.entries(SKILLS))
+      add('rule', 'skill:' + k, s[0], 'Fertigkeit · ' + AB_K[s[1]], SKILL_DESC[k] || '');
   if (typeof STD_ACTIONS !== 'undefined') STD_ACTIONS.forEach(([id, n, k, sub]) => add('action', id, n, 'Aktion', sub));
   L.forEach((e) => {
     e.fn = fold(e.name);
     e.fe = fold((e.en || '') + ' ' + (e.aliases || ''));
     e.ft = fold(e.sub + ' ' + e.text);
+  });
+  /* Lean 27.12.: am Tisch sagt man «Heiltrank» */
+  L.forEach((e) => {
+    if (e.cat === 'item' && /^potion-heal/.test(e.id)) e.fe += ' heiltrank';
   });
   SRCH_IDX = L;
   SRCH_HOME = null;
@@ -347,6 +355,7 @@ function srchAll() {
 }
 function srchRun(q, cat, src) {
   const words = fold(q).split(/\s+/).filter(Boolean);
+  const full = words.join(' ');
   const L = srchAll();
   const vis = typeof itemVis === 'function' ? itemVis() : () => true;
   const out = [];
@@ -368,6 +377,7 @@ function srchRun(q, cat, src) {
     }
     if (!ok) continue;
     if (!words.length) score = 1;
+    else if (e.fn === full || (full === 'heiltrank' && e.id === 'potion-heal')) score += 40; /* genauer Name zuerst */
     out.push([score, e]);
   }
   return out

@@ -689,7 +689,6 @@ Object.assign(XA, {
     } catch (e) {}
     el.value = '';
     if (typeof queueMe === 'function') queueMe();
-    bannerToast('Angesagt', 'Die Spielleitung sieht deine Ansage.');
     render();
   },
   ansOk: (t, a) => ansMark([a]),
