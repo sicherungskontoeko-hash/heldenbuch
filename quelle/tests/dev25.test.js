@@ -29,7 +29,8 @@ await t('Rettender Zug ab Stufe 14',()=>{let h=g25({level:14,sub:'protector'}),h
 await t('Rettender Zug nur Lebenswacht',()=>{let h=g25({level:14});ask25(h,true);return !S.hxGuardPend&&!turnSt(h).r});
 await t('Rettender Zug erst ab 14',()=>{let h=g25({level:13,sub:'protector'});ask25(h,true);return !S.hxGuardPend&&!turnSt(h).r});
 await t('Rettender Zug nicht zweimal',()=>{let h=g25({level:14,sub:'protector'});h.play.res.hxg_save=1;ask25(h,true);return !S.hxGuardPend&&!turnSt(h).r});
-await t('Rettender Zug löst Letzten Halt nicht aus',()=>{let h=g25({level:15,sub:'protector'});h.play.hp=1;ask25(h,true);return go25(null)&&h.play.hp===0&&!h.play.res.hxg_hold});
+/* PO 26.12. (Level A): Letzter Halt gilt auch für Rettender Zug, siehe regelaenderungen-po.json */
+await t('Rettender Zug löst Letzten Halt aus',()=>{let h=g25({level:15,sub:'protector'});h.play.hp=1;ask25(h,true);return go25(null)&&h.play.hp===1&&h.play.res.hxg_hold===1});
 await t('Bereits verbrauchte Reaktion sperrt Dialog',()=>{let h=g25();turnSt(h).r=1;ask25(h);return !S.hxGuardPend});
 await t('Nach Zugwechsel alter Dialog ungültig',()=>{let h=g25(),hp=h.play.hp;ask25(h);turnReset(h);return !go25(2)&&h.play.hp===hp&&!turnSt(h).r});
 await t('Kampfunfähig nach Dialogöffnung: kein Verbrauch',()=>{let h=g25();ask25(h);h.play.hp=0;return !go25(2)&&!turnSt(h).r});

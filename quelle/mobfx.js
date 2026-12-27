@@ -323,10 +323,12 @@ function npcTurnBox(c, cur) {
   const key = 'n:' + x.id,
     eff = typeof effList === 'function' ? effList().filter((e) => e.tgt === key) : [],
     inc = condExpanded(npcConds(x)).filter((k, i, l) => COND[k].fx?.incap && (k !== 'incapacitated' || l.length === 1)),
-    bl = typeof hxBlightWinner === 'function' && hxBlightWinner(eff, key, c.round + ':' + key),
+    bl0 = typeof hxBlightWinner === 'function' && hxBlightWinner(eff, key, c.round + ':' + key),
+    /* schon gewürfelt: Hinweis weg */
+    bl = bl0 && !eff.some((e) => hxBlightDie(e) && e.hxPaidTurn === c.round + ':' + key) ? bl0 : null,
     warn = []
       .concat(inc.length ? [inc.map((k) => COND[k].name).join(', ') + ': keine Aktionen'] : [])
-      .concat(bl ? ['Befall: jetzt 1W' + hxBlightDie(bl) + ' nekrotisch'] : [])
+      .concat(bl ? ['Befall: jetzt ' + hxBlightN(hxBlightDie(bl)) + 'W' + hxBlightDie(bl) + ' nekrotisch'] : [])
       .concat(
         eff
           .filter((e) => e.save?.ab && e.save.when !== 'start')

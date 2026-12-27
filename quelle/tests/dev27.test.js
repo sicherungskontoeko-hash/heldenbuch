@@ -26,7 +26,7 @@ await t('Treffer: Gedankenbruch kostet 2 Punkte und keine Zusatzaktion',()=>{let
 await t('Kombination Gedankenstoss und Mentale Fessel',()=>{let h=m27(),o=start27(h);hit27(o,'push','bind');return h.play.res.hxm_psi===1&&o.hxBaseUsed==='push'&&S.log.some(x=>x.label.startsWith('Mentale Fessel'))});
 await t('Zwei bezahlte Effekte werden gemeinsam abgewiesen',()=>{let h=m27(),o=start27(h);hit27(o,'tele','bind');return o.phase==='result'&&!h.play.res.hxm_psi&&!o.hxBaseUsed});
 await t('Ablehnung: kein Verbrauch, Treffer weiterhin offen',()=>{let h=m27(),o=start27(h);no24(()=>hit27(o,'tele'));return o.phase==='result'&&!h.play.res.hxm_psi&&!o.hxBaseUsed});
-await t('Veraltete Ressource: kein Verbrauch',()=>{let h=m27(),o=start27(h);h.play.res.hxm_psi=4;hit27(o,'tele');return h.play.res.hxm_psi===4&&o.phase==='result'});
+await t('Veraltete Ressource: kein Verbrauch',()=>{let h=m27(),o=start27(h);h.play.res.hxm_psi=5;/* PO 26.12.: 5 Punkte auf Stufe 9 */hit27(o,'tele');return h.play.res.hxm_psi===5&&o.phase==='result'});
 await t('Keine zweite kostenpflichtige Fähigkeit im Zug',()=>{let h=m27(),o=start27(h);hit27(o,'','bind');S.tgt='b';fix22(()=>saAttack());return !ids27(h,o).includes('tele')&&!ids27(h,o).includes('bind')&&!ids27(h,o).includes('break')});
 await t('Gedankenstoss maximal einmal pro Magieaktion',()=>{let h=m27(),o=start27(h);hit27(o,'push');fix22(()=>saAttack());return !ids27(h,o).includes('push')&&!ids27(h,o).includes('tele')});
 await t('Mentalbruch Stufe 3/10/18: korrekte Zusatzwürfel',()=>[3,10,18].every(l=>{let h=m27(l,'fracture'),o=start27(h);hit27(o,'fracture');return S.log.some(x=>x.label==='Mentalbruch'&&x.detail.includes(l>=18?'2W6':l>=10?'1W8':'1W6'))}));

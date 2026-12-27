@@ -234,15 +234,15 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Bollwerk ---------- */
-  await t('Bollwerk: Wachthieb ab 5 mit 1W8, ab 11 mit 2W8, nur Nahkampf im eigenen Zug, neben Drängender Wacht', () => {
-    const g = (l) => xd({ cls: 'hxguard', level: l, sub: 'defier' }, 'hx_guard_strike');
-    const a = g(4),
-      b = g(5),
-      c = g(11),
+  await t('Bollwerk: Wachthieb ab 1 mit einem, ab 11 mit zwei Abfangwürfeln, Drängende Wacht +1, nur Nahkampf im eigenen Zug', () => {
+    const g = (l, sub) => xd({ cls: 'hxguard', level: l, sub }, 'hx_guard_strike');
+    const a = g(1, ''),
+      b = g(5, 'defier'),
+      c = g(11, 'bastion'),
       h = mk({ cls: 'hxguard', level: 11, sub: 'defier' });
     const nah = hxExtraEligible(c, { idx: 0, melee: true }, h),
       fern = hxExtraEligible(c, { idx: 0, melee: false }, h);
-    return (!a && b.n === 1 && b.s === 8 && c.n === 2 && nah && !fern && hxExtraKey(c) !== 'hxguard') || [a, b, c, nah, fern];
+    return (a.n === 1 && a.s === 4 && b.n === 2 && b.s === 6 && c.n === 2 && c.s === 8 && nah && !fern && hxExtraKey(c) !== 'hxguard') || [a, b, c, nah, fern];
   });
   await t('Bollwerk: Feste Stellung zweimal, ab 18 dreimal pro kurzer Rast', () => {
     const m = (l) => derive(mk({ cls: 'hxguard', level: l, sub: 'bastion' }), S.hb).res.find((x) => x.k === 'hxg_bastion').max;
@@ -250,7 +250,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
   });
 
   /* ---------- Gedankenformer ---------- */
-  await t('Nachhall: erst nach Gedankenimpuls, ein Impuls mit 1W8 ohne INT und ohne Zusatzeffekte', () => {
+  await t('Nachhall: erst nach Gedankenimpuls, ein Impuls mit 1W10 ohne INT und ohne Zusatzeffekte', () => {
     const h = mk({ cls: 'hxmind', level: 5, sub: 'kinetic' }, { int: 16 });
     act(h, 'hx_echo');
     const vor = !S.sa && !turnSt(h).b;
@@ -259,14 +259,14 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     orbPrompt('');
     act(h, 'hx_echo');
     const o = S.sa,
-      ok = o && o.count === 1 && o.expr === '1W8' && turnSt(h).b === 1;
+      ok = o && o.count === 1 && o.expr === '1W10' && turnSt(h).b === 1;
     return (vor && ok && !hxMindHitChoices(h, o).length) || [vor, o && [o.count, o.expr], turnSt(h).b];
   });
 
   /* ---------- Übrige Klassen und Unterklassen ---------- */
-  await t('Kampfingenieur: Waffenmodifikation 1W6, ab Stufe 10 2W6, ab 14 3W6', () => {
+  await t('Kampfingenieur: Waffenmodifikation ab 3 1W6, ab 6 2W6, ab 14 3W6 (PO 26.12.)', () => {
     const m = (l) => xd({ cls: 'ma', level: l, sub: 'combat' }, 'mamod').n;
-    return (m(9) === 1 && m(10) === 2 && m(13) === 2 && m(14) === 3) || [m(9), m(10), m(13), m(14)];
+    return (m(3) === 1 && m(5) === 1 && m(6) === 2 && m(13) === 2 && m(14) === 3) || [m(3), m(5), m(6), m(13), m(14)];
   });
   await t('Fluchklinge: Fluchmarke ab Stufe 11 mit zwei Fluchwürfeln, ein Fluch gibt weiter einen', () => {
     const m = (l) => xd({ cls: 'fk', level: l }, 'fkmark');
@@ -284,7 +284,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const f = (o, n) => derive(mk(o), S.hb).features.find((x) => x.n === n)?.t || '';
     const a = f({ cls: 'ma', level: 6, sub: 'field' }, 'Fallenbauer'),
       b = f({ cls: 'ran', level: 3, sub: 'daemmer' }, 'Fallensteller');
-    const d = /bis zum Ende seines nächsten Zuges festgesetzt/;
+    const d = /bis zum Ende (seines|ihres) nächsten Zuges festgesetzt/;
     return (d.test(a) && /Höchstens eine Falle pro Zug/.test(a) && d.test(b)) || [a, b];
   });
   await t('Wildgestalt: Raubtierflanke 2 Wandelwürfel, nur mit aktiver Klinge', () => {
@@ -294,11 +294,11 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     h.play.hxForms = ['Klinge'];
     return (x.n === 2 && x.s === 8 && !ohne && hxExtraEligible(x, { idx: 0, melee: true }, h)) || [x, ohne];
   });
-  await t('Mimik: Vertrautes Gesicht ab 10 als Reaktion, ÜB-mal; ab 18 nach kurzer Rast', () => {
+  await t('Mimik: Vertrautes Gesicht ab 3 als Reaktion, ÜB-mal; ab 18 nach kurzer Rast', () => {
     const r = (l) => derive(mk({ cls: 'hxform', level: l, sub: 'mimic' }), S.hb).res.find((x) => x.k === 'hxf_face');
     const a = r(10),
       b = r(18);
-    return (!r(9) && a.max === 4 && a.reset === 'long' && b.reset === 'short') || [a, b];
+    return (!r(2) && r(3).max === 2 && a.max === 4 && a.reset === 'long' && b.reset === 'short') || [a, b];
   });
   await t('Mimik: Vertrautes Gesicht verbraucht Reaktion und Nutzung', () => {
     const h = mk({ cls: 'hxform', level: 10, sub: 'mimic' });

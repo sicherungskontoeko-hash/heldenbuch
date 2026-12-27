@@ -216,7 +216,18 @@ const onceMark = (ch, k) => {
   onceMap(ch)[k] = 1;
 };
 /* Zusatzschaden, der mehrfach pro Zug erlaubt ist (alle anderen: 1× pro Zug) */
-const XD_MULTI = new Set(['arkan', 'sommer', 'glut', 'gfire', 'gfrost', 'lifedr', 'takt', 'taktik', 'bwkrieg']);
+const XD_MULTI = new Set([
+  'arkan',
+  'sommer',
+  'glut',
+  'gfire',
+  'gfrost',
+  'lifedr',
+  'takt',
+  'taktik',
+  'bwkrieg',
+  'urbestie'
+]);
 
 /* ---------- Ziel im Kampf ---------- */
 function tgtEntry() {
@@ -430,6 +441,11 @@ const FX_DUR = {
   shill: 10,
   sacred: 100,
   innate: 10,
+  rksturm: 10,
+  rktitan: 10,
+  urhaut: 100,
+  urbestie: 10,
+  hxFace: 2,
   wings: 600,
   flame: 100,
   vex: 2,
@@ -485,6 +501,11 @@ function startOfTurn(ch) {
             shill: 'Shillelagh',
             sacred: 'Heilige Waffe',
             innate: 'Angeborene Zauberei',
+            rksturm: 'Runensturm',
+            rktitan: 'Titanenrune',
+            urhaut: 'Urhaut',
+            urbestie: 'Urbestie',
+            hxFace: 'Gestohlener Augenblick',
             wings: 'Drachenflügel',
             flame: 'Flamme erzeugen',
             hxm_read: 'Gedankenlesen',
@@ -2841,7 +2862,7 @@ XA.srDone = (t, a, p, ch) => {
     if (c.lv('hxform') >= 15) {
       const k = Math.max(1, c.mod.con);
       heal += k;
-      xtra.push('Zellgedächtnis +' + k);
+      xtra.push('Gedächtnis des Fleisches +' + k);
     }
   }
   hdSync(c, P, pools);
@@ -3243,6 +3264,7 @@ XA.healGo = (t, a, p, ch) => {
       return;
     if (P.hp == null) P.hp = c.hpMax;
     const old = P.hp;
+    if (h.name === 'Beistand') amount = hpAidUp(ch, amount);
     if (h.full) amount = Math.max(0, c.hpMax - old);
     if (h.pool !== null && amount > c.hpMax - old) return;
     if (amount && !hpChange(ch, 'heal', amount)) return;

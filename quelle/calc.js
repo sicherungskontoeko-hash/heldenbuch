@@ -628,6 +628,10 @@ function derive(ch, hb) {
       (src[s] = src[s] || []).push('Expertise übernommen');
     }
   });
+  if (lv('ma') >= 3 && subOf('ma') === 'field') {
+    prof.inv = 2;
+    (src.inv = src.inv || []).push('Fallenbauer');
+  }
   /* Eine validierte Optionsmenge für passive Boni, Merkmalsanzeige, Ressourcen und Aktivierung. */
   c.optSets = [];
   for (const e of classList) {
@@ -645,8 +649,8 @@ function derive(ch, hb) {
       for (const [gl, ks] of Object.entries(e.subGrant))
         if (e.lvl >= +gl)
           for (const k of ks)
-            if (Object.prototype.hasOwnProperty.call(O.list, k) && norm(k).min <= e.lvl && !granted.includes(k))
-              granted.push(k);
+            if (Object.prototype.hasOwnProperty.call(O.list, k) && !granted.includes(k))
+              granted.push(k); /* F1-01: «kennst du zusätzlich» gilt ohne Mindeststufe */
     const raw = Array.isArray(e.m.opts) ? e.m.opts : [],
       eligible = [...new Set(raw)].filter(
         (k) => Object.prototype.hasOwnProperty.call(O.list, k) && norm(k).min <= e.lvl && !granted.includes(k)
@@ -829,6 +833,10 @@ function derive(ch, hb) {
     hp += +ch.misc.hp;
     hpParts.push('Sonstiges ' + sgn(+ch.misc.hp));
   }
+  if (Number.isInteger(ch.play?.hpAid) && ch.play.hpAid > 0) {
+    hp += ch.play.hpAid;
+    hpParts.push('Beistand +' + ch.play.hpAid + ' (bis zur langen Rast)');
+  }
   c.hpMax = Math.max(1, hp);
   c.hpParts = hpParts;
   c.hd = hd;
@@ -882,6 +890,9 @@ function derive(ch, hb) {
     if (!profArmor.has(ar.type))
       warn.push('Keine Übung mit ' + ar.name + ': Nachteil auf STÄ-/GES-Würfe und Angriffe, keine Zauber.');
   }
+  /* Zirkel der Urhäute (Druide): Die Urhaut hatte nur einen Text, keine Wirkung */
+  const hide = lv('dru') >= 3 && subOf('dru') === 'urhaut' && !!ch.play.fx?.urhaut;
+  if (hide) opts.push([13 + c.mod.wis, 'Urhaut 13 + WEI']);
   opts.sort((a, b) => b[0] - a[0]);
   let ac = opts[0][0];
   const acParts = [opts[0][1]];
@@ -970,6 +981,11 @@ function derive(ch, hb) {
   /* PO 25.12.: Alleskönner zählt nicht für die Initiative (SRD 5.2.1: nur Proben mit einer Fertigkeit ohne Übung) */
   let init = c.mod.dex + c.checkBonus;
   const initParts = ['GES ' + sgn(c.mod.dex)];
+  if (lv('rk') >= 6 && subOf('rk') === 'stern') {
+    const n = Math.max(1, c.mod.int);
+    init += n;
+    initParts.push('Vorzeichen +' + n);
+  }
   initParts.push(...c.checkParts);
   c.feats.forEach((x) => {
     if (x.f.init === 'pb') {
@@ -1042,6 +1058,10 @@ function derive(ch, hb) {
     speed += +ch.misc.speed;
     spParts.push('Sonstiges ' + fmtM(+ch.misc.speed));
   }
+  if (hide) {
+    speed += 3;
+    spParts.push('Urhaut +3 m');
+  }
   if (runeOn('sturm')) {
     speed += 3;
     spParts.push('Sturmschrittrune +3 m');
@@ -1066,6 +1086,7 @@ function derive(ch, hb) {
   c.speedParts = spParts;
   c.dv = Math.max(0, +(sp.dvFn ? sp.dvFn(c) : sp.dv) || 0) + homebrew.reduce((n, h) => Math.max(n, +h.dvExtra || 0), 0);
   if (runeOn('spur')) c.dv = c.dv > 0 ? c.dv + 9 : 18;
+  if (lv('fk') >= 3 && subOf('fk') === 'shadow') c.dv = c.dv > 0 ? c.dv + 9 : 18;
   c.truesight = c.feats.some((x) => x.id === 'boon-truesight')
     ? 18
     : lv('wlk') >= 15 && (ch.invocations || []).includes('witchsight')
@@ -1187,8 +1208,12 @@ function derive(ch, hb) {
     const spellMods = homebrew.filter((h) => !h.spellClass || h.spellClass === e.id);
     info.dc = 8 + pb + c.mod[a] + (+ch.misc.dc || 0) + spellMods.reduce((s, h) => s + (+h.dc || 0), 0);
     info.atk = pb + c.mod[a] + (+ch.misc.atk || 0) + spellMods.reduce((s, h) => s + (+h.atk || 0), 0);
+    /* f6-01: Angeborene Zauberei gibt nicht nur Vorteil, sondern auch +1 auf den Zauber-SG */
+    const innate = e.id === 'sor' && ch.play?.fx?.innate ? 1 : 0;
+    info.dc += innate;
     info.dcParts = ['8', 'Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])]
       .concat(+ch.misc.dc ? ['Sonstiges ' + sgn(+ch.misc.dc)] : [])
+      .concat(innate ? ['Angeborene Zauberei +1'] : [])
       .concat(spellMods.filter((h) => +h.dc).map((h) => h.name + ' ' + sgn(+h.dc)));
     info.atkParts = ['Übung ' + sgn(pb), AB_K[a] + ' ' + sgn(c.mod[a])]
       .concat(+ch.misc.atk ? ['Sonstiges ' + sgn(+ch.misc.atk)] : [])
@@ -1261,7 +1286,7 @@ function derive(ch, hb) {
   if (sp.spells) {
     const ab = ch.speciesSpellAbility || 'wis';
     sp.spells(c).forEach((id) => {
-      extra.push({ id, src: sp.name, ab });
+      extra.push({ id, src: sp.name, ab, slots: true });
       const s = getSpell(id, hb);
       if (s && s.lvl > 0)
         res.push({
@@ -1280,7 +1305,7 @@ function derive(ch, hb) {
       const ab = x.f.miAb || m.ability || miAbDefault(x.f.mi); /* PO 15.12.: Vorbelegung je Liste */
       (m.cantrips || []).slice(0, x.f.miC || 2).forEach((id) => extra.push({ id, src: x.f.name, ab }));
       if (m.spell && x.f.miSpell !== false) {
-        extra.push({ id: m.spell, src: x.f.name, ab });
+        extra.push({ id: m.spell, src: x.f.name, ab, slots: true });
         res.push({
           k: 'mi_' + (x.slot === 'asi' ? 'asi' + x.lv : x.slot),
           n: (getSpell(m.spell, hb) || {}).name + ' (gratis)',
@@ -1381,6 +1406,27 @@ function derive(ch, hb) {
       dmod: c.mod.int,
       dmg: '1W8' + (c.mod.int ? sgn(c.mod.int) : ''),
       dtype: 'Blitz'
+    });
+  }
+  if (hide) {
+    const u = att[att.length - 1],
+      big = !!ch.play.fx.urbestie,
+      die = lv('dru') >= 10 ? '2W6' : '1W8';
+    Object.assign(u, {
+      name: 'Klauen (Urhaut)',
+      claw: true,
+      ab: 'wis',
+      atk: c.mod.wis + pb + (+ch.misc.atk || 0),
+      atkParts: ['WEI ' + sgn(c.mod.wis), 'Übung ' + sgn(pb)].concat(
+        +ch.misc.atk ? ['Sonstiges ' + sgn(+ch.misc.atk)] : []
+      ),
+      die,
+      dmgParts: [die + ' (Klauen)', 'WEI ' + sgn(c.mod.wis)],
+      dmod: c.mod.wis,
+      dmg: die + (c.mod.wis ? sgn(c.mod.wis) : ''),
+      dtype: 'Hieb',
+      props: 'magisch' + (big ? ' · Reichweite 3 m' : ''),
+      rage: false
     });
   }
   if (ch.species === 'hxbone') {
@@ -1585,11 +1631,16 @@ function derive(ch, hb) {
         ])(lv('fig'))
       : 1,
     ['bar', 'mon', 'pal', 'ran', 'rk', 'fk', 'ma'].some((k) => lv(k) >= 5) ||
-      (lv('bw') >= 6 && subOf('bw') === 'battle')
+      (lv('bw') >= 6 && subOf('bw') === 'battle') ||
+      (lv('brd') >= 6 && subOf('brd') === 'klingentakt')
       ? 2
       : 1,
     lv('ma') >= 18 && subOf('ma') === 'combat' ? 3 : 1
   );
+  if (hide && lv('dru') >= 6 && c.attacksPer < 2) {
+    c.attacksPer = 2;
+    c.notes.push('Wilde Gewandtheit: zwei Angriffe nur mit den Klauen.');
+  }
   c.attacksPer = Math.max(c.attacksPer, ...classList.filter((e) => e.C.hxExtra && e.lvl >= e.C.hxExtra).map(() => 2));
   /* NT-61 (Nutzertest 24.12.): Mehrfachangriff der Tierform */
   if (wsF) {
@@ -1668,10 +1719,42 @@ function derive(ch, hb) {
       note: 'nekrotisch'
     });
   if (lv('rk') >= 3 && subOf('rk') === 'war')
-    xd.push({ k: 'rkklinge', label: 'Runenklinge', n: lv('rk') >= 18 ? 3 : 1, s: die(lv('rk')) });
-  if (lv('rk') >= 11) xd.push({ k: 'rkschlag', label: 'Runenschlag', n: 1, s: die(lv('rk')), note: 'Energie' });
-  if (lv('ma') >= 6 && subOf('ma') === 'combat')
-    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 10 ? 2 : 1, s: 6 });
+    xd.push({ k: 'rkklinge', label: 'Runenklinge', n: ch.play.fx?.rksturm ? 3 : 1, s: die(lv('rk')) });
+  if (lv('rk') >= 11)
+    xd.push({ k: 'rkschlag', label: 'Runenschlag', n: 1, s: die(lv('rk')), note: 'Energie', ty: 'Energie' });
+  if (lv('rk') >= 6 && subOf('rk') === 'shift')
+    xd.push({
+      k: 'rkversetz',
+      label: 'Versetzen (Ziel höchstens gross: 3 m schieben oder Platz tauschen)',
+      n: 1,
+      s: die(lv('rk')),
+      note: 'Energie',
+      ty: 'Energie'
+    });
+  if (runeOn('glut'))
+    xd.push({ k: 'rkglut', label: 'Glutrune', n: 1, s: lv('rk') >= 11 ? 6 : 4, note: 'Feuer', ty: 'Feuer' });
+  if (hide && ch.play.fx?.urbestie) xd.push({ k: 'urbestie', label: 'Urbestie (Klauen)', n: 2, s: 8 });
+  if (lv('rk') && ch.play.fx?.rktitan) xd.push({ k: 'rktitan', label: 'Titanenrune', n: 1, s: die(lv('rk')) });
+  if (lv('fk') >= 10 && subOf('fk') === 'shadow')
+    xd.push({
+      k: 'fkshade',
+      label: 'Aus dem Schatten (nach Schattenschritt)',
+      n: 1,
+      s: die(lv('fk')),
+      note: 'nekrotisch',
+      ty: 'Nekrotisch'
+    });
+  if (lv('ma') >= 11)
+    xd.push({
+      k: 'maover',
+      label: 'Überladene Geschosse (Armbrust, Feuerwaffe, Schockhandschuh)',
+      n: 2,
+      s: 6,
+      note: 'Blitz',
+      ty: 'Blitz'
+    });
+  if (lv('ma') >= 3 && subOf('ma') === 'combat')
+    xd.push({ k: 'mamod', label: 'Waffenmodifikation', n: lv('ma') >= 14 ? 3 : lv('ma') >= 6 ? 2 : 1, s: 6 });
   if (lv('wlk') >= 3 && subOf('wlk') === 'shadowblade')
     xd.push({ k: 'smal', label: 'Schattenmal', n: 1, s: lv('wlk') >= 10 ? 8 : 6, note: 'nekrotisch' });
   /* weitere ✦-Unterklassen */
@@ -1722,12 +1805,15 @@ function derive(ch, hb) {
     xd.push({ k: 'gfrost', label: 'Frostriese', n: 1, s: 6, res: 'giant', note: 'Kälte' });
   if ((ch.invocations || []).includes('lifedrinker') && lv('wlk') >= 9)
     xd.push({ k: 'lifedr', label: 'Lebenstrinker (Paktwaffe)', n: 1, s: 6 });
-  if (lv('hxform') && (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).includes('Klinge'))
+  /* PO 26.12.: Greifer der Schreckenform schneiden wie die Klinge */
+  const bladeForms = lv('hxform') >= 3 && subOf('hxform') === 'horror' ? ['Klinge', 'Greifer'] : ['Klinge'];
+  if (lv('hxform') && (Array.isArray(ch.play.hxForms) ? ch.play.hxForms : []).some((f) => bladeForms.includes(f)))
     xd.push({
       k: 'hx_form_blade',
       hxGroup: 'hxform',
+      forms: bladeForms,
       label: 'Wandelklinge (aktiv)',
-      n: lv('hxform') >= 11 ? 2 : 1,
+      n: lv('hxform') >= 17 ? 3 : lv('hxform') >= 11 ? 2 : 1,
       s: HX_DIE(lv('hxform'))
     });
   if (lv('hxform') >= 14 && subOf('hxform') === 'wild')
@@ -1738,21 +1824,13 @@ function derive(ch, hb) {
       n: 2,
       s: HX_DIE(lv('hxform'))
     });
-  if (lv('hxguard') >= 5)
+  if (lv('hxguard'))
     xd.push({
       k: 'hx_guard_strike',
       hxGroup: 'hxwatch',
       label: 'Wachthieb (herausgefordert)',
-      n: lv('hxguard') >= 11 ? 2 : 1,
-      s: 8
-    });
-  if (lv('hxguard') >= 3 && subOf('hxguard') === 'defier')
-    xd.push({
-      k: 'hx_guard_defier',
-      hxGroup: 'hxguard',
-      label: 'Drängende Wacht (herausgefordert)',
-      n: 1,
-      s: lv('hxguard') >= 18 ? 8 : 4
+      n: (lv('hxguard') >= 11 ? 2 : 1) + (lv('hxguard') >= 3 && subOf('hxguard') === 'defier' ? 1 : 0),
+      s: HX_DIE(lv('hxguard'))
     });
   if (lv('hxexec')) {
     const l = lv('hxexec'),

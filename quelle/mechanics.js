@@ -30,7 +30,10 @@ const condKeyOf = (name) => Object.keys(COND).find((k) => COND[k].name === name)
 const SPELL_COND = {
   'hold-person': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'],
   'hold-monster': [['paralyzed'], 'Wiederholung am Ende jedes seiner Züge'],
-  sleep: [['incapacitated'], 'am Ende seines nächsten Zuges erneuter Rettungswurf, sonst bewusstlos'],
+  sleep: [
+    ['incapacitated'],
+    'am Ende seines nächsten Zuges erneuter Rettungswurf, sonst bewusstlos; endet bei Schaden'
+  ],
   'color-spray': [['blinded'], 'bis zum Ende deines nächsten Zuges'],
   'stinking-cloud': [['poisoned'], 'ohne Aktion, solange es in der Wolke ist'],
   grease: [['prone'], ''],
@@ -54,7 +57,7 @@ const SPELL_COND = {
   'dominate-person': [['charmed'], 'du lenkst es'],
   'dominate-monster': [['charmed'], 'du lenkst es'],
   'dominate-beast': [['charmed'], 'du lenkst es'],
-  'hypnotic-pattern': [['charmed', 'incapacitated'], 'Bewegungsrate 0'],
+  'hypnotic-pattern': [['charmed', 'incapacitated'], 'Bewegungsrate 0, endet bei Schaden'],
   banishment: [['incapacitated'], 'verbannt'],
   'flesh-to-stone': [['restrained'], 'am Zugende erneut, nach 3 Fehlschlägen versteinert'],
   suggestion: [['charmed'], 'folgt dem Vorschlag'],
@@ -76,7 +79,18 @@ const COND_MULTI_BASE = {
   entangle: -40,
   'faerie-fire': -40,
   confusion: -40,
-  'color-spray': -40
+  'color-spray': -40,
+  /* f6-02: Flächen mit mehreren Zielen */
+  sleep: -40,
+  grease: -40,
+  web: -40,
+  'stinking-cloud': -40,
+  /* f6-06: ein Ziel mehr je höherem Grad */
+  command: 1,
+  'charm-person': 1,
+  'charm-monster': 4,
+  'blindness-deafness': 2,
+  'hideous-laughter': 1
 };
 function condSpellLimit(id, grade) {
   const n = COND_MULTI_BASE[id];
@@ -207,6 +221,7 @@ function saveCond(o) {
     });
     if (asked) return true;
   }
+  if (o.dare && !toSl) hxDareMark(ch, o.areaMax > 1 ? '' : o.tgt);
   S.sc = o;
   const n = tgtNpc(o.tgt);
   if (toSl && (o.areaMax > 1 || (n && !n.ally)) && condSlRender(o, n)) return true;
@@ -249,6 +264,25 @@ function saveCond(o) {
   resolutionStamp(o, 'scRes');
   return true;
 }
+/* Wirkung eines Treffers: Mit SL geht der Rettungswurf ohne weiteres Fenster an sie, sonst steht er im Verlauf */
+function hitCond(o, quiet) {
+  const ch = cur(),
+    n = tgtNpc(o.tgt);
+  if (ch && n && !n.ally && slAtTable() && !isDM()) {
+    condToSl({ ...o, cid: ch.id, conds: condKeys(o.conds) }, [o.tgt]);
+    return true;
+  }
+  if (!quiet)
+    pushLog({
+      label: o.label,
+      total: '✦',
+      detail: o.ab + '-Rettungswurf SG ' + o.dc + '; bei Misserfolg: ' + o.fx + '. SL verwaltet den Zielzustand.',
+      share: true
+    });
+  return false;
+}
+/* Gibt es ausser dem Ziel noch lebende Gegner? */
+const slFoesMany = () => onlineFight() && slFoes().length > 1;
 /* Spieler mit SL am Tisch: betroffene Gegner wählen und an die SL geben */
 function condSlRender(o, n) {
   const many = o.areaMax > 1;
@@ -295,6 +329,7 @@ function condToSl(o, keys) {
     const n = tgtNpc(k);
     if (!n) continue;
     grabMark(o, k);
+    if (o.dare && S.chars[o.cid]) hxDareMark(S.chars[o.cid], k);
     pushLog({
       label: o.label,
       cid: o.cid,
@@ -504,7 +539,7 @@ function condApply(o, n, src, what) {
   }
   /* NT-110 (Nutzertest 25.12.): Zustände ohne Zauber endeten nur bei «bis zum Beginn deines nächsten Zuges» von selbst */
   const dur = nvOwn(COND_DUR, o.dur) ? COND_DUR[o.dur] : null;
-  if (!hooked && dur && cs.length) {
+  if (!hooked && dur && (cs.length || o.fx)) {
     effects.push({
       id: effUid(),
       name: o.label,
@@ -513,6 +548,9 @@ function condApply(o, n, src, what) {
       ...dur,
       ...(o.dur === 'min' && AB_KEY[o.ab] ? { save: { ab: AB_KEY[o.ab], dc: o.dc, when: 'end' } } : {}),
       conds: cs,
+      ...(o.fx && !cs.length ? { note: o.fx } : {}),
+      /* Aderbann: endet mit der Konzentration des Blutwebers */
+      ...(o.spell === 'bwbann' ? { spell: o.spell, conc: true } : {}),
       t: Date.now()
     });
     hooked = true;
@@ -692,6 +730,8 @@ function heroRes(ch, c) {
   if (c.lv && c.lv('ma') >= 14 && c.subOf('ma') === 'combat' && P.fx?.maSuit)
     out.push(['Wucht', 'Schlachtanzug'], ['Stich', 'Schlachtanzug'], ['Hieb', 'Schlachtanzug']);
   if (c.lv && c.lv('hxmind') >= 7) out.push(['Psychisch', 'Klarer Geist']);
+  if (c.lv && c.lv('dru') >= 10 && c.subOf('dru') === 'urhaut' && typeof P.fx?.urhaut === 'string')
+    out.push([P.fx.urhaut, 'Zähes Fell']);
   const sp = SPECIES[ch.species];
   if (
     sp &&
@@ -878,8 +918,10 @@ XA.riderGo = (t, a) => {
     noBoost: true
   });
   if (typeof tot !== 'number') return;
-  if (tot >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
-  else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), d3fx() === 'voll' ? 1200 : 300);
+  saveSecond(ch, tot, r.dc, (n) => {
+    if (n >= r.dc) setTimeout(() => bannerToast('Geschafft!', 'Kein Zusatzeffekt durch ' + h.by + '.'), 600);
+    else setTimeout(() => condAsk(ch, r.conds, r.fx, h.by), d3fx() === 'voll' ? 1200 : 300);
+  });
 };
 function condAsk(ch, conds, fx, by) {
   if (!ch || S.chars[ch.id] !== ch) return;
