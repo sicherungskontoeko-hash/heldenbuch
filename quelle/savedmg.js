@@ -471,7 +471,7 @@ function saveDmg(o) {
   resolutionStamp(o, 'svRes');
   return true;
 }
-/* Ausbreitungswelle: ein Schadenswurf, bis zu drei individuelle SL-Rettungswürfe. */
+/* Heimsuchung: ein Schadenswurf, bis zu drei individuelle SL-Rettungswürfe. */
 function hxWaveAsk(ch, c) {
   const r = c.res.find((x) => x.k === 'hxb_wave'),
     u = r ? validResUsed(ch.play, r.k, r.max) : null,
@@ -494,7 +494,7 @@ function hxWaveAsk(ch, c) {
     '<option value="">Kein Ziel</option>' +
     targets.map((x) => '<option value="' + esc(x.key) + '">' + esc(x.name) + '</option>').join('');
   orbPrompt(
-    '<div class="pr resolution-card hx-wave"><b>Ausbreitungswelle · KON-SG ' +
+    '<div class="pr resolution-card hx-wave"><b>Heimsuchung · KON-SG ' +
       (8 + c.pb + c.mod.con) +
       '</b><p>Bis zu drei verschiedene sichtbare Feinde in ' +
       (l >= 18 ? 12 : 9) +
@@ -525,7 +525,7 @@ function hxWaveResolve(o, a) {
     orbPrompt('');
     return true;
   }
-  if (a !== 'wave' || !pendingOwnerOK(o, 'Ausbreitungswelle')) return false;
+  if (a !== 'wave' || !pendingOwnerOK(o, 'Heimsuchung')) return false;
   const c = derive(ch, S.hb),
     l = c.lv('hxblight'),
     r = c.res.find((x) => x.k === 'hxb_wave'),
@@ -540,10 +540,10 @@ function hxWaveResolve(o, a) {
     new Set(targets.map((x) => x.key)).size !== targets.length ||
     targets.some((x) => !o.keys.includes(x.key) || !hxBlightTarget(x.key) || !['ok', 'fail'].includes(x.save))
   ) {
-    bannerToast('Ausbreitungswelle', 'Wähle unterschiedliche lebende Feinde und bestätige jeden Rettungswurf.');
+    bannerToast('Heimsuchung', 'Wähle unterschiedliche lebende Feinde und bestätige jeden Rettungswurf.');
     return false;
   }
-  if (!tSpend(ch, 'a', 'Ausbreitungswelle')) return false;
+  if (!tSpend(ch, 'a', 'Heimsuchung')) return false;
   ch.play.res[r.k] = u + 1;
   turnSt(ch).atk = 0;
   S.sv = null;
@@ -553,7 +553,7 @@ function hxWaveResolve(o, a) {
   const full = Math.max(0, result.total),
     half = Math.floor(full / 2);
   pushLog({
-    label: 'Ausbreitungswelle',
+    label: 'Heimsuchung',
     groups: result.groups,
     total: full,
     detail: result.detail + ' · nekrotisch, bei Erfolg ' + half + '; ein Wurf für alle Ziele',
@@ -570,7 +570,7 @@ function hxWaveResolve(o, a) {
       stepWave(i + 1);
     };
     if ((x.save === 'fail' ? full : half) > 0)
-      applyPrompt(x.key, x.save === 'fail' ? full : half, 'Ausbreitungswelle', '', next, null, 'Nekrotisch');
+      applyPrompt(x.key, x.save === 'fail' ? full : half, 'Heimsuchung', '', next, null, 'Nekrotisch');
     else next();
   };
   stepWave(0);

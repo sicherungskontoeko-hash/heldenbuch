@@ -2862,7 +2862,7 @@ XA.srDone = (t, a, p, ch) => {
     if (c.lv('hxform') >= 15) {
       const k = Math.max(1, c.mod.con);
       heal += k;
-      xtra.push('Zellgedächtnis +' + k);
+      xtra.push('Gedächtnis des Fleisches +' + k);
     }
   }
   hdSync(c, P, pools);

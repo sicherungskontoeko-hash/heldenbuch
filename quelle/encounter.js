@@ -1675,7 +1675,7 @@ function dmgReqNpc(h) {
 }
 /* Schaden ohne eigenen Angriffswurf: Die SL sah dazu den Wurf des letzten anderen Angriffs, oft «Verfehlt» */
 const NO_ATK =
-  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle)/;
+  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Aufbrechendes Geschwür|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle|Heimsuchung)/;
 function dmgReqIncoming(p, r) {
   if (!isDM() || !r || !nvPlain(r.nq)) return;
   const q = r.nq;

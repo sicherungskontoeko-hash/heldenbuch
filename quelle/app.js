@@ -11061,7 +11061,7 @@ function hpMergeSnapshot(c, prev) {
 function hpRemoteDeath(prev, next) {
   if ((next?.hpInvalidTransfers || []).some((id) => !(prev?.hpInvalidTransfers || []).includes(id)))
     bannerToast(
-      'Befall: Weitergabe korrigiert',
+      'Befall: Weiterziehen korrigiert',
       'Eine verspätete Buchung hat den Tod aufgehoben. Befall und Zugbindung wurden neu berechnet. Bereits ausgeführte Folgeaktionen bitte mit der Spielleitung prüfen.'
     );
   if (!prev?.active || !next?.active || prev.id !== next.id || typeof hxBlightDie !== 'function') return;

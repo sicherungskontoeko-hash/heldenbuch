@@ -171,19 +171,19 @@ const HB_CLASSES = {
    { id:'blade', name:'Pfad der Verfluchten Klinge', feats:[
     [3,'Gebundene Klinge','Nach einer langen Rast bindest du eine Waffe an dich. Mit ihr nutzt du CHA statt STÄ oder GES für Angriff und Schaden, und sie gilt als magisch.'],
     [6,'Hunger der Klinge','Triffst du dein markiertes Ziel mit der gebundenen Klinge, erhältst du CHA-Mod temporäre TP (einmal pro Zug).'],
-    [10,'Schattenhieb','Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m.'],
+    [10,'Gierige Klinge','Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m: Sie streckt sich nach ihrer Beute.'],
     [14,'Seelendurst','Fällt dein markiertes Ziel auf 0 TP, heilst du Fluchklingen-Stufe + CHA-Mod TP.'],
     [18,'Meisterklinge','Gegen dein markiertes Ziel erzielst du bei 18–20 einen kritischen Treffer; bei einem kritischen Treffer löst du zusätzlich einen Fluch aus.']]},
-   { id:'judge', name:'Pfad des Bannrichters', grant:{3:['schwaeche','schweigen']}, res:(l)=>(l>=10?[{k:'fkurteil',n:'Urteil',max:1,reset:'short'}]:[]).concat(l>=18?[{k:'fklast',n:'Letztes Urteil',max:1,reset:'long'}]:[]), feats:[
+   { id:'judge', name:'Pfad des Bannrichters', grant:{3:['schwaeche','schweigen']}, res:(l)=>(l>=10?[{k:'fkurteil',n:'Einspruch',max:1,reset:'short'}]:[]).concat(l>=18?[{k:'fklast',n:'Letztes Urteil',max:1,reset:'long'}]:[]), feats:[
     [3,'Richterspruch','Du lernst Fluch der Schwäche und Fluch des Schweigens zusätzlich (sie zählen nicht gegen deine Anzahl). Dein Fluch-SG steigt um 1. Löst du einen Fluch aus, verursacht deine Fluchmarke trotzdem ihren vollen Schaden.'],
     [6,'Bannkreis','Dein markiertes Ziel kann sich nicht teleportieren oder die Ebene wechseln, ausser es schafft einen CHA-Rettungswurf.'],
-    [10,'Urteil','Reaktion, wenn dein markiertes Ziel einen Zauber wirkt, 1× pro kurzer Rast: CHA-Rettungswurf, bei Misserfolg scheitert der Zauber.'],
+    [10,'Einspruch','Reaktion, wenn dein markiertes Ziel einen Zauber wirkt, 1× pro kurzer Rast: CHA-Rettungswurf, bei Misserfolg scheitert der Zauber.'],
     [14,'Bindendes Urteil','Rettungswürfe gegen deine Flüche haben Nachteil, wenn das Ziel in diesem Zug schon von dir getroffen wurde.'],
     [18,'Letztes Urteil','Aktion, 1× pro langer Rast: Dein markiertes Ziel macht einen CHA-Rettungswurf. Hat es höchstens 50 TP, fällt es bei Misserfolg auf 0 TP und erleidet bei Erfolg 6 Fluchwürfel psychischen Schaden. Hat es mehr als 50 TP, erleidet es 6 Fluchwürfel psychischen Schaden, bei Erfolg die Hälfte. Die SL wertet aus; du musst die TP nicht kennen.']]},
    { id:'shadow', name:'Pfad des Schattenjägers', res:(l,c)=>[{k:'fkstep',n:'Schattenschritt',max:c.pb,reset:'long'}].concat(l>=14?[{k:'fkinvis',n:'Unsichtbarer Jäger',max:1,reset:'short'}]:[]), feats:[
     [3,'Schattenschritt','Dunkelsicht 18 m (oder +9 m). Bonusaktion, ÜB-mal pro langer Rast: Teleport bis 9 m an einen Ort im Dämmerlicht oder Dunkel. Dein nächster Angriff in diesem Zug hat Vorteil.'],
     [6,'Fährte','Entfernt sich dein markiertes Ziel von dir, sinkt seine Bewegungsrate um 3 m. Du kannst Spurt als Bonusaktion nutzen, wenn du dich auf das markierte Ziel zubewegst.'],
-    [10,'Aus dem Schatten','Schattenschritt führt dich an jeden sichtbaren Ort in 9 m, auch ins helle Licht. Einmal in einem Zug, in dem du ihn genutzt hast, verursacht ein Waffentreffer +1 Fluchwürfel nekrotischen Schaden.'],
+    [10,'Aus dem Schatten','Schattenschritt führt dich auch bei Licht in den Schatten einer Kreatur in 9 m: Du erscheinst direkt neben ihr. Einmal in einem Zug, in dem du ihn genutzt hast, verursacht ein Waffentreffer +1 Fluchwürfel nekrotischen Schaden.'],
     [14,'Unsichtbarer Jäger','Bonusaktion, 1× pro kurzer Rast: Du bist bis zum Ende deines nächsten Zuges unsichtbar.'],
     [18,'Jagdende','Triffst du dein markiertes Ziel und hast es in diesem Kampf schon vorher selbst getroffen, verursachst du einmal pro Zug +2 Fluchwürfel Schaden. Treffer von Verbündeten zählen nicht; die SL bestätigt.']]}
   ]},
@@ -202,7 +202,7 @@ const HB_CLASSES = {
    [7,'Reflexschutz','Vorteil auf GES-Rettungswürfe gegen Fallen, Explosionen und Flächeneffekte.'],
    [9,'Überdruck','Einmal pro Zug, wenn ein Modul Schaden verursacht, addierst du deinen INT-Mod zu einem Schadenswurf.'],
    [11,'Notreserve','Würfelst du Initiative und hast weniger als 2 Energiezellen, erhältst du 2 zurück.'],
-   [11,'Überladene Geschosse','Einmal pro Zug verursacht ein Treffer mit einer Armbrust, einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden.'],
+   [11,'Überladene Geschosse','Einmal pro Zug verursacht ein Treffer mit einer Armbrust, einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden. Spulen knistern, und es riecht nach Gewitter und heissem Metall.'],
    [13,'Schnellwechsel','Als Bonusaktion tauschst du ein aktives Modul gegen ein bekanntes, 1× pro langer Rast.'],
    [15,'Meistermodule','Du darfst Meistermodule bauen.'],
    [17,'Perfektionierte Technik','Dein Geräte-SG und deine Angriffe mit Armbrüsten und Feuerwaffen erhalten +1.'],
@@ -212,14 +212,14 @@ const HB_CLASSES = {
    { id:'combat', name:'Kampfingenieur', res:(l)=> l>=14?[{k:'masuit',n:'Schlachtanzug',max:1,reset:'long'}]:[], feats:[
     [3,'Panzerschmied','Übung mit schwerer Rüstung und Kriegswaffen. Deine Rüstung gibt dir +1 RK, solange du sie selbst gewartet hast (eine kurze Rast).'],
     [3,'Waffenmodifikation','Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.'],
-    [6,'Verstärkte Modifikation','Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6.'],
+    [6,'Verstärkte Modifikation','Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6. Du verlangst der Waffe mehr ab, als sie aushalten dürfte.'],
     [10,'Reaktivpanzer','Dein Rückstossdämpfer verringert den Schaden zusätzlich um deine Maschinisten-Stufe.'],
     [14,'Schlachtanzug','Bonusaktion, 1× pro langer Rast: 1 Minute lang +2 RK und Resistenz gegen Wucht-, Stich- und Hiebschaden.'],
     [18,'Kriegsmaschine','Mit der Angriffsaktion greifst du dreimal an.']]},
    { id:'field', name:'Feldtechniker', res:(l)=> l>=10?[{k:'maimp1',n:'Federfall (gratis)',max:1,reset:'long'},{k:'maimp2',n:'Spinnenklettern (gratis)',max:1,reset:'long'},{k:'maimp3',n:'Unsichtbares sehen (gratis)',max:1,reset:'long'}]:[], feats:[
     [3,'Fallenbauer','Aktion oder anstelle eines Angriffs deiner Angriffsaktion, 1 Zelle: Du wirfst eine Falle auf einen Punkt in 9 m (1,5-m-Würfel, bis zu einer Stunde). Steht dort schon eine Kreatur, löst die Falle sofort aus, sonst, sobald jemand sie betritt. Die Kreatur macht einen GES-Rettungswurf gegen 2W10 + deine Maschinistenstufe Stichschaden und ist bis zum Ende ihres nächsten Zuges festgesetzt; bei Erfolg halber Schaden. Höchstens eine Falle pro Zug. Expertise in Nachforschungen.'],
     [6,'Fernzünder','Reichweiten deiner Fallen, Kapseln und Granaten verdoppeln sich; Fallen kannst du als Bonusaktion aus 18 m auslösen; sie erfassen dann jede Kreatur im Umkreis von 1,5 m.'],
-    [10,'Improvisation','Je 1× pro langer Rast wirkst du Federfall, Spinnenklettern und Unsichtbares sehen ohne Zauberplatz (INT als Zauberattribut).'],
+    [10,'Improvisation','Je 1× pro langer Rast wirkst du Federfall, Spinnenklettern und Unsichtbares sehen ohne Zauberplatz (INT als Zauberattribut): Fallschirm, Haftsohlen und Geisterbrille hast du aus Resten gebaut.'],
     [14,'Barrikade','Aktion, 2 Zellen: Eine 6 m lange Wand in 9 m gibt 1 Minute lang Dreivierteldeckung.'],
     [18,'Meistertechniker','Ausserhalb des Kampfes kosten deine Module keine Energiezellen.']]},
    { id:'alch', name:'Alchemistischer Konstrukteur', res:(l)=> l>=18?[{k:'mawerk',n:'Grosses Werk',max:1,reset:'long'}]:[], feats:[
@@ -279,7 +279,7 @@ const HX_R = (k,n,max=1,reset='long') => ({k,n,max,reset});
 const HX_S = (id,name,en,desc,feats,res) => ({id,name,en,desc,feats,res});
 const HX_CLASSES = {
  hxform:{name:'Formwandler',en:'Shapeweaver',hd:10,prim:['str','dex','con'],saves:['str','con'],skillN:2,skills:['ath','acr','prc','sur','med','ste'],armor:['light','medium','shield'],weapons:'martial',home:true,mastery:step(2,[[11,3]]),fightingStyle:2,asi:[4,8,12,16],hxExtra:5,hxDCn:'Wandel-SG',hxDC:'con',
- flavor:'✦ Dein Körper ist nicht auf eine einzige Gestalt festgelegt. Wenn du seine Kräfte weckst, verändern sich Haut, Sehnen und Knochen unter deinem Willen. Du passt dich der Gefahr an, ohne dabei deine Persönlichkeit oder den Umgang mit deiner Ausrüstung aufzugeben.',
+ flavor:'✦ Dein Körper ist nicht auf eine einzige Gestalt festgelegt. Wenn du seine Kräfte weckst, verändern sich Haut, Sehnen und Knochen unter deinem Willen. Du wirst, was der Augenblick verlangt, und bleibst doch immer du selbst.',
  table:l=>[['Wandelwürfel','1W'+HX_DIE(l)],['Klinge',(l>=17?'3':l>=11?'2':'1')+' Wandelwürfel'],['Gleichzeitige Anpassungen',l>=20?3:l>=11?2:1],['Angriffe',l>=5?2:1]],
  feats:[
  [1,'Wandelgestalt','Bonusaktion: Wähle eine Anpassung, die bis zum Beginn deines nächsten Zuges anhält (ab Stufe 7 länger, siehe Gefestigte Form). Keine Nutzungsgrenze. Klinge: Einmal in deinem Zug verursacht ein Nahkampfwaffen- oder waffenloser Treffer zusätzlich 1 Wandelwürfel in der normalen Schadensart. Panzer: Reaktion bei einem Treffer gegen dich; reduziere dessen Schaden um 1 Wandelwürfel + KON-Mod (mindestens 0). Greifer: Deine Nahkampfreichweite im eigenen Zug steigt um 1,5 m. Sehne: Deine Gehgeschwindigkeit steigt um 3 m. Ausrüstung bleibt nutzbar. Wandel-SG = 8 + ÜB + KON-Mod.'],
@@ -292,10 +292,10 @@ const HX_CLASSES = {
  [9,'Verstärkte Sehnen','Beim Einsatz von Sehne erhöht sich deine Sprungweite um 3 m (innerhalb deiner Bewegung). Greifer erlaubt beim ersten Packen in deinem Zug, den Wandel-SG statt des normalen Packen-SG zu verwenden.'],
  [11,'Doppelwandel','Mit derselben Bonusaktion wählst du zwei verschiedene Anpassungen statt einer; beide bleiben wie bei «Gefestigte Form» beschrieben aktiv. Klinge verursacht ab jetzt 2 Wandelwürfel statt 1, wirkt aber weiterhin nur einmal im eigenen Zug.'],
  [13,'Rasche Anpassung','Beim Initiativewurf darfst du ohne Aktion eine Anpassung aktivieren (zählt zu deinen gleichzeitigen Anpassungen; kein zusätzlicher Platz). Sie bleibt wie bei «Gefestigte Form» beschrieben aktiv.'],
- [15,'Zellgedächtnis','Wenn du bei einer kurzen Rast mindestens einen Trefferwürfel ausgibst, addiere einmal deinen KON-Mod (mindestens 1) zur Heilung. Zusätzlich einmal pro kurzer oder langer Rast: Bonusaktion, gib einen deiner verfügbaren Trefferwürfel aus und heile nach der normalen Regel (Würfel + KON-Mod). Bei mehreren Klassen wählst du einen vorhandenen Trefferwürfel.'],
+ [15,'Gedächtnis des Fleisches','Wenn du bei einer kurzen Rast mindestens einen Trefferwürfel ausgibst, addiere einmal deinen KON-Mod (mindestens 1) zur Heilung. Zusätzlich einmal pro kurzer oder langer Rast: Bonusaktion, gib einen deiner verfügbaren Trefferwürfel aus und heile nach der normalen Regel (Würfel + KON-Mod). Bei mehreren Klassen wählst du einen vorhandenen Trefferwürfel.'],
  [17,'Vollendete Form','Dein Wandelwürfel ist W10, und Klinge verursacht drei Wandelwürfel. Neue Anpassung Flügel: Solange sie aktiv ist, hast du eine Flugbewegungsrate gleich deiner Gehgeschwindigkeit (kein Schweben). Endet sie in der Luft, fällst du nach den normalen Regeln.'],
  [20,'Freier Wandel','Bis zu drei verschiedene Anpassungen sind gleichzeitig aktiv und bleiben wie bei «Gefestigte Form» beschrieben bestehen. Einmal in jedem deiner Züge aktivierst oder wechselst du sie ohne Aktion statt als Bonusaktion. Kein vierter Platz, keine Anpassung doppelt.']],
- res:l=>l>=15?[HX_R('hxf_cell','Zellgedächtnis',1,'short')]:[],
+ res:l=>l>=15?[HX_R('hxf_cell','Gedächtnis des Fleisches',1,'short')]:[],
  subs:[
  HX_S('wild','Pfad der Wildgestalt','Wildform','Du nutzt die Eigenschaften von Raubtieren, ohne deine eigene Identität aufzugeben. Mit Klauen, kräftigen Sprüngen und geschärften Sinnen verfolgst du Gegner und überwindest Hindernisse.',[
  [3,'Jagdinstinkt','Vorteil bei Überlebenskunst-Proben zur Fährtensuche. Wenn Klinge aktiv ist, darfst du statt Zusatzschaden nach einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden. Einmal in deinem Zug.'],
@@ -342,10 +342,10 @@ const HX_CLASSES = {
  [10,'Präzise Kraft','Dein Gedankenstoss und Zugkraft bewegen bei misslungenem Rettungswurf bis 6 m statt 3 m.'],
  [14,'Schutzimpuls','Reaktion, 1× pro kurzer Rast: Wenn eine Kreatur in 9 m durch einen Fernkampfwaffenangriff getroffen wird, reduziere Schaden um 2W8 + INT-Mod (mindestens 0).'],
  [18,'Kraftfeld','Aktion, 1× pro langer Rast: Für 1 Minute (Konzentration) gilt der Bereich in 6 m um dich für feindliche Kreaturen als schwieriges Gelände. Betritt ein Feind ihn erstmals in seinem Zug, kann er bis Zugende keine Reaktionen nutzen.']],l=>(l>=6?[HX_R('hxm_step','Lufttritt',1,'short')]:[]).concat(l>=14?[HX_R('hxm_guard','Schutzimpuls',1,'short')]:[],l>=18?[HX_R('hxm_field','Kraftfeld')]:[])),
- HX_S('dominion','Schule der Einflüsterung','Influence School','Du berührst das Bewusstsein anderer mit psionischen Impulsen. Deine Techniken lenken Gegner ab, stören ihre Reaktionen und eröffnen dir Einblicke in ihre Gedanken, ohne dir uneingeschränkte Kontrolle zu geben.',[
+ HX_S('dominion','Schule der Einflüsterung','Influence School','Du berührst das Bewusstsein anderer mit psionischen Impulsen. Deine Techniken lenken Gegner ab, stören ihre Reaktionen und eröffnen dir Einblicke in ihre Gedanken. Oft merken sie nicht einmal, dass der Einfall nicht ihr eigener war.',[
  [3,'Ablenkung','Anstelle von Gedankenstoss wählst du bei einem Treffer einmal pro eigener Magieaktion: WEI-Rettungswurf, bei Misserfolg kann das Ziel bis zum Beginn deines nächsten Zuges keine Gelegenheitsangriffe machen und hat Nachteil auf seinen nächsten Angriff in dieser Zeit.'],
  [6,'Gedankenlesen','Aktion, 2× pro langer Rast: Bis zu 1 Minute (Konzentration) erkennst du die oberflächlichen Gedanken einer sichtbaren Kreatur in 9 m, wenn sie den WEI-Rettungswurf nicht besteht. Das Ziel weiss danach, dass du eingedrungen bist.'],
- [10,'Gezielte Irritation','Wenn das Ziel den Rettungswurf gegen Ablenkung nicht besteht, hat ausserdem der nächste Angriff eines Gefährten gegen es Vorteil, bis zum Beginn deines nächsten Zuges.'],
+ [10,'Blinder Fleck','Wenn das Ziel den Rettungswurf gegen Ablenkung nicht besteht, hat ausserdem der nächste Angriff eines Gefährten gegen es Vorteil, bis zum Beginn deines nächsten Zuges.'],
  [14,'Unterbrechung','Reaktion, 1× pro kurzer Rast: Wenn eine sichtbare Kreatur in 18 m einen Angriff macht, erzwinge vor dem Wurf einen WEI-Rettungswurf. Bei Misserfolg hat dieser Angriff Nachteil.'],
  [18,'Geteiltes Flüstern','Du darfst Ablenkung in derselben Gedankenimpuls-Aktion gegen zwei verschiedene getroffene Ziele nutzen, je ein WEI-Rettungswurf.']],l=>(l>=6?[HX_R('hxm_read','Gedankenlesen',2)]:[]).concat(l>=14?[HX_R('hxm_interrupt','Unterbrechung',1,'short')]:[])),
  HX_S('fracture','Schule der Gedankenbrecher','Fracture School','Du richtest deinen Willen wie eine Klinge auf den Geist deines Gegenübers. Präzise psionische Impulse können den Verstand deiner Feinde erschüttern und die Konzentration eines Zauberwirkers im entscheidenden Moment stören.',[
@@ -359,7 +359,7 @@ const HX_CLASSES = {
  table:l=>[['Gebundene Gegner',l>=11?2:1],['Herausforderungsreichweite',l>=9?'9 m':'6 m'],['Abfangwürfel','1W'+HX_DIE(l)]],
  feats:[
  [1,'Herausforderung','Bonusaktion: Eine Kreatur in 6 m, die dich sehen oder hören kann, macht einen WEI-Rettungswurf gegen Wach-SG (8 + ÜB + KON-Mod). Misserfolg: bis zum Beginn deines nächsten Zuges ist sie von dir herausgefordert. Wenn sie dich sieht und du nicht kampfunfähig bist, muss ihr erster Angriff gegen ein einzelnes Ziel in jedem ihrer eigenen Züge gegen dich gerichtet sein, sofern du ein gültiges Ziel in Reichweite bist. Weitere Angriffe gegen andere Kreaturen haben Nachteil. Sie wird nicht zu einer bestimmten Bewegung oder Angriffsaktion gezwungen und kann Flächenwirkungen, Rettungswurf-Fähigkeiten oder andere Handlungen nutzen. Ist kein Angriff gegen dich möglich, darf sie normal ein anderes Ziel angreifen (mit Nachteil, solange sie dich sieht und du nicht kampfunfähig bist). Nur eine Kreatur gleichzeitig pro Bollwerk; neue Herausforderung beendet die alte. Dieselbe Kreatur kann nur von einem Bollwerk herausgefordert sein (neuere erfolgreiche Herausforderung ersetzt alte). Kein Bezaubert- oder Verängstigt-Zustand. Keine Nutzungsgrenze.'],
- [1,'Wachthieb','Einmal in deinem Zug, wenn du eine Kreatur mit einer Nahkampfwaffe triffst, die du in diesem Zug herausgefordert hast (auch wenn ihr der Rettungswurf gelungen ist): zusätzlich 1 Abfangwürfel (W4, W6 ab 5, W8 ab 11, W10 ab 17) Schaden der Waffe, ab Stufe 11 zwei Abfangwürfel.'],
+ [1,'Wachthieb','Einmal in deinem Zug, wenn du eine Kreatur mit einer Nahkampfwaffe triffst, die du in diesem Zug herausgefordert hast (auch wenn ihr der Rettungswurf gelungen ist): zusätzlich 1 Abfangwürfel (W4, W6 ab 5, W8 ab 11, W10 ab 17) Schaden der Waffe, ab Stufe 11 zwei Abfangwürfel. Wer an dir vorbei will, bezahlt dafür.'],
  [1,'Waffenmeisterschaft','Zwei Waffenmeisterschaften.'],
  [2,'Kampfstil','Du erhältst ein Kampfstil-Talent.'],
  [2,'Abfangen','Reaktion, wenn ein Angriff eine andere Kreatur in 1,5 m von dir trifft und du den Angreifer siehst: Reduziere den Schaden am Verbündeten um 1 Abfangwürfel (W4, W6 ab 5, W8 ab 11, W10 ab 17) + KON-Mod (mindestens 1) + ÜB. Du erleidest anschliessend die Hälfte (abgerundet) des tatsächlich verhinderten Schadens als unveränderlichen Schaden. Kein erneutes Abfangen oder Umleiten dieses Schadens.'],
@@ -374,7 +374,7 @@ const HX_CLASSES = {
  res:l=>l>=15?[HX_R('hxg_hold','Letzter Halt')]:[],
  subs:[
  HX_S('bastion','Bund der Bastion','Bastion','Du suchst festen Stand, wenn andere zurückweichen müssen. Mit widerstandsfähiger Rüstung und sorgfältig geschulter Abwehr baust du deine Verteidigung aus, bis selbst schwere Schläge sie nur mit Mühe durchdringen.',[
- [3,'Feste Stellung','Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1).'],
+ [3,'Feste Stellung','Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1). Du stemmst die Füsse in den Boden und weichst nicht mehr.'],
  [6,'Gehärteter Stand','Trägst du einen Schild oder Rüstung, erhältst du +1 RK (in der App eingerechnet).'],
  [10,'Innere Festung','Vorteil auf Rettungswürfe gegen Verängstigt.'],
  [14,'Zähigkeit','Reaktion, 1× pro kurzer Rast: Bei einem Treffer gegen dich reduziere dessen Schaden um 2W8 + KON-Mod (mindestens 0). Gilt nicht für Abfangschaden.'],
@@ -392,7 +392,7 @@ const HX_CLASSES = {
  [14,'Rettender Zug','Reaktion, 1× pro langer Rast: Wenn ein Verbündeter in 3 m durch einen Angriff auf 0 TP fallen würde, ohne sofort zu sterben, bleibt er auf 1 TP. Du erleidest 2W10 unveränderlichen Schaden. Keine Umleitung dieses Schadens.'],
  [18,'Weite Wacht','Abfangen reicht 4,5 m. Deckender Schritt kann bis 3 m bewegen, falls du in Reichweite endest.']],l=>l>=14?[HX_R('hxg_save','Rettender Zug')]:[])]},
  hxthread:{name:'Fadenlenker',en:'Threadbinder',hd:8,prim:['int'],saves:['dex','int'],skillN:2,skills:['acr','arc','inv','slt','prc','dec'],armor:['light'],weapons:'simple',home:true,asi:[4,8,12,16],hxDCn:'Faden-SG',hxDC:'int',
- flavor:'✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und setzt einen Fadenträger als Ursprung deiner Kräfte ein. Er ist ein magisches Zeichen, kein eigenständig handelndes Wesen.',
+ flavor:'✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und spannst sie von einem Fadenträger aus, den du mitten unter deine Feinde setzt. Wo er steht, bewegt sich nichts, ohne dass du es spürst.',
  table:l=>[['Fadenschläge pro Magieaktion',HX_PULSE(l)],['Fadenschaden',(l>=13?'1W12':'1W10')+' + INT-Mod'],['Fadenträger-Reichweite',l>=9?'27 m':'18 m']],
  feats:[
  [1,'Fadenkunst','Bonusaktion: Erzeuge einen Fadenträger an einem sichtbaren unbesetzten Punkt in 18 m oder verschiebe deinen vorhandenen Träger um bis zu 6 m zu einem solchen Punkt. Er ist ein magisches Zeichen, keine Kreatur, kein Gegenstand, kein Hindernis; er hat keine TP, Züge, Reaktionen oder eigene Aktionen. Du kannst ihn jederzeit ohne Aktion auflösen. Er verschwindet bei Kampfunfähigkeit oder wenn er ausserhalb der Reichweite ist.'],
@@ -416,11 +416,11 @@ const HX_CLASSES = {
  [10,'Blockierpuppe','Reaktion, 1× pro kurzer Rast: Trifft ein Angriff eine andere Kreatur in 1,5 m um deinen Träger, reduziere Schaden um 3W6 + INT-Mod (mindestens 0). Der Träger verschwindet; du kannst ihn wie üblich neu erzeugen.'],
  [14,'Fadenschnitt','Marionettenhieb verursacht 1W8 statt 1W6.'],
  [18,'Meistermarionette','Blockierpuppe kann zweimal pro kurzer Rast eingesetzt werden. Marionettenhieb verursacht 1W10 statt 1W8.']],l=>(l>=6?[HX_R('hxt_swap','Marionettentausch',1,'short')]:[]).concat(l>=10?[HX_R('hxt_block','Blockierpuppe',l>=18?2:1,'short')]:[])),
- HX_S('swarm','Schwarmkunst','Swarm Art','Du formst deinen Fadenträger zu einem magischen Schwarm aus Insekten, Sporen oder Fäden. Durch ihn erreichst du weitere Gegner, hemmst ihre Schritte und siehst ein Stück weiter, als deine Augen reichen. Der Schwarm bleibt ein Gebilde deiner Magie und handelt nie aus eigenem Willen.',[
- [3,'Schwarmstich','Dein Träger erscheint als Insekten-, Sporen- oder Fadenschwarm. Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer vom Träger einer anderen feindlichen Kreatur in 1,5 m um das Ziel 1W6 Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.'],
+ HX_S('swarm','Schwarmkunst','Swarm Art','Dein Fadenträger zerfällt in hundert kleine Geschöpfe aus rotem Faden: Falter, Spinnen, Wespen, alle von deiner Hand geknüpft. Durch sie erreichst du weitere Gegner, hemmst ihre Schritte und siehst ein Stück weiter, als deine Augen reichen. Der Schwarm bleibt ein Gebilde deiner Magie und handelt nie aus eigenem Willen.',[
+ [3,'Schwarmstich','Dein Träger erscheint als Schwarm geknüpfter Falter, Spinnen oder Wespen. Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer vom Träger einer anderen feindlichen Kreatur in 1,5 m um das Ziel 1W6 Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.'],
  [6,'Schwarmblick','Bonusaktion: Bis zum Beginn deines nächsten Zuges erkennst du auch, was dein Träger innerhalb 9 m sehen könnte. Keine Sicht durch Wände. Du kannst damit nicht deine Voraussetzung aufheben, Angriffsziele selbst sehen zu müssen.'],
  [10,'Schwarmwolke','Bonusaktion: Bis zum Beginn deines nächsten Zuges ist ein Bereich in 3 m um den Träger für Gegner schwieriges Gelände. Keine weitere Bewegungssenkung, stapelt nicht mit sich selbst.'],
- [14,'Schwarmstich II','Schwarmstich verursacht 1W8 statt 1W6.'],
+ [14,'Dichter Schwarm','Schwarmstich verursacht 1W8 statt 1W6.'],
  [18,'Breiter Schwarm','Schwarmstich trifft bis zu zwei verschiedene andere Feinde in 3 m um das Ziel, je 1W8; einmal pro Fadenschlag-Aktion, nicht das ursprüngliche Ziel, kein weiterer Auslöser.']],l=>[]),
  HX_S('threads','Kunst der freien Fäden','Free Threads','Du lenkst frei gespannte magische Fäden. Deine Fadenkünste verlagern Gegner und Verbündete, erschweren Bewegungen und stören Angriffe.',[
  [3,'Fadenzug','Beim Einsatz von Fadenkunst darfst du eine sichtbare Kreatur in 1,5 m um deinen Träger wählen. Sie macht einen STÄ-Rettungswurf gegen Faden-SG; bei Misserfolg sinkt ihre Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Keine Stapelung.'],
@@ -429,7 +429,7 @@ const HX_CLASSES = {
  [14,'Starker Faden','Fadennetz darf ein Ziel um bis zu 6 m ziehen.'],
  [18,'Fadenbruch','Reaktion, INT-Mod-mal (mindestens 1) pro langer Rast: Wenn ein sichtbarer Gegner in 3 m vom Träger einen Angriff ausführt, darfst du vor dem Wurf Nachteil auf diesen Angriff geben.']],(l,c)=>(l>=10?[HX_R('hxt_snare','Fadenschlinge',1,'short')]:[]).concat(l>=18?[HX_R('hxt_break','Fadenbruch',Math.max(1,c.mod.int))]:[]))]},
  hxexec:{name:'Vollstrecker',en:'Executioner',hd:10,prim:['str','dex'],saves:['str','dex'],skillN:2,skills:['ath','acr','itm','prc','ins','ste'],armor:['light','medium'],weapons:'martial',home:true,mastery:step(2,[[11,3]]),fightingStyle:2,asi:[4,8,12,16],hxExtra:5,
- flavor:'✦ Du beobachtest den Atem, die Haltung und jede Bewegung deines Gegners. Sobald seine Deckung nachlässt, findest du die Lücke. Dein Urteil entfaltet seine besondere Kraft gegen Feinde, die der Kampf bereits gezeichnet hat.',
+ flavor:'✦ Du beobachtest den Atem, die Haltung und jede Bewegung deines Gegners. Sobald seine Deckung nachlässt, findest du die Lücke. Dein Urteil entfaltet seine besondere Kraft gegen Feinde, die du selbst schon gezeichnet hast: Mit jedem Treffer rückt ihr Ende näher.',
  table:l=>[['Urteilswürfel','W'+HX_DIE(l)],['Angriffe',l>=5?2:1],['Urteil am selben Ziel',hxJudgeSteps(l).map((n,i,a)=>(i===a.length-1?'ab ':'')+(i+1)+'. Treffer '+n+'W'+HX_DIE(l)).join(' · ')]],
  feats:[
  [1,'Urteil','Einmal in deinem eigenen Zug, wenn du eine feindliche, nicht bewusstlose Kreatur mit einem Waffenangriff triffst: zusätzlich 1 Urteilswürfel in der Schadensart der Waffe. Hast du sie in diesem Kampf schon vorher selbst mit einem Waffenangriff getroffen, ist sie für dich angeschlagen (Treffer von Verbündeten zählen nicht; die SL bestätigt): Würfle einen weiteren Urteilswürfel. Je öfter du dasselbe Ziel triffst, desto härter wird dein Urteil (Stufen 9, 11, 17 und 20). Bei kritischem Treffer werden auch diese Würfel verdoppelt. Keine Marke, keine Ressource; kein Zusatz bei bewusstlosen Zielen.'],
@@ -452,7 +452,7 @@ const HX_CLASSES = {
  [14,'Kritischer Abschluss','Waffenangriffe gegen angeschlagene Ziele sind bei einer natürlichen 19 oder 20 kritisch. Nicht kumulativ mit anderen Kritschwellen (nutze die bessere).'],
  [18,'Präzision der Meister','Deine Nutzungen von Henkersschlag kehren nach jeder kurzen oder langen Rast zurück.']],(l,c)=>[HX_R('hxe_strike','Henkersschlag',c.pb,l>=18?'short':'long')]),
  HX_S('reaper','Pfad des Schnitters','Reaper','Du nutzt die Lücken, die fallende Gegner hinterlassen. Deine Techniken ermöglichen Folgeangriffe und übertragen die Wucht deines Urteils auf weitere Gegner in der Nähe.',[
- [3,'Nachsetzen','Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst, darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Dieses neue Ziel gilt für dein Urteil sofort als angeschlagen, und dein Urteil darf dabei in diesem Zug ein zweites Mal wirken.'],
+ [3,'Nachsetzen','Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst, darfst du als Bonusaktion einen weiteren Waffenangriff gegen eine andere Kreatur in Waffenreichweite ausführen. Einmal pro Zug; löst kein weiteres Nachsetzen aus. Dieses neue Ziel gilt für dein Urteil sofort als angeschlagen, und dein Urteil darf dabei in diesem Zug ein zweites Mal wirken: Wer den Gefährten fallen sah, weiss, dass er der Nächste ist.'],
  [6,'Offener Weg','Wenn du Nachsetzen nutzt, darfst du dich davor bis 3 m bewegen. Normale Gelegenheitsangriffe bleiben.'],
  [10,'Schwung','ÜB-mal pro kurzer Rast, höchstens einmal pro Zug, darfst du, wenn Urteil ein angeschlagenes Ziel trifft, einer zweiten feindlichen Kreatur innerhalb 1,5 m vom Ziel 1 Urteilswürfel Waffenschaden zufügen. Dieser Schaden ist nicht kritisch und löst keine weiteren Effekte aus.'],
  [14,'Breiter Abschluss','Schwung erreicht 3 m und verursacht zwei Urteilswürfel.'],
@@ -460,43 +460,43 @@ const HX_CLASSES = {
  HX_S('tormentor','Pfad des Bedrängers','Tormentor','Du nutzt die Schwächen angeschlagener Gegner, um ihre Handlungsmöglichkeiten einzuschränken. Deine Druckpunkte können Bewegungen, Reaktionen und Heilung erschweren, statt bloss den Schaden zu steigern.',[
  [3,'Druckpunkt','Wenn du Urteil gegen ein angeschlagenes Ziel auslöst, darfst du einen Druckpunkt treffen: Das Ziel macht einen KON-Rettungswurf (SG 8 + ÜB + STÄ- oder GES-Mod des Angriffs). Misslingt er, kann es bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen.'],
  [6,'Schwere Wunde','Wenn das Ziel den Rettungswurf gegen Druckpunkt nicht besteht, erhält es bis zum Beginn deines nächsten Zuges nur die Hälfte (abgerundet) jeder Heilung.'],
- [10,'Unbequemer Treffer','Du darfst bei Druckpunkt statt Reaktionsverlust die Bewegungsrate des Ziels bis zum Beginn deines nächsten Zuges um 4,5 m senken (mindestens 0).'],
+ [10,'Getroffene Sehne','Du darfst bei Druckpunkt statt Reaktionsverlust die Bewegungsrate des Ziels bis zum Beginn deines nächsten Zuges um 4,5 m senken (mindestens 0).'],
  [14,'Bedrängnis','Bei einem misslungenen Rettungswurf gegen Druckpunkt gelten sowohl Reaktionsverlust als auch Bewegungssenkung und reduzierte Heilung.'],
  [18,'Kampfdruck','Der SG deines Druckpunkts steigt um 2.']],l=>[])]},
  hxblight:{name:'Seuchenträger',en:'Blightbearer',hd:10,prim:['str','dex','con'],saves:['con','cha'],skillN:2,skills:['ath','med','nat','arc','sur','itm'],armor:['light','medium','shield'],weapons:'martial',home:true,mastery:()=>2,asi:[4,8,12,16],hxExtra:5,hxDCn:'Seuchen-SG',hxDC:'con',
- flavor:'✦ In deinem Körper lebt ein magischer Befall, den du zu bändigen gelernt hast. Deine Kunst geht auf Heiler zurück, die sich die übernatürliche Zersetzung zu eigen machten. Im Kampf lenkst du diese gefährliche Kraft gezielt auf deine Feinde.',
+ flavor:'✦ In deinem Körper lebt eine Seuche, an der du längst hättest sterben müssen. Du hast sie überlebt, gezähmt und trägst sie nun wie eine Waffe. Die ersten Seuchenträger waren Heiler, die sich ansteckten und nicht starben. Seither entscheidest du, wer krank wird.',
  table:l=>[['Seuchenwürfel','W'+HX_DIE(l)],['Befallene Ziele',step(2,[[5,3],[11,4],[17,5]])(l)],['Angriffe',l>=5?2:1]],
  feats:[
- [1,'Befall','Dein Seuchen-SG ist 8 + ÜB + KON-Mod. Einmal in deinem eigenen Zug, wenn du eine feindliche Kreatur mit einer Waffe triffst, kannst du sie bis zum Beginn deines übernächsten Zuges befallen. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden. Befall ist ein magischer Klasseneffekt, keine Krankheit, kein Gift und kein Zauber; Resistenz/Immunität gegen nekrotischen Schaden gilt. Kein Befall bei 0 TP. Mehrfacher Befall durch dich erneuert nur die Dauer. Maximal zwei deiner Befälle gleichzeitig (3 ab 5, 4 ab 11, 5 ab 17); wenn überschritten, beende einen alten. Befall mehrerer Seuchenträger verursacht nur den höchsten Würfel an einem Ziel, die jeweilige Dauer bleibt separat.'],
+ [1,'Befall','Dein Seuchen-SG ist 8 + ÜB + KON-Mod. Einmal in deinem eigenen Zug, wenn du eine feindliche Kreatur mit einer Waffe triffst, kannst du sie bis zum Beginn deines übernächsten Zuges befallen. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden. Befall ist eine magische Seuche: Sie gilt weder als gewöhnliche Krankheit noch als Gift oder Zauber; Resistenz/Immunität gegen nekrotischen Schaden gilt. Kein Befall bei 0 TP. Mehrfacher Befall durch dich erneuert nur die Dauer. Maximal zwei deiner Befälle gleichzeitig (3 ab 5, 4 ab 11, 5 ab 17); wenn überschritten, beende einen alten. Befall mehrerer Seuchenträger verursacht nur den höchsten Würfel an einem Ziel, die jeweilige Dauer bleibt separat.'],
  [1,'Waffenmeisterschaft','Zwei Waffenmeisterschaften.'],
  [2,'Übertragung','Bonusaktion: Wähle einen von dir befallenen, lebenden Gegner, den du in 18 m siehst, und einen anderen sichtbaren feindlichen Gegner in 3 m von ihm. Der zweite erhält deinen Befall bis zum Beginn deines übernächsten Zuges, ohne sofortigen Schaden. Alternativ: Bei einem befallenen Ziel in 18 m verursachst du sofort 1 Seuchenwürfel nekrotischen Schaden, ohne die Dauer zu verlängern. Dieses Auslösen ist kein Treffer und löst keine Befälle aus.'],
  [3,'Seuchenpfad','Wähle eine Unterklasse.'],[5,'Zusätzlicher Angriff','Mit der Angriffsaktion greifst du zweimal an.'],
- [7,'Selbstkontrolle','Vorteil bei Rettungswürfen gegen den Zustand Vergiftet. Eigener Befall kann dich nicht treffen.'],
- [9,'Zersetzung','Übertragung darf eine deiner Befallmarkierungen umsetzen oder neu verteilen; Reichweite zum neuen Ziel steigt auf 4,5 m. Befall endet bei 0 TP.'],
+ [7,'Überstandenes Fieber','Vorteil bei Rettungswürfen gegen den Zustand Vergiftet. Eigener Befall kann dich nicht treffen: Dein Körper kennt Schlimmeres.'],
+ [9,'Ansteckend','Übertragung darf eine deiner Befallmarkierungen umsetzen oder neu verteilen; Reichweite zum neuen Ziel steigt auf 4,5 m. Befall endet bei 0 TP.'],
  [11,'Reife Seuche','Seuchenwürfel W8. Dein Befall verursacht zu Beginn der Züge des Ziels zwei Seuchenwürfel statt einem.'],
- [13,'Fester Wille','Vorteil auf Rettungswürfe gegen Verängstigt.'],
+ [13,'Dem Tod vertraut','Vorteil auf Rettungswürfe gegen Verängstigt. Du lagst schon einmal im Sterben.'],
  [15,'Schneller Befall','Wenn du Initiative würfelst und keine Kreatur von dir befallen ist, darfst du bei deinem ersten erfolgreichen Waffentreffer in diesem Kampf zusätzlich zur normalen Anwendung Übertragung ohne Aktion einsetzen (einmal pro Kampf).'],
- [17,'Vollendete Zersetzung','Seuchenwürfel W10 und maximal fünf befallene Ziele.'],
+ [17,'Pestilenz','Seuchenwürfel W10 und maximal fünf befallene Ziele.'],
  [20,'Herr der Ausbreitung','Dein Befall hält bis zum Beginn deines dritten folgenden Zuges statt des übernächsten. Übertragung darf bei ihrer Bonusaktion entweder zwei verschiedene neue Ziele befallen oder einen bereits befallenen Gegner um zwei statt einen Seuchenwürfel schädigen. Das Limit befallener Ziele bleibt fünf.']],
  subs:[
- HX_S('spread','Pfad des Seuchenmeisters','Plague Master','Du lenkst den magischen Befall von einem Gegner zum nächsten. Deine Techniken helfen dir, Befall weiterzugeben und später mehrere Ziele mit einer Welle der Zersetzung zu erfassen.',[
- [3,'Weitergabe','Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, darfst du einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.'],
- [6,'Gezielte Ausbreitung','Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir).'],
- [10,'Wandernde Seuche','Einmal pro kurzer Rast, wenn du Übertragung nutzt, darfst du ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.'],
- [14,'Ausbreitungswelle','Aktion, 1× pro langer Rast: Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.'],
- [18,'Gezielte Welle','Ausbreitungswelle verursacht 3 Seuchenwürfel und reicht 12 m.']],l=>(l>=10?[HX_R('hxb_spread','Wandernde Seuche',1,'short')]:[]).concat(l>=14?[HX_R('hxb_wave','Ausbreitungswelle')]:[])),
- HX_S('decay','Pfad des Zersetzers','Corruptor','Du lässt die Magie des Verfalls in einem ausgewählten Gegner anwachsen. Du hältst den Befall länger aufrecht und kannst seine gesammelte Kraft schliesslich in einem einzigen Ausbruch freisetzen.',[
- [3,'Vertiefung','Wenn du Übertragung für sofortigen Schaden an einem bereits befallenen Ziel nutzt, addiere deinen KON-Mod (mindestens 1) zum Schaden.'],
+ HX_S('spread','Pfad des Schwarmträgers','Swarmbearer','Unter deiner Haut summt es. Deine Seuche hat Flügel: ein Schwarm aus Fliegen und Motten, der deinem Willen folgt. Er fällt über einen Feind her, nistet sich ein und sucht sich den nächsten, sobald der erste fällt.',[
+ [3,'Der Schwarm zieht weiter','Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, steigt der Schwarm aus ihm auf: Du darfst einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.'],
+ [6,'Gelenkter Flug','Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir). Der Schwarm fliegt, wohin dein Finger zeigt.'],
+ [10,'Geteilter Schwarm','Einmal pro kurzer Rast, wenn du Übertragung nutzt, teilt sich dein Schwarm: Du darfst ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.'],
+ [14,'Heimsuchung','Aktion, 1× pro langer Rast: Dein ganzer Schwarm bricht aus dir hervor. Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.'],
+ [18,'Grosse Heimsuchung','Heimsuchung verursacht 3 Seuchenwürfel und reicht 12 m.']],l=>(l>=10?[HX_R('hxb_spread','Geteilter Schwarm',1,'short')]:[]).concat(l>=14?[HX_R('hxb_wave','Heimsuchung')]:[])),
+ HX_S('decay','Pfad der Fäulnis','Corruptor','Deine Seuche ist die Fäulnis. Du suchst dir einen Gegner aus, lässt sie tief in ihm reifen und brichst das Geschwür auf, wenn es am meisten schmerzt.',[
+ [3,'Tiefer Herd','Wenn du Übertragung für sofortigen Schaden an einem bereits befallenen Ziel nutzt, addiere deinen KON-Mod (mindestens 1) zum Schaden.'],
  [6,'Zäher Befall','Einmal pro kurzer Rast, wenn du einen Befall auf einem Ziel erneuerst, hält er bis zum Beginn deines dritten folgenden Zuges.'],
- [10,'Gezielte Zersetzung','Einmal in deinem Zug, wenn du ein bereits von dir befallenes Ziel mit einer Waffe triffst, darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast.'],
- [14,'Feste Zersetzung','Zäher Befall ist zweimal pro kurzer Rast möglich.'],
- [18,'Letzte Zersetzung','Gezielte Zersetzung verursacht drei Seuchenwürfel statt zwei.']],l=>l>=6?[HX_R('hxb_sticky','Zäher Befall',l>=14?2:1,'short')]:[]),
- HX_S('defile','Pfad der Versehrung','Defiler','Du greifst nicht nur die Lebenskraft deiner Gegner an. Dein Befall kann ihre Bewegungen erschweren, ihre Reaktionen hemmen oder ihre Heilung beeinträchtigen. So setzt du die Zersetzung gezielt ein, um sie im Kampf zu schwächen.',[
- [3,'Schwache Glieder','Wenn du einen Gegner mit Befall triffst und diesen erneuerst, darfst du einmal in deinem Zug den nächsten periodischen Seuchenschaden an ihm aussetzen: Bis zum Beginn deines nächsten Zuges sinkt seine Bewegungsrate um 4,5 m (mindestens 0).'],
- [6,'Trüber Befall','Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.'],
- [10,'Verwelkung','Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.'],
- [14,'Versengte Erholung','Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).'],
- [18,'Versehrende Seuche','Bei Schwache Glieder gelten beide Effekte (Bewegungssenkung und keine Reaktionen), ohne dass der nächste periodische Seuchenschaden entfällt.']],l=>l>=14?[HX_R('hxb_heal','Versengte Erholung',2,'short')]:[])]}
+ [10,'Aufbrechendes Geschwür','Einmal in deinem Zug, wenn du ein bereits von dir befallenes Ziel mit einer Waffe triffst, darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast.'],
+ [14,'Chronisch','Zäher Befall ist zweimal pro kurzer Rast möglich.'],
+ [18,'Endstadium','Aufbrechendes Geschwür verursacht drei Seuchenwürfel statt zwei.']],l=>l>=6?[HX_R('hxb_sticky','Zäher Befall',l>=14?2:1,'short')]:[]),
+ HX_S('defile','Pfad des Siechtums','Defiler','Deine Seuche tötet nicht schnell, sie macht krank: Fieber, zitternde Glieder, Wunden, die sich nicht schliessen. Dein Gegner steht noch, aber er kämpft wie einer, der seit Wochen im Bett liegt.',[
+ [3,'Schwache Glieder','Wenn du einen Gegner mit Befall triffst und diesen erneuerst, sinkt einmal in deinem Zug seine Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Der Seuchenschaden bleibt.'],
+ [6,'Fieberwahn','Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.'],
+ [10,'Schüttelfrost','Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.'],
+ [14,'Offene Wunden','Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).'],
+ [18,'Siechtum','Schwache Glieder und Fieberwahn gelten zugleich: Bewegungssenkung und keine Reaktionen.']],l=>l>=14?[HX_R('hxb_heal','Offene Wunden',2,'short')]:[])]}
 };
 // Register only new IDs, preserve existing characters and standard classes.
 for (const [id,C] of Object.entries(HX_CLASSES)) {

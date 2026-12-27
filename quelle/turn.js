@@ -1952,7 +1952,7 @@ function hxOptional(ch, c, key, message) {
 }
 const HX_GUEST_Q = 'Gastrecht: Gültigen Empfänger zusätzlich mit 1W6 + ÜB temporären TP unterstützen?';
 const HX_TRUG_Q = 'Trugwechsel: Optische Verwandlung und Rückzug ohne weitere Aktion bis Zugende nutzen?';
-const HX_SPREAD_Q = 'Wandernde Seuche: Ein zweites unterschiedliches, gültiges Ziel in Reichweite befallen?';
+const HX_SPREAD_Q = 'Geteilter Schwarm: Ein zweites unterschiedliches, gültiges Ziel in Reichweite befallen?';
 /* «Angeschlagen» kennt nur die SL; ab Stufe 7 nennt sie es dem Vollstrecker dank Kampfblick ohne Aktion (Rückmeldung 1.12.) */
 /* PO 3.12.: Für den Vollstrecker heisst angeschlagen «in diesem Kampf schon selbst mit einem Waffenangriff getroffen» */
 function hxBloodyHint(c) {
@@ -3331,7 +3331,7 @@ Object.assign(XA, {
   }
 });
 
-/* Zellgedächtnis: Wahl des Trefferwürfels vor Verbuchung der Bonusaktion. */
+/* Gedächtnis des Fleisches: Wahl des Trefferwürfels vor Verbuchung der Bonusaktion. */
 /* Bollwerk: erst bestätigte Schadensdaten, dann Reaktion und eigene TP. Fremd-TP bleiben beim SL. */
 function hxGuardReady(ch, c, save) {
   const l = c.lv('hxguard'),
@@ -3472,15 +3472,15 @@ function hxCellAsk(ch, c) {
     u >= r.max ||
     canAct(ch) ||
     !pools.length ||
-    !offTurnGate('Zellgedächtnis') ||
+    !offTurnGate('Gedächtnis des Fleisches') ||
     (inFight(ch) && rule('strict') && tLeft(ch, 'b') <= 0)
   ) {
-    bannerToast('Zellgedächtnis', 'Keine gültige Nutzung, Bonusaktion oder Trefferwürfel verfügbar.');
+    bannerToast('Gedächtnis des Fleisches', 'Keine gültige Nutzung, Bonusaktion oder Trefferwürfel verfügbar.');
     return false;
   }
   const o = (S.hxCellPend = { ...resolutionRef(ch) });
   orbPrompt(
-    '<div class="pr resolution-card hx-cell"><b>Zellgedächtnis</b><p>Bonusaktion · Einen verfügbaren Trefferwürfel ausgeben. Erst die Auswahl verbraucht Ressourcen.</p><div class="chips">' +
+    '<div class="pr resolution-card hx-cell"><b>Gedächtnis des Fleisches</b><p>Bonusaktion · Einen verfügbaren Trefferwürfel ausgeben. Erst die Auswahl verbraucht Ressourcen.</p><div class="chips">' +
       pools
         .map(
           (p) =>
@@ -3505,7 +3505,7 @@ XA.hxCellGo = (t, a, p, ch) => {
     !o ||
     !resolutionButtonOK(t, o, 'hxCellGo') ||
     !resolutionLive('hxCellPend', 'hxCellGo') ||
-    !pendingOwnerOK(o, 'Zellgedächtnis')
+    !pendingOwnerOK(o, 'Gedächtnis des Fleisches')
   )
     return false;
   ch = S.chars[o.cid];
@@ -3524,12 +3524,12 @@ XA.hxCellGo = (t, a, p, ch) => {
     u >= r.max ||
     !pool ||
     canAct(ch) ||
-    !offTurnGate('Zellgedächtnis') ||
+    !offTurnGate('Gedächtnis des Fleisches') ||
     (inFight(ch) && rule('strict') && tLeft(ch, 'b') <= 0)
   )
     return false;
   if (!spendHdDie(ch, d)) return false;
-  tSpend(ch, 'b', 'Zellgedächtnis', true);
+  tSpend(ch, 'b', 'Gedächtnis des Fleisches', true);
   ch.play.res[r.k] = u + 1;
   resolutionDiscard('hxCellPend', 'hxCellGo');
   commitChar(ch);
@@ -3713,7 +3713,7 @@ function hxPulseTail(c, cid) {
   }
   add({
     id: 'hx_cell',
-    n: 'Zellgedächtnis – Trefferwürfel',
+    n: 'Gedächtnis des Fleisches – Trefferwürfel',
     cost: 'b',
     res: 'hxf_cell',
     when: (c) => c.lv('hxform') >= 15,
@@ -4179,7 +4179,7 @@ function hxPulseTail(c, cid) {
   });
   add({
     id: 'hx_blight_wither',
-    n: 'Verwelkung',
+    n: 'Schüttelfrost',
     cost: 'b',
     when: (c) => c.lv('hxblight') >= 10 && c.subOf('hxblight') === 'defile',
     check: () =>
@@ -4189,7 +4189,7 @@ function hxPulseTail(c, cid) {
         : null,
     run: (ch, c) =>
       saveCond({
-        label: 'Verwelkung',
+        label: 'Schüttelfrost',
         ab: 'KON',
         dc: 8 + c.pb + c.mod.con,
         conds: [],
@@ -4626,10 +4626,10 @@ function hxPulseTail(c, cid) {
       hxt_break: 'Fadenbruch',
       hxe_swing: 'Schwung',
       hxe_pressure: 'Kampfdruck',
-      hxb_spread: 'Wandernde Seuche',
-      hxb_wave: 'Ausbreitungswelle',
+      hxb_spread: 'Geteilter Schwarm',
+      hxb_wave: 'Heimsuchung',
       hxb_sticky: 'Zäher Befall',
-      hxb_heal: 'Versengte Erholung',
+      hxb_heal: 'Offene Wunden',
       hxs_guest: 'Gastrecht',
       hxs_parry: 'Vierarmige Parade',
       hxs_echo: 'Echogespür'
@@ -4642,7 +4642,7 @@ function hxPulseTail(c, cid) {
       when: (c) =>
         c.res.some((x) => x.k === key) &&
         (!['hxt_swap', 'hxt_block', 'hxt_break'].includes(key) || hxThreadLive(c.char, c)),
-      /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Ausbreitungswelle bleibt als Frage */
+      /* PO 3.12.: reine Auslöser-Bestätigungen entfallen; nur die Zielwahl der Heimsuchung bleibt als Frage */
       sub:
         key === 'hxs_flap'
           ? 'Bis Zugende fliegen, ohne Gelegenheitsangriffe auszulösen'
@@ -4784,7 +4784,10 @@ function hxPulseTail(c, cid) {
     cost: 'b',
     res: 'fkstep',
     when: subAt('fk', 'shadow', 3),
-    sub: (c) => 'Teleport bis 9 m' + (c.lv('fk') >= 10 ? '' : ' ins Dämmerlicht') + ' · nächster Angriff mit Vorteil',
+    sub: (c) =>
+      'Teleport bis 9 m' +
+      (c.lv('fk') >= 10 ? ' ins Dämmerlicht oder neben eine Kreatur' : ' ins Dämmerlicht') +
+      ' · nächster Angriff mit Vorteil',
     run: (ch) => {
       if (!offTurn()) turnSt(ch).hxShade = 1;
       tLog('Schattenschritt', 'Teleport bis 9 m. Der nächste Angriff in diesem Zug hat Vorteil.');
@@ -4800,7 +4803,7 @@ function hxPulseTail(c, cid) {
   );
   add({
     id: 'fk_urteil',
-    n: 'Urteil des Bannrichters',
+    n: 'Einspruch des Bannrichters',
     cost: 'r',
     res: 'fkurteil',
     when: subAt('fk', 'judge', 10),
@@ -4808,7 +4811,7 @@ function hxPulseTail(c, cid) {
     sub: (c) => 'Markiertes Ziel wirkt einen Zauber: CHA-RW SG ' + sgOf(c, 'Fluch-SG') + ' oder er scheitert',
     run: (ch, c) =>
       saveCond({
-        label: 'Urteil des Bannrichters',
+        label: 'Einspruch des Bannrichters',
         ab: 'CHA',
         dc: sgOf(c, 'Fluch-SG'),
         conds: [],

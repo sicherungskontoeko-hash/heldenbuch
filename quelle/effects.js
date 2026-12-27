@@ -242,16 +242,16 @@ function hxBlightModes(ch, c, a, d) {
       out.push(['sticky', 'Zäher Befall: 3 Züge (1 Anwendung)']);
     if (sub === 'defile' && l >= 3) {
       out.push(['weak_move', 'Schwache Glieder: −4,5 m']);
-      if (l >= 6 && l < 18) out.push(['weak_react', 'Trüber Befall: keine Reaktionen']);
-      if (l >= 18) out[out.length - 1] = ['weak_both', 'Versehrende Seuche: −4,5 m und keine Reaktionen'];
+      if (l >= 6 && l < 18) out.push(['weak_react', 'Fieberwahn: keine Reaktionen']);
+      if (l >= 18) out[out.length - 1] = ['weak_both', 'Siechtum: −4,5 m und keine Reaktionen'];
     }
   }
   if (sub === 'decay' && l >= 10 && !onceUsed(ch, 'hxb_decay'))
     out.push([
       'decay',
-      'Gezielte Zersetzung: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch, Befall bricht auf'
+      'Aufbrechendes Geschwür: ' + (l >= 18 ? 3 : 2) + 'W' + HX_DIE(l) + ' nekrotisch, Befall bricht auf'
     ]);
-  if (sub === 'defile' && l >= 14 && avail('hxb_heal')) out.push(['heal', 'Versengte Erholung: Heilung halbiert']);
+  if (sub === 'defile' && l >= 14 && avail('hxb_heal')) out.push(['heal', 'Offene Wunden: Heilung halbiert']);
   return out;
 }
 function hxBlightHtml(ch, c, a, d) {
@@ -306,16 +306,16 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
     const result = rollExpr((l >= 18 ? '3' : '2') + 'W' + HX_DIE(l));
     if (!result.invalid) {
       pushLog({
-        label: 'Gezielte Zersetzung',
+        label: 'Aufbrechendes Geschwür',
         groups: result.groups,
         total: result.total,
         detail: result.detail + ' · nekrotisch (kein kritischer Zusatzwurf)',
         cid: ch.id
       });
       if (online && result.total > 0)
-        applyPrompt(key, result.total, 'Gezielte Zersetzung', '', null, null, 'Nekrotisch');
+        applyPrompt(key, result.total, 'Aufbrechendes Geschwür', '', null, null, 'Nekrotisch');
     }
-    tLog('Gezielte Zersetzung', 'Der Befall bricht auf' + (normal ? ' und setzt sich neu fest.' : '.'));
+    tLog('Aufbrechendes Geschwür', 'Der Befall bricht auf' + (normal ? ' und setzt sich neu fest.' : '.'));
     commitChar(ch, false);
     return normal ? hxBlightHit(ch, key, ref) : true;
   }
@@ -338,13 +338,10 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
             : 'Bewegungsrate −4,5 m; keine Reaktionen';
       if (online) {
         const e = hxBlightOwn(key)[0];
-        effSave({ effects: effList().map((x) => (x.id === e.id && l < 18 ? { ...x, hxSkip: true } : x)) });
+        effSave({ effects: effList().map((x) => (x.id === e.id ? { ...x, hxSkip: false } : x)) });
         hxBlightStatus(key, 'hxb-weak', name);
       }
-      tLog(
-        'Schwache Glieder',
-        name + ' bis zum nächsten eigenen Zug' + (l < 18 ? '; nächster periodischer Schaden entfällt.' : '.')
-      );
+      tLog('Schwache Glieder', name + ' bis zum nächsten eigenen Zug.');
     }
     onceMark(ch, 'hx_blight_hit');
     commitChar(ch, false);
@@ -358,7 +355,7 @@ function hxBlightFollow(ch, key, ref, mode, normal) {
     if (online) {
       hxBlightStatus(key, 'hxb-heal', 'Heilung halbiert');
     }
-    tLog('Versengte Erholung', 'Heilung halbiert (abgerundet) bis zum nächsten eigenen Zug.');
+    tLog('Offene Wunden', 'Heilung halbiert (abgerundet) bis zum nächsten eigenen Zug.');
     commitChar(ch, false);
   }
   if (normal) return hxBlightHit(ch, key, ref);
@@ -404,7 +401,10 @@ function hxBlightDeath(ch, key, old) {
   const ask = (n) => {
     if (ch !== cur() || offTurn() || onceUsed(ch, 'hxb_death')) return;
     if ((promptOpen() || outgoingResolutionOpen()) && n < 40) return void setTimeout(() => ask(n + 1), 500);
-    dmgTgtAsk('Weitergabe: Der Befall springt auf einen Feind in 3 m', (k) => k && hxBlightDeathGo(ch, key, old, k));
+    dmgTgtAsk(
+      'Der Schwarm zieht weiter: Der Befall springt auf einen Feind in 3 m',
+      (k) => k && hxBlightDeathGo(ch, key, old, k)
+    );
   };
   ask(0);
   return true;
@@ -424,7 +424,7 @@ function hxBlightDeathGo(ch, key, old, to) {
     return false;
   if (!hxBlightMark(ch, c, target.key, '', cause)) return false;
   onceMap(ch).hxb_death = { fight: S.combat.id, turn: turnKeyNow(ch) };
-  tLog('Weitergabe', 'Befall ohne Aktion auf ' + target.name + ' übertragen.');
+  tLog('Der Schwarm zieht weiter', 'Befall ohne Aktion auf ' + target.name + ' übertragen.');
   commitChar(ch, false);
   return true;
 }

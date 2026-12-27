@@ -707,6 +707,69 @@
    "alt": "Erkläre einen Feind zum geschworenen Feind: Vorteil gegen ihn, er hat keine Deckung, zusätzlich 3W6 Stich.",
    "neu": "Beim Fernkampfangriff mit dem Bogen erklärst du das Ziel zum geschworenen Feind (bis es stirbt oder 7 Tage später der Morgen anbricht; nur einer zugleich, ein neuer erst nach dem nächsten Morgengrauen). Gegen ihn: Vorteil mit diesem Bogen, kein Nachteil auf grosse Distanz, halbe und Dreivierteldeckung zählen nicht, Treffer +3W6 Stich. Solange er lebt, hast du Nachteil auf Angriffe mit allen anderen Waffen.",
    "po": "Regelbefund, PO 30.11. freigegeben, Wortlaut gegen SRD 5.2.1 geprüft"
+  },
+  {
+   "id": "flavour-2712-117",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Dein Körper ist nicht auf eine einzige Gestalt festgelegt. Wenn du seine Kräfte weckst, verändern sich Haut, Sehnen und Knochen unter deinem Willen. Du passt dich der Gefahr an, ohne dabei deine Persönlichkeit oder den Umgang mit deiner Ausrüstung aufzugeben.",
+   "neu": "✦ Dein Körper ist nicht auf eine einzige Gestalt festgelegt. Wenn du seine Kräfte weckst, verändern sich Haut, Sehnen und Knochen unter deinem Willen. Du wirst, was der Augenblick verlangt, und bleibst doch immer du selbst.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-118",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und setzt einen Fadenträger als Ursprung deiner Kräfte ein. Er ist ein magisches Zeichen, kein eigenständig handelndes Wesen.",
+   "neu": "✦ Was andere für leeren Raum halten, ist für dich ein Gewebe aus Möglichkeiten. Du führst magische Fäden zum Angriff und spannst sie von einem Fadenträger aus, den du mitten unter deine Feinde setzt. Wo er steht, bewegt sich nichts, ohne dass du es spürst.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-119",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Du beobachtest den Atem, die Haltung und jede Bewegung deines Gegners. Sobald seine Deckung nachlässt, findest du die Lücke. Dein Urteil entfaltet seine besondere Kraft gegen Feinde, die der Kampf bereits gezeichnet hat.",
+   "neu": "✦ Du beobachtest den Atem, die Haltung und jede Bewegung deines Gegners. Sobald seine Deckung nachlässt, findest du die Lücke. Dein Urteil entfaltet seine besondere Kraft gegen Feinde, die du selbst schon gezeichnet hast: Mit jedem Treffer rückt ihr Ende näher.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-120",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ In deinem Körper lebt ein magischer Befall, den du zu bändigen gelernt hast. Deine Kunst geht auf Heiler zurück, die sich die übernatürliche Zersetzung zu eigen machten. Im Kampf lenkst du diese gefährliche Kraft gezielt auf deine Feinde.",
+   "neu": "✦ In deinem Körper lebt eine Seuche, an der du längst hättest sterben müssen. Du hast sie überlebt, gezähmt und trägst sie nun wie eine Waffe. Die ersten Seuchenträger waren Heiler, die sich ansteckten und nicht starben. Seither entscheidest du, wer krank wird.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-121",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du berührst das Bewusstsein anderer mit psionischen Impulsen. Deine Techniken lenken Gegner ab, stören ihre Reaktionen und eröffnen dir Einblicke in ihre Gedanken, ohne dir uneingeschränkte Kontrolle zu geben.",
+   "neu": "Du berührst das Bewusstsein anderer mit psionischen Impulsen. Deine Techniken lenken Gegner ab, stören ihre Reaktionen und eröffnen dir Einblicke in ihre Gedanken. Oft merken sie nicht einmal, dass der Einfall nicht ihr eigener war.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-122",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du formst deinen Fadenträger zu einem magischen Schwarm aus Insekten, Sporen oder Fäden. Durch ihn erreichst du weitere Gegner, hemmst ihre Schritte und siehst ein Stück weiter, als deine Augen reichen. Der Schwarm bleibt ein Gebilde deiner Magie und handelt nie aus eigenem Willen.",
+   "neu": "Dein Fadenträger zerfällt in hundert kleine Geschöpfe aus rotem Faden: Falter, Spinnen, Wespen, alle von deiner Hand geknüpft. Durch sie erreichst du weitere Gegner, hemmst ihre Schritte und siehst ein Stück weiter, als deine Augen reichen. Der Schwarm bleibt ein Gebilde deiner Magie und handelt nie aus eigenem Willen.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-123",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du lenkst den magischen Befall von einem Gegner zum nächsten. Deine Techniken helfen dir, Befall weiterzugeben und später mehrere Ziele mit einer Welle der Zersetzung zu erfassen.",
+   "neu": "Unter deiner Haut summt es. Deine Seuche hat Flügel: ein Schwarm aus Fliegen und Motten, der deinem Willen folgt. Er fällt über einen Feind her, nistet sich ein und sucht sich den nächsten, sobald der erste fällt.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-124",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du lässt die Magie des Verfalls in einem ausgewählten Gegner anwachsen. Du hältst den Befall länger aufrecht und kannst seine gesammelte Kraft schliesslich in einem einzigen Ausbruch freisetzen.",
+   "neu": "Deine Seuche ist die Fäulnis. Du suchst dir einen Gegner aus, lässt sie tief in ihm reifen und brichst das Geschwür auf, wenn es am meisten schmerzt.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-125",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "Du greifst nicht nur die Lebenskraft deiner Gegner an. Dein Befall kann ihre Bewegungen erschweren, ihre Reaktionen hemmen oder ihre Heilung beeinträchtigen. So setzt du die Zersetzung gezielt ein, um sie im Kampf zu schwächen.",
+   "neu": "Deine Seuche tötet nicht schnell, sie macht krank: Fieber, zitternde Glieder, Wunden, die sich nicht schliessen. Dein Gegner steht noch, aber er kämpft wie einer, der seit Wochen im Bett liegt.",
+   "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
   }
  ]
 }

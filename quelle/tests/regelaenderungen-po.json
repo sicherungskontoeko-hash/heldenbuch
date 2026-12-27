@@ -2,6 +2,141 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"name\":\"Pfad der Versehrung\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, darfst du einmal in deinem Zug den nächsten periodischen Seuchenschaden an ihm aussetzen: Bis zum Beginn deines nächsten Zuges sinkt seine Bewegungsrate um 4,5 m (mindestens 0).\"],[6,\"Trüber Befall\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Verwelkung\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Versengte Erholung\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Versehrende Seuche\",\"Bei Schwache Glieder gelten beide Effekte (Bewegungssenkung und keine Reaktionen), ohne dass der nächste periodische Seuchenschaden entfällt.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Versengte Erholung',",
+      "neu": "\"name\":\"Pfad des Siechtums\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, sinkt einmal in deinem Zug seine Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Der Seuchenschaden bleibt.\"],[6,\"Fieberwahn\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Schüttelfrost\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Offene Wunden\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Siechtum\",\"Schwache Glieder und Fieberwahn gelten zugleich: Bewegungssenkung und keine Reaktionen.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Offene Wunden',"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"Gezielte Zersetzung\",\"Einmal in deinem Zug, wenn du ein bereits von dir befallenes Ziel mit einer Waffe triffst, darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast.\"],[14,\"Feste Zersetzung\",\"Zäher Befall ist zweimal pro kurzer Rast möglich.\"],[18,\"Letzte Zersetzung\",\"Gezielte Zersetzung verursacht drei Seuchenwürfel statt zwei.\"]",
+      "neu": "\"Aufbrechendes Geschwür\",\"Einmal in deinem Zug, wenn du ein bereits von dir befallenes Ziel mit einer Waffe triffst, darfst du den Befall aufbrechen: Das Ziel erleidet sofort zwei Seuchenwürfel nekrotischen Schaden. Derselbe Treffer befällt es neu, sofern du in diesem Zug noch keinen Befall angewendet hast.\"],[14,\"Chronisch\",\"Zäher Befall ist zweimal pro kurzer Rast möglich.\"],[18,\"Endstadium\",\"Aufbrechendes Geschwür verursacht drei Seuchenwürfel statt zwei.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"name\":\"Pfad des Seuchenmeisters\",\"en\":\"Plague Master\",\"feats\":[[3,\"Weitergabe\",\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, darfst du einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"],[6,\"Gezielte Ausbreitung\",\"Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir).\"],[10,\"Wandernde Seuche\",\"Einmal pro kurzer Rast, wenn du Übertragung nutzt, darfst du ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.\"],[14,\"Ausbreitungswelle\",\"Aktion, 1× pro langer Rast: Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.\"],[18,\"Gezielte Welle\",\"Ausbreitungswelle verursacht 3 Seuchenwürfel und reicht 12 m.\"]],\"res\":\"l=>(l>=10?[HX_R('hxb_spread','Wandernde Seuche',1,'short')]:[]).concat(l>=14?[HX_R('hxb_wave','Ausbreitungswelle')]:[])\"},{\"id\":\"decay\",\"name\":\"Pfad des Zersetzers\",\"en\":\"Corruptor\",\"feats\":[[3,\"Vertiefung\",",
+      "neu": "\"name\":\"Pfad des Schwarmträgers\",\"en\":\"Swarmbearer\",\"feats\":[[3,\"Der Schwarm zieht weiter\",\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, steigt der Schwarm aus ihm auf: Du darfst einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"],[6,\"Gelenkter Flug\",\"Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir). Der Schwarm fliegt, wohin dein Finger zeigt.\"],[10,\"Geteilter Schwarm\",\"Einmal pro kurzer Rast, wenn du Übertragung nutzt, teilt sich dein Schwarm: Du darfst ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.\"],[14,\"Heimsuchung\",\"Aktion, 1× pro langer Rast: Dein ganzer Schwarm bricht aus dir hervor. Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.\"],[18,\"Grosse Heimsuchung\",\"Heimsuchung verursacht 3 Seuchenwürfel und reicht 12 m.\"]],\"res\":\"l=>(l>=10?[HX_R('hxb_spread','Geteilter Schwarm',1,'short')]:[]).concat(l>=14?[HX_R('hxb_wave','Heimsuchung')]:[])\"},{\"id\":\"decay\",\"name\":\"Pfad der Fäulnis\",\"en\":\"Corruptor\",\"feats\":[[3,\"Tiefer Herd\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"Weitergabe\",\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, darfst du einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"],[6,\"Gezielte Ausbreitung\",\"Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir).\"],[10,\"Wandernde Seuche\",\"Einmal pro kurzer Rast, wenn du Übertragung nutzt, darfst du ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.\"],[14,\"Ausbreitungswelle\",\"Aktion, 1× pro langer Rast: Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.\"],[18,\"Gezielte Welle\",\"Ausbreitungswelle verursacht 3 Seuchenwürfel und reicht 12 m.\"]",
+      "neu": "\"Der Schwarm zieht weiter\",\"Wenn ein von dir befallener Gegner in deinem Zug auf 0 TP fällt, steigt der Schwarm aus ihm auf: Du darfst einmal in diesem Zug ohne Aktion einen sichtbaren feindlichen Gegner in 3 m von ihm befallen. Kein sofortiger Schaden, kein rekursiver Auslöser.\"],[6,\"Gelenkter Flug\",\"Bei Übertragung kannst du statt Schaden ein Ziel in 6 m vom Quellziel befallen (weiterhin 18 m zu dir). Der Schwarm fliegt, wohin dein Finger zeigt.\"],[10,\"Geteilter Schwarm\",\"Einmal pro kurzer Rast, wenn du Übertragung nutzt, teilt sich dein Schwarm: Du darfst ein zweites unterschiedliches Ziel in Reichweite befallen. Mit «Herr der Ausbreitung» (Stufe 20) bleibt es bei höchstens zwei neuen Zielen pro Übertragung.\"],[14,\"Heimsuchung\",\"Aktion, 1× pro langer Rast: Dein ganzer Schwarm bricht aus dir hervor. Wähle bis zu drei sichtbare feindliche Kreaturen in 9 m um dich. Sie machen KON-Rettungswürfe gegen Seuchen-SG. Bei Misserfolg erleiden sie 2 Seuchenwürfel nekrotischen Schaden und werden befallen; bei Erfolg halber Schaden ohne Befall.\"],[18,\"Grosse Heimsuchung\",\"Heimsuchung verursacht 3 Seuchenwürfel und reicht 12 m.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"name\":\"Pfad des Seuchenmeisters\",",
+      "neu": "\"name\":\"Pfad des Schwarmträgers\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"Vollendete Zersetzung\",",
+      "neu": "\"Pestilenz\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"Fester Wille\",\"Vorteil auf Rettungswürfe gegen Verängstigt.\"]",
+      "neu": "\"Dem Tod vertraut\",\"Vorteil auf Rettungswürfe gegen Verängstigt. Du lagst schon einmal im Sterben.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": "\"Selbstkontrolle\",\"Vorteil bei Rettungswürfen gegen den Zustand Vergiftet. Eigener Befall kann dich nicht treffen.\"],[9,\"Zersetzung\",",
+      "neu": "\"Überstandenes Fieber\",\"Vorteil bei Rettungswürfen gegen den Zustand Vergiftet. Eigener Befall kann dich nicht treffen: Dein Körper kennt Schlimmeres.\"],[9,\"Ansteckend\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
+      "alt": " kannst du sie bis zum Beginn deines übernächsten Zuges befallen. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden. Befall ist ein magischer Klasseneffekt, keine Krankheit, kein Gift und kein Zauber; Resistenz/Immunität gegen nekrotischen Schaden gilt. Kein Befall bei 0 TP. Mehrfacher Befall durch dich erneuert nur die Dauer. Maximal zwei deiner Befälle gleichzeitig (3 ab 5,",
+      "neu": " kannst du sie bis zum Beginn deines übernächsten Zuges befallen. Zu Beginn jedes ihrer Züge erleidet sie 1 Seuchenwürfel nekrotischen Schaden. Befall ist eine magische Seuche: Sie gilt weder als gewöhnliche Krankheit noch als Gift oder Zauber; Resistenz/Immunität gegen nekrotischen Schaden gilt. Kein Befall bei 0 TP. Mehrfacher Befall durch dich erneuert nur die Dauer. Maximal zwei deiner Befälle gleichzeitig (3 ab 5,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Vollstrecker.",
+      "alt": "\"Unbequemer Treffer\",",
+      "neu": "\"Getroffene Sehne\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Vollstrecker.",
+      "alt": " und dein Urteil darf dabei in diesem Zug ein zweites Mal wirken.\"]",
+      "neu": " und dein Urteil darf dabei in diesem Zug ein zweites Mal wirken: Wer den Gefährten fallen sah, weiss, dass er der Nächste ist.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fadenlenker.",
+      "alt": "\"Schwarmstich II\",",
+      "neu": "\"Dichter Schwarm\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fadenlenker.",
+      "alt": "\"Dein Träger erscheint als Insekten-, Sporen- oder Fadenschwarm. Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer vom Träger einer anderen feindlichen Kreatur in 1,",
+      "neu": "\"Dein Träger erscheint als Schwarm geknüpfter Falter, Spinnen oder Wespen. Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer vom Träger einer anderen feindlichen Kreatur in 1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": "\"feats\":[[3,\"Feste Stellung\",\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1).\"],[6,",
+      "neu": "\"feats\":[[3,\"Feste Stellung\",\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1). Du stemmst die Füsse in den Boden und weichst nicht mehr.\"],[6,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": "\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1).\"]",
+      "neu": "\"Zweimal pro kurzer Rast erhältst du in deinem Zug ohne Aktion (höchstens einmal pro Zug) temporäre TP in Höhe deiner Bollwerk-Stufe + KON-Mod (mindestens 1). Du stemmst die Füsse in den Boden und weichst nicht mehr.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": " ab Stufe 11 zwei Abfangwürfel.\"]",
+      "neu": " ab Stufe 11 zwei Abfangwürfel. Wer an dir vorbei will, bezahlt dafür.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Gedankenformer.",
+      "alt": "\"Gezielte Irritation\",",
+      "neu": "\"Blinder Fleck\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Formwandler.",
+      "alt": "\"Zellgedächtnis\",",
+      "neu": "\"Gedächtnis des Fleisches\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Maschinist.",
+      "alt": " Spinnenklettern und Unsichtbares sehen ohne Zauberplatz (INT als Zauberattribut).\"]",
+      "neu": " Spinnenklettern und Unsichtbares sehen ohne Zauberplatz (INT als Zauberattribut): Fallschirm, Haftsohlen und Geisterbrille hast du aus Resten gebaut.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Maschinist.",
+      "alt": "\"feats\":[[3,\"Panzerschmied\",\"Übung mit schwerer Rüstung und Kriegswaffen. Deine Rüstung gibt dir +1 RK, solange du sie selbst gewartet hast (eine kurze Rast).\"],[3,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.\"],[6,\"Verstärkte Modifikation\",\"Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6.\"],[10,\"Reaktivpanzer\",\"Dein Rückstossdämpfer verringert den Schaden zusätzlich um deine Maschinisten-Stufe.\"],[14,\"Schlachtanzug\",\"Bonusaktion, 1× pro langer Rast: 1 Minute lang +2 RK und Resistenz gegen Wucht-, Stich- und Hiebschaden.\"],[18,\"Kriegsmaschine\",",
+      "neu": "\"feats\":[[3,\"Panzerschmied\",\"Übung mit schwerer Rüstung und Kriegswaffen. Deine Rüstung gibt dir +1 RK, solange du sie selbst gewartet hast (eine kurze Rast).\"],[3,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.\"],[6,\"Verstärkte Modifikation\",\"Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6. Du verlangst der Waffe mehr ab, als sie aushalten dürfte.\"],[10,\"Reaktivpanzer\",\"Dein Rückstossdämpfer verringert den Schaden zusätzlich um deine Maschinisten-Stufe.\"],[14,\"Schlachtanzug\",\"Bonusaktion, 1× pro langer Rast: 1 Minute lang +2 RK und Resistenz gegen Wucht-, Stich- und Hiebschaden.\"],[18,\"Kriegsmaschine\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Maschinist.",
+      "alt": " ab Stufe 14 3W6.\"]",
+      "neu": " ab Stufe 14 3W6. Du verlangst der Waffe mehr ab, als sie aushalten dürfte.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Maschinist.",
+      "alt": " einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden.\"]",
+      "neu": " einer Feuerwaffe oder dem Schockhandschuh zusätzlich 2W6 Blitzschaden. Spulen knistern, und es riecht nach Gewitter und heissem Metall.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fluchklinge.",
+      "alt": "\"Schattenschritt führt dich an jeden sichtbaren Ort in 9 m, auch ins helle Licht. Einmal in einem Zug,",
+      "neu": "\"Schattenschritt führt dich auch bei Licht in den Schatten einer Kreatur in 9 m: Du erscheinst direkt neben ihr. Einmal in einem Zug,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fluchklinge.",
+      "alt": "\"Urteil\",",
+      "neu": "\"Einspruch\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fluchklinge.",
+      "alt": "n:'Urteil',",
+      "neu": "n:'Einspruch',"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fluchklinge.",
+      "alt": "\"feats\":[[3,\"Gebundene Klinge\",\"Nach einer langen Rast bindest du eine Waffe an dich. Mit ihr nutzt du CHA statt STÄ oder GES für Angriff und Schaden, und sie gilt als magisch.\"],[6,\"Hunger der Klinge\",\"Triffst du dein markiertes Ziel mit der gebundenen Klinge, erhältst du CHA-Mod temporäre TP (einmal pro Zug).\"],[10,\"Schattenhieb\",\"Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m.\"],[14,\"Seelendurst\",\"Fällt dein markiertes Ziel auf 0 TP, heilst du Fluchklingen-Stufe + CHA-Mod TP.\"],[18,\"Meisterklinge\",\"Gegen dein markiertes Ziel erzielst du bei 18–20 einen kritischen Treffer; bei einem kritischen Treffer löst du zusätzlich einen Fluch aus.\"]]}",
+      "neu": "\"feats\":[[3,\"Gebundene Klinge\",\"Nach einer langen Rast bindest du eine Waffe an dich. Mit ihr nutzt du CHA statt STÄ oder GES für Angriff und Schaden, und sie gilt als magisch.\"],[6,\"Hunger der Klinge\",\"Triffst du dein markiertes Ziel mit der gebundenen Klinge, erhältst du CHA-Mod temporäre TP (einmal pro Zug).\"],[10,\"Gierige Klinge\",\"Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m: Sie streckt sich nach ihrer Beute.\"],[14,\"Seelendurst\",\"Fällt dein markiertes Ziel auf 0 TP, heilst du Fluchklingen-Stufe + CHA-Mod TP.\"],[18,\"Meisterklinge\",\"Gegen dein markiertes Ziel erzielst du bei 18–20 einen kritischen Treffer; bei einem kritischen Treffer löst du zusätzlich einen Fluch aus.\"]]}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Fluchklinge.",
+      "alt": "\"Schattenhieb\",\"Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m.\"]",
+      "neu": "\"Gierige Klinge\",\"Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m: Sie streckt sich nach ihrer Beute.\"]"
+    },
+    {
       "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Kampfingenieur: Waffenmodifikation schon ab 3, ab 6 2W6 (lag auf Stufe 3 bis 5 klar hinter dem Kämpfer)",
       "alt": "[6,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6, ab Stufe 14 3W6).\"]",
       "neu": "[3,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.\"],[6,\"Verstärkte Modifikation\",\"Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6.\"]"

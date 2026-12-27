@@ -279,7 +279,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const x = derive(h, S.hb).extraSpells.filter((e) => getSpell(e.id, S.hb)?.lvl > 0);
     return (x.length > 0 && x.every((e) => e.slots)) || x;
   });
-  await t('14 Weitergabe des Seuchenmeisters auch, wenn die SL den Treffer einträgt', async () => {
+  await t('14 «Der Schwarm zieht weiter» auch, wenn die SL den Treffer einträgt', async () => {
     const h = tisch({ cls: 'hxblight', level: 5, sub: 'spread' });
     S.table = { [UID]: { char: h.name, init: { cid: 'k1', v: 20 }, hp: h.play.hp, hpMax: h.play.hp } };
     const alt = saveCombat;
@@ -295,7 +295,7 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       ]);
       hpRemoteDeath(prev, S.combat);
       await new Promise((r) => setTimeout(r, 300));
-      const f = /Weitergabe/.test(pTxt());
+      const f = /Der Schwarm zieht weiter/.test(pTxt());
       drueck('tgtAsk', '0');
       return (f && hxBlightOwn('n:b').length === 1 && !turnSt(h).b) || [f, S.combat.effects, pTxt()];
     } finally {
