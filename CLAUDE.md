@@ -102,7 +102,7 @@ node tests/<name>.test.js    # einzelne Suite
 - Android-Release: Maven-Central-Drosselung (429) mit Gradle-Cache, drei Versuchen und Google-Spiegel behoben.
 - Cloud-Sitzungen: Zweige löschen geht nicht (Proxy 403, PO räumt auf GitHub auf); PR eröffnen über REST (`gh api repos/.../pulls`), GraphQL ist gesperrt.
 
-- Auf dem PC des PO (8 Kerne) laufen alle Suiten in rund 15 min: `node C:\Users\admin\.fc-testshim\parallel.js <quelle> <ergebnisordner>` mehrmals aufrufen, bis «FERTIG» erscheint (Etappen unter 10 min, Portsuiten auf einer Spur, ohne `overlap`).
+- Auf dem PC des PO (8 Kerne) laufen alle Suiten in rund 15 min: `node C:\Users\admin\.fc-testshim\parallel.js <quelle> <ergebnisordner>` mehrmals aufrufen, bis «FERTIG» erscheint (Etappen unter 10 min, Portsuiten auf einer Spur, ohne `overlap` und ohne die Python-Suiten `tests/*.test.py`; diese im Container laufen lassen, rund eine Minute).
 - Beim PO (Windows, ausserhalb des Repos): Drehbuch `..\Spielabend-Drehbuch.md`, Spielerzettel `..\Spielerzettel.md`, Testumgebung `C:\Users\admin\.fc-testshim\` (gesamttest.sh, bauen.sh, suiten.sh), Repo mit `core.autocrlf=false`. fc-marke B02 vergleicht PNG-Icons per Bildpunkt (Linux-zlib komprimiert anders). Ergänzende dev.198-/D150-Prüfungen: `archive/claude-content-dev198:_rueckgabe/`.
 - RC1 erst nach bestandenem Spielabend, integriertem Gesamttest und PO-Freigabe.
 
