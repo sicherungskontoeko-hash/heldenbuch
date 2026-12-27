@@ -649,6 +649,33 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       [k, eins, h.play.hxForms, turnSt(h).b]
     );
   });
+  await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
+    const wechsel = (dazwischen) => {
+      const m = mk({ cls: 'ran', level: 5 });
+      const h = mk({ cls: 'cle', level: 6, sub: 'life', cantrips: ['light'] });
+      S.chars[m.id] = m;
+      h.play.hp = derive(h, S.hb).hpMax;
+      S.view = 'build';
+      S.step = 0;
+      const cf = window.confirm;
+      window.confirm = ynConfirm;
+      try {
+        render();
+        document.querySelector('#view [data-act="setCls"][data-arg="wiz"]').click();
+        const da = !document.getElementById('ynDlg').hidden;
+        dazwischen(h, m);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return [da, h.cls, h.play.hp <= derive(h, S.hb).hpMax];
+      } finally {
+        window.confirm = cf;
+        S.view = 'sheet';
+        S.step = 0;
+      }
+    };
+    const leer = (h) => Object.assign(h, { sub: '', cantrips: [], classSkills: [] });
+    const r = [wechsel(() => {}), wechsel(leer), wechsel((h, m) => { leer(h); S.cur = m.id; })];
+    return r.every((x) => x.join() === 'true,cle,true') || r;
+  });
   await t('Formwandler ab 11: Klinge wirkt bei zwei Treffern pro Zug, vorher bei einem, ein dritter bleibt ohne', () => {
     const w = (level) => {
       const h = spieler({ cls: 'hxform', level, weapons: [{ w: 'longsword' }] }, kon);
