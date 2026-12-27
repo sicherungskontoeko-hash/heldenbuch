@@ -2105,6 +2105,30 @@ function arcaneAsk(ch, c, k) {
   resolutionStamp(o, 'arcaneGo');
   return true;
 }
+/* Zauber mit Grad, für den weder Gratisnutzung noch Zauber- oder Paktplatz übrig ist (gleiche Reihenfolge wie turnRun) */
+function spellNoSlot(c, s) {
+  if (!s.lvl) return false;
+  const fr = freeRes(c, s);
+  if (fr && fr.max - (+c.char.play.res[fr.k] || 0) > 0) return false;
+  const ex = !(c.spell.byId || {})[s.id] && c.extraSpells.find((e) => e.id === s.id);
+  if (ex && !ex.slots) return true;
+  return !slotLevels(c, s).length && !pactAvail(c, s);
+}
+/* Die eine Fähigkeit im eigenen Zug, die genau diese Ressource verbraucht (sonst null: dann zählt der Punkt nur) */
+function pipFeat(c, k) {
+  const L = FEAT_ACTIONS.filter((f) => f.res === k);
+  if (L.length !== 1 || L[0].cost === 'r' || (L[0].resN || 1) > 1 || L[0].extraRes) return null;
+  try {
+    return L[0].when(c) ? L[0] : null;
+  } catch (e) {
+    return null;
+  }
+}
+/* Kurzform an der Wortgrenze statt mitten im Wort */
+function cutWord(s, n) {
+  const x = String(s || '');
+  return x.length <= n ? x : x.slice(0, n).replace(/\s+\S*$/, '') + ' …';
+}
 function featureCost(text) {
   if (/Reaktion/.test(text)) return 'r';
   if (/Bonusaktion/.test(text)) return 'b';
@@ -2121,7 +2145,10 @@ function turnOpts(c) {
     const r = c.res.find((x) => x.k === k);
     return r ? r.max - (+P.res[k] || 0) : null;
   };
-  c.attacks.forEach((a, i) => {
+  /* Reihenfolge wie auf dem Bogen: waffenloser Schlag zuletzt */
+  const ord = typeof atkOrder === 'function' ? atkOrder(c) : c.attacks.map((_, i) => i);
+  ord.forEach((i) => {
+    const a = c.attacks[i];
     out.push({
       id: 'atk:' + i,
       cost: 'a',
@@ -2138,7 +2165,8 @@ function turnOpts(c) {
       n: 'Blutlanze – einzelner Strahl',
       sub: 'Ersetzt einen Angriff der Angriffsaktion (1× pro Angriffsaktion)'
     });
-  c.attacks.forEach((a, i) => {
+  ord.forEach((i) => {
+    const a = c.attacks[i];
     if (a.melee)
       out.push({
         id: 'oa:' + i,
@@ -2178,17 +2206,20 @@ function turnOpts(c) {
       sp.push(e.id);
     }
   });
-  sp.forEach((id) => {
-    const s = getSpell(id, S.hb);
-    if (!s) return;
+  /* Lean 27.12.: nach Grad und Name; ohne freien Platz grau statt Abbruch nach dem Antippen */
+  const spS = sp.map((id) => ({ id, s: getSpell(id, S.hb) })).filter((x) => x.s);
+  spS.sort((a, b) => a.s.lvl - b.s.lvl || cmpDe(a.s.name, b.s.name));
+  spS.forEach(({ id, s }) => {
     const k = spellCost(s);
     if (!k || id === 'divine-smite') return;
+    const none = spellNoSlot(c, s);
     out.push({
       id: 'sp:' + id,
       cost: k,
       grp: 'Zauber',
       n: s.name,
-      sub: (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') + (s.conc ? ' · K' : '')
+      sub: (s.lvl ? 'Grad ' + s.lvl : 'Zaubertrick') + (s.conc ? ' · K' : '') + (none ? ' · kein Platz frei' : ''),
+      ...(none ? { empty: true } : {})
     });
   });
   /* Merkmale */
@@ -2235,7 +2266,7 @@ function turnOpts(c) {
         cost: i.act,
         grp: o.label,
         n: it.name,
-        sub: i.cost ? i.cost + ' × ' + (i.r?.n || 'Nutzung') : 'SL: ' + it.text.slice(0, 85),
+        sub: i.cost ? i.cost + ' × ' + (i.r?.n || 'Nutzung') : 'SL: ' + cutWord(it.text, 85),
         left: i.left,
         empty: i.empty
       });
@@ -2552,9 +2583,10 @@ function turnBlock(c) {
   const byId = Object.fromEntries(opts.map((o) => [o.id, o]));
   const mvMax = tMovementMax(ch, c);
   const mvLeft = Math.max(0, mvMax - (t.mv || 0));
+  const atkOpen = t.atk > 0 && t.atk < c.attacksPer ? c.attacksPer - t.atk : 0;
   const pill = (k, label, left, max) =>
     '<button class="tpill' +
-    (left <= 0 ? ' used' : '') +
+    (left <= 0 && !(k === 'a' && atkOpen) ? ' used' : '') +
     '" data-act="tPick" data-arg="' +
     esc(k) +
     '" aria-label="' +
@@ -2564,7 +2596,14 @@ function turnBlock(c) {
     '</i><span>' +
     label +
     '</span><b>' +
-    (max > 1 ? left + '/' + max : left > 0 ? 'frei' : 'verbraucht') +
+    /* Lean 27.12.: offene Angriffe der Angriffsaktion sind nicht «verbraucht» */
+    (k === 'a' && atkOpen && left <= 0
+      ? 'noch ' + atkOpen + (atkOpen > 1 ? ' Angriffe' : ' Angriff')
+      : max > 1
+        ? left + '/' + max
+        : left > 0
+          ? 'frei'
+          : 'verbraucht') +
     '</b></button>';
   let h =
     '<section class="blk turnblk" data-grp="kampf"><div class="tbar">' +
@@ -2585,8 +2624,8 @@ function turnBlock(c) {
     '</div>' +
     '<div class="tctx">' +
     (onlineFight()
-      ? '<span class="tinfo">⚔ Kampf am Tisch' +
-        (!S.combat.turn ? ' · beginnt gleich' : offTurn() ? ' · nicht dein Zug' : ' · dein Zug') +
+      ? '<span class="tinfo">⚔ ' +
+        (!S.combat.turn ? 'beginnt gleich' : offTurn() ? 'nicht dein Zug' : 'dein Zug') +
         '</span>'
       : '<button class="chip' +
         (ch.play.localFight ? ' on' : '') +
@@ -2640,13 +2679,13 @@ function turnExtras(c, slim) {
         ' Angriff' +
         (c.attacksPer - t.atk > 1 ? 'e' : '') +
         '</span>' +
-        c.attacks
-          .map((a, i) => ({ a, i }))
+        (typeof atkOrder === 'function' ? atkOrder(c) : c.attacks.map((_, i) => i))
+          .map((i) => ({ a: c.attacks[i], i }))
           .filter((x) => !x.a.magicAttack)
           .map(
             ({ a, i }) =>
               '<button class="chip tq" data-act="tUse" data-arg="atk:' +
-              c.attacks.indexOf(a) +
+              i +
               '">' +
               esc(a.name) +
               ' ' +

@@ -152,7 +152,8 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.meta = {};
     const z = (turn) => {
       S.combat.turn = turn;
-      return /Kampf am Tisch · ([^<]+)</.exec(turnBlock(derive(h, S.hb)))[1];
+      /* Lean 27.12.: «Kampf am Tisch» steht nicht mehr davor (die Zugleiste oben sagt es schon); der Zugstand bleibt geprüft */
+      return /class="tinfo">⚔ ([^<]+)</.exec(turnBlock(derive(h, S.hb)))[1];
     };
     const r = [z(null), z('p:' + UID), z('n:a')];
     return r.join('|') === 'beginnt gleich|dein Zug|nicht dein Zug' || r;

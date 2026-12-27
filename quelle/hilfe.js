@@ -25,7 +25,7 @@ const HL_LEVELS = {
   },
   std: {
     n: 'Standard',
-    t: 'Zugleiste und ?-Knöpfe. Einen Wurf verbessern (z. B. mit Inspiration) kannst du bei Bedarf über ＋ im Würfelfenster.',
+    t: 'Kurze Hilfen, wo du sie brauchst. Neu im Rollenspiel? Nimm «Einsteiger». Später änderbar unter Mehr › Hilfen.',
     o: { erkl: 1, tipps: 0, zug: 1, nach: 0, rw: 0 }
   },
   pro: {
