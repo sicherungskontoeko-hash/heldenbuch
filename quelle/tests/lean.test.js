@@ -496,6 +496,23 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     document.getElementById('modal').hidden = true;
     return (da && offen && weg && wieder) || [da, offen, weg, wieder];
   });
+  await t('Neuer Runenmeister: keine unlösbare Warnung zur Prägung', () => {
+    const h = mk({ cls: 'rk', level: 1, opts: ['schutz', 'glut'] });
+    const c = derive(h, S.hb),
+      r = c.optSets.find((o) => o.key === 'runes');
+    return (r.active.length === 1 && !c.warn.some((w) => /Runenprägung/.test(w))) || [r.active, c.warn];
+  });
+  await t('Doppelte Fertigkeit aus Hintergrund und Volk: Sprung zur Wahl beim Volk', () => {
+    const ziel = (o) => {
+      const c = derive(mk(o), S.hb),
+        w = c.warn.find((x) => /doppelt/.test(x));
+      return w ? [w, ...warnTarget(c, w)] : [];
+    };
+    const bg = Object.keys(BACKGROUNDS).find((k) => (BACKGROUNDS[k].skills || []).includes('ins'));
+    const volk = ziel({ cls: 'brd', species: 'elf', bg, speciesSkill: 'ins' });
+    const klasse = ziel({ cls: 'wiz', species: 'elf', speciesSkill: 'ins', classSkills: ['ins', 'arc'] });
+    return (volk[2] === 'a-spskill' && klasse[2] === 'a-skills') || [bg, volk, klasse];
+  });
   await t('Werte: Attribute und Fertigkeiten vor den Grundwerten, alle Abschnitte da', () => {
     const h = mk({ cls: 'fig', level: 3 });
     h.play.localFight = false;

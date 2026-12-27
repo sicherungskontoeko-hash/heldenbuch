@@ -12976,6 +12976,9 @@ function warnTarget(c, w) {
   if (/\(Vielseitig\): Herkunftstalent wählen/.test(w)) return [1, 'a-hfeat'];
   if (/^Eigener Hintergrund: Herkunftstalent/.test(w)) return [1, 'a-bgfeat'];
   if (w.startsWith(c.sp.name + ':')) return [1, 'a-spskill'];
+  /* Generalprobe 27.12.: Doppelte Fertigkeit aus Hintergrund und Volk lässt sich nur beim Volk ändern */
+  if (/^Fertigkeit «.+» doppelt/.test(w) && c.sp.skillPick && w.includes(c.sp.name) && !w.includes(c.cls.name))
+    return [1, 'a-spskill'];
   if (/Fertigkeit/.test(w)) return [3, 'a-skills'];
   return [0, null];
 }
