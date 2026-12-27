@@ -28,7 +28,8 @@ const KILL = () => { for (const k of Object.keys(LATER)) { clearTimeout(timers[k
     await p.evaluate(() => { window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (this.name === 'data') throw new DOMException('quota', 'QuotaExceededError'); return window.__put.call(this, v, k); }; }); await p.evaluate(HELD, { name: 'Voll', cls: 'fig', level: 1 }); await p.evaluate(() => commit());
     await p.waitForFunction(() => !atomicBusy);
     T('B-02: bei vollem Speicher keine Erfolgsmeldung, Warnung sichtbar', await p.evaluate(() => /Nicht gespeichert/.test($('#saveState').textContent) && S.saveErr), await p.evaluate(() => $('#saveState').textContent));
-    await p.evaluate(() => { IDBObjectStore.prototype.put = window.__put; cur().name = 'Wieder da'; commit(); }); await p.waitForFunction(() => !atomicBusy && !S.saveErr, null, { timeout: 15000 }).catch(() => {});
+    await p.evaluate(() => { IDBObjectStore.prototype.put = window.__put; cur().name = 'Wieder da'; commit(); }); /* die Anzeige folgt erst nach dem Zurücklesen aus der Datenbank (rot auf WebKit macOS, 27.12.) */
+    await p.waitForFunction(() => !atomicBusy && !S.saveErr && !/Nicht gespeichert/.test($('#saveState').textContent), null, { timeout: 15000 }).catch(() => {});
     T('B-02: nach freiem Speicher wieder bestätigt gespeichert', await p.evaluate(async () => !S.saveErr && !/Nicht gespeichert/.test($('#saveState').textContent) && Object.values((await atomicRead(atomicDB)).chars).some((c) => c.name === 'Wieder da')), await p.evaluate(() => $('#saveState').textContent));
 
     /* ---------- B-08: SL-Notiz bleibt beim Raum ---------- */
