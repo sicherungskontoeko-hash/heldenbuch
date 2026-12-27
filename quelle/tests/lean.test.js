@@ -480,6 +480,22 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       }, 60)
     );
   });
+  /* Generalprobe 27.12.: würfeln und gleich danach die Aktionsliste öffnen */
+  await t('Würfelmeldung verdeckt keinen Knopf der Aktionsliste', () => {
+    const h = mk({ cls: 'fig', level: 3 });
+    h.play.localFight = true;
+    seite(h, 'kampf');
+    d20(2, 'Initiative');
+    const da = !document.getElementById('toast').hidden;
+    document.querySelector('[data-act="tPick"][data-arg="b"]').click();
+    const weg = document.getElementById('toast').hidden,
+      offen = S.modal === 'turn';
+    d20(2, 'Wurf danach');
+    const wieder = !document.getElementById('toast').hidden;
+    S.modal = null;
+    document.getElementById('modal').hidden = true;
+    return (da && offen && weg && wieder) || [da, offen, weg, wieder];
+  });
   await t('Werte: Attribute und Fertigkeiten vor den Grundwerten, alle Abschnitte da', () => {
     const h = mk({ cls: 'fig', level: 3 });
     h.play.localFight = false;

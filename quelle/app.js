@@ -2721,6 +2721,7 @@ const BURST_TYPES = [...ORB_TYPES, 'psychisch'];
 let saUiSeq = 0;
 function saStamp(o) {
   o.ui = ++saUiSeq;
+  openNote(o.name, o.cid);
   document
     .querySelectorAll(
       '#prompt [data-act="saHit"],#prompt [data-act="saFore"],#prompt [data-act="saMiss"],#prompt [data-act="saCancel"],#prompt [data-act="saRollNext"],#prompt [data-act="saOrigin"]'
@@ -8744,6 +8745,7 @@ function resolutionCurrent(o) {
   );
 }
 function resolutionStamp(o, act) {
+  if (/^(svRes|tgtAsk)$/.test(act)) openNote(o.label || o.title, o.cid);
   document.querySelectorAll('#prompt [data-act="' + act + '"]').forEach((b) => (b.dataset.resolve = String(o.tx)));
 }
 function resolutionVisible(o, act) {
@@ -8816,6 +8818,11 @@ function openDrop(kind) {
     sessionStorage.removeItem('hb_open_' + kind);
   } catch (e) {}
 }
+/* Generalprobe 27.12.: Ein offener Angriffszauber (Strahl, Geschosse, Rettungswurf) kommt nach dem Neuladen nicht wieder, Platz und
+   Aktion waren aber weg, ohne Hinweis. Gemerkt wird nur der Name, die Auswertung selbst wird nicht nachgebaut. */
+function openNote(name, cid) {
+  if (cid && name) openSave('note', { cid, name: String(name), combatId: S.combat?.active ? S.combat.id : null });
+}
 function healSnap(h) {
   return {
     cid: h.cid,
@@ -8840,9 +8847,10 @@ function openTrack() {
     else openSave('heal', healSnap(S.healPend));
   }
   if (openLive.has('dp') && !S.dp) openDrop('dp');
+  if (openLive.has('note') && !S.sa && !S.sv && !S.orb && !S.tgtAsk) openDrop('note');
 }
 function openResume(n = 0) {
-  for (const kind of ['dp', 'heal']) {
+  for (const kind of ['dp', 'heal', 'note']) {
     let r = null;
     try {
       r = JSON.parse(sessionStorage.getItem('hb_open_' + kind) || 'null');
@@ -8856,7 +8864,20 @@ function openResume(n = 0) {
       return setTimeout(() => openResume(n + 1), 500);
     openDrop(kind);
     if (!ch || ch !== cur() || !(Date.now() - r.t < 600000) || r.camp !== (S.camp || '')) continue;
-    if ((d.combatId || null) !== fight || promptOpen() || outgoingResolutionOpen() || S.dp) continue;
+    if ((d.combatId || null) !== fight) continue;
+    if (kind === 'note') {
+      const was = '«' + d.name + '» wurde durch das Neuladen abgebrochen';
+      pushLog({
+        label: was,
+        total: '↻',
+        detail:
+          'Führe es nochmals aus. Den verbrauchten Zauberplatz oder Punkt gibst du mit einem Tipp auf den Punkt zurück.',
+        quiet: true
+      });
+      bannerToast(was, 'Nochmals ausführen, verbrauchten Zauberplatz mit einem Tipp auf den Punkt zurückgeben.');
+      return;
+    }
+    if (promptOpen() || outgoingResolutionOpen() || S.dp) continue;
     try {
       if (kind === 'heal') {
         if (d.conc && !ch.play.conc) continue;
@@ -8892,6 +8913,7 @@ function promptIdle() {
 let orbUiSeq = 0;
 function orbStamp(o) {
   o.ui = ++orbUiSeq;
+  openNote('Chromatische Kugel', o.cid);
   document.querySelectorAll('#prompt [data-act^="orb"]').forEach((b) => (b.dataset.orb = String(o.ui)));
 }
 function orbButtonOK(t, o) {

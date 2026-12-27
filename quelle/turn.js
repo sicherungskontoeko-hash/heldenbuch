@@ -3226,6 +3226,8 @@ function openTurnPicker(k) {
 Object.assign(XA, {
   tPick: (t, a) => {
     S.tInfo = null;
+    /* Generalprobe 27.12.: die Würfelmeldung lag am Handy noch 5 s über den untersten Knöpfen der Aktionsliste */
+    if (typeof hideRollToast === 'function') hideRollToast($('#toast'), showToast.seq);
     openTurnPicker(a);
   },
   tInfo: (t, a) => {
