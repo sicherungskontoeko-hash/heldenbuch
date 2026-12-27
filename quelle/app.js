@@ -1386,7 +1386,8 @@ function weaponAttack(ch, i, o = {}) {
     reap: !!o.reap,
     whip: o.whip || null,
     ts: o.trueStrike || null,
-    tgt: tg ? tg.key : ''
+    tgt: tg ? tg.key : '',
+    hxStop: how === 'reaction' && !!a.melee && c.lv('hxguard') >= 3
   };
   // Ursprüngliche Zugmerker und Schadenskontext erhalten; den nächsten Zug nie belasten.
   Object.assign(S.dp, {
@@ -2255,6 +2256,7 @@ function dmgRoll(ch) {
           note: 'Meisterschaft ' + MASTERY[a.mastery][0] + ': ursprünglichen Zeitpunkt und Folgeeffekt durch SL prüfen.'
         }
       : masteryHit(ch, c, a, d);
+  if (d.hxStop) smiteNote += ' · Kein Vorbeikommen: Bewegungsrate des Ziels 0 bis zum Ende dieses Zuges';
   if (late) smiteNote += ' · Vorheriger Zug – zeitgebundene Folgefähigkeiten durch SL prüfen.';
   pushLog({
     label: a.name + ': Schaden' + (d.crit ? ' (kritisch)' : '') + (d.cleave ? ' (Durchspalten)' : ''),

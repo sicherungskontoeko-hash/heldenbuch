@@ -4087,7 +4087,7 @@ function hxPulseTail(c, cid) {
       dur: 'next',
       dare: true,
       ...(max > 1 ? { areaMax: max } : {}),
-      fx: 'erster Angriff im eigenen Zug gegen ' + (ch.name || 'dich') + ', Angriffe gegen andere mit Nachteil',
+      fx: 'muss auf ' + (ch.name || 'dich') + ' losgehen und nur dort angreifen; Angriffe gegen andere mit Nachteil',
       okFx: 'nicht gebunden'
     });
   add({
@@ -4102,7 +4102,7 @@ function hxPulseTail(c, cid) {
       (c.lv('hxguard') >= 9 ? '9' : '6') +
       ' m: WEI-RW SG ' +
       dareDc(c) +
-      ' · Wachthieb gegen das Ziel in diesem Zug',
+      ' oder das Ziel muss eine Runde lang dich angreifen · Wachthieb gegen das Ziel in diesem Zug',
     run: (ch, c) => dare(ch, c, 'Herausforderung', c.lv('hxguard') >= 11 ? 2 : 1)
   });
   add({
@@ -4277,7 +4277,7 @@ function hxPulseTail(c, cid) {
     n: 'Zorniger Gegenschlag',
     cost: 'r',
     when: (c) => c.lv('hxguard') >= 10 && c.subOf('hxguard') === 'defier',
-    sub: 'Wenn eine herausgeforderte Kreatur in Reichweite einen Verbündeten angreift',
+    sub: 'Wenn eine herausgeforderte Kreatur in Reichweite dich verfehlt oder einen Verbündeten angreift',
     run: (ch, c) => {
       tLog('Zorniger Gegenschlag', 'Nahkampfwaffenangriff nach ihrem Angriff, kein automatischer Treffer.');
       weaponAttack(ch, hxWeapon(c, true), {
@@ -4290,7 +4290,7 @@ function hxPulseTail(c, cid) {
         ? 'Keine Nahkampfwaffe ausgerüstet: Gegenschlag braucht einen Nahkampfwaffenangriff.'
         : !slAtTable() &&
             !window.confirm(
-              'SL: Hat der herausgeforderte Gegner gerade einen Verbündeten angegriffen?\nEr steht in deiner Nahkampfreichweite.'
+              'SL: Hat der herausgeforderte Gegner dich gerade verfehlt oder einen Verbündeten angegriffen?\nEr steht in deiner Nahkampfreichweite.'
             )
           ? 'Auslöser nicht bestätigt.'
           : null

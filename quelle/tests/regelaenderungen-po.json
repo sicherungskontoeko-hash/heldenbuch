@@ -137,6 +137,21 @@
       "neu": "\"Gierige Klinge\",\"Deine Reichweite mit der gebundenen Klinge steigt um 1,5 m: Sie streckt sich nach ihrer Beute.\"]"
     },
     {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": " wenn eine von dir herausgeforderte Kreatur in deiner Nahkampfreichweite einen Verbündeten angreift: Führe nach dem Angriff einen Nahkampfwaffenangriff gegen sie aus. Kein automatischer Treffer.\"]",
+      "neu": " wenn eine von dir herausgeforderte Kreatur in deiner Nahkampfreichweite dich mit einem Angriff verfehlt oder einen Verbündeten angreift: Führe nach dem Angriff einen Nahkampfwaffenangriff gegen sie aus. Kein automatischer Treffer.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": "",
+      "neu": ",[3,\"Kein Vorbeikommen\",\"Triffst du eine Kreatur mit einem Gelegenheitsangriff, sinkt ihre Bewegungsrate bis zum Ende des laufenden Zuges auf 0. Wer an dir vorbeiwill, bleibt an dir hängen.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Bollwerk.",
+      "alt": " macht einen WEI-Rettungswurf gegen Wach-SG (8 + ÜB + KON-Mod). Misserfolg: bis zum Beginn deines nächsten Zuges ist sie von dir herausgefordert. Wenn sie dich sieht und du nicht kampfunfähig bist, muss ihr erster Angriff gegen ein einzelnes Ziel in jedem ihrer eigenen Züge gegen dich gerichtet sein, sofern du ein gültiges Ziel in Reichweite bist. Weitere Angriffe gegen andere Kreaturen haben Nachteil. Sie wird nicht zu einer bestimmten Bewegung oder Angriffsaktion gezwungen und kann Flächenwirkungen, Rettungswurf-Fähigkeiten oder andere Handlungen nutzen. Ist kein Angriff gegen dich möglich, darf sie normal ein anderes Ziel angreifen (mit Nachteil, solange sie dich sieht und du nicht kampfunfähig bist). Nur eine Kreatur gleichzeitig pro Bollwerk; neue Herausforderung beendet die alte. Dieselbe Kreatur kann nur von einem Bollwerk herausgefordert sein (neuere erfolgreiche Herausforderung ersetzt alte). Kein Bezaubert- oder Verängstigt-Zustand. Keine Nutzungsgrenze.\"]",
+      "neu": " macht einen WEI-Rettungswurf gegen Wach-SG (8 + ÜB + KON-Mod). Misserfolg: bis zum Beginn deines nächsten Zuges ist sie von dir herausgefordert. In ihrem Zug muss sie auf dich losgehen: Sie bewegt sich auf dich zu, bis sie dich angreifen kann, und richtet alle ihre Angriffe gegen dich. In offensichtliche Gefahr wie Feuer oder einen Abgrund läuft sie dafür nicht. Zauber und Fähigkeiten ohne Angriffswurf bleiben ihr frei. Kann sie dich nicht angreifen, darf sie ein anderes Ziel wählen. Angriffe gegen andere haben immer Nachteil, auch ausserhalb ihres Zuges. Die Herausforderung endet vorzeitig, wenn du kampfunfähig wirst. Nur eine Kreatur gleichzeitig; eine neue Herausforderung beendet die alte, auch die eines anderen Bollwerks an derselben Kreatur. Jede Runde braucht einen neuen Rettungswurf. Kein Bezaubert- oder Verängstigt-Zustand. Keine Nutzungsgrenze.\"]"
+    },
+    {
       "grund": "PO 26.12. (Manu «unsere eigenen Klassen auf Level A»): Kampfingenieur: Waffenmodifikation schon ab 3, ab 6 2W6 (lag auf Stufe 3 bis 5 klar hinter dem Kämpfer)",
       "alt": "[6,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden (ab Stufe 10 2W6, ab Stufe 14 3W6).\"]",
       "neu": "[3,\"Waffenmodifikation\",\"Eine Waffe verursacht einmal pro Zug zusätzlich 1W6 Blitz-, Feuer- oder Schallschaden.\"],[6,\"Verstärkte Modifikation\",\"Deine Waffenmodifikation verursacht 2W6, ab Stufe 14 3W6.\"]"

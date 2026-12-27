@@ -770,6 +770,13 @@
    "alt": "Du greifst nicht nur die Lebenskraft deiner Gegner an. Dein Befall kann ihre Bewegungen erschweren, ihre Reaktionen hemmen oder ihre Heilung beeinträchtigen. So setzt du die Zersetzung gezielt ein, um sie im Kampf zu schwächen.",
    "neu": "Deine Seuche tötet nicht schnell, sie macht krank: Fieber, zitternde Glieder, Wunden, die sich nicht schliessen. Dein Gegner steht noch, aber er kämpft wie einer, der seit Wochen im Bett liegt.",
    "po": "PO 27.12.: «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen, alle ändern»"
+  },
+  {
+   "id": "flavour-2712-hxguard",
+   "quelle": "quelle/hbclasses.js",
+   "alt": "✦ Als Bollwerk folgst du einer Lehre der Verantwortung. Du stellst dich zwischen Gefahr und Gefährten, forderst Gegner heraus und fängst Schaden ab. Deine Wachsamkeit hilft dir, die Front zu halten.",
+   "neu": "✦ An dir kommt niemand vorbei. Du stellst dich zwischen Gefahr und Gefährten und reizt den Feind, bis er nur noch dich sieht. Dann hältst du stand und fängst ab, was den anderen galt.",
+   "po": "PO 27.12.: «das war ja auch die Grundidee … du kommst an mir nicht vorbei»"
   }
  ]
 }

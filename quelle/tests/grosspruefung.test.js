@@ -336,6 +336,37 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const e = effList().find((x) => x.tgt === 'n:a');
     return (!!e && /Herausforderung/.test(e.name) && /Nachteil/.test(e.note || '') && !!n) || [effList(), S.log[0]];
   });
+  await t('27.12. Herausforderung zwingt: Die SL liest «muss auf … losgehen», eine Runde lang', () => {
+    const h = tisch({ cls: 'hxguard', level: 1, weapons: [{ w: 'longsword' }], name: 'Berta' }, { str: 16, con: 16 });
+    act(h, 'hx_challenge');
+    if (!nq().length) drueck('scRes', 'sl');
+    const q = nq()[0];
+    return (/muss auf Berta losgehen und nur dort angreifen/.test(q?.c?.x) && q.c.d === 'next' && q.sv.dc === 13) || q;
+  });
+  await t('27.12. Kein Vorbeikommen: nur Gelegenheitsangriff im Nahkampf, ab Stufe 3', () => {
+    const lauf = (level, how) => {
+      const h = tisch({ cls: 'hxguard', level, sub: level >= 3 ? 'bastion' : '', weapons: [{ w: 'longsword' }] }, { str: 16 });
+      if (how) S.combat.turn = 'n:a';
+      S.dp = null;
+      mit(0.5, () => (how ? turnRun(h, 'oa:' + derive(h, S.hb).attacks.findIndex((a) => a.idx === 0)) : angriff(h)));
+      if (S.dp && S.dp.ui === undefined) renderDmgPrompt();
+      if (!S.dp) return 'kein Angriff ' + level + how;
+      mit(0.5, () => dmgRoll(h));
+      const r = S.log.some((x) => /Kein Vorbeikommen: Bewegungsrate des Ziels 0/.test(x.detail || ''));
+      S.applyPend = S.dp = S.tgtAsk = null;
+      orbPrompt('');
+      return r;
+    };
+    const r = [lauf(3, true), lauf(2, true), lauf(3, false)];
+    return r.join() === 'true,false,false' || r;
+  });
+  await t('27.12. Zorniger Gegenschlag auch, wenn der Herausgeforderte dich verfehlt', () => {
+    const h = tisch({ cls: 'hxguard', level: 10, sub: 'defier', weapons: [{ w: 'longsword' }] }, { str: 16 });
+    S.combat.turn = 'n:a';
+    const o = opt(h, 'hx_counter');
+    turnRun(h, 'f:hx_counter');
+    return (/dich verfehlt oder/.test(o?.sub || '') && !!S.dp && turnSt(h).r > 0) || [o, !!S.dp, turnSt(h)];
+  });
   await t('15 Schaden ohne Angriffswurf zeigt der SL keinen fremden Wurf', () => {
     tisch({ cls: 'fig', level: 5 });
     S.meta.dm = UID;
