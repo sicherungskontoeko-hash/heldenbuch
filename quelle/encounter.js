@@ -1676,7 +1676,7 @@ function dmgReqNpc(h) {
 }
 /* Schaden ohne eigenen Angriffswurf: Die SL sah dazu den Wurf des letzten anderen Angriffs, oft «Verfehlt» */
 const NO_ATK =
-  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Aufbrechendes Geschwür|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle|Heimsuchung|Geteiltes Leid)/;
+  /^(Fluch der Vergeltung|Frostrune|Schmerzensecho|Übertragung|Gezielte Zersetzung|Aufbrechendes Geschwür|Himmlische Vergeltung|Höllische Vergeltung|Stachelwehr|Schwung|Befall|Schwarmstich|Doppelfluch|Knochenspitzen|Dornenrüstung|Ausbreitungswelle|Heimsuchung|Geteiltes Leid|Aufflammende Rune)/;
 function dmgReqIncoming(p, r) {
   if (!isDM() || !r || !nvPlain(r.nq)) return;
   const q = r.nq;
@@ -2272,7 +2272,7 @@ function mastTakeBack(h) {
 /* Audit 27.12.: Schaden mit Rettungswurf, der bei Misserfolg auch festsetzt – der Zustand stand nur beim Spieler */
 const FAIL_COND = { Falle: 'tgt', Gravitationsfalle: 'end', 'Garten der Qualen': 'tgt' };
 function failRider(label, tgt, src) {
-  const bl = /^Heimsuchung \(Befall (W\d+)(, 3 Züge)?\)$/.exec(String(label || ''));
+  const bl = /^(?:Heimsuchung|Ansteckende Nähe) \(Befall (W\d+)(, 3 Züge)?\)$/.exec(String(label || ''));
   if (bl && onlineFight() && typeof hxBlightTarget === 'function' && hxBlightTarget(tgt)) {
     const spell = 'hxblight-' + bl[1].toLowerCase(),
       all = S.combat.effects || [],

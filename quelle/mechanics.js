@@ -494,6 +494,12 @@ const COND_DUR = {
   min: { left: 10, at: 'start' }
 };
 function condApply(o, n, src, what) {
+  /* Reaktion des Seuchenträgers (PO 27.12.): misslungen = echter Befall statt eines Zustands */
+  if (/^Ansteckende Nähe \(Befall W/.test(String(o.label || ''))) {
+    const vor = S.combat;
+    failRider(o.label, o.tgt, src);
+    return S.combat !== vor || !hxBlightTarget(o.tgt); /* nicht gespeichert: die Anfrage bleibt offen */
+  }
   const c = S.combat;
   const effects = (c.effects || []).slice();
   if (o.effId && !effects.some((e) => e.id === o.effId && e.src === src && !e.tgt)) {

@@ -3742,12 +3742,19 @@ XA.hxCellGo = (t, a, p, ch) => {
   return true;
 };
 /* Schaden zurück an den Angreifer: wer am Zug ist, sonst das gewählte Ziel, sonst fragt die App */
+/* Reaktion auf einen Gegner: wer am Zug ist, sonst das gewählte Ziel */
+const foeNow = () => (onlineFight() && [S.combat.turn, S.tgt].find((k) => slFoes().some((x) => x.key === k))) || '';
+/* Reaktion mit Rettungswurf: geht ohne weiteres Fenster an die SL (PO 27.12.) */
+function foeReact(o) {
+  const to = foeNow(),
+    go = (k) => hitCond({ conds: [], ...o, tgt: k || '' });
+  if (to || !onlineFight() || !dmgTgtAsk(o.label + ' (' + o.ab + '-Rettungswurf SG ' + o.dc + ')', go)) go(to);
+}
 function hxStrikeBack(ch, expr, label, type) {
   tRoll(expr, label + ': ' + type + 'schaden');
   const n = Math.max(1, Number(S.log[0]?.total) || 0);
   if (!onlineFight()) return;
-  const foe = (k) => slFoes().some((x) => x.key === k),
-    to = [S.combat.turn, S.tgt].find(foe),
+  const to = foeNow(),
     go = (k) => k && applyPrompt(k, n, label, '', null, null, type);
   if (to) go(to);
   else dmgTgtAsk(label + ': ' + n + ' Schaden', go, { rolled: true });
@@ -5299,6 +5306,78 @@ function hxPulseTail(c, cid) {
         dc: sgOf(c, 'Runen-SG'),
         half: true,
         areaMax: 25
+      });
+    }
+  });
+  /* PO 27.12.: Jede eigene Klasse hat früh eine Reaktion mit eigenem Charakter */
+  add({
+    id: 'rk_flare',
+    n: 'Aufflammende Rune',
+    cost: 'r',
+    when: (c) => c.lv('rk') >= 3 && !!c.optSets.find((o) => o.key === 'runes')?.active.length,
+    sub: (c) => 'Nahkampftreffer aus 1,5 m: 1' + RW_DIE(c.lv('rk')) + ' Energieschaden zurück',
+    run: (ch, c) => hxStrikeBack(ch, '1' + RW_DIE(c.lv('rk')), 'Aufflammende Rune', 'Energie')
+  });
+  add({
+    id: 'bw_tug',
+    n: 'Am Faden reissen',
+    cost: 'r',
+    when: (c) => c.lv('bw') >= 3,
+    sub: (c) => 'Markierte Kreatur greift an: −1' + RW_DIE(c.lv('bw')) + ' auf ihren Angriffswurf',
+    run: (ch, c) =>
+      tRoll('1' + RW_DIE(c.lv('bw')), 'Am Faden reissen: vom Angriffswurf der markierten Kreatur abziehen')
+  });
+  add({
+    id: 'fk_eye',
+    n: 'Böser Blick',
+    cost: 'r',
+    when: (c) => c.lv('fk') >= 3,
+    sub: (c) => 'Markierte Kreatur besteht einen Rettungswurf: −1' + RW_DIE(c.lv('fk')),
+    run: (ch, c) => tRoll('1' + RW_DIE(c.lv('fk')), 'Böser Blick: vom Rettungswurf der markierten Kreatur abziehen')
+  });
+  add({
+    id: 'ma_recoil',
+    n: 'Rückstossladung',
+    cost: 'r',
+    res: 'cells',
+    when: (c) => c.lv('ma') >= 3,
+    sub: (c) => '1 Zelle · Kreatur kommt auf 1,5 m heran: STÄ-RW SG ' + sgOf(c, 'Geräte-SG') + ' oder 3 m weg',
+    run: (ch, c) =>
+      foeReact({
+        label: 'Rückstossladung',
+        ab: 'STÄ',
+        dc: sgOf(c, 'Geräte-SG'),
+        fx: '3 m weggestossen (höchstens gross)'
+      })
+  });
+  add({
+    id: 'hx_chase',
+    n: 'Kein Entkommen',
+    cost: 'r',
+    when: (c) => c.lv('hxexec') >= 3,
+    sub: (c) => 'Von dir getroffene Kreatur entfernt sich: bis ' + fmtM(c.speed / 2) + ' hinterher',
+    run: (ch, c) =>
+      tLog('Kein Entkommen', 'Folgt der Kreatur bis ' + fmtM(c.speed / 2) + ', ohne Gelegenheitsangriffe auszulösen.')
+  });
+  add({
+    id: 'hx_contact',
+    n: 'Ansteckende Nähe',
+    cost: 'r',
+    when: (c) => c.lv('hxblight') >= 3,
+    check: (ch, c) => {
+      const own = onlineFight() ? hxBlightOwn() : [];
+      return own.length >= hxBlightLimit(c.lv('hxblight')) && !own.some((e) => e.tgt === foeNow())
+        ? 'Befall-Limit erreicht: Es sind schon so viele Ziele befallen, wie du halten kannst.'
+        : null;
+    },
+    sub: (c) => 'Nahkampftreffer aus 1,5 m: KON-RW SG ' + sgOf(c, 'Seuchen-SG') + ' oder dein Befall',
+    run: (ch, c) => {
+      const l = c.lv('hxblight');
+      foeReact({
+        label: 'Ansteckende Nähe (Befall W' + HX_DIE(l) + (l >= 20 ? ', 3 Züge)' : ')'),
+        ab: 'KON',
+        dc: sgOf(c, 'Seuchen-SG'),
+        fx: 'befallen von ' + (ch.name || 'dir')
       });
     }
   });

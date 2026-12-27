@@ -755,6 +755,69 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const r = [w(2), w(1), w(1, 2)];
     return r.join() === '2,1,2' || r;
   });
+  /* ---------- PO 27.12.: sechs neue Reaktionen ---------- */
+  await t('Neue Reaktionen: ab Stufe 3 da, vorher nicht, und jede kostet die Reaktion', () => {
+    const r = [['rk', 'rk_flare'], ['bw', 'bw_tug'], ['fk', 'fk_eye'], ['ma', 'ma_recoil'], ['hxexec', 'hx_chase'], ['hxblight', 'hx_contact']].map(([cls, id]) => {
+      const w = (level) => {
+        const h = spieler({ cls, level, ...(cls === 'rk' ? { runes: ['schutz', 'glut'], opts: ['schutz', 'glut'] } : {}) }, { con: 16, int: 16, cha: 16 });
+        if (cls === 'rk') h.play.runeActive = ['glut'];
+        S.combat.turn = 'n:a';
+        if (!opt(h, id)) return 'fehlt';
+        act(h, id);
+        return turnSt(h).r;
+      };
+      return [id, w(2), w(3)].join(':');
+    });
+    return r.every((x) => /:fehlt:1$/.test(x)) || r;
+  });
+  await t('Ansteckende Nähe und Rückstossladung gehen ohne Fenster an die SL, gegen den Gegner am Zug', () => {
+    const w = (o, base, id) => {
+      const h = spieler(o, base, 'n:b');
+      S.combat.turn = 'n:a';
+      act(h, id);
+      const q = S.log.find((x) => x.nq);
+      return [q?.label, q?.nq.id, q?.nq.sv.ab, q?.nq.sv.dc, !!S.sc, +h.play.res.cells || 0];
+    };
+    const r = [w({ cls: 'hxblight', level: 5 }, { con: 16 }, 'hx_contact'), w({ cls: 'ma', level: 5 }, { int: 16 }, 'ma_recoil')];
+    return JSON.stringify(r) === '[["Ansteckende Nähe (Befall W6)","a","KON",14,false,0],["Rückstossladung","a","STÄ",14,false,1]]' || r;
+  });
+  await t('SL: misslungener KON-Wurf gegen Ansteckende Nähe setzt echten Befall, geschafft nichts', () => {
+    const w = (a) => {
+      slSeite();
+      S.combat.effects = [];
+      condReqGo({ id: 'a', f: 'k1', a: 0, ty: '', by: 'Sp', src: 'p:sp', t: 1, label: 'Ansteckende Nähe (Befall W8)', sv: { ab: 'KON', dc: 14 }, c: { l: [], x: 'befallen', k: '', e: '', s: '', d: '' } }, a);
+      return S.combat.effects.map((e) => [e.name, e.spell, e.src, e.tgt, e.left].join());
+    };
+    const tisch = S.table;
+    const r = [w('cfail'), w('cok')];
+    S.table = tisch;
+    return JSON.stringify(r) === '[["Befall (W8),hxblight-w8,p:sp,n:a,2"],[]]' || r;
+  });
+  await t('Ansteckende Nähe: am Befall-Limit gesperrt und ohne Verbrauch, ein schon befallener Angreifer bleibt möglich', () => {
+    const w = (tgts) => {
+      const h = spieler({ cls: 'hxblight', level: 3 }, { con: 16 });
+      S.combat.npcs.push({ id: 'c', name: 'Goblin c', v: 5, hp: 50, hpMax: 50, ac: 12, cond: [] });
+      S.combat.turn = 'n:a';
+      S.combat.effects = tgts.map((x, i) => ({ id: 'e' + i, name: 'Befall (W4)', src: 'p:' + UID, tgt: 'n:' + x, left: 2, at: 'start', spell: 'hxblight-w4', t: 1 }));
+      act(h, 'hx_contact');
+      return !!turnSt(h).r;
+    };
+    const r = [hxBlightLimit(3), w(['b', 'c']), w(['a', 'b']), w(['b'])];
+    return r.join() === '2,false,true,true' || r;
+  });
+  await t('Aufflammende Rune: 1 Runenwürfel Energie an den Angreifer, die Rune bleibt unverbraucht; ohne aktive Rune fehlt sie', () => {
+    const w = (runeActive) => {
+      const h = spieler({ cls: 'rk', level: 5, runes: ['schutz', 'glut'], opts: ['schutz', 'glut'] }, { int: 16 }, 'n:b');
+      h.play.runeActive = runeActive;
+      S.combat.turn = 'n:a';
+      if (!opt(h, 'rk_flare')) return 'fehlt';
+      mit(0.99, () => act(h, 'rk_flare'));
+      const q = S.log.find((x) => x.nq);
+      return [q?.label, q?.nq.id, q?.nq.a, q?.nq.ty, +h.play.res.rune || 0].join();
+    };
+    const r = [w(['glut']), w([])];
+    return JSON.stringify(r) === '["Aufflammende Rune,a,8,Energie,0","fehlt"]' || r;
+  });
   await t('Rückfrage: «Nein» führt nichts aus, auch wenn sich der Held inzwischen geändert hat', () => {
     const wechsel = (dazwischen) => {
       const m = mk({ cls: 'ran', level: 5 });
