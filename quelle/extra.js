@@ -4672,7 +4672,7 @@ const OPT_FOE = {
     areaMax: 25,
     tail: 'Bei Misserfolg festgesetzt bis zum Ende deines nächsten Zuges.'
   },
-  bann: { ab: 'STÄ', conds: [], fx: 'Bewegungsrate 0 bis zum Ende deines nächsten Zuges' },
+  bann: { ab: 'STÄ', conds: [], fx: 'Bewegungsrate 0 bis zum Ende deines nächsten Zuges', dur: 'end' },
   bindung: { ab: 'WEI', conds: ['restrained'], fx: '1 Minute, Wiederholung am Ende jedes Zuges', dur: 'min' },
   haft: { ab: 'GES', conds: ['restrained'], fx: 'bis zum Ende ihres nächsten Zuges', dur: 'tgt', areaMax: 25 },
   blend: { ab: 'KON', conds: ['blinded'], fx: 'bis zum Ende deines nächsten Zuges', dur: 'end', areaMax: 25 },
@@ -4690,6 +4690,43 @@ const OPT_FOE = {
 };
 /* Ein Weg für Knopf und Zugleiste (MA68-05/06/07/09): nur gewählte, freigeschaltete Optionen; erst alles prüfen,
    dann Aktion und Ressource verbuchen; jede Rune einzeln einmal pro kurzer Rast (ab Stufe 20 zweimal) */
+/* Hinweis beim gewählten Gegner für alle sichtbar, ohne Rettungswurf */
+function foeNote(ch, name, left = 1) {
+  if (!onlineFight() || !slFoes().some((x) => x.key === S.tgt)) return false;
+  const all = S.combat.effects || [],
+    src = 'p:' + UID;
+  return (
+    effSave({
+      effects: all
+        .filter((e) => !(e.name === name && e.src === src && e.tgt === S.tgt))
+        .concat([{ id: effUid(), name, src, tgt: S.tgt, left, at: 'start', t: Date.now() }]),
+      log: clog(S.combat, ch.name + ': ' + name + ' auf ' + partName(S.tgt))
+    }) !== false
+  );
+}
+/* Wirkung eines Fluchs: ab 11 zuerst der Fluchwürfel (Doppelfluch), dann Rettungswurf an die SL oder Hinweis beim Gegner.
+   Beim Bannrichter ersetzt der Fluch die Marke nicht, dort gibt es keinen Ausgleichswürfel. */
+function curseGo(ch, c, o, it, k) {
+  const x = OPT_FOE[k],
+    die = RW_DIE(o.lvl),
+    note = {
+      schwaeche: 'Fluch der Schwäche: −1' + die + ' auf seine Schadenswürfe',
+      stolpern: 'Fluch des Stolperns: halbe Bewegungsrate, keine Gelegenheitsangriffe',
+      verwundbar: 'Fluch der Verwundbarkeit: nächster Angriff eines Verbündeten mit Vorteil'
+    }[k],
+    go = () => {
+      if (x?.ab && onlineFight()) {
+        const dc = (c.classDC.find((y) => y[0] === 'Fluch-SG') || [0, 8 + c.pb + c.mod.int])[1];
+        saveCond({ label: it.name, cid: ch.id, dc, ...x });
+      } else if (note) foeNote(ch, note);
+    };
+  if (o.lvl < 11 || (c.subOf('fk') === 'judge' && !onceUsed(ch, 'xd_fkmark'))) return go();
+  rollDmg('1' + die, 'Doppelfluch: nekrotisch');
+  const n = Number(S.log[0]?.total) || 0;
+  if (n > 0 && onlineFight() && S.tgt && slFoes().some((y) => y.key === S.tgt))
+    applyPrompt(S.tgt, n, 'Doppelfluch', '', go, null, 'Nekrotisch');
+  else go();
+}
 function optUse(ch, key, k, paid) {
   if (!ch || cur() !== ch || S.chars[ch.id] !== ch || outgoingResolutionOpen() || specialSpellLive()) return false;
   const c = derive(ch, S.hb);
@@ -4767,23 +4804,29 @@ function optUse(ch, key, k, paid) {
     i.dice.forEach((d) => rollDmg(d.expr, it.name + ': ' + d.what));
   } else if (key === 'modules' && k === 'schock') {
     /* NT-106: Die Zelle nimmt nur die Reaktion; der Blitzschaden steckt im waffenlosen Schlag selbst */
+  } else if (key === 'curses' && k !== 'vergeltung') {
+    commitChar(ch);
+    const go = () => curseGo(ch, c, o, it, k);
+    /* Audit 27.12. (k5, hoch): Ein Fluch gehört zum Treffer. Lag das Trefferfenster offen, überschrieb der Rettungswurf es,
+       und der ganze Treffer war weg. Der Fluch wartet jetzt, bis der Schaden gewürfelt ist. */
+    const d = S.dp;
+    if (d && d.cid === ch.id && !d.fumble) {
+      d.then = (tgt) => {
+        if (tgt) S.tgt = tgt;
+        go();
+      };
+      d.curse = it.name;
+      d.xd = (d.xd || []).filter((x) => x !== 'fkmark' || (o.lvl >= 3 && c.subOf('fk') === 'judge'));
+      renderDmgPrompt();
+      bannerToast(it.name, 'Vorgemerkt. Würfle zuerst den Schaden, danach wirkt der Fluch.');
+    } else go();
   } else if (OPT_FOE[k]?.ab && onlineFight()) {
     const x = OPT_FOE[k],
       sg = { runes: 'Runen-SG', modules: 'Geräte-SG', curses: 'Fluch-SG' }[key],
       dc = (c.classDC.find((y) => y[0] === sg) || [0, 8 + c.pb + c.mod.int])[1];
     commitChar(ch);
-    if (x.conds) {
-      const go = () => saveCond({ label: it.name, cid: ch.id, dc, ...x });
-      /* Doppelfluch (Fluchklinge 11): ein Fluchwürfel zum Fluch */
-      if (key !== 'curses' || o.lvl < 11 || (c.subOf('fk') === 'judge' && !onceUsed(ch, 'xd_fkmark'))) go();
-      else {
-        rollDmg('1' + RW_DIE(o.lvl), 'Doppelfluch: nekrotisch');
-        const n = Number(S.log[0]?.total) || 0;
-        if (n > 0 && S.tgt && slFoes().some((y) => y.key === S.tgt))
-          applyPrompt(S.tgt, n, 'Doppelfluch', '', go, null, 'Nekrotisch');
-        else go();
-      }
-    } else {
+    if (x.conds) saveCond({ label: it.name, cid: ch.id, dc, ...x });
+    else {
       /* Überdruck (Maschinist 9): einmal pro Zug INT zum Schaden eines Moduls */
       const press = key === 'modules' && o.lvl >= 9 && c.mod.int > 0 && !onceUsed(ch, 'ma_press');
       if (press) onceMark(ch, 'ma_press');
@@ -4812,8 +4855,14 @@ function optUse(ch, key, k, paid) {
     let less;
     i.dice.forEach((d) => (less = rollDmg(d.expr, it.name + ': ' + d.what)));
     if (k === 'schutz' && key === 'runes' && typeof hitLess === 'function') hitLess(less, it.name);
-    if (key === 'curses' && k !== 'vergeltung' && o.lvl >= 11)
-      rollDmg('1' + RW_DIE(o.lvl), 'Doppelfluch: nekrotisch oder psychisch (SL)');
+    /* Audit 27.12.: Das Brennen der Glutrune stand nur im Text; jetzt sieht die SL es beim Gegner */
+    if (key === 'runes' && k === 'glut')
+      foeNote(ch, 'Glutrune: brennt, 1' + RW_DIE(o.lvl) + ' Feuer zu Beginn seiner Züge (Aktion löscht)', 10);
+    /* Blutnebel braucht Konzentration */
+    if (key === 'rites' && k === 'nebel') {
+      if (P.conc) endConc(P);
+      P.conc = { id: 'bwnebel', name: 'Blutnebel' };
+    }
   }
   if (key === 'runes' && i.cost && o.lvl >= 7)
     personal('1' + RW_DIE(o.lvl) + (c.mod.int >= 0 ? '+' : '') + c.mod.int, 'temp', 'Runenwiderhall');

@@ -505,7 +505,7 @@ function startOfTurn(ch) {
             rktitan: 'Titanenrune',
             urhaut: 'Urhaut',
             urbestie: 'Urbestie',
-            hxFace: 'Gestohlener Augenblick',
+            hxFace: 'Vertrautes Gesicht',
             wings: 'Drachenflügel',
             flame: 'Flamme erzeugen',
             hxm_read: 'Gedankenlesen',

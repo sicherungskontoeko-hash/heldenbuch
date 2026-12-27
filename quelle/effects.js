@@ -187,11 +187,7 @@ function hxFastFinish(ch, key, ref, mode) {
   }
   if (!key || !hxBlightOwn(key).length) return false;
   if (mode === 'spread') {
-    const plan = hxBlightSpreadPlan(ch, c, key);
-    if (!plan) return false;
-    hxBlightSpreadRun(ch, c, plan);
-    commitChar(ch, false);
-    return true;
+    return hxBlightSpreadAsk(ch, c, key, true);
   }
   return hxBlightBurst(ch, c, key);
 }
@@ -205,7 +201,7 @@ function hxBlightBurst(ch, c, key = S.tgt) {
     );
   if (result.invalid) return false;
   pushLog({
-    label: 'Übertragung: sofortige Zersetzung',
+    label: 'Übertragung: sofortiger Schaden',
     groups: result.groups,
     total: result.total,
     detail: result.detail + ' · nekrotisch',
@@ -267,7 +263,7 @@ function hxBlightHtml(ch, c, a, d) {
         (d.hxFastMode === 'spread' ? ' selected' : '') +
         '>Befall und freie Übertragung</option><option value="burst"' +
         (d.hxFastMode === 'burst' ? ' selected' : '') +
-        '>Befall und freie Zersetzung</option></select></label>'
+        '>Befall und sofortiger Schaden</option></select></label>'
       : '';
   return (
     base +
@@ -470,41 +466,64 @@ function hxBlightHit(ch, key, ref) {
   commitChar(ch, false);
   return true;
 }
-function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
-  if (!onlineFight()) return null;
+/* Audit 27.12. (k2): Die Ziele standen als Nummernliste in window.prompt; die PC-Fassung kennt das nicht, und ein Vertipper
+   blieb ohne Meldung. Jetzt Fenster zum Ankreuzen wie bei Flächenzaubern. «free»: Schneller Befall, ohne Bonusaktion. */
+function hxBlightSpreadCan(l) {
+  return l >= 9;
+}
+function hxBlightSpreadAsk(ch, c, sourceKey = S.tgt, free = false) {
+  if (!onlineFight() || outgoingResolutionOpen()) return false;
   const source = sourceKey && hxBlightOwn(sourceKey)[0];
-  if (!source) return null;
-  const candidates = order().filter((x) => x.key !== source.tgt && hxBlightTarget(x.key));
-  if (!candidates.length) return null;
-  const list = candidates.map((x, i) => i + 1 + ': ' + x.name).join('\n');
+  if (!source) return false;
+  const foes = order().filter((x) => x.key !== source.tgt && hxBlightTarget(x.key));
+  if (!foes.length) {
+    bannerToast('Übertragung', 'Es gibt keinen weiteren lebenden Gegner.');
+    return false;
+  }
   const l = c.lv('hxblight'),
-    r = c.res.find((x) => x.k === 'hxb_spread'),
-    u = r ? validResUsed(ch.play, r.k, r.max) : null,
-    second = l >= 20 || (u !== null && u < r.max);
-  const input = (typeof ynPrompt === 'function' ? ynPrompt : window.prompt)(
-    'SL: Wähle ' +
-      (second ? 'ein oder zwei verschiedene Ziele (Nummern durch Komma getrennt)' : 'ein neues Ziel (Nummer)') +
-      ' in Reichweite von ' +
-      partName(source.tgt) +
-      '.' +
-      (l >= 9 ? ' Für Versetzen: v vor einer Nummer, z. B. v1.' : '') +
-      '\n' +
-      list,
-    ''
+    max = hxBlightSpreadMax(ch, c),
+    m = l >= 6 && c.subOf('hxblight') === 'spread' ? '6' : l >= 9 ? '4,5' : '3',
+    o = (S.hxSpreadPend = { ...resolutionRef(ch), free, source: source.tgt, keys: foes.map((x) => x.key) });
+  orbPrompt(
+    '<div class="pr resolution-card sv-area"><b>Übertragung von ' +
+      esc(partName(source.tgt)) +
+      '</b><p>Wer steht höchstens ' +
+      m +
+      ' m daneben? ' +
+      (max > 1 ? (l >= 20 ? 'Höchstens zwei Ziele.' : 'Ein Ziel, ein zweites kostet eine Anwendung.') : 'Ein Ziel.') +
+      '</p><div class="sv-area-list">' +
+      foes.map((x, i) => areaPick('hxSpr' + i, x, foes.length === 1)).join('') +
+      '</div>' +
+      (hxBlightSpreadCan(l)
+        ? '<label class="chk"><input type="checkbox" id="hxSprMove"> Befall versetzen: ' +
+          esc(partName(source.tgt)) +
+          ' verliert ihn</label>'
+        : '') +
+      '<div class="chips end"><button class="btn ghost" data-act="hxSpreadGo" data-arg="x">Abbrechen</button><button class="btn" data-act="hxSpreadGo" data-arg="ok">Übertragen</button></div></div>',
+    { noRoll: true }
   );
-  if (input === null) return null;
-  let text = input.trim();
-  const move = l >= 9 && /^v\s*\d+$/i.test(text);
-  if (move) text = text.replace(/^v\s*/i, '');
-  if (!/^\d+(\s*,\s*\d+)?$/.test(text)) return null;
-  const keys = text.split(',').map((s) => candidates[Number(s.trim()) - 1]?.key);
-  if (keys.some((x) => !x) || new Set(keys).size !== keys.length || keys.length > (second ? 2 : 1)) return null;
+  resolutionStamp(o, 'hxSpreadGo');
+  return true;
+}
+function hxBlightSpreadMax(ch, c) {
+  const r = c.res.find((x) => x.k === 'hxb_spread'),
+    u = r ? validResUsed(ch.play, r.k, r.max) : null;
+  return c.lv('hxblight') >= 20 || (u !== null && u < r.max) ? 2 : 1;
+}
+function hxBlightSpreadPlan(ch, c, sourceKey, keys, move) {
+  const source = sourceKey && hxBlightOwn(sourceKey)[0],
+    l = c.lv('hxblight');
+  if (
+    !source ||
+    !keys.length ||
+    keys.length > hxBlightSpreadMax(ch, c) ||
+    new Set(keys).size !== keys.length ||
+    keys.some((k) => k === source.tgt || !hxBlightTarget(k)) ||
+    (move && (!hxBlightSpreadCan(l) || keys.length !== 1))
+  )
+    return null;
   const own = hxBlightOwn().filter((e) => !move || e.id !== source.id),
-    limit = step(2, [
-      [5, 3],
-      [11, 4],
-      [17, 5]
-    ])(l),
+    limit = hxBlightLimit(l),
     newCount = keys.filter((k) => !own.some((e) => e.tgt === k)).length,
     overflow = Math.max(0, own.length + newCount - limit),
     drop = own
@@ -514,12 +533,6 @@ function hxBlightSpreadPlan(ch, c, sourceKey = S.tgt) {
   if (
     drop.length !== overflow ||
     (overflow && !window.confirm('Befall-Limit: ' + drop.map((e) => partName(e.tgt)).join(', ') + ' beenden?'))
-  )
-    return null;
-  if (
-    !window.confirm(
-      'SL: Siehst du das befallene Ziel und die gewählten neuen Ziele?\nDas befallene Ziel höchstens 18 m von dir, die neuen Ziele lebende Feinde in Übertragungsreichweite.'
-    )
   )
     return null;
   return {

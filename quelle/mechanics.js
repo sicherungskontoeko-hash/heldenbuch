@@ -608,9 +608,27 @@ function tgtState(k) {
     crit5: conds.some((x) => x === 'paralyzed' || x === 'unconscious')
   };
 }
+/* Audit 27.12.: Nachteil, den der Angreifer selbst trägt – herausgefordert und auf jemand anderen gerichtet, Schwarmwolke,
+   Ablenkung, Gedankenbruch, Druckpunkt */
+function npcSelfDis(o) {
+  if (!o.nid || !onlineFight()) return [];
+  const tgt = o.tgt === 'me' ? 'p:' + UID : o.tgt;
+  return (S.combat.effects || [])
+    .filter((e) => e.tgt === 'n:' + o.nid && e.left > 0)
+    .flatMap((e) =>
+      /^Herausforderung/.test(String(e.name || ''))
+        ? e.src !== tgt
+          ? ['herausgefordert von ' + partName(e.src)]
+          : []
+        : /Nachteil auf (den nächsten Angriff|Angriffe)|nächster Angriff mit Nachteil/.test(String(e.note || ''))
+          ? [e.name]
+          : []
+    );
+}
 function npcTgtNote(o, btnsOnly) {
   if (!o || !o.tgt) return '';
   const s = tgtState(o.tgt);
+  s.dis.push(...npcSelfDis(o));
   const parts = [];
   const btn = [];
   if (s.adv.length) parts.push(s.adv.join(', ') + ' → Vorteil');

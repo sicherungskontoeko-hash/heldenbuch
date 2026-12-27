@@ -115,7 +115,8 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
     ch.play.hxForms = ['Sehne']; const sp0 = derive(ch, S.hb).speed; delete ch.play.hxForms; const sp1 = derive(ch, S.hb).speed;
     ch.play.hxForms = ['Klinge']; ch.play.localFight = false; doRest(ch, 'long', true); return { o1: o1.length, after, forms, keepEnd, gone, two: [...new Set(two)], sehne: sp0 - sp1, longGone: !ch.play.hxForms, blade }; });
   T('Wandelgestalt: Bonusaktion, 4 Einzelformen, einmal pro Zug', form.o1 === 4 && form.after === 0 && form.forms === 'Klinge', form);
-  T('Wandelgestalt hält bis zum Beginn des nächsten eigenen Zuges, endet mit langer Rast', form.keepEnd === 'Klinge' && form.gone && form.longGone, form);
+  /* PO 27.12.: hält ab Stufe 1 über den Zugbeginn hinaus */
+  T('Wandelgestalt bleibt über den Zugbeginn hinaus, endet mit langer Rast', form.keepEnd === 'Klinge' && !form.gone && form.longGone, form);
   T('Ab Stufe 11 zwei Formen gleichzeitig; Sehne +3 m', form.two.join() === '2' && form.sehne === 3, form);
   const strict = await p.evaluate(() => { Object.keys(S.chars).forEach((k) => delete S.chars[k]); const ch = normChar(newChar({ name: 'G', cls: 'hxguard', level: 5, sub: 'bastion', armor: 'chainmail', weapons: [{ w: 'longsword' }] })); S.chars[ch.id] = ch; S.cur = ch.id; ch.play.localFight = true; turnReset(ch);
     window.confirm=()=>true; orbPrompt(''); turnRun(ch, 'f:hx_intercept'); $('#hxGuardN').value='2'; XA.hxGuardGo($('#prompt [data-act=hxGuardGo][data-arg=ok]'),'ok'); const r1 = turnSt(ch).r; const n = (S.log || []).length; turnRun(ch, 'f:hx_intercept'); const t = turnSt(ch); turnRun(ch, 'f:hx_fortify'); const used = +ch.play.res.hxg_bastion || 0; turnRun(ch, 'f:hx_challenge'); const b2 = turnSt(ch).b;
@@ -185,7 +186,7 @@ const HXS = ['hxferrali', 'hxsilk', 'hxgolem', 'hxrift', 'hxleaf', 'hxoculi', 'h
     const golem = Object.values(SPECIES.hxgolem.choice.opts).join('|');
     return { sgForm, sgBlight, f1, offFight, offShort, rolled, tab, golem, log: S.log[0] && [S.log[0].label, S.log[0].total] }; });
   T('Klassen-SG immer sichtbar und wie im Regeltext benannt (Wandel-SG, Seuchen-SG)', gt.sgForm && gt.sgBlight, gt);
-  T('Wandelgestalt endet mit dem Kampfmodus und mit jeder Rast', gt.f1 === 'Klinge' && gt.offFight && gt.offShort, gt);
+  T('Wandelgestalt bleibt nach dem Kampf und endet mit jeder Rast', gt.f1 === 'Klinge' && !gt.offFight && gt.offShort, gt);
   T('Zähigkeit und andere Fähigkeiten mit festen Würfeln würfeln direkt', gt.rolled, gt.log);
   T('Formwandler-Tabelle: drei gleichzeitige Anpassungen auf Stufe 20', gt.tab === 3, gt.tab);
   T('Golem-Bauarten nur mit deutschen Namen', !/\/|Clayborn|Forged/.test(gt.golem), gt.golem);

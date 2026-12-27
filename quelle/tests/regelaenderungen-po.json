@@ -2,6 +2,126 @@
   "zweck": "Vom PO freigegebene Regeländerungen nach dev57. dev58 rechnet sie vor dem Hash-Vergleich zurück (wie #19 und textkorrekturen-p3.json); jede andere Abweichung der mechanischen Daten scheitert weiterhin.",
   "paare": [
     {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "\"Bei einem misslungenen Rettungswurf gegen Druckpunkt gelten sowohl Reaktionsverlust als auch Bewegungssenkung und reduzierte Heilung.\"]",
+      "neu": "\"Bei einem misslungenen Rettungswurf gegen Druckpunkt gelten sowohl Reaktionsverlust als auch Bewegungssenkung, dazu alle Folgen von Schwere Wunde.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": " erhält es bis zum Beginn deines nächsten Zuges nur die Hälfte (abgerundet) jeder Heilung.\"]",
+      "neu": " hat es bis zum Beginn deines nächsten Zuges zudem Nachteil auf seinen nächsten Angriff und erhält nur die Hälfte (abgerundet) jeder Heilung.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "\"Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst,",
+      "neu": "\"Wenn du in deinem Zug eine feindliche Kreatur mit einem Waffenangriff auf 0 TP bringst oder kritisch triffst,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "",
+      "neu": ",[13,\"Keine Gnade\",\"Reaktion, wenn eine von dir angeschlagene Kreatur in deiner Nahkampfreichweite einen Verbündeten angreift: Führe einen Nahkampfwaffenangriff gegen sie aus. Der Treffer zählt für dein Urteil, das Urteil selbst wirkt nur in deinem eigenen Zug.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Vollstrecker.",
+      "alt": "",
+      "neu": "[2,\"Schwäche lesen\",\"Bonusaktion: Mustere eine Kreatur, die du in 18 m siehst und in diesem Kampf noch nicht getroffen hast. Ein schleppender Schritt, eine zu hohe Deckung: Für dein Urteil gilt sie, als hättest du sie schon einmal selbst getroffen.\"],"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "'Fadenschlinge',1,'short')]",
+      "neu": "'Fadenschlinge',2,'short')]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "\"Beim Einsatz von Fadenkunst darfst du eine sichtbare Kreatur in 1,5 m um deinen Träger wählen. Sie macht einen STÄ-Rettungswurf gegen Faden-SG; bei Misserfolg sinkt ihre Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Keine Stapelung.\"],[6,\"Sicherer Faden\",\"Bonusaktion, einmal pro eigenem Zug: Verschiebe einen bereitwilligen Verbündeten in 1,5 m vom Träger um bis zu 3 m. Kein Durchqueren von Hindernissen, keine Gelegenheitsangriffe durch diese Bewegung. Fadengriff für Objekte bleibt.\"],[10,\"Fadenschlinge\",\"1× pro kurzer Rast, statt eines Fadenschlags innerhalb deiner Magieaktion (kein Angriff, kein Schaden für diesen Fadenschlag): Eine sichtbare Kreatur höchstens gross in 3 m um den Träger macht einen STÄ-Rettungswurf. Bei Misserfolg ist sie bis zum Ende ihres nächsten Zuges festgesetzt. Der Träger muss in Reichweite bleiben.\"],[14,\"Starker Faden\",\"Fadennetz darf ein Ziel um bis zu 6 m ziehen.\"]",
+      "neu": "\"Einmal pro Zug, wenn du mit Fadenkunst den Träger erzeugst oder verschiebst, darfst du eine sichtbare Kreatur in 3 m um ihn wählen. Sie macht einen STÄ-Rettungswurf gegen Faden-SG; bei Misserfolg schiebst oder ziehst du sie bis 3 m weit, und ihre Bewegungsrate sinkt bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Keine Stapelung.\"],[6,\"Sicherer Faden\",\"Bonusaktion, einmal pro eigenem Zug: Verschiebe einen bereitwilligen Verbündeten in 3 m vom Träger um bis zu 6 m. Kein Durchqueren von Hindernissen, keine Gelegenheitsangriffe durch diese Bewegung. Fadengriff für Objekte bleibt.\"],[10,\"Fadenschlinge\",\"2× pro kurzer Rast, statt eines Fadenschlags innerhalb deiner Magieaktion (kein Angriff, kein Schaden für diesen Fadenschlag): Eine sichtbare Kreatur höchstens gross in 3 m um den Träger macht einen STÄ-Rettungswurf. Bei Misserfolg ist sie bis zum Ende ihres nächsten Zuges festgesetzt. Der Träger muss in Reichweite bleiben.\"],[14,\"Starker Faden\",\"Fadennetz und Fadenzug bewegen ein Ziel um bis zu 6 m.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "5 m um das Ziel 1W6 Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.\"],[6,\"Schwarmblick\",\"Bonusaktion: Bis zum Beginn deines nächsten Zuges erkennst du auch, was dein Träger innerhalb 9 m sehen könnte. Keine Sicht durch Wände. Du kannst damit nicht deine Voraussetzung aufheben, Angriffsziele selbst sehen zu müssen.\"],[10,\"Schwarmwolke\",\"Bonusaktion: Bis zum Beginn deines nächsten Zuges ist ein Bereich in 3 m um den Träger für Gegner schwieriges Gelände. Keine weitere Bewegungssenkung, stapelt nicht mit sich selbst.\"],[14,\"Dichter Schwarm\",\"Schwarmstich verursacht 1W8 statt 1W6.\"],[18,\"Breiter Schwarm\",\"Schwarmstich trifft bis zu zwei verschiedene andere Feinde in 3 m um das Ziel, je 1W8; einmal pro Fadenschlag-Aktion,",
+      "neu": "5 m um das Ziel 1W6 + INT-Mod Stichschaden zufügen. Nicht kritisch, kein weiterer Auslöser.\"],[6,\"Schwarmblick\",\"Du siehst jederzeit auch, was dein Träger innerhalb 9 m sehen könnte, und darfst mit Fadenschlägen vom Träger aus angreifen, was nur dein Schwarm sieht. Keine Sicht durch Wände.\"],[10,\"Schwarmwolke\",\"Bonusaktion: Der Schwarm hüllt einen Gegner in 3 m um den Träger ein. Er macht einen KON-Rettungswurf gegen Faden-SG; bei Misserfolg hat er bis zum Beginn deines nächsten Zuges Nachteil auf Angriffe.\"],[14,\"Dichter Schwarm\",\"Schwarmstich verursacht 1W8 statt 1W6, und Schwarmwolke hüllt bis zu zwei Gegner ein.\"],[18,\"Breiter Schwarm\",\"Schwarmstich trifft bis zu zwei verschiedene andere Feinde in 3 m um das Ziel, je 1W8 + INT-Mod; einmal pro Fadenschlag-Aktion,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "[5,\"Zweiter Fadenschlag\",\"Zwei getrennte Fadenschläge pro Magieaktion.\"],[7,\"Fadennetz\",\"Einmal pro eigener Fadenschlag-Aktion darfst du bei einem Treffer das Ziel (höchstens gross) bis 3 m zum Ursprung ziehen, wenn ein STÄ-Rettungswurf gegen Faden-SG misslingt.\"],[9,\"Lange Fäden\",\"Dein Fadenträger darf 27 m entfernt sein; seine Verschiebung als Bonusaktion beträgt 9 m.\"]",
+      "neu": "[3,\"Stolperfäden\",\"Im Umkreis von 3 m um deinen Fadenträger spannen sich feine Fäden. Für Gegner ist der Bereich schwieriges Gelände, und du spürst jede Kreatur darin, auch unsichtbare. Verlässt ein Gegner den Bereich aus eigener Bewegung, schnellt der Faden nach: Reaktion, ein einzelner Fadenschlag vom Träger gegen ihn, ohne weitere Zusätze.\"],[5,\"Zweiter Fadenschlag\",\"Zwei getrennte Fadenschläge pro Magieaktion.\"],[7,\"Fadennetz\",\"Einmal pro eigener Fadenschlag-Aktion zwingst du bei einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Faden-SG. Misslingt er, wähle: Du ziehst es bis 3 m zum Ursprung, oder seine Bewegungsrate ist bis zum Beginn deines nächsten Zuges 0.\"],[9,\"Lange Fäden\",\"Dein Fadenträger darf 27 m entfernt sein; seine Verschiebung als Bonusaktion beträgt 9 m.\"],[9,\"Fangnetz\",\"Bonusaktion, 1× pro kurzer oder langer Rast: Du ziehst alle Fäden zugleich an. Gegner deiner Wahl in 3 m um deinen Träger machen einen STÄ-Rettungswurf gegen Faden-SG. Bei Misserfolg sind sie bis zum Ende ihres nächsten Zuges festgesetzt.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Fadenlenker.",
+      "alt": "\"Aktion: Bewege über deinen Fadenträger ein unbeaufsichtigtes Objekt von höchstens 10 kg um 3 m. Keine Angriffe, keine magischen Gegenstände aktivieren.\"]",
+      "neu": "\"Bonusaktion: Über deinen Fadenträger bewegst du ein unbeaufsichtigtes Objekt von höchstens 10 kg um bis zu 9 m, öffnest oder schliesst eine unverschlossene Tür oder Truhe, legst einen Hebel um oder benutzt aus der Ferne dein Diebeswerkzeug. Damit kannst du weder angreifen noch magische Gegenstände aktivieren.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Gestohlener Augenblick\",\"Setzt du Vertrautes Gesicht ein, hat dein nächster Angriff bis zum Ende deines nächsten Zuges gegen diese Kreatur Vorteil.\"],[14,\"Trugwechsel\",\"Wenn du als Bonusaktion Wandelgestalt aktivierst, kannst du dich zugleich optisch verwandeln. Einmal pro kurzer Rast darfst du bis zum Zugende die Aktion Rückzug ohne weitere Aktion nutzen.\"],[18,\"Unlesbare Gestalt\",\"Du bist gegen magische Effekte geschützt, die allein dein Aussehen oder deine Gedanken offenbaren würden: Vorteil auf entsprechende Rettungswürfe. Wenn kein Rettungswurf vorgesehen ist, darfst du einen CHA-Rettungswurf gegen den Effekt-SG ablegen; bei Erfolg wird nur deine Information nicht offenbart. Deine Nutzungen von Vertrautes Gesicht kehren nach jeder kurzen oder langen Rast zurück.\"]],\"res\":\"(l,c)=>(l>=3?[HX_R('hxf_face','Vertrautes Gesicht',c.pb,l>=18?'short':'long')]",
+      "neu": "\"Tausend Gesichter\",\"Deine Nutzungen von Vertrautes Gesicht kehren nach jeder kurzen oder langen Rast zurück.\"],[14,\"Trugwechsel\",\"Wenn du deine Anpassungen wechselst, kannst du dich zugleich optisch verwandeln. Einmal pro kurzer Rast darfst du dabei bis zum Zugende die Aktion Rückzug ohne weitere Aktion nutzen.\"],[18,\"Unlesbare Gestalt\",\"Du bist gegen magische Effekte geschützt, die allein dein Aussehen oder deine Gedanken offenbaren würden: Vorteil auf entsprechende Rettungswürfe. Wenn kein Rettungswurf vorgesehen ist, darfst du einen CHA-Rettungswurf gegen den Effekt-SG ablegen; bei Erfolg wird nur deine Information nicht offenbart. Nach Vertrautes Gesicht haben alle deine Angriffe gegen diese Kreatur bis zum Ende deines nächsten Zuges Vorteil, nicht nur der nächste.\"]],\"res\":\"(l,c)=>(l>=3?[HX_R('hxf_face','Vertrautes Gesicht',c.pb,l>=10?'short':'long')]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " den sie kennt. Der Angriff hat Nachteil.\"]",
+      "neu": " den sie kennt. Der Angriff hat Nachteil, und dein nächster Angriff bis zum Ende deines nächsten Zuges gegen diese Kreatur hat Vorteil.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " wirkt zugleich der Schaden von Klinge. Zudem kannst du beim ersten Nahkampftreffer in deinem Zug das Ziel (höchstens gross) 1,",
+      "neu": " wirkt zugleich der Schaden von Klinge. Zudem kannst du einmal in deinem Zug bei einem Nahkampftreffer mit Greifer das Ziel (höchstens gross) 1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist, darfst du Jagdinstinkt zusätzlich zum Wandelwürfel anwenden, statt auf den Zusatzschaden zu verzichten.\"]]}",
+      "neu": "[18,\"Ungezähmt\",\"Jagdinstinkt reisst auch riesige Ziele um, und Raubtierflanke verursacht 3 Wandelwürfel statt 2.\"]]}"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\",\"Wenn Sehne aktiv ist, verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung). Springst du mindestens 3 m und landest neben einem Gegner, hat dein nächster Nahkampfangriff gegen ihn in diesem Zug Vorteil.\"],[10,\"Witterung\",\"Blindsicht 3 m, solange du nicht taub und nicht bewusstlos bist.\"],[14,\"Raubtierflanke\",\"Einmal in deinem Zug, wenn du einen liegenden Gegner mit einem Nahkampfangriff triffst und Klinge aktiv ist, verursachst du zusätzlich 2 Wandelwürfel Schaden.\"],[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist,",
+      "neu": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\",\"Wenn Sehne aktiv ist, verdoppelst du deine normale Sprungdistanz bis zum Zugende (innerhalb der verfügbaren Bewegung). Springst du mindestens 3 m und landest neben einem Gegner, hat dein nächster Nahkampfangriff gegen ihn in diesem Zug Vorteil.\"],[10,\"Witterung\",\"Blindsicht 9 m, solange du nicht taub und nicht bewusstlos bist.\"],[14,\"Raubtierflanke\",\"Einmal in deinem Zug, wenn du einen liegenden Gegner mit einem Nahkampfangriff triffst und Klinge aktiv ist, verursachst du zusätzlich 2 Wandelwürfel Schaden.\"],[18,\"Ungezähmt\",\"Wenn Klinge aktiv ist,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"feats\":[[3,\"Jagdinstinkt\",\"Vorteil bei Überlebenskunst-Proben zur Fährtensuche. Wenn Klinge aktiv ist, darfst du statt Zusatzschaden nach einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden. Einmal in deinem Zug.\"],[6,\"Bestiensprung\",",
+      "neu": "\"feats\":[[3,\"Jagdinstinkt\",\"Vorteil bei Überlebenskunst-Proben zur Fährtensuche. Wenn Klinge aktiv ist, darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"],[6,\"Bestiensprung\","
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Wenn Klinge aktiv ist, darfst du Jagdinstinkt zusätzlich zum Wandelwürfel anwenden, statt auf den Zusatzschaden zu verzichten.\"]",
+      "neu": "\"Jagdinstinkt reisst auch riesige Ziele um, und Raubtierflanke verursacht 3 Wandelwürfel statt 2.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Blindsicht 3 m,",
+      "neu": "\"Blindsicht 9 m,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " darfst du statt Zusatzschaden nach einem Treffer das Ziel (höchstens gross) zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden. Einmal in deinem Zug.\"]",
+      "neu": " darfst du einmal in deinem Zug nach einem Nahkampftreffer das Ziel (höchstens gross) zusätzlich zum Schaden zu einem STÄ-Rettungswurf gegen Wandel-SG zwingen. Misslingt er, fällt es zu Boden.\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": " und Klinge verursacht drei Wandelwürfel. Neue Anpassung Flügel: Solange sie aktiv ist, hast du eine Flugbewegungsrate gleich deiner Gehgeschwindigkeit (kein Schweben). Endet sie in der Luft, fällst du nach den normalen Regeln.\"],[20,\"Freier Wandel\",\"Bis zu drei verschiedene Anpassungen sind gleichzeitig aktiv und bleiben wie bei «Gefestigte Form» beschrieben bestehen. Einmal in jedem deiner Züge aktivierst oder wechselst du sie ohne Aktion statt als Bonusaktion. Kein vierter Platz,",
+      "neu": " und Klinge verursacht drei Wandelwürfel.\"],[20,\"Freier Wandel\",\"Bis zu drei verschiedene Anpassungen sind gleichzeitig aktiv. Kein vierter Platz,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Gefestigte Form\",\"Deine Anpassungen bleiben aktiv, bis du sie per Wandelgestalt wechselst, sie ohne Aktion beendest, kampfunfähig wirst oder eine Rast endet. Die Zahl gleichzeitiger Anpassungen ändert sich nicht.\"],[9,\"Verstärkte Sehnen\",\"Beim Einsatz von Sehne erhöht sich deine Sprungweite um 3 m (innerhalb deiner Bewegung). Greifer erlaubt beim ersten Packen in deinem Zug, den Wandel-SG statt des normalen Packen-SG zu verwenden.\"],[11,\"Doppelwandel\",\"Mit derselben Bonusaktion wählst du zwei verschiedene Anpassungen statt einer; beide bleiben wie bei «Gefestigte Form» beschrieben aktiv. Klinge verursacht ab jetzt 2 Wandelwürfel statt 1, wirkt aber weiterhin nur einmal im eigenen Zug.\"],[13,\"Rasche Anpassung\",\"Beim Initiativewurf darfst du ohne Aktion eine Anpassung aktivieren (zählt zu deinen gleichzeitigen Anpassungen; kein zusätzlicher Platz). Sie bleibt wie bei «Gefestigte Form» beschrieben aktiv.\"]",
+      "neu": "\"Doppelwandel\",\"Du hältst zwei verschiedene Anpassungen gleichzeitig und wählst mit derselben Bonusaktion beide.\"],[9,\"Verstärkte Sehnen\",\"Beim Einsatz von Sehne erhöht sich deine Sprungweite um 3 m (innerhalb deiner Bewegung). Greifer erlaubt beim ersten Packen in deinem Zug, den Wandel-SG statt des normalen Packen-SG zu verwenden. Neue Anpassung Flügel: Solange sie aktiv ist, hast du eine Flugbewegungsrate gleich deiner Gehgeschwindigkeit (kein Schweben). Endet sie in der Luft, fällst du nach den normalen Regeln.\"],[11,\"Gefestigte Form\",\"Deine Klinge ist härter geworden als Stahl: Sie verursacht 2 Wandelwürfel statt 1, weiterhin nur einmal im eigenen Zug.\"],[13,\"Rasche Anpassung\",\"Einmal in jedem deiner Züge wechselst du deine Anpassungen ohne Aktion statt als Bonusaktion. Auch beim Initiativewurf darfst du ohne Aktion eine Anpassung aktivieren (zählt zu deinen gleichzeitigen Anpassungen; kein zusätzlicher Platz).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Nach einer langen Rast wähle Klettern oder Schwimmen. Bis zur nächsten langen Rast entspricht diese Bewegungsrate deiner normalen Gehgeschwindigkeit.\"]",
+      "neu": "\"Dein Körper richtet sich nach der Umgebung: Deine Kletter- und Schwimmbewegungsrate entsprechen deiner Gehgeschwindigkeit. Nach einer kurzen oder langen Rast wählst du zusätzlich eine Eigenschaft, die bis zur nächsten Wahl bleibt: Kiemen (du atmest auch unter Wasser), Katzenaugen (Dunkelsicht 18 m) oder feine Nase (Vorteil auf Wahrnehmungsproben, die auf Geruch beruhen).\"]"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "\"Bonusaktion: Wähle eine Anpassung, die bis zum Beginn deines nächsten Zuges anhält (ab Stufe 7 länger, siehe Gefestigte Form). Keine Nutzungsgrenze. Klinge: Einmal in deinem Zug verursacht ein Nahkampfwaffen- oder waffenloser Treffer zusätzlich 1 Wandelwürfel in der normalen Schadensart. Panzer: Reaktion bei einem Treffer gegen dich; reduziere dessen Schaden um 1 Wandelwürfel + KON-Mod (mindestens 0). Greifer: Deine Nahkampfreichweite im eigenen Zug steigt um 1,",
+      "neu": "\"Bonusaktion: Wähle eine Anpassung. Dein Körper behält sie, bis du sie wechselst, ohne Aktion beendest, kampfunfähig wirst oder rastest. Keine Nutzungsgrenze. Klinge: Einmal in deinem Zug verursacht ein Nahkampfwaffen- oder waffenloser Treffer zusätzlich 1 Wandelwürfel in der normalen Schadensart. Panzer: Reaktion bei einem Treffer gegen dich; reduziere dessen Schaden um 1 Wandelwürfel + KON-Mod (mindestens 0). Greifer: Deine Nahkampfreichweite im eigenen Zug steigt um 1,"
+    },
+    {
+      "grund": "PO 27.12. (Manu «Formwandler und Fadenlenker auch auf A bringen», «Vollstrecker bitte auch etwas pushen», Klassen auf A): Formwandler.",
+      "alt": "l>=20?3:l>=11?2:1]",
+      "neu": "l>=20?3:l>=7?2:1]"
+    },
+    {
       "grund": "PO 27.12. (Manu «wenn du die Sachen unlogisch findest und nicht zur Grundidee passen alle ändern», Flavour): Seuchenträger.",
       "alt": "\"name\":\"Pfad der Versehrung\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, darfst du einmal in deinem Zug den nächsten periodischen Seuchenschaden an ihm aussetzen: Bis zum Beginn deines nächsten Zuges sinkt seine Bewegungsrate um 4,5 m (mindestens 0).\"],[6,\"Trüber Befall\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Verwelkung\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Versengte Erholung\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Versehrende Seuche\",\"Bei Schwache Glieder gelten beide Effekte (Bewegungssenkung und keine Reaktionen), ohne dass der nächste periodische Seuchenschaden entfällt.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Versengte Erholung',",
       "neu": "\"name\":\"Pfad des Siechtums\",\"en\":\"Defiler\",\"feats\":[[3,\"Schwache Glieder\",\"Wenn du einen Gegner mit Befall triffst und diesen erneuerst, sinkt einmal in deinem Zug seine Bewegungsrate bis zum Beginn deines nächsten Zuges um 4,5 m (mindestens 0). Der Seuchenschaden bleibt.\"],[6,\"Fieberwahn\",\"Bei Schwache Glieder darfst du statt Bewegungssenkung bewirken, dass das Ziel bis zum Beginn deines nächsten Zuges keine Reaktionen nutzen kann.\"],[10,\"Schüttelfrost\",\"Wenn du Übertragung für sofortigen Schaden nutzt, darfst du stattdessen einen KON-Rettungswurf gegen Seuchen-SG verlangen. Misslingt er, hat das Ziel bis zum Beginn deines nächsten Zuges Nachteil auf alle Angriffe. Kein Schaden durch diese Bonusaktion.\"],[14,\"Offene Wunden\",\"Zweimal pro kurzer oder langer Rast, wenn du ein befallenes Ziel triffst, heilt es bis zum Beginn deines nächsten Zuges nur halb so viele TP (abgerundet).\"],[18,\"Siechtum\",\"Schwache Glieder und Fieberwahn gelten zugleich: Bewegungssenkung und keine Reaktionen.\"]],\"res\":\"l=>l>=14?[HX_R('hxb_heal','Offene Wunden',"

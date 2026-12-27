@@ -328,7 +328,6 @@ function npcTurnBox(c, cur) {
     bl = bl0 && !eff.some((e) => hxBlightDie(e) && e.hxPaidTurn === c.round + ':' + key) ? bl0 : null,
     warn = []
       .concat(inc.length ? [inc.map((k) => COND[k].name).join(', ') + ': keine Aktionen'] : [])
-      .concat(bl ? ['Befall: jetzt ' + hxBlightN(hxBlightDie(bl)) + 'W' + hxBlightDie(bl) + ' nekrotisch'] : [])
       .concat(
         eff
           .filter((e) => e.save?.ab && e.save.when !== 'start')
@@ -354,6 +353,13 @@ function npcTurnBox(c, cur) {
       : 'Gegner ohne Werte: Angriffe würfelst du selbst') +
     '</small></div>' +
     (warn.length ? '<p class="badc">⚠ ' + esc(warn.join(' · ')) + '</p>' : '') +
+    (bl
+      ? '<div class="chips"><button class="btn sm" data-act="blightTick">Befall: ' +
+        hxBlightN(hxBlightDie(bl)) +
+        'W' +
+        hxBlightDie(bl) +
+        ' nekrotisch würfeln</button></div>'
+      : '') +
     '<div class="chips">' +
     (M
       ? M[7]

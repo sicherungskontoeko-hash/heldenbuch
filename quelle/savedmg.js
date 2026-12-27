@@ -346,6 +346,49 @@ XA.tgtAsk = (t, a) => {
   o.cb(key);
 };
 
+XA.hxSpreadGo = (t, a) => {
+  const o = S.hxSpreadPend,
+    ch = cur();
+  if (
+    !o ||
+    !resolutionButtonOK(t, o, 'hxSpreadGo') ||
+    !resolutionLive('hxSpreadPend', 'hxSpreadGo') ||
+    !pendingOwnerOK(o, 'Übertragung')
+  )
+    return false;
+  const done = () => {
+    S.hxSpreadPend = null;
+    orbPrompt('');
+  };
+  if (a !== 'ok') {
+    done();
+    return true;
+  }
+  const c = derive(ch, S.hb),
+    max = hxBlightSpreadMax(ch, c),
+    keys = o.keys.filter((k, i) => $('#hxSpr' + i)?.checked),
+    move = !!$('#hxSprMove')?.checked;
+  if (!keys.length || keys.length > max || (move && keys.length !== 1)) {
+    bannerToast(
+      'Übertragung',
+      move
+        ? 'Zum Versetzen genau ein Ziel ankreuzen.'
+        : max > 1
+          ? 'Ein oder zwei Ziele ankreuzen.'
+          : 'Genau ein Ziel ankreuzen.'
+    );
+    return false;
+  }
+  const plan = hxBlightSpreadPlan(ch, c, o.source, keys, move);
+  if (!plan) return false;
+  if (!o.free && !tSpend(ch, 'b', 'Übertragung')) return false;
+  done();
+  hxBlightSpreadRun(ch, c, plan);
+  commitChar(ch, false);
+  if (S.dmgQ?.length) dmgReqFlush();
+  return true;
+};
+
 function saveDmg(o) {
   if (
     !o ||
@@ -488,6 +531,24 @@ function hxWaveAsk(ch, c) {
     return false;
   const targets = order().filter((x) => hxBlightTarget(x.key));
   if (!targets.length) return false;
+  /* Audit 27.12. (k2, PO 24.12.): Mit SL am Tisch kreuzt der Spieler nur die Ziele an, die SL würfelt die Rettungswürfe.
+     Der Name trägt den Befall mit, den ein Misserfolg auslöst (failRider). */
+  if (S.meta?.dm && !isDM()) {
+    if (outgoingResolutionOpen() || !tSpend(ch, 'a', 'Heimsuchung')) return false;
+    ch.play.res[r.k] = u + 1;
+    turnSt(ch).atk = 0;
+    const ok = saveDmg({
+      label: 'Heimsuchung (Befall W' + HX_DIE(l) + (l >= 20 ? ', 3 Züge)' : ')'),
+      expr: (l >= 18 ? '3' : '2') + 'W' + HX_DIE(l),
+      ab: 'KON',
+      dc: 8 + c.pb + c.mod.con,
+      half: true,
+      type: 'Nekrotisch',
+      areaMax: 3
+    });
+    commitChar(ch, false);
+    return ok;
+  }
   const o = { ...resolutionRef(ch), hxWave: true, keys: targets.map((x) => x.key) };
   S.sv = o;
   const opts =
@@ -513,7 +574,7 @@ function hxWaveAsk(ch, c) {
             '"><option value="">Auswählen</option><option value="fail">Misslungen</option><option value="ok">Geschafft</option></select></label></div>'
         )
         .join('') +
-      '<div class="chips end"><button class="btn ghost" data-act="svRes" data-arg="none">Abbrechen</button><button class="btn" data-act="svRes" data-arg="wave">Welle auslösen</button></div></div>'
+      '<div class="chips end"><button class="btn ghost" data-act="svRes" data-arg="none">Abbrechen</button><button class="btn" data-act="svRes" data-arg="wave">Heimsuchung auslösen</button></div></div>'
   );
   resolutionStamp(o, 'svRes');
   return true;

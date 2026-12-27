@@ -27,9 +27,10 @@ await t('Gastrecht ablehnen: Helfen bleibt ausgeführt',()=>{let h=h26({cls:'fig
 await t('Gastrecht nicht bei anderer Aktion',()=>{let h=h26({cls:'fig',species:'hxfey'});turnRun(h,'std:dash');return !h.play.res.hxs_guest});
 await t('Gastrecht nicht bei verbrauchter Aktion',()=>{let h=h26({cls:'fig',species:'hxfey'});turnSt(h).a=1;turnRun(h,'std:help');return !h.play.res.hxs_guest});
 await t('Gastrecht nicht bei verbrauchtem Kontingent',()=>{let h=h26({cls:'fig',species:'hxfey'});h.play.res.hxs_guest=derive(h,S.hb).pb;turnRun(h,'std:help');return h.play.res.hxs_guest===derive(h,S.hb).pb});
-await t('Trugwechsel als Teil der Bonusaktion',()=>{let h=h26({cls:'hxform',level:14,sub:'mimic'});turnRun(h,'f:hx_form_3');return h.play.res.hxf_trug===1&&turnSt(h).b===1&&!turnSt(h).a&&S.log.some(x=>x.label==='Rückzug')});
-await t('Trugwechsel: ablehnen kostet keine Nutzung',()=>{let h=h26({cls:'hxform',level:14,sub:'mimic'});no24(()=>turnRun(h,'f:hx_form_3'));return !h.play.res.hxf_trug&&turnSt(h).b===1});
-await t('Trugwechsel: keine freie Nutzung bei Stufe 20',()=>{let h=h26({cls:'hxform',level:20,sub:'mimic'});turnRun(h,'f:hx_form_7e');return !h.play.res.hxf_trug&&!turnSt(h).b});
+/* PO 27.12.: ab 13 wechselt der Formwandler einmal pro Zug ohne Aktion; der Trugwechsel hängt am Wechsel, nicht an der Bonusaktion */
+await t('Trugwechsel als Teil des Wechsels',()=>{let h=h26({cls:'hxform',level:14,sub:'mimic'});turnRun(h,'f:hx_form_3e');return h.play.res.hxf_trug===1&&!turnSt(h).b&&!turnSt(h).a&&S.log.some(x=>x.label==='Rückzug')});
+await t('Trugwechsel: ablehnen kostet keine Nutzung',()=>{let h=h26({cls:'hxform',level:14,sub:'mimic'});no24(()=>turnRun(h,'f:hx_form_3e'));return !h.play.res.hxf_trug&&h.play.hxForms.length===2});
+await t('Trugwechsel auch bei Stufe 20, höchstens einmal je Rast',()=>{let h=h26({cls:'hxform',level:20,sub:'mimic'});turnRun(h,'f:hx_form_7e');turnReset(h);turnRun(h,'f:hx_form_3e');return h.play.res.hxf_trug===1&&!turnSt(h).b});
 await t('Wandernde Seuche mit Übertragung',()=>{let h=h26({cls:'hxblight',level:10,sub:'spread'});turnRun(h,'f:hx_blight_spread');return h.play.res.hxb_spread===1&&turnSt(h).b===1&&S.log.some(x=>x.label==='Übertragung'&&x.detail.includes('zwei unterschiedliche'))});
 await t('Wandernde Seuche Stufe 20: kein unnötiger Ressourcenverbrauch',()=>{let h=h26({cls:'hxblight',level:20,sub:'spread'});turnRun(h,'f:hx_blight_spread');return !h.play.res.hxb_spread&&turnSt(h).b===1});
 await t('Wandernde Seuche nicht bei sofortiger Zersetzung',()=>{let h=h26({cls:'hxblight',level:10,sub:'spread'});turnRun(h,'f:hx_blight_burst');return !h.play.res.hxb_spread&&turnSt(h).b===1});

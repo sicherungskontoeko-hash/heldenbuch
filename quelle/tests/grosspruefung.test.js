@@ -583,6 +583,292 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     hpChange(h, 'dmg', a);
     return (a === Math.floor(max / 2) && h.play.hp === 0) || [a, max, h.play.hp];
   });
+
+  /* ---------- PO 27.12.: Formwandler, Fadenlenker und Vollstrecker auf A, Befunde des Klassenaudits ---------- */
+  await p.evaluate(() => {
+    window.spieler = (o, base, tgt = 'n:a') => {
+      const h = mk(o, base);
+      fight();
+      h.play.localFight = false;
+      turnReset(h);
+      S.tgt = tgt;
+      return h;
+    };
+    window.kon = { con: 16 };
+    window.nqs = () => S.log.filter((x) => x.nq).map((x) => [x.label, x.nq.a, x.nq.sv && x.nq.sv.ab, x.nq.c && x.nq.c.l]);
+    window.opts = (h) => turnOpts(derive(h, S.hb)).map((o) => o.id.replace(/^f:/, ''));
+    window.traeger = (h) => ((h.play.hxThread = true), h);
+    /* Spieler schickt ab, was gerade offen ist (Zustand oder Schaden mit Rettungswurf) */
+    window.weiter = () => {
+      if (S.sv?.slArea) {
+        document.querySelectorAll('#prompt input[id^="svArea"]').forEach((e) => (e.checked = true));
+        XA.svRes(null, 'areaSl');
+      } else if (S.sv) XA.svRes(null, 'sl');
+    };
+    /* ich bin die SL, «sp» spielt mit */
+    window.slSeite = () => {
+      const h = mk({ cls: 'fig', level: 5 });
+      fight('n:a');
+      S.meta = { dm: UID, mercy: {} };
+      S.table = { sp: { char: 'Spieler', uid: 'sp', hp: 30, hpMax: 30, init: { cid: 'k1', v: 9 } } };
+      S.dmgQ = [];
+      S.dmgLock = 0;
+      return h;
+    };
+    window.anfrage = (o) => {
+      S.dmgQ = [{ id: 'a', f: 'k1', by: 'Spieler', src: 'p:sp', t: Date.now(), k: 'sp:' + Math.random(), ty: '', atk: null, ...o }];
+      orbPrompt('');
+      dmgReqShow();
+    };
+  });
+  await t('Formwandler: ab 1 eine, ab 7 zwei Anpassungen; Flügel ab 9; ab 13 Wechsel ohne Aktion', () => {
+    const o = (l) => turnOpts(derive(mk({ cls: 'hxform', level: l }), S.hb)).filter((x) => /^f:hx_form_\d/.test(x.id));
+    const r = [1, 7, 9, 13].map((l) => [o(l).length, o(l)[0].cost, o(l).some((x) => /Flügel/.test(x.n))]);
+    return (
+      JSON.stringify(r) ===
+        JSON.stringify([
+          [4, 'b', false],
+          [6, 'b', false],
+          [10, 'b', true],
+          [10, 'f', true]
+        ]) || r
+    );
+  });
+  await t('Formwandler: Auswahl der Bonusaktion zeigt ab 7 einen Knopf, Ankreuzen wandelt', () => {
+    const h = mk({ cls: 'hxform', level: 9 });
+    openTurnPicker('b');
+    const k = [...document.querySelectorAll('#modal .tgo[data-arg^="f:hx_form"]')].map((e) => e.dataset.arg);
+    XA.tUse(null, 'f:hx_form_pick', null, h);
+    document.getElementById('hxFm0').checked = true;
+    XA.hxFormGo(null, 'ok');
+    const eins = !h.play.hxForms;
+    document.getElementById('hxFm4').checked = true;
+    XA.hxFormGo(null, 'ok');
+    return (
+      (JSON.stringify(k) === '["f:hx_form_pick"]' && eins && h.play.hxForms.join() === 'Klinge,Flügel' && turnSt(h).b === 1) ||
+      [k, eins, h.play.hxForms, turnSt(h).b]
+    );
+  });
+  await t('Wildgestalt 3: Jagdinstinkt geht mit dem Schaden als Rettungswurf an die SL', () => {
+    const h = spieler({ cls: 'hxform', level: 3, sub: 'wild', weapons: [{ w: 'longsword' }] }, kon);
+    h.play.hxForms = ['Klinge'];
+    angriff(h);
+    document.getElementById('hxJudgment').value = 'form_prone';
+    mit(0.5, () => dmgRoll(h));
+    const q = nqs();
+    return (q.length === 2 && q.some((x) => x[0] === 'Jagdinstinkt' && x[2] === 'STÄ' && /prone/.test(JSON.stringify(x[3])))) || q;
+  });
+  await t('Schreckenform 3: Fremde Glieder nur mit Greifer', () => {
+    const w = (f) => {
+      const h = spieler({ cls: 'hxform', level: 3, sub: 'horror', weapons: [{ w: 'longsword' }] }, kon);
+      h.play.hxForms = f;
+      angriff(h);
+      return [...(document.getElementById('hxJudgment')?.options || [])].map((x) => x.value).filter(Boolean);
+    };
+    const r = [w(['Greifer']), w(['Panzer'])];
+    return JSON.stringify(r) === '[["form_pull"],[]]' || r;
+  });
+  await t('Vollstrecker 2: Schwäche lesen zählt wie ein Treffer, danach verschwindet der Knopf', () => {
+    const h = vs(5);
+    const vor = opts(h).includes('hx_read');
+    act(h, 'hx_read');
+    return (vor && hxHits(h, 'n:a') === 1 && turnSt(h).b === 1 && !opts(h).includes('hx_read')) || [vor, hxHits(h, 'n:a')];
+  });
+  await t('Vollstrecker 13: Keine Gnade ist ein Angriff mit der Reaktion', () => {
+    const h = vs(13);
+    act(h, 'hx_mercy');
+    const ok = !!S.dp && turnSt(h).r === 1;
+    return (ok && !opts(vs(12)).includes('hx_mercy')) || [!!S.dp, turnSt(h).r];
+  });
+  await t('Bedränger 6: Druckpunkt sagt der SL Nachteil auf den nächsten Angriff und halbierte Heilung', () => {
+    const h = vs(6, 'tormentor');
+    hxHitSet(h, 'n:a', 1);
+    angriff(h);
+    document.getElementById('hxJudgment').value = 'pressure_react';
+    mit(0.5, () => dmgRoll(h));
+    const x = S.log.find((y) => y.nq?.c);
+    return /nächster Angriff mit Nachteil, Heilung halbiert/.test(JSON.stringify(x?.nq.c)) || x;
+  });
+  await t('Fadenlenker: Stolperfäden ab 3 (Reaktion), Fangnetz ab 9 (Bonusaktion, Ankreuzen, je kurzer Rast)', () => {
+    const h = traeger(spieler({ cls: 'hxthread', level: 9, sub: 'threads' }, { int: 16 }));
+    const a = opts(h);
+    act(h, 'hx_thread_net');
+    const zwei = document.querySelectorAll('#prompt input[type=checkbox]').length;
+    const r = h.play.res.hxt_net;
+    S.sc = null;
+    orbPrompt('');
+    act(h, 'hx_thread_trip');
+    return (
+      (a.includes('hx_thread_trip') && a.includes('hx_thread_net') && zwei === 2 && r === 1 && turnSt(h).r === 1 && !!S.sa) ||
+      [a, zwei, r, turnSt(h).r, !!S.sa]
+    );
+  });
+  await t('Schwarmkunst: Schwarmstich nur, wenn der Faden vom Träger kommt', () => {
+    const h = traeger(spieler({ cls: 'hxthread', level: 3, sub: 'swarm' }, { int: 16 }));
+    const w = (origin) => saSwarmDie(h, { sid: 'hx_thread', origin });
+    return (!!w('carrier') && !w('self')) || [w('carrier'), w('self')];
+  });
+  await t('Seuchenträger: Übertragung zum Ankreuzen statt Texteingabe, Bonusaktion erst beim Übertragen', () => {
+    const h = spieler({ cls: 'hxblight', level: 5, sub: 'spread' }, kon);
+    let gefragt = 0;
+    window.prompt = () => (gefragt++, null);
+    hxBlightMark(h, derive(h, S.hb), 'n:a');
+    act(h, 'hx_blight_spread');
+    const vor = turnSt(h).b;
+    const kreuz = document.getElementById('hxSpr0');
+    if (kreuz) kreuz.checked = true;
+    XA.hxSpreadGo?.(null, 'ok');
+    return (!gefragt && !vor && hxBlightOwn('n:b').length === 1 && turnSt(h).b === 1) || [gefragt, vor, S.combat.effects];
+  });
+  await t('Seuchenträger 14: Heimsuchung geht zum Ankreuzen an die SL, der Rettungswurf ist ihre Sache', () => {
+    const h = spieler({ cls: 'hxblight', level: 14, sub: 'spread' }, kon);
+    act(h, 'hx_use_hxb_wave');
+    weiter();
+    const q = nqs();
+    return (q.length === 2 && q.every((x) => x[0] === 'Heimsuchung (Befall W8)' && x[2] === 'KON')) || [q, pTxt()];
+  });
+  await t('SL: misslungene Heimsuchung bucht Schaden und legt Befall, geschaffte nicht', () => {
+    const w = (save) => {
+      slSeite();
+      anfrage({ a: 10, label: 'Heimsuchung (Befall W8)', sv: { ab: 'KON', dc: 15, h: true }, svr: { save, detail: 'x' } });
+      XA.dmgReq(null, save === 'fail' ? '1' : '0.5');
+      return [S.combat.npcs[0].hp, S.combat.effects.map((e) => [e.name, e.src, e.tgt, e.left])];
+    };
+    const r = [w('fail'), w('ok')];
+    return JSON.stringify(r) === '[[40,[["Befall (W8)","p:sp","n:a",2]]],[45,[]]]' || r;
+  });
+  await t('SL: misslungene Falle und Gravitationsfalle setzen das Ziel fest, geschaffte nicht', () => {
+    const w = (label, save) => {
+      slSeite();
+      anfrage({ a: 10, label, sv: { ab: 'GES', dc: 15, h: true }, svr: { save, detail: 'x' } });
+      XA.dmgReq(null, save === 'fail' ? '1' : '0.5');
+      return S.combat.npcs[0].cond?.includes('restrained') || S.combat.effects.some((e) => (e.conds || []).includes('restrained'));
+    };
+    const r = [w('Falle', 'fail'), w('Gravitationsfalle', 'fail'), w('Falle', 'ok')];
+    return JSON.stringify(r) === '[true,true,false]' || r;
+  });
+  await t('SL: Befall zu Beginn des Gegnerzugs ist ein Knopf und bucht einmal je Zug', () => {
+    slSeite();
+    S.combat.effects = [{ id: 'e1', name: 'Befall (W8)', src: 'p:sp', tgt: 'n:a', left: 2, at: 'start', spell: 'hxblight-w8', t: 1 }];
+    XA.blightTick();
+    const a = S.dmgQ[0]?.a;
+    XA.dmgReq(null, '1');
+    const hp = S.combat.npcs[0].hp;
+    XA.blightTick();
+    return (a >= 2 && a <= 16 && hp === 50 - a && !S.dmgQ.length) || [a, hp, S.dmgQ];
+  });
+  await t('SL: «Verfehlt» nimmt neuen Befall und Druckpunkt zurück, ein älterer Befall bleibt', () => {
+    slSeite();
+    const now = Date.now(),
+      id = (x) => 'e' + x.toString(36) + 'abc';
+    S.combat.effects = [
+      { id: id(now), name: 'Befall (W8)', src: 'p:sp', tgt: 'n:a', left: 2, at: 'start', spell: 'hxblight-w8', t: now },
+      { id: id(now - 60000), name: 'Befall (W8)', src: 'p:sp', tgt: 'n:a', left: 2, at: 'start', spell: 'hxblight-w8', t: now }
+    ];
+    anfrage({ a: 9, label: 'Langschwert' });
+    S.dmgQ.push({ ...S.dmgQ[0], k: 'sp:2', label: 'Druckpunkt', sv: { ab: 'KON', dc: 13 }, c: { l: [], x: 'y' } });
+    S.dmgPend = S.dmgQ[0];
+    XA.dmgReq(null, 'x');
+    return (S.combat.effects.length === 1 && S.combat.effects[0].id === id(now - 60000) && !S.dmgQ.length) || [S.combat.effects, S.dmgQ];
+  });
+  await t('SL: Herausgeforderter greift einen anderen an: Nachteil steht im Angriffsfenster, gegen das Bollwerk nicht', () => {
+    slSeite();
+    S.combat.effects = [
+      { id: 'e1', name: 'Herausforderung', src: 'p:sp', tgt: 'n:a', left: 1, at: 'start', t: 1 },
+      { id: 'e2', name: 'Schüttelfrost', src: 'p:sp', tgt: 'n:b', left: 1, at: 'start', note: 'Nachteil auf Angriffe', t: 1 }
+    ];
+    const w = (nid, tgt) => npcTgtNote({ nid, tgt, name: 'x' });
+    const r = [w('a', 'me'), w('a', 'p:sp'), w('b', 'p:sp')].map((x) => /Nachteil/.test(x));
+    return JSON.stringify(r) === '[true,false,true]' || [r, w('a', 'me')];
+  });
+  await t('Fluchklinge: Fluch bei offenem Trefferfenster wartet, der Treffer bleibt und beides kommt an', () => {
+    const h = spieler({ cls: 'fk', level: 5, opts: ['angst'], weapons: [{ w: 'longsword' }] }, { str: 16, cha: 16 });
+    angriff(h);
+    optUse(h, 'curses', 'angst');
+    const da = !!S.dp;
+    mit(0.5, () => dmgRoll(h));
+    if (S.sc) condToSl(S.sc, [S.tgt]);
+    const q = nqs();
+    return (da && q.length === 2 && /Fluch der Angst/.test(q[0][0]) && !q[1][2]) || [da, q, pTxt()];
+  });
+  await t('Fluchklinge: verfehlt der Angriff, bleibt der vorgemerkte Fluch verfügbar', () => {
+    const h = spieler({ cls: 'fk', level: 5, opts: ['angst'], weapons: [{ w: 'longsword' }] }, { str: 16, cha: 16 });
+    angriff(h);
+    optUse(h, 'curses', 'angst');
+    const weg = onceUsed(h, 'fkcurse');
+    document.querySelector('#prompt [data-act="dpMiss"]').click();
+    return (weg && !onceUsed(h, 'fkcurse') && !S.dp && !nqs().length) || [weg, onceUsed(h, 'fkcurse'), nqs()];
+  });
+  await t('Fluchklinge 11: Doppelfluch auch bei Schwäche, Stolpern und Verwundbarkeit an die SL, Fluch steht beim Gegner', () => {
+    const r = ['schwaeche', 'stolpern', 'verwundbar'].map((k) => {
+      const h = spieler({ cls: 'fk', level: 11, opts: [k] }, { cha: 16 });
+      optUse(h, 'curses', k);
+      return [nqs().map((x) => x[0]).join(), S.combat.effects.filter((e) => e.tgt === 'n:a' && /^Fluch de/.test(e.name)).length];
+    });
+    return r.every((x) => x[0] === 'Doppelfluch' && x[1] === 1) || r;
+  });
+  await t('Fluchklinge 13: Springende Marke kostet die Reaktion, nicht die Bonusaktion', () => {
+    const h = spieler({ cls: 'fk', level: 13 }, { cha: 16 }, 'n:b');
+    act(h, 'fkjump');
+    return (turnSt(h).r === 1 && !turnSt(h).b && h.play.hxMk?.fk === 'n:b') || [turnSt(h), h.play.hxMk];
+  });
+  await t('Maschinist: gelegte Falle löst ohne Zelle aus, ab 9 mit INT', () => {
+    const h = spieler({ cls: 'ma', level: 9, sub: 'field' }, { int: 16 });
+    const z = JSON.stringify(h.play.res);
+    act(h, 'ma_trap_go');
+    const e = S.sv?.expr;
+    return (e === '2W10+12' && JSON.stringify(h.play.res) === z) || [e, h.play.res];
+  });
+  await t('Blutweber: Roter Faden ohne Ziel fragt nach dem Gegner', () => {
+    const h = spieler({ cls: 'bw', level: 5, sub: 'vein' }, kon, '');
+    act(h, 'bwfaden');
+    XA.tgtAsk(null, '1');
+    return h.play.hxMk?.bw === 'n:b' || [h.play.hxMk, pTxt()];
+  });
+  await t('Blutweber: Lebensfluss zahlt eigene TP, höchstens die doppelte Stufe', () => {
+    const h = spieler({ cls: 'bw', level: 5, sub: 'life' }, kon);
+    act(h, 'bw_flow');
+    const f = document.getElementById('bwFlowN'),
+      vor = h.play.hp;
+    f.value = 11;
+    XA.bwFlowGo(null);
+    const zu = h.play.hp === vor;
+    f.value = 10;
+    XA.bwFlowGo(null);
+    return (zu && h.play.hp === vor - 10 && S.healPend?.amount === 10 && turnSt(h).b === 1) || [zu, vor, h.play.hp, S.healPend];
+  });
+  await t('Blutweber: Geteiltes Leid halbiert den offenen Treffer und schickt die andere Hälfte an die SL', () => {
+    const h = spieler({ cls: 'bw', level: 10, sub: 'vein' }, kon);
+    h.play.hxMk = { f: 'k1', bw: 'n:a' };
+    S.hitPend = { cid: h.id, amount: 15, by: 'Oger', t: Date.now(), fight: 'k1', dtype: 'Wucht' };
+    act(h, 'bw_pain');
+    return (S.hitPend?.amount === 8 && nqs()[0]?.[1] === 7 && turnSt(h).r === 1) || [S.hitPend, nqs(), S.log[0]];
+  });
+  await t('Blutnebel setzt die Konzentration', () => {
+    const h = mk({ cls: 'bw', level: 9, opts: ['nebel'] }, kon);
+    optUse(h, 'rites', 'nebel');
+    return h.play.conc?.name === 'Blutnebel' || h.play.conc;
+  });
+  await t('Gedankenformer: Gedankenlesen und Unterbrechung würfelt die SL', () => {
+    const w = (id) => {
+      const h = spieler({ cls: 'hxmind', level: 14, sub: 'dominion' }, { int: 16 });
+      act(h, id);
+      if (id === 'hx_use_hxm_read' && h.play.conc?.id !== 'hxm_read') return 'keine Konzentration';
+      if (S.sc) condToSl(S.sc, ['n:a']);
+      return nqs()[0];
+    };
+    const r = [w('hx_use_hxm_read'), w('hx_use_hxm_interrupt')];
+    return r.every((x) => x && x[2] === 'WEI') || [r, pTxt()];
+  });
+  await t('Fadenlenker: Blockierpuppe schützt den gewählten Mitspieler, nicht dich', () => {
+    const h = traeger(spieler({ cls: 'hxthread', level: 10, sub: 'marionette' }, { int: 16 }));
+    S.table = { sp: { char: 'Mira', hp: 10, hpMax: 20 }, [UID]: { char: h.name } };
+    S.hitPend = null;
+    act(h, 'hx_use_hxt_block');
+    const b = [...document.querySelectorAll('#prompt [data-act="hxShieldGo"]')].map((x) => x.textContent);
+    XA.hxShieldGo(null, '0');
+    return (/^Abfangen für Mira · \d+ verhindert · /.test(S.log[0].detail) && S.log[0].to === 'sp') || [b, S.log[0]];
+  });
   if (errors.length) {
     fail++;
     console.log('✘ Skriptfehler: ' + errors.slice(0, 3).join(' | '));

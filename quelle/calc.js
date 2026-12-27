@@ -1821,7 +1821,7 @@ function derive(ch, hb) {
       k: 'hx_form_flank',
       hxGroup: 'hxflank',
       label: 'Raubtierflanke (Ziel liegt)',
-      n: 2,
+      n: lv('hxform') >= 18 ? 3 : 2,
       s: HX_DIE(lv('hxform'))
     });
   if (lv('hxguard'))
