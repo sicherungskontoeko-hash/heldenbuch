@@ -428,7 +428,9 @@ function advXp(A, e, lv) {
   }, 0);
   const B = typeof XP_BUDGET !== 'undefined' && XP_BUDGET[lv];
   if (!B) return { xp, txt: xp + ' EP' };
-  const [lo, mi, hi] = B.map((x) => x * 5);
+  /* am Tisch zählt die echte Gruppe, ohne Tisch fünf Helden */
+  const nh = (typeof players === 'function' && players().length) || 5;
+  const [lo, mi, hi] = B.map((x) => x * nh);
   const cat = xp <= lo ? 'niedrig' : xp <= mi ? 'mittel' : xp <= hi ? 'hoch' : '„hoch“ überschritten';
   return {
     xp,
