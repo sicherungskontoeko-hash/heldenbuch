@@ -689,12 +689,6 @@ function derive(ch, hb) {
     /* Audit 27.12.: Ein frischer Held hat die geschenkte Rune seiner Tradition zuerst aktiv */
     ro.active = sel(Array.isArray(ch.play?.runeActive) ? ch.play.runeActive : ro.granted.concat(ro.use));
     ro.plan = sel(Array.isArray(ch.play?.runePlan) ? ch.play.runePlan : ro.active);
-    if (!Array.isArray(ch.play?.runeActive) && ro.use.length > ro.limit)
-      warn.push(
-        'Runenprägung: bisherige Auswahl auf ' +
-          ro.limit +
-          ' aktive Runen begrenzt; Prägung bei der nächsten Rast prüfen.'
-      );
   }
   /* PO 27.12.: eine Modulliste, was gewählt ist, ist eingebaut */
   const mo = c.optSets.find((o) => o.key === 'modules');

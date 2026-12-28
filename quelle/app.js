@@ -2721,6 +2721,7 @@ const BURST_TYPES = [...ORB_TYPES, 'psychisch'];
 let saUiSeq = 0;
 function saStamp(o) {
   o.ui = ++saUiSeq;
+  openNote(o.name, o.cid);
   document
     .querySelectorAll(
       '#prompt [data-act="saHit"],#prompt [data-act="saFore"],#prompt [data-act="saMiss"],#prompt [data-act="saCancel"],#prompt [data-act="saRollNext"],#prompt [data-act="saOrigin"]'
@@ -3133,7 +3134,8 @@ function saHit() {
   const ch = cur(),
     P = ch.play,
     c = derive(ch, S.hb);
-  if (canAct(ch)) return;
+  /* Generalprobe 27.12.: Der Angriffswurf ist gefallen, also darf der Schaden wie bei Waffen noch gewürfelt werden (GK05-T08). Vorher
+     tat «Treffer» nichts, wenn ein verspäteter Treffer den Helden inzwischen auf 0 TP gebracht hatte. */
   const choices = [$('#hxMindHit')?.value].filter(Boolean);
   const hx = hxMindApplyHit(ch, o, choices);
   if (hx === false) return;
@@ -8744,6 +8746,7 @@ function resolutionCurrent(o) {
   );
 }
 function resolutionStamp(o, act) {
+  if (/^(svRes|tgtAsk)$/.test(act)) openNote(o.label || o.title, o.cid);
   document.querySelectorAll('#prompt [data-act="' + act + '"]').forEach((b) => (b.dataset.resolve = String(o.tx)));
 }
 function resolutionVisible(o, act) {
@@ -8816,6 +8819,11 @@ function openDrop(kind) {
     sessionStorage.removeItem('hb_open_' + kind);
   } catch (e) {}
 }
+/* Generalprobe 27.12.: Ein offener Angriffszauber (Strahl, Geschosse, Rettungswurf) kommt nach dem Neuladen nicht wieder, Platz und
+   Aktion waren aber weg, ohne Hinweis. Gemerkt wird nur der Name, die Auswertung selbst wird nicht nachgebaut. */
+function openNote(name, cid) {
+  if (cid && name) openSave('note', { cid, name: String(name), combatId: S.combat?.active ? S.combat.id : null });
+}
 function healSnap(h) {
   return {
     cid: h.cid,
@@ -8840,9 +8848,10 @@ function openTrack() {
     else openSave('heal', healSnap(S.healPend));
   }
   if (openLive.has('dp') && !S.dp) openDrop('dp');
+  if (openLive.has('note') && !S.sa && !S.sv && !S.orb && !S.tgtAsk) openDrop('note');
 }
 function openResume(n = 0) {
-  for (const kind of ['dp', 'heal']) {
+  for (const kind of ['dp', 'heal', 'note']) {
     let r = null;
     try {
       r = JSON.parse(sessionStorage.getItem('hb_open_' + kind) || 'null');
@@ -8856,7 +8865,20 @@ function openResume(n = 0) {
       return setTimeout(() => openResume(n + 1), 500);
     openDrop(kind);
     if (!ch || ch !== cur() || !(Date.now() - r.t < 600000) || r.camp !== (S.camp || '')) continue;
-    if ((d.combatId || null) !== fight || promptOpen() || outgoingResolutionOpen() || S.dp) continue;
+    if ((d.combatId || null) !== fight) continue;
+    if (kind === 'note') {
+      const was = '«' + d.name + '» wurde durch das Neuladen abgebrochen';
+      pushLog({
+        label: was,
+        total: '↻',
+        detail:
+          'Führe es nochmals aus. Den verbrauchten Zauberplatz oder Punkt gibst du mit einem Tipp auf den Punkt zurück.',
+        quiet: true
+      });
+      bannerToast(was, 'Nochmals ausführen, verbrauchten Zauberplatz mit einem Tipp auf den Punkt zurückgeben.');
+      return;
+    }
+    if (promptOpen() || outgoingResolutionOpen() || S.dp) continue;
     try {
       if (kind === 'heal') {
         if (d.conc && !ch.play.conc) continue;
@@ -8892,6 +8914,7 @@ function promptIdle() {
 let orbUiSeq = 0;
 function orbStamp(o) {
   o.ui = ++orbUiSeq;
+  openNote('Chromatische Kugel', o.cid);
   document.querySelectorAll('#prompt [data-act^="orb"]').forEach((b) => (b.dataset.orb = String(o.ui)));
 }
 function orbButtonOK(t, o) {
@@ -12954,6 +12977,9 @@ function warnTarget(c, w) {
   if (/\(Vielseitig\): Herkunftstalent wählen/.test(w)) return [1, 'a-hfeat'];
   if (/^Eigener Hintergrund: Herkunftstalent/.test(w)) return [1, 'a-bgfeat'];
   if (w.startsWith(c.sp.name + ':')) return [1, 'a-spskill'];
+  /* Generalprobe 27.12.: Doppelte Fertigkeit aus Hintergrund und Volk lässt sich nur beim Volk ändern */
+  if (/^Fertigkeit «.+» doppelt/.test(w) && c.sp.skillPick && w.includes(c.sp.name) && !w.includes(c.cls.name))
+    return [1, 'a-spskill'];
   if (/Fertigkeit/.test(w)) return [3, 'a-skills'];
   return [0, null];
 }
@@ -13007,21 +13033,29 @@ function resumeLoad() {
    (Finger noch unten). Ein Neuzeichnen in diesem Moment ersetzt den Knopf, der Tipp geht verloren (z. B. Name eintippen, dann
    Klasse wählen). Deshalb: Neuzeichnen aus einem solchen «change» erst nach dem Loslassen; der Zustand ist schon gespeichert. */
 const PTR_CHG = { down: false, chg: false, deferred: false };
-document.addEventListener('pointerdown', () => (PTR_CHG.down = true), true);
-document.addEventListener(
-  'pointerup',
-  () => {
-    PTR_CHG.down = false;
-    PTR_CHG.chg = false;
-    if (!PTR_CHG.deferred) return;
-    PTR_CHG.deferred = false;
-    setTimeout(ptrRenderWhenFree, 0);
-  },
-  true
-);
+/* Generalprobe 27.12.: Am Handy kommt «pointerup» vor «mousedown», und erst dort verlässt der Tipp das Feld («change»). Der Schutz
+   war dann schon aus, der erste Tipp nach jeder Eingabe ging verloren. Deshalb gilt er auch zwischen mousedown und mouseup;
+   beim Wischen kommt statt pointerup nur pointercancel. */
+for (const e of ['pointerdown', 'mousedown']) document.addEventListener(e, () => (PTR_CHG.down = true), true);
+for (const e of ['pointerup', 'mouseup', 'pointercancel'])
+  document.addEventListener(
+    e,
+    () => {
+      PTR_CHG.down = false;
+      PTR_CHG.chg = false;
+      if (!PTR_CHG.deferred) return;
+      PTR_CHG.deferred = false;
+      setTimeout(ptrRenderWhenFree, 0);
+    },
+    true
+  );
 /* Grosstest 8.12. (R1-01): Ging der Tipp in ein anderes Eingabefeld, würde das Neuzeichnen genau dieses Feld ersetzen
    (Fokus und Tastatur weg). Dann erst neu zeichnen, wenn kein Eingabefeld mehr aktiv ist. */
 function ptrRenderWhenFree() {
+  if (PTR_CHG.down) {
+    PTR_CHG.deferred = true;
+    return;
+  }
   const a = document.activeElement;
   const editable =
     a &&

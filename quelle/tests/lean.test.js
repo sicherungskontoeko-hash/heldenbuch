@@ -480,6 +480,53 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
       }, 60)
     );
   });
+  /* Generalprobe 27.12.: würfeln und gleich danach die Aktionsliste öffnen */
+  await t('Würfelmeldung verdeckt keinen Knopf der Aktionsliste', () => {
+    const h = mk({ cls: 'fig', level: 3 });
+    h.play.localFight = true;
+    seite(h, 'kampf');
+    d20(2, 'Initiative');
+    const da = !document.getElementById('toast').hidden;
+    document.querySelector('[data-act="tPick"][data-arg="b"]').click();
+    const weg = document.getElementById('toast').hidden,
+      offen = S.modal === 'turn';
+    d20(2, 'Wurf danach');
+    const wieder = !document.getElementById('toast').hidden;
+    S.modal = null;
+    document.getElementById('modal').hidden = true;
+    return (da && offen && weg && wieder) || [da, offen, weg, wieder];
+  });
+  await t('Gewürfelter Zauberangriff lässt sich auch bei 0 TP abschliessen (wie bei Waffen)', async () => {
+    const h = mk({ cls: 'wiz', level: 3, cantrips: ['fire-bolt'] });
+    spellAttack(h, { name: 'Feuerpfeil', id: 'fire-bolt' }, 1, '1W10', '', 'Feuer', 5);
+    for (let i = 0; i < 60 && !document.querySelector('#prompt [data-act="saHit"]'); i++)
+      await new Promise((r) => setTimeout(r, 50));
+    S.sa.fumble = false;
+    h.play.hp = 0;
+    const da = !!document.querySelector('#prompt [data-act="saHit"]');
+    saHit();
+    const l = S.log.find((x) => /^Feuerpfeil: Schaden/.test(x.label));
+    S.sa = null;
+    orbPrompt('');
+    return (da && !!l) || [da, S.log.slice(0, 3).map((x) => x.label)];
+  });
+  await t('Neuer Runenmeister: keine unlösbare Warnung zur Prägung', () => {
+    const h = mk({ cls: 'rk', level: 1, opts: ['schutz', 'glut'] });
+    const c = derive(h, S.hb),
+      r = c.optSets.find((o) => o.key === 'runes');
+    return (r.active.length === 1 && !c.warn.some((w) => /Runenprägung/.test(w))) || [r.active, c.warn];
+  });
+  await t('Doppelte Fertigkeit aus Hintergrund und Volk: Sprung zur Wahl beim Volk', () => {
+    const ziel = (o) => {
+      const c = derive(mk(o), S.hb),
+        w = c.warn.find((x) => /doppelt/.test(x));
+      return w ? [w, ...warnTarget(c, w)] : [];
+    };
+    const bg = Object.keys(BACKGROUNDS).find((k) => (BACKGROUNDS[k].skills || []).includes('ins'));
+    const volk = ziel({ cls: 'brd', species: 'elf', bg, speciesSkill: 'ins' });
+    const klasse = ziel({ cls: 'wiz', species: 'elf', speciesSkill: 'ins', classSkills: ['ins', 'arc'] });
+    return (volk[2] === 'a-spskill' && klasse[2] === 'a-skills') || [bg, volk, klasse];
+  });
   await t('Werte: Attribute und Fertigkeiten vor den Grundwerten, alle Abschnitte da', () => {
     const h = mk({ cls: 'fig', level: 3 });
     h.play.localFight = false;
