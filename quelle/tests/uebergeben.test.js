@@ -108,6 +108,57 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   T('… mit TP, Trefferwürfeln und Zauberplätzen', /Ilva.*TP \d+\/\d+ · TW 0\/1 · Plätze \d+\/\d+/.test(ov) && /Kerr.*TW 1\/1/.test(ov), ov);
   T('… Art der Rast', /Letzte Gruppenrast: kurz/.test(ov), ov);
 
+  /* Durchspielen der Kampagne 28.12.: Eigene Gegenstände einer geladenen Abenteuerdatei verschwanden beim Verteilen still,
+     weil nur das Gerät der SL sie kennt. Jetzt reist die Beschreibung mit und bleibt am Helden. */
+  const imp = await SL.evaluate(() => {
+    const n = advImport([{ id: 'tst', title: 'Probe', chapters: [{ id: 'k1', title: 'Eins', scenes: [{ id: 's1', title: 'Szene', blocks: [] }] }],
+      items: { 'tst-ring': { name: 'Ring der Probe', r: 'selten', ac: 1, text: 'Ein Ring <b>nur</b> für die Probe.', use: { n: 3, reset: 'long', name: 'Schimmer' } }, 'potion-heal': { name: 'Falscher Trank' } } }]);
+    return { n, errs: advImport.errs, da: !!MAGIC_ITEMS['tst-ring'], trank: MAGIC_ITEMS['potion-heal'].name };
+  });
+  T('Abenteuerdatei geladen, überschreibt keinen SRD-Gegenstand', imp.n === 1 && imp.da && !/Falscher/.test(imp.trank), imp);
+  T('Spieler kennt den Gegenstand vorher nicht', await P.evaluate(() => !MAGIC_ITEMS['tst-ring']));
+  const pid = await P.evaluate(() => UID), qid = await Q.evaluate(() => UID);
+  const ac0 = await P.evaluate(() => derive(cur(), S.hb).ac);
+  await SL.evaluate((u) => { S.gPre = { to: u, item: 'tst-ring', text: '' }; S.view = 'camp'; render(); window.confirm = () => true; document.querySelector('[data-act="gift"]').click(); }, pid);
+  T('Eigener Gegenstand kommt beim Spieler an', await until(P, () => (cur().items || []).some((x) => x.id === 'tst-ring') && itemList(cur()).some((x) => itemDef(x).name === 'Ring der Probe'), 10000), await P.evaluate(() => cur().items));
+  T('… und nur bei ihm', await Q.evaluate(() => !(cur().items || []).some((x) => x.id === 'tst-ring')));
+  T('… Bonus zählt (RK +1)', (await P.evaluate(() => derive(cur(), S.hb).ac)) === ac0 + 1);
+  await P.evaluate(() => commit(false)); await sleep(600);
+  await P.reload();
+  await until(P, () => typeof S !== 'undefined' && !!S.camp && Object.keys(S.table || {}).length >= 2);
+  const pr = await P.evaluate(() => { S.view = 'sheet'; S.mg = 'gear'; render(); return { ac: derive(cur(), S.hb).ac, txt: document.querySelector('#view').innerText.includes('Ring der Probe'), wahl: itemVis()('tst-ring') }; });
+  T('… nach dem Neuladen noch da und wirksam, nicht in der Auswahlliste', pr.ac === ac0 + 1 && pr.txt && !pr.wahl, pr);
+  await P.evaluate((u) => { const x = cur().items.find((y) => y.id === 'tst-ring'); document.querySelector('[data-act="giveOpen"][data-kind="it"][data-arg="' + x.uid + '"]').click(); document.querySelector('#modal [data-act="giveGo"][data-arg="' + u + '"]').click(); }, qid);
+  T('… lässt sich an einen Mitspieler weitergeben', await until(Q, () => itemList(cur()).some((x) => itemDef(x).name === 'Ring der Probe'), 10000), await Q.evaluate(() => cur().items));
+  T('… und ist beim Geber weg', await P.evaluate(() => !(cur().items || []).some((x) => x.id === 'tst-ring')));
+  const bad = await P.evaluate(() => [advItemLearn('potion-heal', { adv: 'potion', name: 'Falsch' }, true), advItemLearn('__proto__', { adv: 'x', name: 'Falsch' }, true), advItemLearn('x-1', { adv: 'y', name: 'Falsch' }, true), MAGIC_ITEMS['potion-heal'].name]);
+  T('Fremde Beschreibung ersetzt keinen SRD-Gegenstand', bad.slice(0, 3).every((x) => x === false) && !/Falsch/.test(bad[3]), bad);
+  /* Beuteformular: Auswahl und Beträge überstehen das Neuzeichnen durch eine Meldung vom Tisch */
+  const gf = await SL.evaluate(async (u) => {
+    S.gPre = { to: 'all', item: 'tst-ring', text: '' }; S.view = 'camp'; render();
+    const set = (id, v) => { const e = $('#' + id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+    set('gTo', u); set('gGm', '12');
+    const alt = $('#gTo'); S.dmOpen = { rest: false, note: true }; paintCamp();
+    const r = { neu: $('#gTo') !== alt, to: $('#gTo').value === u, gm: $('#gGm').value };
+    S.gPre = { to: 'all', gm: 5, text: '' }; paintCamp();
+    r.vorgabe = [$('#gTo').value, $('#gGm').value];
+    set('gTo', u); set('gGm', '7'); document.querySelector('[data-act="gift"]').click(); S.dmOpen = { note: false }; paintCamp();
+    r.danach = [$('#gTo').value, $('#gGm').value];
+    return r;
+  }, pid);
+  T('Beuteformular: gewählter Held und Betrag bleiben beim Neuzeichnen', gf.neu && gf.to && gf.gm === '12', gf);
+  T('… eine neue Vorgabe ersetzt sie, nach dem Verteilen ist es leer', gf.vorgabe.join() === 'all,5' && gf.danach.join() === 'all,', gf);
+  /* Abenteuer am Tisch: die Meldungen vom Tisch nehmen der Seite nicht die Gestaltung; Schwierigkeit für die echte Gruppe */
+  const av = await SL.evaluate(() => {
+    S.view = 'adv'; S.adv = 'tst'; render(); paintCamp();
+    const kl = document.querySelector('#view .camp')?.className;
+    const x = advXp(advAll().find((A) => A.id === 'tst'), { mobs: [{ mid: 'goblin', n: 2 }] }, 3).txt;
+    S.view = 'camp'; render(); paintCamp();
+    return { kl, x, n: players().length, tisch: document.querySelector('#view .camp')?.className };
+  });
+  T('Abenteuer am Tisch behält seine Gestaltung', av.kl === 'camp adv' && av.tisch === 'camp', av);
+  T('Schwierigkeit zählt die Helden am Tisch', av.x.includes('für ' + av.n + ' Helden der Stufe 3') && av.x.includes('niedrig ' + 150 * av.n + ' '), av);
+
   T('Keine JavaScript-Fehler', errs.length === 0, errs.slice(0, 5));
   await b.close(); web.close(); bsrv.close(); aedes.close();
   console.log('\n' + pass + ' bestanden, ' + fail + ' fehlgeschlagen');

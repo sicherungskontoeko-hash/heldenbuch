@@ -2026,6 +2026,8 @@ const nvCombat = NV.obj(
   [],
   true
 );
+/* Mitgeschickter Gegenstand aus einer Abenteuerdatei (advItemDef); Unbrauchbares entfällt, ohne die Nachricht zu verwerfen */
+const nvItemDef = (v) => (typeof advItemRead === 'function' && advItemRead(v)) || undefined;
 const nvMeta = NV.obj(
   {
     dm: NV.nul(NV_U),
@@ -2049,6 +2051,7 @@ const nvMeta = NV.obj(
           xp: NV.num(-1e7, 1e7),
           gm: NV.num(-1e9, 1e9),
           item: (v, p) => (v === '' ? '' : NV_R(v, p)),
+          def: nvItemDef,
           text: NV.text(500),
           insp: NV.bool,
           t: NV_T
