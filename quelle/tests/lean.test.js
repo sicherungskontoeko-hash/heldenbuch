@@ -527,6 +527,81 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     const klasse = ziel({ cls: 'wiz', species: 'elf', speciesSkill: 'ins', classSkills: ['ins', 'arc'] });
     return (volk[2] === 'a-spskill' && klasse[2] === 'a-skills') || [bg, volk, klasse];
   });
+  await t('Doppelter Zaubertrick aus Volk und Magie-Eingeweihter: Sprung zum Talent, bei der Klasse zu den Tricks', () => {
+    const c = (names, w) => warnTarget({ optSets: [], classes: [], sp: { name: 'Tiefling' }, cls: { name: 'Kleriker' },
+      spell: { classes: names.map((name) => ({ name })) },
+      feats: [{ slot: 'bg', f: { name: 'Magie-Eingeweihter (Kleriker)', mi: 'cle' } }, { slot: 'asi', lv: 4, f: { name: 'Magie-Eingeweihter (Magier)', mi: 'wiz' } }] }, w);
+    const x = (a, b) => 'Zauber «Thaumaturgie» doppelt (' + a + ', ' + b + '): eine der Wahlen ändern.';
+    const h = mk({ cls: 'fig', species: 'tiefling', bg: 'acolyte' });
+    h.mi = { bg: { cantrips: ['thaumaturgy', 'light'], spell: 'bless' } };
+    const d = derive(h, S.hb), w = d.warn.find((y) => /Thaumaturgie» doppelt/.test(y));
+    const r = [
+      w ? warnTarget(d, w).join() : d.warn,
+      c(['Kleriker'], x('Kleriker', 'Magie-Eingeweihter (Kleriker)')).join(),
+      c([], x('Tiefling', 'Magie-Eingeweihter (Magier)')).join()
+    ];
+    return r.join(' ') === '1,a-mi-bg 4,a-cantrips 2,a-mi-asi4' || r;
+  });
+  await t('Neuladen im Heldenbau: weiter am selben Schritt; Bearbeiten und fremde Werte nicht', () => {
+    const h = mk({ cls: 'fig' });
+    const neu = () => { S.view = 'heroes'; S.step = 0; resumeLoad(); return S.view + S.step; };
+    h.building = true;
+    S.view = 'build';
+    S.step = 3;
+    render();
+    const a = neu();
+    const roh = JSON.parse(localStorage.getItem('hb_resume'));
+    localStorage.setItem('hb_resume', JSON.stringify(Object.assign({}, roh, { st: 99 })));
+    const b = neu();
+    localStorage.setItem('hb_resume', JSON.stringify(roh));
+    delete h.building;
+    const c = neu();
+    S.view = 'build';
+    S.step = 2;
+    S.edit = null;
+    render();
+    const d = JSON.parse(localStorage.getItem('hb_resume')).st;
+    S.edit = null;
+    return [a, b, c, d].join() === 'build3,build0,heroes0,3' || [a, b, c, d];
+  });
+  await t('TP folgen dem Maximum beim Bearbeiten, Verwerfen und Kampf schenken nichts', () => {
+    const h = mk({ cls: 'sor', level: 3 }, { con: 14 });
+    const m0 = derive(h, S.hb).hpMax;
+    S.edit = null;
+    S.view = 'build';
+    S.step = 0;
+    h.play.hp = m0 - 5;
+    render();
+    h.sub = 'draconic';
+    commit();
+    const a = h.play.hp - m0;
+    h.sub = '';
+    commit();
+    const b = h.play.hp - m0;
+    h.sub = 'draconic';
+    commit();
+    document.querySelector('[data-act="editDrop"]').click();
+    const c = h.play.hp - m0;
+    S.view = 'build';
+    S.edit = null;
+    h.play.hp = 0;
+    render();
+    h.sub = 'draconic';
+    commit();
+    const d = h.play.hp;
+    h.sub = '';
+    commit();
+    h.play.hp = 5;
+    S.combat = { active: true, npcs: [], players: {}, order: [] };
+    hpFollowMax(h);
+    h.sub = 'draconic';
+    hpFollowMax(h);
+    const e = h.play.hp;
+    S.combat = null;
+    S.edit = null;
+    S.view = 'sheet';
+    return [a, b, c, d, e].join() === '-2,-5,-5,0,5' || [a, b, c, d, e];
+  });
   await t('Werte: Attribute und Fertigkeiten vor den Grundwerten, alle Abschnitte da', () => {
     const h = mk({ cls: 'fig', level: 3 });
     h.play.localFight = false;

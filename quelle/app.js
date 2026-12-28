@@ -12968,12 +12968,18 @@ function warnTarget(c, w) {
     return Object.values(ARMOR).some((a) => w.includes(a.name)) || /Schild/.test(w) ? [5, 'a-armor'] : [5, 'a-weapons'];
   if (/Ordnung wählen/.test(w)) return [0, 'a-order'];
   if (/^Sprachen/.test(w)) return [STEP_END, 'a-lang'];
-  if (/^Zauber «.+» doppelt/.test(w)) return [4, 'a-cantrips'];
-  if (/: Zauber wählen/.test(w)) {
-    const x = c.feats.find((f) => f.f.mi && w.startsWith(f.f.name));
+  const miZiel = (x) => {
     const slot = x ? (x.slot === 'asi' ? 'asi' + x.lv : x.slot) : 'bg';
     return [slot.startsWith('asi') ? 2 : 1, 'a-mi-' + slot];
+  };
+  const dz = /^Zauber «.+» doppelt \((.+)\):/.exec(w);
+  if (dz) {
+    /* Abendprobe 28.12.: doppelt aus Volk und Magie-Eingeweihter lässt sich nur beim Talent ändern, nicht bei der Klasse */
+    const klasse = ((c.spell && c.spell.classes) || []).some((k) => dz[1].startsWith(k.name + ', '));
+    const x = klasse ? null : c.feats.filter((f) => f.f.mi && dz[1].includes(f.f.name)).pop();
+    return x ? miZiel(x) : [4, 'a-cantrips'];
   }
+  if (/: Zauber wählen/.test(w)) return miZiel(c.feats.find((f) => f.f.mi && w.startsWith(f.f.name)));
   if (/\(Vielseitig\): Herkunftstalent wählen/.test(w)) return [1, 'a-hfeat'];
   if (/^Eigener Hintergrund: Herkunftstalent/.test(w)) return [1, 'a-bgfeat'];
   if (w.startsWith(c.sp.name + ':')) return [1, 'a-spskill'];
@@ -13004,11 +13010,17 @@ function goWarn(c, w) {
 let rendering = false;
 /* Reihenfolge: erst alles einfügen (Hilfe-Knöpfe), dann einmal messen (Seitenlayout) – so rechnet der Browser das Layout nur einmal */
 /* FC-31 Wiederaufnahme: letzte Hauptansicht (Held, Bogen-Reiter, Abenteuer) gerätelokal merken; nie Dialoge oder halbe Abläufe */
-const RESUME_VIEWS = ['sheet', 'camp', 'adv', 'spells', 'mobs', 'hb', 'help', 'heroes'];
+const RESUME_VIEWS = ['sheet', 'camp', 'adv', 'spells', 'mobs', 'hb', 'help', 'heroes', 'build'];
+/* Abendprobe 28.12.: Handys entladen die App im Hintergrund – ein Held im Bau geht am selben Schritt weiter.
+   Nur Erschaffen: beim Bearbeiten wäre nach dem Neuladen der Stand für «Verwerfen» weg. */
+const buildResumable = (id) => !!(typeof id === 'string' && nvOwn(S.chars, id) && S.chars[id].building);
 let RESUME_LAST = '';
 function resumeSave() {
   if (!RESUME_VIEWS.includes(S.view) || (typeof sheetPrintRestore !== 'undefined' && sheetPrintRestore)) return;
-  const v = JSON.stringify({ v: S.view, c: S.cur || '', mg: sheetGroupValid(S.mg) ? S.mg : '', adv: S.adv || '' });
+  if (S.view === 'build' && !buildResumable(S.cur)) return;
+  const o = { v: S.view, c: S.cur || '', mg: sheetGroupValid(S.mg) ? S.mg : '', adv: S.adv || '' };
+  if (S.view === 'build') o.st = S.step;
+  const v = JSON.stringify(o);
   if (v === RESUME_LAST) return;
   try {
     localStorage.setItem('hb_resume', v);
@@ -13022,6 +13034,10 @@ function resumeLoad() {
   } catch (e) {}
   if (!nvPlain(r) || !RESUME_VIEWS.includes(r.v)) return;
   if (r.v === 'sheet' && !(typeof r.c === 'string' && nvOwn(S.chars, r.c))) return;
+  if (r.v === 'build') {
+    if (!buildResumable(r.c)) return;
+    S.step = Number.isInteger(r.st) && r.st >= 0 && r.st < STEPS.length ? r.st : 0;
+  }
   if (typeof r.c === 'string' && nvOwn(S.chars, r.c)) S.cur = r.c;
   if (r.v === 'adv' && r.adv && !(typeof advGet === 'function' && advGet(r.adv))) r.adv = '';
   S.view = r.v;
@@ -13210,6 +13226,7 @@ function render0() {
   if (S.view === 'build' && cur() && !cur().building && !(S.edit && S.edit.id === cur().id))
     S.edit = { id: cur().id, snap: JSON.parse(JSON.stringify(cur())) };
   const c = cur() && ['sheet', 'build'].includes(S.view) ? derive(cur(), S.hb) : null;
+  hpSeen(S.view === 'build' ? cur() : null, c && c.hpMax);
   const saved = y > 0 ? cvKeep(v) : null;
   v.innerHTML =
     S.view === 'camp'
@@ -13262,9 +13279,30 @@ function hpClamp(ch) {
   } catch (e) {}
 }
 /* Zielbezogene Änderungen immer mit der ID des tatsächlich betroffenen Helden speichern (Vault-Markierung inklusive). */
+/* Abendprobe 28.12.: Steigt das TP-Maximum beim Bearbeiten (Drachen-Unterklasse, KON, Zäh), steigen die aktuellen TP mit –
+   der erlittene Schaden bleibt gleich. Nur ausserhalb eines Kampfs und nur, wenn die Handlung die TP nicht selbst gesetzt hat. */
+let HP_SEEN = null;
+const hpSeen = (ch, max) => {
+  HP_SEEN = ch && ch.play ? { id: ch.id, max, hp: ch.play.hp } : null;
+};
+function hpFollowMax(ch) {
+  const a = HP_SEEN,
+    P = ch.play;
+  if (S.view !== 'build' || !a || a.id !== ch.id || ch.building || !P || P.hp !== a.hp || !(P.hp > 0)) return;
+  if (S.combat && S.combat.active) return;
+  let max;
+  try {
+    max = derive(ch, S.hb).hpMax;
+  } catch (e) {
+    return;
+  }
+  if (max !== a.max) P.hp = Math.min(max, Math.max(1, P.hp + max - a.max));
+  hpSeen(ch, max);
+}
 function commitChar(ch, rerender = true) {
   if (ch) {
     ch.updated = Date.now();
+    hpFollowMax(ch);
     hpClamp(ch);
     resBuildInit(ch);
     if (ch === cur() && typeof vfxObserve === 'function') vfxObserve(ch);
@@ -13663,6 +13701,7 @@ document.addEventListener('click', (ev) => {
       }
       S.edit = null;
       S.cur = c0.id;
+      hpFollowMax(c0); /* noch in der Bau-Ansicht: TP gehen mit dem Maximum zurück */
       S.view = 'sheet';
       commit();
       window.scrollTo(0, 0);
