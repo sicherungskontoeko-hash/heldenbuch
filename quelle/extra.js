@@ -3718,6 +3718,11 @@ function giveItemOf(ch, kind, ref) {
   const x = kind === 'inv' && ref !== '' && Number.isInteger(i) && i >= 0 ? (ch.inv || [])[i] : null;
   return x && typeof x === 'object' ? x : null;
 }
+/* Erhaltener Gegenstand; aus einer Abenteuerdatei mit Beschreibung (def), damit er Neuladen, Sicherung und Weitergabe übersteht */
+function itemNew(id, qty) {
+  const def = typeof advItemDef === 'function' && advItemDef(id);
+  return { uid: uidX(), id, att: false, eq: true, qty, w: '', ...(def ? { def } : {}) };
+}
 function giveName(g) {
   return g.k === 'it' || g.mi
     ? ownKey(MAGIC_ITEMS, g.mi || g.id)
@@ -3800,8 +3805,11 @@ function giveGoAct(t, a) {
   }
   const n = Math.max(1, Math.min(9999, want));
   const g = { id: uidX(), to: a, k: kind === 'it' ? 'it' : 'inv', qty: n, t: Date.now() };
-  if (g.k === 'it') g.mi = x.id;
-  else {
+  if (g.k === 'it') {
+    g.mi = x.id;
+    const def = typeof advItemDef === 'function' && advItemDef(x.id);
+    if (def) g.def = def;
+  } else {
     g.n = String(x.n || 'Gegenstand').slice(0, 200);
     g.kg = Math.max(0, +x.kg || 0);
     if (x.coin) g.cur = x.coin;
@@ -3865,7 +3873,7 @@ function giveOutList(ch) {
     .slice(-10)
     .map((o) => {
       const r = {};
-      for (const k of ['id', 'to', 'k', 'mi', 'n', 'qty', 'kg', 'cur', 't']) if (o[k] !== undefined) r[k] = o[k];
+      for (const k of ['id', 'to', 'k', 'mi', 'def', 'n', 'qty', 'kg', 'cur', 't']) if (o[k] !== undefined) r[k] = o[k];
       return r;
     });
 }
@@ -3892,9 +3900,10 @@ function giveCollect(table) {
       ids.push(g.id);
       if (Date.now() - g.t > GIVE_MS) continue;
       if (g.k === 'it') {
+        if (typeof advItemLearn === 'function') advItemLearn(g.mi, g.def, true);
         if (!ownKey(MAGIC_ITEMS, g.mi)) continue;
         ch.items = ch.items || [];
-        ch.items.push({ uid: uidX(), id: g.mi, att: false, eq: true, qty: g.qty, w: '' });
+        ch.items.push(itemNew(g.mi, g.qty));
       } else if (g.cur && ownKey(COIN_NAME, g.cur)) {
         const co = coinsOf(ch);
         co[g.cur] = (+co[g.cur] || 0) + g.qty;
@@ -4285,9 +4294,10 @@ function applyMeta() {
       co.gm = (+co.gm || 0) + +g.gm;
       got.push(g.gm + ' GM');
     }
+    if (g.item && typeof advItemLearn === 'function') advItemLearn(g.item, g.def, true);
     if (g.item && ownKey(MAGIC_ITEMS, g.item)) {
       ch.items = ch.items || [];
-      ch.items.push({ uid: uidX(), id: g.item, att: false, eq: true, qty: 1, w: '' });
+      ch.items.push(itemNew(g.item, 1));
       got.push(MAGIC_ITEMS[g.item].name);
     }
     if (g.text) {
@@ -5511,6 +5521,8 @@ const XA = {
       bannerToast('Helden wählen', 'Wähle unter «An», wer den Gegenstand bekommt, und tippe nochmals «Verteilen».');
       if (!g.xp && !g.gm && !g.insp) return;
     }
+    const def = g.item && typeof advItemDef === 'function' && advItemDef(g.item);
+    if (def) g.def = def;
     saveMeta({ gifts: (S.meta.gifts || []).concat([g]).slice(-30) });
     pushLog({
       label: 'Beute verteilt',

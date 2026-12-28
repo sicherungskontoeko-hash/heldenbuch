@@ -700,6 +700,9 @@ function normChar(c) {
   if (Array.isArray(c.play.ds)) c.play.ds = c.play.ds.map(Number);
   if (c.play.hpAid !== undefined && !(Number.isInteger(c.play.hpAid) && c.play.hpAid > 0 && c.play.hpAid <= 45))
     delete c.play.hpAid;
+  /* Gegenstände aus einer Abenteuerdatei bringen ihre Beschreibung mit */
+  if (typeof advItemLearn === 'function' && Array.isArray(c.items))
+    for (const x of c.items) if (x && x.def) advItemLearn(x.id, x.def);
   c.misc = Object.assign(d.misc, c.misc && typeof c.misc === 'object' ? c.misc : {});
   if (!Array.isArray(c.play.cond)) c.play.cond = [];
   if (c.play.hxForms !== undefined && !Array.isArray(c.play.hxForms)) delete c.play.hxForms;
@@ -9900,6 +9903,7 @@ function playerDoc(v) {
           to: NV_U,
           k: NV.en(['it', 'inv']),
           mi: NV.text(80),
+          def: nvItemDef,
           n: NV.text(200),
           qty: NV.num(1, 9999),
           kg: NV.num(0, 1e4),
@@ -10509,7 +10513,8 @@ function partyHtml() {
 const campHeadCls = () => (S.combat?.active ? ' infight' + (S.campHd ? ' hdopen' : '') : '');
 const partyOpen = () => !S.combat?.active || players().some(([, p]) => p.dead);
 function campHeadPaint() {
-  const el = $('.camp');
+  /* nur der Tisch selbst: Abenteuer, Bestiarium und Hilfe tragen auch «camp» und verloren sonst ihre Gestaltung */
+  const el = $('.camp .chmore')?.closest('.camp');
   if (!el) return;
   if (!S.combat?.active) S.campHd = false;
   el.className = 'camp' + campHeadCls();
@@ -10642,7 +10647,10 @@ function paintCamp() {
   if (dmt) {
     const ae = document.activeElement;
     if (!(ae && dmt.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')))
-      chg = boxHtml(dmt, dmTools()) || chg;
+      if (boxHtml(dmt, dmTools())) {
+        chg = true;
+        if (typeof giftRestore === 'function') giftRestore();
+      }
   }
   checkMercy();
   const an = $('#advAns');

@@ -275,6 +275,27 @@ function advItemsInstall() {
   });
   return n;
 }
+/* Eigene Gegenstände einer geladenen Abenteuerdatei kennt nur das Gerät der SL. Beim Verteilen und Übergeben reist die Beschreibung
+   mit (Feld def), der Held behält sie an seinem Gegenstand; advItemLearn nimmt sie beim Empfang und beim Laden des Helden auf. */
+function advItemDef(k) {
+  const d = typeof MAGIC_ITEMS !== 'undefined' && Object.hasOwn(MAGIC_ITEMS, k) ? MAGIC_ITEMS[k] : null;
+  return d && d.adv && !ADV_BUILTIN.some((b) => b.id === d.adv) ? d : undefined;
+}
+function advItemRead(v) {
+  return v && typeof v === 'object' && typeof v.adv === 'string' && ADV_ID_RE.test(v.adv)
+    ? advItemClean(v, v.adv)
+    : null;
+}
+/* fresh: kommt gerade von der SL oder einem Mitspieler und ersetzt einen älteren Stand; die eigene Abenteuerdatei geht immer vor */
+function advItemLearn(k, v, fresh) {
+  const o = typeof MAGIC_ITEMS !== 'undefined' && typeof k === 'string' ? advItemRead(v) : null;
+  if (!o || k.length > 80 || k.indexOf(o.adv + '-') !== 0) return false;
+  const old = Object.hasOwn(MAGIC_ITEMS, k) ? MAGIC_ITEMS[k] : null;
+  if (old && (old.adv !== o.adv || !fresh || advAll().some((A) => A.id === o.adv))) return false;
+  MAGIC_ITEMS[k] = o;
+  if (typeof SRCH_IDX !== 'undefined') SRCH_IDX = null;
+  return true;
+}
 /* Aktive Abenteuer: deren Gegenstände zeigen die Auswahllisten (Bogen, Beute-Formular, Zufallsbeute, Suche) */
 function advActiveIds() {
   if (!ADV_ON_C) {
@@ -428,7 +449,9 @@ function advXp(A, e, lv) {
   }, 0);
   const B = typeof XP_BUDGET !== 'undefined' && XP_BUDGET[lv];
   if (!B) return { xp, txt: xp + ' EP' };
-  const [lo, mi, hi] = B.map((x) => x * 5);
+  /* am Tisch zählt die echte Gruppe, ohne Tisch fünf Helden */
+  const nh = (typeof players === 'function' && players().length) || 5;
+  const [lo, mi, hi] = B.map((x) => x * nh);
   const cat = xp <= lo ? 'niedrig' : xp <= mi ? 'mittel' : xp <= hi ? 'hoch' : '„hoch“ überschritten';
   return {
     xp,
@@ -437,7 +460,9 @@ function advXp(A, e, lv) {
       xp +
       ' EP · ' +
       cat +
-      '</b> <small>für 5 Helden der Stufe ' +
+      '</b> <small>für ' +
+      (nh === 1 ? '1 Held' : nh + ' Helden') +
+      ' der Stufe ' +
       lv +
       ': niedrig ' +
       lo +
