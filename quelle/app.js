@@ -3134,7 +3134,8 @@ function saHit() {
   const ch = cur(),
     P = ch.play,
     c = derive(ch, S.hb);
-  if (canAct(ch)) return;
+  /* Generalprobe 27.12.: Der Angriffswurf ist gefallen, also darf der Schaden wie bei Waffen noch gewürfelt werden (GK05-T08). Vorher
+     tat «Treffer» nichts, wenn ein verspäteter Treffer den Helden inzwischen auf 0 TP gebracht hatte. */
   const choices = [$('#hxMindHit')?.value].filter(Boolean);
   const hx = hxMindApplyHit(ch, o, choices);
   if (hx === false) return;

@@ -496,6 +496,20 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     document.getElementById('modal').hidden = true;
     return (da && offen && weg && wieder) || [da, offen, weg, wieder];
   });
+  await t('Gewürfelter Zauberangriff lässt sich auch bei 0 TP abschliessen (wie bei Waffen)', async () => {
+    const h = mk({ cls: 'wiz', level: 3, cantrips: ['fire-bolt'] });
+    spellAttack(h, { name: 'Feuerpfeil', id: 'fire-bolt' }, 1, '1W10', '', 'Feuer', 5);
+    for (let i = 0; i < 60 && !document.querySelector('#prompt [data-act="saHit"]'); i++)
+      await new Promise((r) => setTimeout(r, 50));
+    S.sa.fumble = false;
+    h.play.hp = 0;
+    const da = !!document.querySelector('#prompt [data-act="saHit"]');
+    saHit();
+    const l = S.log.find((x) => /^Feuerpfeil: Schaden/.test(x.label));
+    S.sa = null;
+    orbPrompt('');
+    return (da && !!l) || [da, S.log.slice(0, 3).map((x) => x.label)];
+  });
   await t('Neuer Runenmeister: keine unlösbare Warnung zur Prägung', () => {
     const h = mk({ cls: 'rk', level: 1, opts: ['schutz', 'glut'] });
     const c = derive(h, S.hb),
