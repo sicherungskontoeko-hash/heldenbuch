@@ -271,6 +271,27 @@ document.addEventListener('change', (ev) => {
     lootToForm();
   }
 });
+/* Jede Meldung vom Tisch kann das Formular neu zeichnen: Was die SL schon gewählt oder getippt hat, bleibt stehen.
+   Sonst sprang «An» auf «Alle am Tisch» zurück. Eine neue Vorgabe (S.gPre) ersetzt es wie bisher. */
+const GIFT_F = ['gTo', 'gXp', 'gGm', 'gItem', 'gText', 'gInsp'];
+function giftNote(ev) {
+  const e = ev.target;
+  if (!GIFT_F.includes(e?.id)) return;
+  const pre = S.gPre || null;
+  if (!S.gIn || S.gIn.pre !== pre) S.gIn = { pre, v: {} };
+  S.gIn.v[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+}
+document.addEventListener('input', giftNote);
+document.addEventListener('change', giftNote);
+function giftRestore() {
+  if (!S.gIn || S.gIn.pre !== (S.gPre || null)) return;
+  for (const [id, v] of Object.entries(S.gIn.v)) {
+    const e = $('#' + id);
+    if (!e || (e.tagName === 'SELECT' && ![...e.options].some((o) => o.value === v))) continue;
+    if (e.type === 'checkbox') e.checked = v;
+    else e.value = v;
+  }
+}
 /* Gegner merken, bevor ein Kampf beendet wird (danach sind sie weg) */
 document.addEventListener(
   'click',
@@ -364,6 +385,7 @@ XA.gift = function () {
   S.gPre = keep;
   const g = S.meta?.gifts?.at(-1),
     sent = !!g && g.id !== n0;
+  if (sent || keep) S.gIn = null;
   if (sent && g.xp && xpOf) {
     S.xpDone = xpOf;
     if (xpOf === S.lastFoes) S.fightDone = null;

@@ -10643,7 +10643,10 @@ function paintCamp() {
   if (dmt) {
     const ae = document.activeElement;
     if (!(ae && dmt.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')))
-      chg = boxHtml(dmt, dmTools()) || chg;
+      if (boxHtml(dmt, dmTools())) {
+        chg = true;
+        if (typeof giftRestore === 'function') giftRestore();
+      }
   }
   checkMercy();
   const an = $('#advAns');
