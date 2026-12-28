@@ -564,6 +564,18 @@ const stub = `<script>(()=>{for(const k of ['localStorage','sessionStorage']){co
     S.edit = null;
     return [a, b, c, d].join() === 'build3,build0,heroes0,3' || [a, b, c, d];
   });
+  await t('Doppeltipp auf «Löschen» löscht den Helden nicht, bewusstes Bestätigen schon', async () => {
+    const h = mk({ cls: 'fig' }),
+      k = (a) => document.querySelector('[data-act="' + a + '"][data-arg="' + h.id + '"]').click();
+    S.view = 'heroes';
+    render();
+    k('askDel');
+    k('delChar');
+    const a = !!S.chars[h.id];
+    await new Promise((r) => setTimeout(r, 750));
+    k('delChar');
+    return (a && !S.chars[h.id]) || [a, !!S.chars[h.id]];
+  });
   await t('TP folgen dem Maximum beim Bearbeiten, Verwerfen und Kampf schenken nichts', () => {
     const h = mk({ cls: 'sor', level: 3 }, { con: 14 });
     const m0 = derive(h, S.hb).hpMax;

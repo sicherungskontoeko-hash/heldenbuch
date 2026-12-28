@@ -13626,6 +13626,7 @@ document.addEventListener('click', (ev) => {
     },
     askDel: () => {
       S.confirm = 'del:' + arg;
+      S.confirmAt = Date.now();
       render();
     },
     noDel: () => {
@@ -13633,6 +13634,8 @@ document.addEventListener('click', (ev) => {
       render();
     },
     delChar: () => {
+      /* Abendprobe 28.12.: «Wirklich löschen?» erscheint unter demselben Finger – ein Doppeltipp darf den Helden nicht löschen */
+      if (Date.now() - (S.confirmAt || 0) < 700) return;
       delete S.chars[arg];
       persist('c', arg);
       if (S.cur === arg) S.cur = Object.keys(S.chars)[0] || null;
