@@ -10509,7 +10509,8 @@ function partyHtml() {
 const campHeadCls = () => (S.combat?.active ? ' infight' + (S.campHd ? ' hdopen' : '') : '');
 const partyOpen = () => !S.combat?.active || players().some(([, p]) => p.dead);
 function campHeadPaint() {
-  const el = $('.camp');
+  /* nur der Tisch selbst: Abenteuer, Bestiarium und Hilfe tragen auch «camp» und verloren sonst ihre Gestaltung */
+  const el = $('.camp .chmore')?.closest('.camp');
   if (!el) return;
   if (!S.combat?.active) S.campHd = false;
   el.className = 'camp' + campHeadCls();
