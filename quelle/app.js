@@ -3985,6 +3985,8 @@ function sigil(ch, extra) {
       (extra || '') +
       ' aria-hidden="true"></span>'
     );
+  const pic = typeof portraitPic === 'function' ? portraitPic(pt, extra) : '';
+  if (pic) return pic;
   if (pt === 'ini' || !ownKey(CREST, cls)) {
     const ini =
       String(ch.name || '?')

@@ -283,6 +283,7 @@ run "Grosstest 8.12.: Netz weg sofort offline, Abfangen nach Neuladen, gleiche N
 run "Heldenbau am Spielabend: Werte nach Klasse, Doppelwahl, Sprachen, Ziel-Liste (heldenbau-tempo.test.js)" node tests/heldenbau-tempo.test.js
 run "Attributswerte: Vorrat, Tauschen, Selbst verteilen (attribute-tauschen.test.js)" node tests/attribute-tauschen.test.js
 run "Klarer bedienen: Klassenwechsel, fehlende Waffe, Angriffsknopf (klarer-bedienen.test.js)" node tests/klarer-bedienen.test.js
+run "Porträt: vorhandene Bilder zur Auswahl, jedes Volk als Frau und Mann (portraet-auswahl.test.js)" node tests/portraet-auswahl.test.js
 run "Audit 9.12.: SL-Rückfrage, Tippen, Sicherung, Kampfstand, Raumcode, Heldenbau, Urwissen (audit-vorabend.test.js)" node tests/audit-vorabend.test.js
 run "GK-08 Grosse verschlüsselte Nachrichten (gk-b64.test.js)" node tests/gk-b64.test.js
 run "Audit 4.12. FC-002/003/005/008/020: Übertragung und Raumwechsel (audit-fc.test.js)" node tests/audit-fc.test.js

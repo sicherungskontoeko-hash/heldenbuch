@@ -6332,6 +6332,88 @@ function bannerStyle(k) {
   const b = BANNER[BANNER_OF[k] || k];
   return b ? '--art:url(' + imgUrl(b) + ')' : ART[k] ? '--art:url(' + imgUrl(ART[k]) + ')' : '';
 }
+/* Vorhandene Klassen-, Unterklassen-, Volk- und Hintergrundbilder als Porträt: Kennung «art:cls-bar», «art:sub-bar-ahnen»,
+   «art:bg-sage», «art:sp-elf-m». Gespeichert und am Tisch übertragen wird nur die Kennung; ältere Versionen zeigen dafür das
+   Klassen-Wappen. */
+const PORTRAIT_OUT = ['sub-hxmind-dominion', 'sub-hxmind-fracture', 'sub-hxblight-decay', 'sub-hxblight-defile'];
+/* Volkbilder (420 × 280) zeigen Mann und Frau zusammen: Ausschnitt je Figur [links, oben, Kantenlänge] in Bildpunkten */
+const SP_FACE = {
+  dragonborn: { m: [85, 0, 190], f: [235, 20, 180] },
+  dwarf: { m: [50, 10, 180], f: [240, 20, 180] },
+  elf: { m: [55, 0, 170], f: [215, 15, 170] },
+  gnome: { m: [25, 25, 170], f: [205, 10, 185] },
+  goliath: { m: [95, 0, 165], f: [230, 45, 170] },
+  halfelf: { m: [60, 0, 160], f: [210, 5, 165] },
+  halfling: { m: [60, 0, 170], f: [205, 10, 170] },
+  halforc: { m: [190, 0, 165], f: [75, 25, 165] },
+  human: { m: [55, 0, 170], f: [250, 30, 170] },
+  mykori: { m: [75, 0, 190], f: [225, 45, 190] },
+  orc: { m: [85, 0, 190], f: [215, 30, 185] },
+  steinblut: { m: [115, 0, 180], f: [235, 35, 185] },
+  tiefling: { m: [50, 0, 175], f: [205, 5, 180] },
+  vesperkin: { m: [65, 0, 180], f: [195, 5, 180] },
+  hxbone: { m: [225, 0, 165], f: [10, 0, 165] },
+  hxferrali: { m: [235, 0, 145], f: [40, 0, 145] },
+  hxfey: { m: [205, 0, 140], f: [60, 10, 140] },
+  hxgolem: { m: [240, 0, 140], f: [45, 10, 140] },
+  hxleaf: { m: [35, 0, 150], f: [230, 10, 155] },
+  hxoculi: { m: [235, 15, 165], f: [35, 0, 170] },
+  hxrift: { m: [225, 0, 130], f: [75, 5, 130] },
+  hxsilk: { m: [240, 0, 140], f: [70, 0, 140] },
+  hxtail: { m: [240, 0, 110], f: [50, 0, 110] }
+};
+/* Bild zu einer Kennung; '' = kein eingebautes Bild (auch bei fremden Daten vom Tisch) */
+function portraitPic(pt, extra) {
+  const m = /^art:(cls|sub|bg|sp)-([a-z]+(?:-[a-z]+)?)$/.exec(typeof pt === 'string' ? pt : '');
+  if (!m) return '';
+  let key = m[2],
+    css = '';
+  if (m[1] === 'sp') {
+    const [k, sex] = key.split('-');
+    const a = ownKey(SP_FACE, k) && ownKey(SP_FACE[k], sex) ? SP_FACE[k][sex] : null;
+    if (!a) return '';
+    key = k;
+    const pc = (x) => Math.round(x * 1000) / 10 + '%';
+    css = `;background-size:auto ${pc(280 / a[2])};background-position:${pc(a[0] / (420 - a[2]))} ${pc(a[1] / (280 - a[2]))}`;
+  }
+  if (!(m[1] === 'sub' ? SUB_PIC : HAS_PIC[m[1]] || []).includes(key)) return '';
+  return (
+    '<span class="sigil art pic-' +
+    m[1] +
+    '-' +
+    key +
+    '"' +
+    (css ? ' style="' + css.slice(1) + '"' : '') +
+    (extra || '') +
+    ' aria-hidden="true"></span>'
+  );
+}
+/* Auswahl [Kennung, Beschriftung]: zuerst passend zum Helden, danach alles nach Gruppen */
+function portraitSets(ch) {
+  const usable = (list) =>
+    list.filter(([id]) => portraitPic('art:' + id) && !PORTRAIT_OUT.includes(id)).map(([id, n]) => ['art:' + id, n]);
+  const ofSp = (k) => [
+    ['sp-' + k + '-f', SPECIES[k].name + ', Frau'],
+    ['sp-' + k + '-m', SPECIES[k].name + ', Mann']
+  ];
+  const ofCls = (k) =>
+    [['cls-' + k, CLASSES[k].name]].concat((CLASSES[k].subs || []).map((s) => ['sub-' + k + '-' + s.id, s.name]));
+  const clsKeys = Object.keys(CLASSES).filter((k) => homeOk(CLASSES[k], ch.cls === k));
+  const spKeys = Object.keys(SPECIES).filter((k) => homeOk(SPECIES[k], ch.species === k));
+  return {
+    fit: usable(
+      (ownKey(SPECIES, ch.species) ? ofSp(ch.species) : []).concat(
+        ownKey(CLASSES, ch.cls) ? ofCls(ch.cls) : [],
+        ownKey(BACKGROUNDS, ch.bg) ? [['bg-' + ch.bg, BACKGROUNDS[ch.bg].name]] : []
+      )
+    ),
+    all: [
+      ['Völker', usable(spKeys.flatMap(ofSp))],
+      ['Klassen und Unterklassen', usable(clsKeys.flatMap(ofCls))],
+      ['Hintergründe', usable(Object.keys(BACKGROUNDS).map((k) => ['bg-' + k, BACKGROUNDS[k].name]))]
+    ]
+  };
+}
 function portraitPicker(ch) {
   const cur = ch.portrait || '';
   const opt = (val, inner, label) =>
@@ -6355,8 +6437,16 @@ function portraitPicker(ch) {
       .map((w) => w[0])
       .join('')
       .toUpperCase() || '?';
+  const pics = (list) => list.map(([id, n]) => opt(id, portraitPic(id), n)).join('');
+  const sets = portraitSets(ch);
   return (
-    '<div class="ppick" id="a-portrait">' +
+    '<div id="a-portrait">' +
+    (sets.fit.length
+      ? '<p class="hint">Passend zu deinem Helden:</p><div class="ppick ppfit">' +
+        pics(sets.fit) +
+        '</div><p class="hint">Oder etwas anderes:</p>'
+      : '') +
+    '<div class="ppick">' +
     opt(
       '',
       '<span class="sigil crest" style="--h:' + (HUE[ch.cls] || 'var(--gold)') + '">' + crestSvg(ch.cls) + '</span>',
@@ -6383,7 +6473,17 @@ function portraitPicker(ch) {
           'Eigenes Bild'
         )
       : '') +
-    '<label class="ppk up"><span class="sigil" style="--h:var(--faint)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg></span><small>Bild hochladen</small><input type="file" id="pimgFile" accept="image/*" hidden></label></div>'
+    '<label class="ppk up"><span class="sigil" style="--h:var(--faint)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg></span><small>Bild hochladen</small><input type="file" id="pimgFile" accept="image/*" hidden></label></div>' +
+    '<details class="dmd ppall" data-k="ppall"' +
+    (S.dmOpen?.ppall ? ' open' : '') +
+    '><summary>Alle Bilder (' +
+    sets.all.reduce((n, g) => n + g[1].length, 0) +
+    ')</summary>' +
+    sets.all
+      .filter((g) => g[1].length)
+      .map((g) => '<h4>' + g[0] + '</h4><div class="ppick">' + pics(g[1]) + '</div>')
+      .join('') +
+    '</details></div>'
   );
 }
 const portraitUploads = new WeakMap();
